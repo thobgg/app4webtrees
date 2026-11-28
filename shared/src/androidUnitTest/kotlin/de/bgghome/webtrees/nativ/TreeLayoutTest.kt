@@ -156,12 +156,14 @@ class TreeLayoutTest {
         assertNull(offWithoutCousins.boxes.firstOrNull { it.person?.xref == "K1" || it.person?.xref == "K1S" })
 
         val box = with.boxes.filter { it.person != null }.associateBy { it.person.xref }
-        // Partner in der Reihe des Cousins, rechts daneben in der Reihenfolge der Ehen, dann erst der naechste Cousin
+        // Partner in der Reihe des Cousins; bei zwei Ehen der erste links, der zweite rechts daneben, dann erst der naechste Cousin
         listOf("K1S", "K1T").forEach { assertEquals(box.getValue("K1").y, box.getValue(it).y, 0.01f) }
-        assertEquals(box.getValue("K1").x + TreeLayout.BOX_W + TreeLayout.SPOUSE_GAP, box.getValue("K1S").x, 0.01f)
-        assertTrue(box.getValue("K1S").x < box.getValue("K1T").x && box.getValue("K1T").x + TreeLayout.BOX_W <= box.getValue("K2").x)
-        // Die Verbindung Cousin-Partner ist eine Partnerlinie
+        assertEquals(box.getValue("K1S").x + TreeLayout.BOX_W + TreeLayout.SPOUSE_GAP, box.getValue("K1").x, 0.01f)
+        assertEquals(box.getValue("K1").x + TreeLayout.BOX_W + TreeLayout.SPOUSE_GAP, box.getValue("K1T").x, 0.01f)
+        assertTrue(box.getValue("K1T").x + TreeLayout.BOX_W <= box.getValue("K2").x)
+        // Die Verbindungen Cousin-Partner sind Partnerlinien
         assertTrue(with.connectors.any { it.spouse && it.points.first().first == box.getValue("K1").x + TreeLayout.BOX_W })
+        assertTrue(with.connectors.any { it.spouse && it.points.last().first == box.getValue("K1").x })
         assertTrue(with.boxes.all { it.x >= 0 && it.right <= with.width })
     }
 
@@ -170,8 +172,11 @@ class TreeLayoutTest {
         val layout = sample(canEdit = false)
         val box = layout.boxes.associateBy { it.person.xref }
 
-        // Partner rechts von der Person, die Kinder der ersten Verbindung links von denen der zweiten
-        assertTrue(box.getValue("I1").x < box.getValue("S1").x && box.getValue("S1").x < box.getValue("S2").x)
+        // Zwei Partner: der erste links, der zweite rechts der Person - jede Ehelinie kurz, keine durch eine fremde Karte.
+        // Die Kinder der ersten Verbindung stehen links von denen der zweiten.
+        assertTrue(box.getValue("S1").x < box.getValue("I1").x && box.getValue("I1").x < box.getValue("S2").x)
+        assertEquals(TreeLayout.BOX_W + TreeLayout.SPOUSE_GAP, box.getValue("I1").x - box.getValue("S1").x, 0.01f)
+        assertEquals(TreeLayout.BOX_W + TreeLayout.SPOUSE_GAP, box.getValue("S2").x - box.getValue("I1").x, 0.01f)
         assertTrue(box.getValue("C1").x < box.getValue("C2").x && box.getValue("C2").x < box.getValue("C3").x)
         assertTrue(box.getValue("G1").x < box.getValue("G2").x && box.getValue("G2").x < box.getValue("G3").x)
         // Vater links von der Mutter, in jeder Reihe
