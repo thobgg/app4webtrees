@@ -172,7 +172,9 @@ private fun artText(e: DnaEintrag): String = when (e.kind) {
 @Composable
 private fun EintragZeile(e: DnaEintrag, eingerueckt: Boolean = false, onLink: (String) -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(start = if (eingerueckt) 76.dp else 16.dp, end = 16.dp, top = if (eingerueckt) 0.dp else 8.dp, bottom = 8.dp)) {
-        Text(e.value.ifEmpty { artText(e) }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        // Die Testart "Autosomal" steht englisch im Stammbaum (so schreibt das Modul sie) - in der Sprache der App zeigen
+        val wert = if (e.kind == "test" && e.value.equals("Autosomal", ignoreCase = true)) stringResource(Res.string.dna_kind_autosomal) else e.value
+        Text(wert.ifEmpty { artText(e) }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         Klein(listOf(artText(e).takeIf { e.value.isNotEmpty() }, e.provider, dnaDatum(e.date)).filter { !it.isNullOrBlank() }.joinToString(" · "))
         e.calculated?.takeIf { it.clade.isNotEmpty() }?.let { Klein(stringResource(Res.string.dna_calculated, it.clade, it.tree)) }
         schutzText(e.restriction)?.let { Klein(it) }

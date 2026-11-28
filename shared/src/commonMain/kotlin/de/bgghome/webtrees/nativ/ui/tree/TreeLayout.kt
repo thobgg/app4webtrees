@@ -137,6 +137,18 @@ class TreeLayout private constructor(
         val hasParents = pedigree.ancestors.filter { it.hasParents }.map { it.n }.toSet()
         val generations = pedigree.generations
         lateinit var focusBox: TreeBox
+        /** Wie weit Partner links neben der Mittelperson stehen (bei zwei und mehr Ehen) - die Geschwister ruecken so weiter nach links. */
+        var focusLinks = 0f
+
+        /**
+         * Bei zwei und mehr Partnern stehen sie abwechselnd links und rechts der Person (erster links, zweiter rechts ...),
+         * damit die Ehelinie zum zweiten Partner nicht durch die Karte des ersten laeuft. Mit einem Partner bleibt er rechts.
+         * Liefert je Partner true fuer links.
+         */
+        fun partnerLinks(anzahl: Int): List<Boolean> = List(anzahl) { anzahl >= 2 && it % 2 == 0 }
+
+        /** Karten links einer Person samt Abstaenden (Partner links). */
+        fun linksBreite(anzahl: Int): Float = partnerLinks(anzahl).count { it } * (SPOUSE_GAP + BOX_W)
 
         // ── Nachkommen (nach unten) ──────────────────────────────────
 
@@ -155,20 +167,31 @@ class TreeLayout private constructor(
         fun placeDescendants(node: DescendantNode, left: Float, depth: Int, isFocus: Boolean): TreeBox {
             val span = subtreeWidth(node)
             val y = depth * (BOX_H + V_GAP)
-            var x = left + (span - unitWidth(node)) / 2
+            val partner = node.families.count { it.spouse != null }
+            val links = partnerLinks(partner)
+            val unitLeft = left + (span - unitWidth(node)) / 2
 
-            val personBox = TreeBox(person = node.person, x = x, y = y, isFocus = isFocus, canExpandDown = node.weitere, canCollapse = node.aufgeklappt).also { boxes += it }
-            if (isFocus) focusBox = personBox
-            x += BOX_W
+            val personBox = TreeBox(person = node.person, x = unitLeft + linksBreite(partner), y = y, isFocus = isFocus, canExpandDown = node.weitere, canCollapse = node.aufgeklappt).also { boxes += it }
+            if (isFocus) { focusBox = personBox; focusLinks = linksBreite(partner) }
+            var rechtsX = personBox.x + BOX_W
+            var linksX = personBox.x
 
-            // Partner rechts daneben; von jeder Verbindung gehen die gemeinsamen Kinder ab.
+            // Partner daneben (bei mehreren abwechselnd links und rechts); von jeder Verbindung gehen die gemeinsamen Kinder ab.
             val anchors = mutableListOf<Pair<Float, Float>>()
+            var nr = 0
             node.families.forEach { family ->
                 if (family.spouse != null) {
-                    val spouseBox = TreeBox(person = family.spouse, x = x + SPOUSE_GAP, y = y).also { boxes += it }
-                    connectors += Connector(listOf(personBox.x + BOX_W to personBox.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
-                    anchors += (spouseBox.x - SPOUSE_GAP / 2) to spouseBox.centerY
-                    x += SPOUSE_GAP + BOX_W
+                    if (links[nr++]) {
+                        val spouseBox = TreeBox(person = family.spouse, x = linksX - SPOUSE_GAP - BOX_W, y = y).also { boxes += it }
+                        connectors += Connector(listOf(spouseBox.x + BOX_W to spouseBox.centerY, personBox.x to personBox.centerY), spouse = true)
+                        anchors += (spouseBox.x + BOX_W + SPOUSE_GAP / 2) to spouseBox.centerY
+                        linksX = spouseBox.x
+                    } else {
+                        val spouseBox = TreeBox(person = family.spouse, x = rechtsX + SPOUSE_GAP, y = y).also { boxes += it }
+                        connectors += Connector(listOf(personBox.x + BOX_W to personBox.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
+                        anchors += (spouseBox.x - SPOUSE_GAP / 2) to spouseBox.centerY
+                        rechtsX = spouseBox.x + BOX_W
+                    }
                 } else {
                     anchors += personBox.centerX to personBox.bottom
                 }
@@ -271,7 +294,7 @@ class TreeLayout private constructor(
             if ((n != 2 && n != 3) || !hasCousins(n)) return SIBLING_GAP
             val elternMitte = if (parentsOf(1).size == 2) (if (n == 2) -paar else paar) else 0f
             return if (n == 2) {
-                val rowLeft = BOX_W / 2 + groupWidth(1).let { if (it == 0f) 0f else it + SIBLING_GAP }
+                val rowLeft = BOX_W / 2 + focusLinks + groupWidth(1).let { if (it == 0f) 0f else it + SIBLING_GAP }
                 maxOf(SIBLING_GAP, elternMitte - BOX_W / 2 + rowLeft + H_GAP)
             } else {
                 val rowRight = boxes.filter { it.y == 0f }.maxOf { it.right } - focusBox.centerX
@@ -354,21 +377,32 @@ class TreeLayout private constructor(
             val group = siblingsOf(n)
             if (group.isEmpty()) return
 
-            var unitLeft = if (siblingsOnLeft(n)) centerX - BOX_W / 2 - siblingGap(n) - groupWidth(n) else centerX + BOX_W / 2 + siblingGap(n)
+            val extraLinks = if (n == 1) focusLinks else 0f
+            var unitLeft = if (siblingsOnLeft(n)) centerX - BOX_W / 2 - extraLinks - siblingGap(n) - groupWidth(n) else centerX + BOX_W / 2 + siblingGap(n)
 
             group.forEach { sibling ->
                 val unit = unitWidth(n, sibling)
-                var x = unitLeft + (unit - cardsWidth(sibling)) / 2
-                val box = TreeBox(person = sibling.person, x = x, y = y).also { boxes += it }
-                x += BOX_W
+                val kartenLeft = unitLeft + (unit - cardsWidth(sibling)) / 2
+                val links = partnerLinks(sibling.spouses.size)
+                val box = TreeBox(person = sibling.person, x = kartenLeft + linksBreite(sibling.spouses.size), y = y).also { boxes += it }
+                var rechtsX = box.x + BOX_W
+                var linksX = box.x
 
-                // Kinder gehen von der ersten Verbindung ab (wie bei den Nachkommen), ohne Partner von der Karte selbst
+                // Kinder gehen von der ersten Verbindung ab (wie bei den Nachkommen), ohne Partner von der Karte selbst.
+                // Mehrere Partner abwechselnd links und rechts, damit keine Ehelinie durch eine andere Karte laeuft.
                 var anchor = box.centerX to box.bottom
                 sibling.spouses.forEachIndexed { index, spouse ->
-                    val spouseBox = TreeBox(person = spouse, x = x + SPOUSE_GAP, y = y).also { boxes += it }
-                    connectors += Connector(listOf(box.x + BOX_W to box.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
-                    if (index == 0) anchor = (spouseBox.x - SPOUSE_GAP / 2) to spouseBox.centerY
-                    x += SPOUSE_GAP + BOX_W
+                    if (links[index]) {
+                        val spouseBox = TreeBox(person = spouse, x = linksX - SPOUSE_GAP - BOX_W, y = y).also { boxes += it }
+                        connectors += Connector(listOf(spouseBox.x + BOX_W to spouseBox.centerY, box.x to box.centerY), spouse = true)
+                        if (index == 0) anchor = (spouseBox.x + BOX_W + SPOUSE_GAP / 2) to spouseBox.centerY
+                        linksX = spouseBox.x
+                    } else {
+                        val spouseBox = TreeBox(person = spouse, x = rechtsX + SPOUSE_GAP, y = y).also { boxes += it }
+                        connectors += Connector(listOf(box.x + BOX_W to box.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
+                        if (index == 0) anchor = (spouseBox.x - SPOUSE_GAP / 2) to spouseBox.centerY
+                        rechtsX = spouseBox.x + BOX_W
+                    }
                 }
 
                 if (railY != null) connectors += Connector(listOf(box.centerX to y, box.centerX to railY, centerX to railY))
@@ -378,15 +412,24 @@ class TreeLayout private constructor(
                     var childX = unitLeft + (unit - cousinsWidth(n, sibling)) / 2
                     val childY = y + BOX_H + V_GAP
                     val childBoxes = children.map { child ->
-                        val childBox = TreeBox(person = child, x = childX, y = childY).also { boxes += it }
-                        childX += BOX_W
-                        // Partner des Cousins rechts daneben, verbunden wie beim Geschwister (Issue 33)
-                        cousinSpousesOf(sibling, child).forEach { spouse ->
-                            val spouseBox = TreeBox(person = spouse, x = childX + SPOUSE_GAP, y = childY).also { boxes += it }
-                            connectors += Connector(listOf(childBox.x + BOX_W to childBox.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
-                            childX += SPOUSE_GAP + BOX_W
+                        // Partner des Cousins daneben, verbunden wie beim Geschwister (Issue 33); mehrere abwechselnd links und rechts
+                        val partner = cousinSpousesOf(sibling, child)
+                        val links = partnerLinks(partner.size)
+                        val childBox = TreeBox(person = child, x = childX + linksBreite(partner.size), y = childY).also { boxes += it }
+                        var rechtsX = childBox.x + BOX_W
+                        var linksX = childBox.x
+                        partner.forEachIndexed { index, spouse ->
+                            if (links[index]) {
+                                val spouseBox = TreeBox(person = spouse, x = linksX - SPOUSE_GAP - BOX_W, y = childY).also { boxes += it }
+                                connectors += Connector(listOf(spouseBox.x + BOX_W to spouseBox.centerY, childBox.x to childBox.centerY), spouse = true)
+                                linksX = spouseBox.x
+                            } else {
+                                val spouseBox = TreeBox(person = spouse, x = rechtsX + SPOUSE_GAP, y = childY).also { boxes += it }
+                                connectors += Connector(listOf(childBox.x + BOX_W to childBox.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
+                                rechtsX = spouseBox.x + BOX_W
+                            }
                         }
-                        childX += H_GAP
+                        childX += cousinWidth(sibling, child) + H_GAP
                         childBox
                     }
                     connectDown(anchor.first, anchor.second, y + BOX_H + V_GAP / 2, childBoxes)

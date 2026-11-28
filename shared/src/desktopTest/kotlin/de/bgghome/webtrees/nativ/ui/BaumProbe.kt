@@ -100,9 +100,8 @@ class BaumProbe {
                         a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.bottom - 1 && b.y < a.bottom - 1
                     }.map { (i, j) -> "${l.boxes[i].person.xref}/${l.boxes[j].person.xref}" }
                     // Ehelinien, die durch eine fremde Karte laufen
-                    // nur die Ehelinien der Vorfahrenpaare (oberhalb der Mittelperson)
-                    val focusY = l.boxes.first { it.isFocus }.y
-                    val quer = l.connectors.filter { it.spouse && it.points.first().second < focusY }.flatMap { c ->
+                    // alle Ehelinien: keine darf durch eine fremde Karte laufen
+                    val quer = l.connectors.filter { it.spouse }.flatMap { c ->
                         val (ax, ay) = c.points.first(); val (bx, _) = c.points.last()
                         l.boxes.filter { b -> ay > b.y && ay < b.bottom && b.x < maxOf(ax, bx) - 1 && b.right > minOf(ax, bx) + 1 }
                             .map { b -> "${b.person.xref}@(${b.x},${b.y}) Linie ${c.points} " + l.boxes.filter { o -> o.y == b.y }.sortedBy { it.x }.joinToString { "${it.person.xref}:${it.x}/${it.ahnen}" } }

@@ -116,7 +116,8 @@ fun PersonRow(
         overlineContent = label?.let { { Text(it) } },
         headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
-            Text(listOf(person.lifespan, place).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Vertrauliche Personen: keine Lebensjahre ("…–" waere nur ein leerer Rest) und kein Ort
+            if (!person.isPrivate) Text(listOf(person.lifespan, place).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         colors = ListItemDefaults.colors(
             containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
