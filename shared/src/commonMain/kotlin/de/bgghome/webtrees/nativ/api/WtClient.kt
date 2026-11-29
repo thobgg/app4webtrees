@@ -449,6 +449,22 @@ class WtClient(
     suspend fun dnaGestuetzt(tree: String, xref: String): DnaGestuetzt =
         getRoute("/module/$DNA_MODUL/ApiEvidence/$tree", mapOf("xref" to xref), DnaGestuetzt.serializer())
 
+    /** Treffer einer Person in Gruppen gemeinsamer Treffer, mit Triangulation (Modul ab JSON-Stufe 6). */
+    suspend fun dnaCluster(tree: String, xref: String): DnaCluster = getRoute("/module/$DNA_MODUL/ApiClusters/$tree", mapOf("xref" to xref), DnaCluster.serializer())
+
+    /** Wo jemand ausserhalb des Baums haengen koennte, aus den Treffern unter [name] (Modul ab JSON-Stufe 10). */
+    suspend fun dnaEinordnung(tree: String, xref: String, name: String): DnaEinordnung =
+        getRoute("/module/$DNA_MODUL/ApiPlacement/$tree", mapOf("xref" to xref, "name" to name), DnaEinordnung.serializer())
+
+    /** Chromosomen-Karte der gemeinsamen Segmente als SVG (nur Mitglieder). */
+    suspend fun dnaKarte(tree: String, xref: String): DnaKarte = getRoute("/module/$DNA_MODUL/ApiChromosomes/$tree", mapOf("xref" to xref), DnaKarte.serializer())
+
+    /** Alte DNA nahe den Linien der Person (Modul ab JSON-Stufe 14). */
+    suspend fun dnaAlt(tree: String, xref: String): DnaAlt = getRoute("/module/$DNA_MODUL/ApiAncient/$tree", mapOf("xref" to xref), DnaAlt.serializer())
+
+    /** DNA-Tests bei WikiTree zur Person - fragt WikiTree bei jedem Aufruf, darum nur auf ausdruecklichen Wunsch (Stufe 12). */
+    suspend fun dnaWikiTree(tree: String, xref: String): DnaWikiTree = getRoute("/module/$DNA_MODUL/ApiWikiTree/$tree", mapOf("xref" to xref), DnaWikiTree.serializer())
+
     /** Alle DNA-Eintraege eines Baums, die der Benutzer sehen darf. */
     suspend fun dnaUebersicht(tree: String): DnaUebersicht = getRoute("/module/$DNA_MODUL/ApiOverview/$tree", emptyMap(), DnaUebersicht.serializer())
 

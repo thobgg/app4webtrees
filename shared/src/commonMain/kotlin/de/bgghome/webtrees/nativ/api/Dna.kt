@@ -14,7 +14,24 @@ data class DnaVerweis(val site: String = "", val url: String = "")
 
 /** Aus einer SNP-Liste berechneter Zweig, mit der Fassung des Baums, nach dem gerechnet wurde. */
 @Serializable
-data class DnaBerechnet(val clade: String = "", val tree: String = "", val tie: Boolean = false)
+data class DnaBerechnet(
+    val clade: String = "", val tree: String = "", val tie: Boolean = false,
+    /** Ab JSON-Stufe 11, nur mtDNA: Uebereinstimmung der Mutationsliste mit dem Zweig in Prozent. */
+    val match: Double? = null,
+)
+
+/** Alter eines Zweigs nach YFull, in Jahren vor heute: entstanden ([formed]) und juengster gemeinsamer Vorfahr ([tmrca]). Ab Stufe 13. */
+@Serializable
+data class DnaAlter(
+    val clade: String = "", val version: String = "",
+    val formed: Int? = null, val tmrca: Int? = null,
+    @kotlinx.serialization.SerialName("formed_low") val formedLow: Int? = null, @kotlinx.serialization.SerialName("formed_high") val formedHigh: Int? = null,
+    @kotlinx.serialization.SerialName("tmrca_low") val tmrcaLow: Int? = null, @kotlinx.serialization.SerialName("tmrca_high") val tmrcaHigh: Int? = null,
+)
+
+/** Y-STR-Ergebnis (kind "y-str", ab Stufe 13): Zahl der Marker, groesstes vollstaendiges Paket (12/25/37/67/111, 0 = keins), Werte je Marker. */
+@Serializable
+data class DnaStr(val markers: Int = 0, val level: Int = 0, val values: Map<String, List<Int?>> = emptyMap())
 
 /**
  * Ein DNA-Eintrag einer Person. [kind]: test, y-haplogroup, mt-haplogroup, y-other, mt-other, autosomal, other.
@@ -33,6 +50,10 @@ data class DnaEintrag(
     val calculated: DnaBerechnet? = null,
     val restriction: String? = null,
     val links: List<DnaVerweis> = emptyList(),
+    /** Ab Stufe 13: Alter des Zweigs (nur Eintraege auf der Y- oder mt-Linie). */
+    val age: DnaAlter? = null,
+    /** Ab Stufe 13: Y-STR-Ergebnis (kind "y-str"). */
+    val str: DnaStr? = null,
 )
 
 /** Haplogruppen einer Linie passen nicht zusammen: nach dem Baum ("tree") oder schon nach dem Anfangsbuchstaben ("letter"). */
@@ -98,9 +119,38 @@ data class DnaTreffer(
     val warnings: List<String> = emptyList(),
     val restriction: String? = null,
     val sharedCmUrl: String? = null,
+    /** Ab Stufe 6: weitere Treffer der Person, die auch mit diesem Treffer uebereinstimmen (Kennung oder Name). */
+    val sharedMatches: List<String> = emptyList(),
+    /** Ab Stufe 7: Einschaetzung des Verwandtschaftsgrads aus Menge und Segmentzahl; null ohne Segmentzahl oder ueber 2300 cM. */
+    val estimate: DnaEinschaetzung? = null,
 )
 
 /** Antwort von ApiPerson. [lines]: "y" und "mt". */
+@Serializable
+data class DnaGrad(val degree: Int = 0, val orMore: Boolean = false, val probability: Double = 0.0)
+
+/**
+ * Einschaetzung nach dem Modell ERSA (Huff et al. 2011). [treeRatio]: n in "1 : n" - wie viel wahrscheinlicher der
+ * wahrscheinlichste Grad ist als die Verwandtschaft im Baum. [firstDegree]: wofuer Grad 1 steht (parent-child, full-siblings).
+ */
+@Serializable
+data class DnaEinschaetzung(
+    val model: String = "",
+    val degrees: List<DnaGrad> = emptyList(),
+    val treeDegree: Int? = null,
+    val treeRatio: Double? = null,
+    val conflict: Boolean = false,
+    val coverage: Double? = null,
+    val firstDegree: String? = null,
+)
+
+/** Y-STR-Abstand zu einem anderen Mann mit Ergebnis (ab Stufe 13), naechste zuerst. */
+@Serializable
+data class DnaStrAbstand(
+    val xref: String = "", val level: Int = 0, val distance: Int? = null, val limit: Int? = null,
+    val markers: Int = 0, val distanceAll: Int? = null, val sameLine: Boolean = false,
+)
+
 @Serializable
 data class DnaPerson(
     val xref: String = "",
@@ -108,6 +158,10 @@ data class DnaPerson(
     val entries: List<DnaEintrag> = emptyList(),
     val lines: Map<String, DnaLinienEintraege> = emptyMap(),
     val matches: List<DnaTreffer> = emptyList(),
+    /** Ab Stufe 12: WikiTree-Kennung, wenn der Abgleich eingeschaltet ist und der Benutzer Mitglied ist. */
+    val wikiTreeId: String? = null,
+    /** Ab Stufe 13: Y-STR-Abstaende zu anderen Maennern. */
+    val yStr: List<DnaStrAbstand> = emptyList(),
 )
 
 @Serializable
@@ -123,8 +177,11 @@ data class DnaTester(val xref: String = "", val lines: Map<String, DnaTesterLini
 
 /** Alle Kennungen, zu denen die Ansicht einen Namen braucht. */
 fun DnaPerson.kennungen(): Set<String> =
-    (lines.values.flatMap { l -> l.entries.map { it.xref } } +
-        matches.flatMap { m -> listOfNotNull(m.other, m.x?.nearestCommonAncestor) + m.commonAncestors }).filter { it.isNotEmpty() }.toSet()
+    (lines.values.flatMap { l -> l.entries.map { it.xref } } + yStr.map { it.xref } +
+        matches.flatMap { m -> listOfNotNull(m.other, m.x?.nearestCommonAncestor) + m.commonAncestors + m.sharedMatches.filter(::istKennung) }).filter { it.isNotEmpty() }.toSet()
+
+/** Sieht wie eine webtrees-Kennung aus (I123, X5) und nicht wie ein Name ("J. S.")? */
+fun istKennung(text: String): Boolean = Regex("^[A-Z][A-Z0-9_]*\\d+$").matches(text)
 
 fun DnaTester.kennungen(): Set<String> =
     lines.values.flatMap { l -> listOfNotNull(l.earliestAncestor) + l.living.map { it.xref } }.filter { it.isNotEmpty() }.toSet()
@@ -137,6 +194,12 @@ data class DnaModulInfo(
     val providers: List<String> = emptyList(),
     val testTypes: List<String> = emptyList(),
     val restrictions: List<String> = emptyList(),
+    /** Ab Stufe 11: Mutationslisten (mtDNA) lassen sich einordnen. */
+    val mtreeMutations: Boolean = false,
+    /** Ab Stufe 12: der Abgleich mit WikiTree ist eingeschaltet. */
+    val wikitree: Boolean = false,
+    /** Ab Stufe 14: Fassung der Daten zu alter DNA (AADR), null ohne. */
+    val ancient: String? = null,
 )
 
 /** Eine Y- bzw. mt-Linie des Baums, auf der jemand einen Eintrag hat. */
@@ -156,8 +219,17 @@ data class DnaUebersicht(
 data class DnaGeschrieben(val ok: Boolean = false)
 
 /** Was das Formular "DNA-Test eintragen" an ApiAddTest schickt; leere Felder bleiben weg, der Schutz folgt dann der Regel des Moduls. */
-data class DnaTestEingabe(val art: String, val anbieter: String = "", val datum: String = "", val haplogruppe: String = "", val notiz: String = "", val schutz: String = "") {
-    fun felder(): Map<String, String> = mapOf("test_type" to art, "provider" to anbieter, "date" to datum, "haplogroup" to haplogruppe, "note" to notiz, "restriction" to schutz)
+data class DnaTestEingabe(
+    val art: String, val anbieter: String = "", val datum: String = "", val haplogruppe: String = "", val notiz: String = "", val schutz: String = "",
+    /** Nur mtDNA: Mutationsliste (das Modul speichert sie immer nur fuer Verwalter sichtbar). */
+    val mutationen: String = "",
+    /** Nur Y-DNA: Y-STR-Ergebnis als Liste oder CSV von FamilyTreeDNA. */
+    val str: String = "",
+) {
+    fun felder(): Map<String, String> = mapOf(
+        "test_type" to art, "provider" to anbieter, "date" to datum, "haplogroup" to haplogruppe, "note" to notiz, "restriction" to schutz,
+        "mutations" to if (art == "mtDNA") mutationen else "", "str" to if (art == "Y-DNA") str else "",
+    )
         .mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
 }
 
@@ -165,13 +237,15 @@ data class DnaTestEingabe(val art: String, val anbieter: String = "", val datum:
 data class DnaTrefferEingabe(
     val andere: String = "", val name: String = "", val cm: String = "", val segmente: String = "", val laengstes: String = "",
     val anbieter: String = "", val datum: String = "", val notiz: String = "", val tabelle: String = "", val schutz: String = "",
+    /** Gemeinsame Treffer: weitere Treffer der Person, die auch mit diesem uebereinstimmen, durch Semikolon getrennt. */
+    val gemeinsam: String = "",
 ) {
     /** Mindestens: wer (Person oder Name) und wie viel - oder eine Segmenttabelle, aus der das Modul die Menge liest. */
     val vollstaendig get() = (andere.isNotBlank() || name.isNotBlank()) && (zahl(cm) != null || tabelle.isNotBlank())
 
     fun felder(): Map<String, String> = mapOf(
         "other" to andere, "name" to if (andere.isBlank()) name else "", "cm" to zahl(cm).orEmpty(), "segments" to segmente.filter(Char::isDigit),
-        "longest" to zahl(laengstes).orEmpty(), "provider" to anbieter, "date" to datum, "note" to notiz, "table" to tabelle, "restriction" to schutz,
+        "longest" to zahl(laengstes).orEmpty(), "provider" to anbieter, "date" to datum, "note" to notiz, "table" to tabelle, "restriction" to schutz, "shared" to gemeinsam,
     ).mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
 
     private companion object {
@@ -248,3 +322,94 @@ fun dnaDatum(gedcom: String, sprache: java.util.Locale = java.util.Locale.getDef
  */
 fun DnaPerson.selbstGetestet(): Boolean =
     matches.isNotEmpty() || entries.any { it.xref == xref && (it.kind == "autosomal" || (it.kind == "test" && it.value.equals("Autosomal", ignoreCase = true))) }
+
+// ── Gruppen gemeinsamer Treffer (ApiClusters, ab Stufe 6) ──
+
+@Serializable
+data class DnaClusterTreffer(val other: String? = null, val private: Boolean = false, val name: String? = null, val cm: Double = 0.0, val inRange: Boolean = false, val groups: List<Int> = emptyList())
+
+@Serializable
+data class DnaClusterGruppe(val size: Int = 0, val added: Int = 0)
+
+@Serializable
+data class DnaRegion(val chromosome: String = "", val start: Long = 0, val end: Long = 0, val cm: Double = 0.0)
+
+@Serializable
+data class DnaTriangel(val members: List<String> = emptyList(), val independent: Boolean = false, val regions: List<DnaRegion> = emptyList())
+
+@Serializable
+data class DnaTriangulation(val minimumCm: Double = 0.0, val minimumCmX: Double = 0.0, val build: String = "", val unchecked: Int = 0, val groups: List<DnaTriangel> = emptyList())
+
+/** Treffer einer Person in Gruppen nach der Leeds-Methode; [triangulation] nur fuer Mitglieder. */
+@Serializable
+data class DnaCluster(
+    val method: String = "", val minimumCm: Double = 0.0, val maximumCm: Double = 0.0,
+    val matches: List<DnaClusterTreffer> = emptyList(), val groups: List<DnaClusterGruppe> = emptyList(),
+    val unknownSharedNames: List<String> = emptyList(), val triangulation: DnaTriangulation? = null,
+)
+
+// ── Treffer ausserhalb des Baums einordnen (ApiPlacement, ab Stufe 10) ──
+
+@Serializable
+data class DnaPlatz(val anchor: String? = null, val down: Int = 0, val withPartner: Boolean = false, val partner: String? = null)
+
+@Serializable
+data class DnaPlatzVerwandt(val tested: String = "", val code: String = "", val text: String = "", val up: Int = 0, val down: Int = 0, val half: Boolean = false)
+
+@Serializable
+data class DnaPlatzGruppe(val ratio: Double = 1.0, val places: List<DnaPlatz> = emptyList(), val relationships: List<DnaPlatzVerwandt> = emptyList())
+
+@Serializable
+data class DnaEinordnung(
+    val name: String = "", val used: List<String> = emptyList(), val dropped: List<String> = emptyList(),
+    val siblings: Boolean = false, val without: List<String> = emptyList(), val groups: List<DnaPlatzGruppe> = emptyList(),
+)
+
+// ── Chromosomen-Karte (ApiChromosomes, nur Mitglieder) ──
+
+@Serializable
+data class DnaKartenFarbe(val colour: String = "", val commonAncestors: List<String> = emptyList(), val matches: List<String> = emptyList())
+
+@Serializable
+data class DnaUeberlappung(val chromosome: String = "", val start: Long = 0, val end: Long = 0, val first: String = "", val second: String = "")
+
+@Serializable
+data class DnaAbdeckungSeiten(val paternal: Double? = null, val maternal: Double? = null)
+
+@Serializable
+data class DnaKarte(
+    val build: String = "", val svg: String = "", val legend: List<DnaKartenFarbe> = emptyList(), val coverage: DnaAbdeckungSeiten? = null,
+    val overlaps: List<DnaUeberlappung> = emptyList(), val overlapsLeftOut: Int = 0, val matchesWithoutSegments: Int = 0,
+)
+
+// ── Alte DNA (ApiAncient, ab Stufe 14; Daten AADR, CC0) ──
+
+@Serializable
+data class DnaProbe(
+    val id: String = "", val haplogroup: String = "", val date: String = "", val dateBp: Int? = null, val locality: String = "",
+    val country: String = "", val latitude: Double? = null, val longitude: Double? = null, val publication: String = "", val doi: String? = null,
+)
+
+@Serializable
+data class DnaAltLinie(
+    val haplogroup: String = "", val from: String = "", val calculated: Boolean = false, val contradiction: DnaWiderspruch? = null,
+    val shared: String = "", val tmrca: Int? = null, val count: Int = 0, val below: Int = 0, val samples: List<DnaProbe> = emptyList(),
+)
+
+/** [status] je Linie: ok, none (keine Haplogruppe), unplaced (nicht im Baum von YFull), far (keine Probe in der Naehe). */
+@Serializable
+data class DnaAlt(val version: String = "", val status: Map<String, String> = emptyMap(), val lines: Map<String, DnaAltLinie?> = emptyMap())
+
+// ── WikiTree (ApiWikiTree, ab Stufe 12; nur auf Wunsch des Nutzers abrufen, nichts speichern) ──
+
+@Serializable
+data class DnaWikiTree(
+    val wikiTreeId: String? = null, val url: String? = null, val wikiTreeError: String? = null,
+    val counts: Map<String, Int> = emptyMap(), val yHaplogroups: List<String> = emptyList(), val mtHaplogroups: List<String> = emptyList(),
+    val yContradiction: DnaWiderspruch? = null, val mtContradiction: DnaWiderspruch? = null,
+    val comparedY: Boolean = false, val comparedMt: Boolean = false,
+)
+
+fun DnaCluster.kennungen(): Set<String> = (matches.mapNotNull { it.other } + triangulation?.groups.orEmpty().flatMap { it.members }).toSet()
+fun DnaEinordnung.kennungen(): Set<String> = (used + dropped + groups.flatMap { g -> g.places.flatMap { listOfNotNull(it.anchor, it.partner) } + g.relationships.map { it.tested } }).toSet()
+fun DnaAlt.kennungen(): Set<String> = lines.values.mapNotNull { it?.from }.filter { it.isNotEmpty() }.toSet()

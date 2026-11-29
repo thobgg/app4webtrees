@@ -59,8 +59,8 @@ import java.util.Locale
  * dna4webtrees; hier wird nur gezeigt. Eintragen geht am PC (eigene Formulare) und im Browser.
  */
 
-/** Die Bereiche der Ansicht; [Abdeckung], [Gestuetzt] und [Baum] nur am PC. */
-enum class DnaBereich { Linien, Eintraege, Treffer, Tester, Abdeckung, Gestuetzt, Baum }
+/** Die Bereiche der Ansicht; ab [Abdeckung] nur am PC. */
+enum class DnaBereich { Linien, Eintraege, Treffer, Tester, Abdeckung, Gestuetzt, Gruppen, Karte, Alt, Baum }
 
 /** Centimorgan zur Anzeige: ganze Werte ohne Komma, sonst eine Stelle in der Schreibweise der Sprache ("849,9"). */
 fun cmText(wert: Double, sprache: Locale = Locale.getDefault()): String =
@@ -92,13 +92,19 @@ fun DnaAnsicht(
     zuerst: DnaBereich = DnaBereich.Linien, mitBaum: Boolean = false, stand: Int = 0, onLink: (String) -> Unit = {},
 ) {
     var bereich by remember { mutableStateOf(zuerst) }
+    // Was das Modul auf diesem Server kann (alte DNA nur mit geladenen Daten)
+    val modul by produceState<de.bgghome.webtrees.nativ.api.DnaModulInfo?>(null, client) {
+        value = withContext(Dispatchers.IO) { runCatching { client.dnaModul() }.getOrNull() }
+    }
     Column(modifier.fillMaxSize()) {
         // Eine Zeile zum Wischen: vier Knoepfe brechen am Handy sonst in zwei Zeilen um
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 DnaBereich.Linien to Res.string.dna_area_lines, DnaBereich.Eintraege to Res.string.dna_area_entries,
                 DnaBereich.Treffer to Res.string.dna_area_matches, DnaBereich.Tester to Res.string.dna_area_testers,
-            ).plus(if (mitBaum) listOf(DnaBereich.Abdeckung to Res.string.dna_area_coverage, DnaBereich.Gestuetzt to Res.string.dna_area_evidence,
+            ).plus(if (mitBaum) listOfNotNull(DnaBereich.Abdeckung to Res.string.dna_area_coverage, DnaBereich.Gestuetzt to Res.string.dna_area_evidence,
+                DnaBereich.Gruppen to Res.string.dna_area_groups, DnaBereich.Karte to Res.string.dna_area_map,
+                (DnaBereich.Alt to Res.string.dna_area_ancient).takeIf { modul?.ancient != null },
                 DnaBereich.Baum to Res.string.dna_area_tree) else emptyList()).forEach { (b, text) ->
                 FilterChip(selected = bereich == b, onClick = { bereich = b }, label = { Text(stringResource(text), maxLines = 1, softWrap = false) })
             }
@@ -110,7 +116,10 @@ fun DnaAnsicht(
             DnaBereich.Baum -> BaumBereich(client, tree, stand, onPerson, onLink, Modifier.weight(1f))
             DnaBereich.Abdeckung -> AbdeckungBereich(client, tree, xref, stand, onPerson, Modifier.weight(1f))
             DnaBereich.Gestuetzt -> GestuetztBereich(client, tree, xref, stand, onPerson, Modifier.weight(1f))
-            else -> PersonBereich(client, tree, xref, bereich, stand, onPerson, onLink, Modifier.weight(1f))
+            DnaBereich.Gruppen -> ModulBereich(client, tree, stand, Modifier.weight(1f), { client.dnaCluster(tree, xref) }, { it.kennungen() }) { g -> gruppen(g.daten, g::person, g::name, onPerson) }
+            DnaBereich.Karte -> ModulBereich(client, tree, stand, Modifier.weight(1f), { client.dnaKarte(tree, xref) }, { k -> k.legend.flatMap { it.commonAncestors + it.matches }.toSet() }) { g -> karte(g.daten, g::name) }
+            DnaBereich.Alt -> ModulBereich(client, tree, stand, Modifier.weight(1f), { client.dnaAlt(tree, xref) }, { it.kennungen() }) { g -> altDna(g.daten, g::name, onLink) }
+            else -> PersonBereich(client, tree, xref, bereich, stand, onPerson, onLink, Modifier.weight(1f), pc = mitBaum)
         }
     }
 }
@@ -127,14 +136,31 @@ private fun <T> Bereichsliste(ergebnis: Result<Geladen<T>>?, modifier: Modifier,
     }
 }
 
+/** Ein Bereich, der eine Modulantwort laedt, die Personen dazu holt und als Liste zeigt. */
 @Composable
-private fun PersonBereich(client: WtClient, tree: String, xref: String, bereich: DnaBereich, stand: Int, onPerson: (String) -> Unit, onLink: (String) -> Unit, modifier: Modifier) {
+private fun <T> ModulBereich(
+    client: WtClient, tree: String, stand: Int, modifier: Modifier, laden: suspend () -> T, kennungen: (T) -> Set<String>, inhalt: LazyListScope.(Geladen<T>) -> Unit,
+) {
+    val ergebnis by produceState<Result<Geladen<T>>?>(null, tree, stand, laden) {
+        value = null
+        value = withContext(Dispatchers.IO) { runCatching { laden().let { Geladen(it, dnaPersonenLaden(client, tree, kennungen(it))) } } }
+    }
+    Bereichsliste(ergebnis, modifier, inhalt)
+}
+
+@Composable
+private fun PersonBereich(client: WtClient, tree: String, xref: String, bereich: DnaBereich, stand: Int, onPerson: (String) -> Unit, onLink: (String) -> Unit, modifier: Modifier, pc: Boolean = false) {
     val ergebnis by produceState<Result<Geladen<DnaPerson>>?>(null, tree, xref, stand) {
         value = null
         value = withContext(Dispatchers.IO) { runCatching { client.dnaPerson(tree, xref).let { Geladen(it, dnaPersonenLaden(client, tree, it.kennungen())) } } }
     }
     Bereichsliste(ergebnis, modifier) { g ->
-        if (bereich == DnaBereich.Eintraege) eintraege(g, onPerson, onLink) else treffer(g.daten.matches, g, onPerson, onLink, mitErfasser = false)
+        if (bereich == DnaBereich.Eintraege) {
+            eintraege(g, onPerson, onLink)
+            strVergleich(g.daten.yStr, g::person, onPerson)
+            // WikiTree nur, wenn der Verwalter es eingeschaltet hat und die Person eine Kennung dort hat; abgefragt wird erst auf Tipp
+            if (g.daten.wikiTreeId != null) item("wt") { WikiTreeAbschnitt(client, tree, xref, onLink) }
+        } else treffer(g.daten.matches, g, onPerson, onLink, mitErfasser = false, einordnen = if (pc) Einordnen(client, tree) else null)
     }
 }
 
@@ -176,7 +202,14 @@ private fun EintragZeile(e: DnaEintrag, eingerueckt: Boolean = false, onLink: (S
         val wert = if (e.kind == "test" && e.value.equals("Autosomal", ignoreCase = true)) stringResource(Res.string.dna_kind_autosomal) else e.value
         Text(wert.ifEmpty { artText(e) }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         Klein(listOf(artText(e).takeIf { e.value.isNotEmpty() }, e.provider, dnaDatum(e.date)).filter { !it.isNullOrBlank() }.joinToString(" · "))
-        e.calculated?.takeIf { it.clade.isNotEmpty() }?.let { Klein(stringResource(Res.string.dna_calculated, it.clade, it.tree)) }
+        e.str?.let { Klein(stringResource(Res.string.dna_str, it.markers) + if (it.level > 0) " · " + stringResource(Res.string.dna_str_level, it.level) else "") }
+        e.calculated?.takeIf { it.clade.isNotEmpty() }?.let { c ->
+            Klein(stringResource(Res.string.dna_calculated, c.clade, c.tree) + (c.match?.let { " · " + stringResource(Res.string.dna_calc_match, prozentText(it / 100)) } ?: ""))
+        }
+        e.age?.takeIf { it.formed != null || it.tmrca != null }?.let { a ->
+            fun j(v: Int?) = v?.let { String.format(Locale.getDefault(), "%,d", it) } ?: "–"
+            Klein(stringResource(Res.string.dna_age, a.clade, j(a.formed), j(a.tmrca)))
+        }
         schutzText(e.restriction)?.let { Klein(it) }
         Verweise(e.links.map { it.site to it.url }, onLink)
     }
@@ -204,11 +237,14 @@ private fun schutzText(schutz: String?): String? = when (schutz) {
 }
 
 /** [mitErfasser]: in der Uebersicht des Baums steht ueber jedem Treffer, bei wem er eingetragen ist. */
-private fun LazyListScope.treffer(liste: List<DnaTreffer>, g: Geladen<*>, onPerson: (String) -> Unit, onLink: (String) -> Unit, mitErfasser: Boolean) {
+/** Am PC: Treffer ausserhalb des Baums lassen sich einordnen. */
+private class Einordnen(val client: WtClient, val tree: String)
+
+private fun LazyListScope.treffer(liste: List<DnaTreffer>, g: Geladen<*>, onPerson: (String) -> Unit, onLink: (String) -> Unit, mitErfasser: Boolean, einordnen: Einordnen? = null) {
     if (liste.isEmpty() && !mitErfasser) item("keine") { Absatz(stringResource(Res.string.dna_matches_none)) }
     items(liste, key = { "m" + it.recordedAt + it.factId }) { m ->
         if (mitErfasser) Klein(g.name(m.recordedAt) + "  ↔", Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-        TrefferZeile(m, g, onPerson, onLink)
+        TrefferZeile(m, g, onPerson, onLink, einordnen)
         HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
     // Die ueblichen Werte stehen unter CC BY - die Quelle gehoert dazu, sobald einer gezeigt wird
@@ -216,7 +252,7 @@ private fun LazyListScope.treffer(liste: List<DnaTreffer>, g: Geladen<*>, onPers
 }
 
 @Composable
-private fun TrefferZeile(m: DnaTreffer, g: Geladen<*>, onPerson: (String) -> Unit, onLink: (String) -> Unit) {
+private fun TrefferZeile(m: DnaTreffer, g: Geladen<*>, onPerson: (String) -> Unit, onLink: (String) -> Unit, einordnen: Einordnen? = null) {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         val andere = m.other
         when {
@@ -245,7 +281,17 @@ private fun TrefferZeile(m: DnaTreffer, g: Geladen<*>, onPerson: (String) -> Uni
             m.x?.takeIf { it.possible }?.let { x ->
                 Klein(x.nearestCommonAncestor?.let { stringResource(Res.string.dna_match_x_via, g.name(it)) } ?: stringResource(Res.string.dna_match_x_possible))
             }
-            m.warnings.forEach { w -> warnText(w)?.let { Warnzeile(it, Modifier) } }
+            m.estimate?.let { e -> einschaetzungText(e)?.let { Klein(it) } }
+            GemeinsameTreffer(m.sharedMatches) { g.name(it) }
+            m.warnings.forEach { w ->
+                // Mit Verhaeltnis ("1 : 120") sagt die Warnung, wie deutlich der Widerspruch ist
+                val ratio = m.estimate?.treeRatio
+                val text = if (w == DnaWarnung.UNWAHRSCHEINLICH && ratio != null) stringResource(Res.string.dna_warn_unlikely_ratio, verhaeltnis(ratio)) else warnText(w)
+                text?.let { Warnzeile(it, Modifier) }
+            }
+            if (einordnen != null && m.other == null && !m.private && !m.name.isNullOrBlank()) {
+                EinordnenKnopf(einordnen.client, einordnen.tree, m.recordedAt, m.name, onPerson)
+            }
             Verweise(listOfNotNull(m.sharedCmUrl?.let { stringResource(Res.string.dna_link_shared_cm) to it }), onLink)
         }
     }
@@ -390,6 +436,11 @@ private fun GestuetztBereich(client: WtClient, tree: String, xref: String, stand
         }
     }
 }
+
+@Composable internal fun DnaTitel(text: String) = Titel(text)
+@Composable internal fun DnaAbsatz(text: String) = Absatz(text)
+@Composable internal fun DnaKlein(text: String, modifier: Modifier = Modifier) = Klein(text, modifier)
+@Composable internal fun DnaWarnzeile(text: String, modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) = Warnzeile(text, modifier)
 
 @Composable
 private fun Titel(text: String) {

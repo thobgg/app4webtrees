@@ -58,6 +58,12 @@ fun explain(e: Exception): String = when (e) {
     is ApiException -> when (e.code) {
         "private" -> Texte.t(Res.string.err_private)
         "not-found", "individual-not-found" -> Texte.t(Res.string.err_not_found)
+        "not-member", "not-logged-in" -> Texte.t(Res.string.dna_err_members)
+        // Schreib-Routen des Moduls dna4webtrees
+        "str-unreadable", "str-only-ydna" -> Texte.t(Res.string.dna_err_str)
+        "mutations-unreadable", "mutations-only-mtdna" -> Texte.t(Res.string.dna_err_mutations)
+        "table-unreadable", "table-several-matches" -> Texte.t(Res.string.dna_err_table)
+        "match-incomplete" -> Texte.t(Res.string.dna_err_incomplete)
         "not-editable", "not-editor" -> Texte.t(Res.string.err_not_editable)
         "fact-locked", "family-locked" -> Texte.t(Res.string.err_locked)
         "invalid-date" -> Texte.t(Res.string.err_invalid_date)

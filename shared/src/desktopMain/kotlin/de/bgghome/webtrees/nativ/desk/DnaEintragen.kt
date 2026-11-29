@@ -79,6 +79,11 @@ fun DnaEintragenDialog(art: DnaFormular, client: WtClient, tree: String, xref: S
                     // Eine Haplogruppe gibt es nur fuer Y-DNA und mtDNA
                     if (test.art != "Autosomal") OutlinedTextField(test.haplogruppe, { test = test.copy(haplogruppe = it) }, Modifier.fillMaxWidth(),
                         label = { Text(stringResource(Res.string.dna_form_haplogroup)) }, singleLine = true)
+                    // Mutationsliste nur fuer mtDNA und nur, wenn das Modul sie einordnen kann; Y-STR nur fuer Y-DNA (ab Modul-Stufe 13)
+                    if (test.art == "mtDNA" && m?.mtreeMutations == true) OutlinedTextField(test.mutationen, { test = test.copy(mutationen = it) }, Modifier.fillMaxWidth().heightIn(max = 120.dp),
+                        label = { Text(stringResource(Res.string.dna_form_mutations)) }, minLines = 2)
+                    if (test.art == "Y-DNA" && (m?.level ?: 0) >= 13) OutlinedTextField(test.str, { test = test.copy(str = it) }, Modifier.fillMaxWidth().heightIn(max = 120.dp),
+                        label = { Text(stringResource(Res.string.dna_form_str)) }, minLines = 2)
                     OutlinedTextField(test.notiz, { test = test.copy(notiz = it) }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.dna_form_note)) }, minLines = 2)
                 } else {
                     PersonSuche(client, tree, xref, andere) { andere = it }
@@ -99,6 +104,8 @@ fun DnaEintragenDialog(art: DnaFormular, client: WtClient, tree: String, xref: S
                     OutlinedTextField(treffer.notiz, { treffer = treffer.copy(notiz = it) }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.dna_form_note)) }, minLines = 2)
                     OutlinedTextField(treffer.tabelle, { treffer = treffer.copy(tabelle = it) }, Modifier.fillMaxWidth().heightIn(max = 140.dp),
                         label = { Text(stringResource(Res.string.dna_form_table)) }, minLines = 2)
+                    if ((m?.level ?: 0) >= 6) OutlinedTextField(treffer.gemeinsam, { treffer = treffer.copy(gemeinsam = it) }, Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(Res.string.dna_form_shared)) }, singleLine = true)
                 }
                 fehler?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
