@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 class GedcomLeserTest {
 
     private val falkenrath = File("../testdaten/falkenrath-1.3.ged")
-    private val stufe2 = setOf("024", "126", "127", "228", "310", "311", "315", "330", "420", "421", "510", "511", "512", "513") +
+    private val stufe2 = setOf("024", "025", "126", "127", "128", "228", "229", "310", "311", "315", "330", "420", "421", "510", "511", "512", "513") +
         Regelkatalog.alle.map { it.id }.filter { it.startsWith("6") }.toSet()
 
     @Test
@@ -32,7 +32,7 @@ class GedcomLeserTest {
         assertEquals(listOf("I307", "I319", "I321", "I340", "I342", "I370", "I376"), e.treffer.getValue("010").map { it.person }.sortedBy { it!!.drop(1).toInt() })
         // Fakten tragen Kennungen, damit Treffer auf sie zeigen koennen
         assertTrue(b.individuals.values.all { i -> i.facts.all { it.id.isNotEmpty() } })
-        assertEquals(77, Regelkatalog.alle.size)
+        assertEquals(80, Regelkatalog.alle.size)
     }
 
     @Test

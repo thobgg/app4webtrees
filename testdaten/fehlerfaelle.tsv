@@ -151,3 +151,9 @@ regel	version	kennungen	fehler
 624	7.0	E624 E624M	CONC, RELA, ROLE godparent, SEX f, EXID ohne TYPE, LANG German, FORM jpg mit TYPE, CHAR und FILE im Kopf
 625	5.5.1	E625	Text hinter EMIG
 625	7.0	E625	Text hinter EMIG
+025	5.5.1	E025	Vater als Taufpate des eigenen Kindes
+128	5.5.1	EF128	Trauzeuge bei der Heirat 15 Jahre alt (Grenze 16)
+229	5.5.1	E229	Zwei Geburten an einer Person
+025	7.0	E025	Vater als Taufpate des eigenen Kindes
+128	7.0	EF128	Trauzeuge bei der Heirat 15 Jahre alt (Grenze 16)
+229	7.0	E229	Zwei Geburten an einer Person

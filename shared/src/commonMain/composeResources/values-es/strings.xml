@@ -2135,4 +2135,7 @@
     <string name="dna_err_mutations">No se pudieron leer las mutaciones ADNmt.</string>
     <string name="dna_err_table">No se pudo leer la tabla de segmentos o contiene más de una coincidencia.</string>
     <string name="dna_err_incomplete">Indique la otra persona o un nombre, y la cantidad compartida en cM o una tabla de segmentos.</string>
+    <string name="regel_025">¿Figura un progenitor como padrino o madrina de su propio hijo?</string>
+    <string name="regel_128">¿Es un testigo de boda más joven que el límite?</string>
+    <string name="regel_229">¿Tiene una persona dos nacimientos, bautismos, defunciones o entierros?</string>
 </resources>

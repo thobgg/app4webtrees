@@ -2116,4 +2116,7 @@
     <string name="dna_err_mutations">De mtDNA-mutaties konden niet worden gelezen.</string>
     <string name="dna_err_table">De segmententabel kon niet worden gelezen of bevat meer dan één match.</string>
     <string name="dna_err_incomplete">Geef de andere persoon of een naam op en de gedeelde hoeveelheid in cM of een segmententabel.</string>
+    <string name="regel_025">Staat een ouder als peter of meter van het eigen kind?</string>
+    <string name="regel_128">Is een huwelijksgetuige jonger dan de grens?</string>
+    <string name="regel_229">Heeft een persoon twee geboorten, dopen, overlijdens of begrafenissen?</string>
 </resources>

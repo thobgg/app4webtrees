@@ -60,6 +60,7 @@ object Regelkatalog {
         Regel("022", C, W, null, null),
         Regel("023", C, W, null, null),
         Regel("024", C, W, null, null),
+        Regel("025", C, W, null, null),
 
         Regel("110", A, F, 110.0, J),
         Regel("111", A, F, 14.0, J),
@@ -79,6 +80,7 @@ object Regelkatalog {
         Regel("125", A, F, null, null),
         Regel("126", A, W, 12.0, J),
         Regel("127", A, W, 110.0, J),
+        Regel("128", A, W, 16.0, J),
 
         Regel("210", S, F, null, null),
         Regel("211", S, W, null, null),
@@ -97,6 +99,7 @@ object Regelkatalog {
         Regel("225", S, F, null, null),
         Regel("226", S, W, null, null),
         Regel("228", S, W, 2.0, J),
+        Regel("229", S, W, null, null),
         Regel("319", S, W, null, null),
 
         Regel("310", NA, W, null, null),

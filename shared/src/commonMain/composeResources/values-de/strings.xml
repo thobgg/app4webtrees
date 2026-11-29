@@ -2135,4 +2135,7 @@
     <string name="dna_err_mutations">Die mtDNA-Mutationen ließen sich nicht lesen.</string>
     <string name="dna_err_table">Die Segmenttabelle ließ sich nicht lesen oder enthält mehr als einen Treffer.</string>
     <string name="dna_err_incomplete">Bitte die andere Person oder einen Namen angeben und die gemeinsame Menge in cM oder eine Segmenttabelle.</string>
+    <string name="regel_025">Steht ein Elternteil als Pate des eigenen Kindes?</string>
+    <string name="regel_128">Ist ein Trauzeuge jünger als die Grenze?</string>
+    <string name="regel_229">Hat eine Person zwei Geburten, Taufen, Tode oder Begräbnisse?</string>
 </resources>

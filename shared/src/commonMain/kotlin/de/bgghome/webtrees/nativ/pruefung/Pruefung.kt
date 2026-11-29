@@ -277,6 +277,9 @@ private val MAENNLICH = setOf(
     "John", "William", "James", "Charles", "George", "Henry", "Edward", "Frederick", "Robert", "Joseph",
 )
 private val PLATZHALTER = Regex("(?i)^(unbekannt|unknown|n\\.?\\s?n\\.?|\\?+|keine angaben?|ohne namen|namenlos|xx+)$")
+/** Ereignisse, die jeder Mensch nur einmal hat. */
+private val EINMALIG = setOf("BIRT", "CHR", "DEAT", "BURI", "CREM")
+
 private val PATEN = Regex("(?i)^\\s*(paten|pate|patin|taufpaten|taufzeugen|zeugen|trauzeugen|godparents?|sponsors?|witnesses?)\\s*:\\s*(.+)$")
 
 /**
@@ -405,6 +408,13 @@ private class Regeln(val m: PModell, val jetzt: Int, val texte: (String) -> Stri
             }
         }
 
+        // Vater oder Mutter als Pate des eigenen Kindes - meist ein verwechselter Name oder ein falsch verknuepfter Pate
+        "025" -> paten().filter { (ev, _) -> ev.familie == null }.mapNotNull { (ev, pate) ->
+            val kind = ev.person?.let { m.p[it] } ?: return@mapNotNull null
+            val eltern = kind.eltern.flatMap { f -> listOfNotNull(m.f[f]?.vater, m.f[f]?.mutter) }
+            if (pate.xref in eltern) T(ev.person, kind.eltern.firstOrNull(), "${ev.art} ${d(ev.datum)}: ${n(pate)}", ref(ev.record, ev.fakt)) else null
+        }
+
         // ── 1xx Altersgrenzen ──
         "110" -> personen.mapNotNull { p -> jahre(p.geb, p.tod)?.takeIf { it > (g ?: 110.0) }?.let { T(p.xref, null, "* ${d(p.geb)}  † ${d(p.tod)} = ${jahreText(it)}", geb(p), tod(p)) } }
         "111" -> elterAlter(false, unter = g ?: 14.0)
@@ -463,11 +473,23 @@ private class Regeln(val m: PModell, val jetzt: Int, val texte: (String) -> Stri
             T(p.xref, null, "* ${d(p.geb)}, " + w("keine_sterbeangabe") + if (!p.tot) " – " + w("lebend") else "", geb(p))
         }
 
+        // Trauzeugen: ab 12 Jahren (darunter meldet 126), aber juenger als die Grenze
+        "128" -> paten().filter { (ev, _) -> ev.familie != null }.mapNotNull { (ev, zeuge) ->
+            val a = jahre(zeuge.geb, ev.datum) ?: return@mapNotNull null
+            if (a >= 12 && a < (g ?: 16.0)) T(ev.person, ev.familie, "${ev.art} ${d(ev.datum)}: ${n(zeuge)} * ${d(zeuge.geb)} = ${jahreText(a)}", ref(ev.record, ev.fakt), geb(zeuge)) else null
+        }
+
         // ── 2xx Struktur ──
         "210" -> personen.filter { it.leer && it.ehen.isEmpty() && it.eltern.isEmpty() }.map { T(it.xref, null, it.xref) }
         "211" -> personen.filter { it.ehen.isEmpty() && it.eltern.isEmpty() }.map { T(it.xref, null, n(it)) }
         "212" -> familien.filter { it.kinder.isEmpty() }.flatMap { f -> m.partner(f).filter { it.leer }.map { T(it.xref, f.xref, w("ohne_angaben")) } }
         "213" -> personen.filter { it.eltern.size > 1 }.map { T(it.xref, it.eltern.first(), w("familien") + " " + it.eltern.joinToString(", ")) }
+        // Zwei Geburten, Taufen, Tode oder Begraebnisse an einer Person - oft ein Rest vom Zusammenfuehren zweier Datensaetze
+        "229" -> personen.flatMap { p ->
+            p.fakten.filter { it.tag in EINMALIG }.groupBy { it.tag }.filterValues { it.size > 1 }.map { (_, fs) ->
+                T(p.xref, null, fs.first().label.ifBlank { fs.first().tag } + " " + fs.size + "×: " + fs.joinToString(", ") { fa -> datumAus(fa)?.text ?: "–" }, ref(p.xref, fs[1]))
+            }
+        }
         "214" -> personen.flatMap { p -> p.eltern.filter { it in p.ehen }.map { T(p.xref, it, w("kind_und_elternteil")) } }
         "215" -> familien.mapNotNull { f ->
             val v = m.vater(f); val mu = m.mutter(f)
