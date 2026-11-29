@@ -2140,4 +2140,5 @@
     <string name="regel_229">Hat eine Person zwei Geburten, Taufen, Tode oder Begräbnisse?</string>
     <string name="login_password_show">Passwort anzeigen</string>
     <string name="login_password_hide">Passwort verbergen</string>
+    <string name="desk_place_image_take">Als Ortsbild übernehmen</string>
 </resources>

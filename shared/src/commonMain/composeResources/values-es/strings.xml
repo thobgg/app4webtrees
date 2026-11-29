@@ -2140,4 +2140,5 @@
     <string name="regel_229">¿Tiene una persona dos nacimientos, bautismos, defunciones o entierros?</string>
     <string name="login_password_show">Mostrar contraseña</string>
     <string name="login_password_hide">Ocultar contraseña</string>
+    <string name="desk_place_image_take">Usar como imagen del lugar</string>
 </resources>

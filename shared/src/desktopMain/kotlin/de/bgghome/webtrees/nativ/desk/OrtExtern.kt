@@ -57,6 +57,11 @@ object OrtExtern {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
     /** GET mit Zwischenspeicher; faellt der Dienst aus, gilt der alte Stand weiter. Null, wenn es nichts gibt. */
+    /** Ein Bild aus Wikimedia Commons als Bytes, fuer "Als Ortsbild uebernehmen"; null, wenn es nicht zu laden ist. */
+    fun bildLaden(url: String): ByteArray? = runCatching {
+        http.newCall(Request.Builder().url(url).header("User-Agent", userAgent).build()).execute().use { a -> if (a.isSuccessful) a.body?.bytes() else null }
+    }.getOrNull()
+
     private fun holen(url: String): JsonElement? {
         val name = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
         val datei = File(ordner(), "$name.json")

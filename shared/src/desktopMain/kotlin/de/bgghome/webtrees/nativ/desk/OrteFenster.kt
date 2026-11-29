@@ -408,7 +408,7 @@ private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String)
             when (reiter) {
                 OrtReiter.Personen -> Rollbar { Personen(o, viewModel, onBlatt) }
                 OrtReiter.Geschichte -> Rollbar { Geschichte(o, viewModel, onBlatt) }
-                OrtReiter.Daten -> Rollbar { Daten(o, onWahl, openWeb, viewModel?.client?.userAgent) }
+                OrtReiter.Daten -> Rollbar { Daten(o, onWahl, openWeb, viewModel?.client?.userAgent, pflege) }
                 OrtReiter.Notizen -> Rollbar { OrtNotizen(o, pflege) }
                 OrtReiter.Quellen -> Rollbar { OrtQuellen(o, pflege, openWeb) }
                 OrtReiter.Medien -> Rollbar { OrtMedien(o, pflege, openWeb) }
@@ -520,7 +520,7 @@ private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String
 }
 
 @Composable
-private fun Daten(o: PlaceDetail, onWahl: (String) -> Unit, openWeb: (String) -> Unit, userAgent: String? = null) {
+private fun Daten(o: PlaceDetail, onWahl: (String) -> Unit, openWeb: (String) -> Unit, userAgent: String? = null, pflege: OrtPflege? = null) {
     val farben = MaterialTheme.colorScheme
     val loc = o.location
     // Von aussen (GOV, Wikimedia, GenWiki) - im Hintergrund, 7 Tage zwischengespeichert
@@ -538,7 +538,7 @@ private fun Daten(o: PlaceDetail, onWahl: (String) -> Unit, openWeb: (String) ->
     fun Verweis(text: String, onClick: () -> Unit) =
         Text(text, Modifier.clickable(onClick = onClick), style = MaterialTheme.typography.bodyMedium, color = farben.primary)
 
-    OrtKopf(o, aussen, openWeb) {
+    OrtKopf(o, aussen, openWeb, pflege) {
         Zeile(Res.string.desk_place_levels) { Text(o.levels.joinToString(" › "), style = MaterialTheme.typography.bodyMedium) }
         // Art aus dem Ortsdatensatz (Hof, Haus, Gemeinde ...) - macht aus einem Unterort ein Gebaeude
         // Art als Text und, wenn vorhanden, die GOV-Typnummer (GEDCOM-L 2 _GOVTYPE) mit GOV-Namen - sie entscheidet im Haeuserteil
@@ -805,7 +805,7 @@ internal fun ortAussen(o: PlaceDetail, userAgent: String?): OrtAussen {
 /** Kopf der Ortsseite wie im Ortsregister: Titelbild, Kacheln, GOV-Hierarchie, Nachschlagen. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Unit, angaben: @Composable () -> Unit) {
+private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Unit, pflege: OrtPflege? = null, angaben: @Composable () -> Unit) {
     val farben = MaterialTheme.colorScheme
     val leaf = o.levels.firstOrNull() ?: o.name
     // Titelbild: ein eigenes Foto am Ortsdatensatz geht vor, sonst der Vorschlag aus Wikimedia Commons
@@ -814,7 +814,20 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
     // Bilder aus Wikimedia Commons zum Grossansehen: der Vorschlag (wenn er oben steht) und die Galerie darunter
     val commons = listOfNotNull(vorschlag.takeIf { eigenes == null }) + aussen?.wiki?.galerie.orEmpty()
     var gross by remember(o.name) { mutableStateOf<Int?>(null) }
-    gross?.let { i -> CommonsBetrachter(commons, i, openWeb) { gross = null } }
+    // Wer bearbeiten darf, haengt ein Commons-Bild als Medienobjekt an den Ortsdatensatz - mit Urheber, Lizenz und Quelle
+    // in der Notiz, wie die Lizenzen es verlangen. Danach steht es oben als eigenes Bild.
+    val uebernehmen: (suspend (OrtBild) -> Unit)? = pflege?.let { pf ->
+        { b ->
+            val bytes = withContext(Dispatchers.IO) { OrtExtern.bildLaden(b.bild) } ?: throw java.io.IOException(b.bild)
+            val datei = b.seite.substringAfterLast("File:").substringAfterLast('/').let { java.net.URLDecoder.decode(it, "UTF-8") }.ifBlank { "commons.jpg" }
+            val mime = if (datei.lowercase().endsWith(".png")) "image/png" else "image/jpeg"
+            val notiz = listOfNotNull(b.urheber?.let { "© $it" }, b.lizenz, "Wikimedia Commons: " + b.seite).joinToString("\n")
+            val xref = pf.locXref(o)
+            withContext(Dispatchers.IO) { pf.viewModel.client.uploadMedia(pf.tree, xref, bytes, datei, mime, o.levels.firstOrNull() ?: o.name, type = "photo", note = notiz) }
+            pf.onGeaendert()
+        }
+    }
+    gross?.let { i -> CommonsBetrachter(commons, i, openWeb, uebernehmen) { gross = null } }
     val bild: @Composable () -> Unit = { if (eigenes != null || vorschlag != null) {
         Box(Modifier.fillMaxWidth().height(200.dp).border(1.dp, farben.outlineVariant)
             .then(if (eigenes == null && vorschlag != null) Modifier.clickable { gross = 0 } else Modifier)) {
@@ -1091,13 +1104,16 @@ internal fun MediumDialog(m: de.bgghome.webtrees.nativ.api.MediaJson, onDismiss:
 
 /** Grossansicht der Bilder aus Wikimedia Commons: blaettern mit Knoepfen oder Pfeiltasten, Bildnachweis, Link zur Quelle. */
 @Composable
-private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (String) -> Unit, onClose: () -> Unit) {
+private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (String) -> Unit, uebernehmen: (suspend (OrtBild) -> Unit)? = null, onClose: () -> Unit) {
     if (bilder.isEmpty()) return
     var i by remember { mutableStateOf(start.coerceIn(0, bilder.lastIndex)) }
     val b = bilder[i]
     val fokus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { fokus.requestFocus() } }
     fun weiter(d: Int) { i = (i + d + bilder.size) % bilder.size }
+    var laeuft by remember { mutableStateOf(false) }
+    var fehler by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     WtAlertDialog(
         onDismissRequest = onClose,
         title = { Text("${i + 1} / ${bilder.size}") },
@@ -1117,6 +1133,7 @@ private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (Strin
                     Text(stringResource(Res.string.desk_place_gallery_source) + " ↗", Modifier.clickable { openWeb(b.seite) }.padding(4.dp),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
+                fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
         breite = 1000.dp,
@@ -1124,6 +1141,10 @@ private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (Strin
             Row {
                 androidx.compose.material3.TextButton(onClick = { weiter(-1) }, enabled = bilder.size > 1) { Text("‹") }
                 androidx.compose.material3.TextButton(onClick = { weiter(1) }, enabled = bilder.size > 1) { Text("›") }
+                if (uebernehmen != null) androidx.compose.material3.TextButton(enabled = !laeuft, onClick = {
+                    laeuft = true; fehler = null
+                    scope.launch { runCatching { uebernehmen(b) }.onSuccess { onClose() }.onFailure { fehler = meldung(it) }; laeuft = false }
+                }) { Text(stringResource(Res.string.desk_place_image_take)) }
                 androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) }
             }
         },

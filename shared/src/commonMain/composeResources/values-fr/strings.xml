@@ -2140,4 +2140,5 @@
     <string name="regel_229">Une personne a-t-elle deux naissances, baptêmes, décès ou inhumations ?</string>
     <string name="login_password_show">Afficher le mot de passe</string>
     <string name="login_password_hide">Masquer le mot de passe</string>
+    <string name="desk_place_image_take">Utiliser comme image du lieu</string>
 </resources>

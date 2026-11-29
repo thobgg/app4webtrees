@@ -2145,4 +2145,5 @@
     <string name="regel_229">Does an individual have two births, christenings, deaths or burials?</string>
     <string name="login_password_show">Show password</string>
     <string name="login_password_hide">Hide password</string>
+    <string name="desk_place_image_take">Use as place picture</string>
 </resources>
