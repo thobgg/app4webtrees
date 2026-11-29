@@ -2138,4 +2138,6 @@
     <string name="regel_025">Un parent est-il indiqué comme parrain ou marraine de son propre enfant ?</string>
     <string name="regel_128">Un témoin de mariage est-il plus jeune que la limite ?</string>
     <string name="regel_229">Une personne a-t-elle deux naissances, baptêmes, décès ou inhumations ?</string>
+    <string name="login_password_show">Afficher le mot de passe</string>
+    <string name="login_password_hide">Masquer le mot de passe</string>
 </resources>

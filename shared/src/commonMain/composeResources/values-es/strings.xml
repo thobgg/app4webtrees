@@ -2138,4 +2138,6 @@
     <string name="regel_025">¿Figura un progenitor como padrino o madrina de su propio hijo?</string>
     <string name="regel_128">¿Es un testigo de boda más joven que el límite?</string>
     <string name="regel_229">¿Tiene una persona dos nacimientos, bautismos, defunciones o entierros?</string>
+    <string name="login_password_show">Mostrar contraseña</string>
+    <string name="login_password_hide">Ocultar contraseña</string>
 </resources>

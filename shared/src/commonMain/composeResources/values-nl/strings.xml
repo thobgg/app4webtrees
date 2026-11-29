@@ -2119,4 +2119,6 @@
     <string name="regel_025">Staat een ouder als peter of meter van het eigen kind?</string>
     <string name="regel_128">Is een huwelijksgetuige jonger dan de grens?</string>
     <string name="regel_229">Heeft een persoon twee geboorten, dopen, overlijdens of begrafenissen?</string>
+    <string name="login_password_show">Wachtwoord tonen</string>
+    <string name="login_password_hide">Wachtwoord verbergen</string>
 </resources>

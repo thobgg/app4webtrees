@@ -195,3 +195,19 @@ class DnaAuswertungTest {
         assertEquals(setOf("I1", "I8", "I9", "I12"), g.kennungen())
     }
 }
+
+/** Passwortfeld: nur das eben getippte Zeichen sichtbar, sonst Punkte; Laenge und Cursor bleiben. */
+class PasswortFeldTest {
+    private fun zeige(text: String, sichtbar: Int): String {
+        val k = Class.forName("de.bgghome.webtrees.nativ.ui.ZuletztSichtbar").getDeclaredConstructor(Int::class.javaPrimitiveType).apply { isAccessible = true }
+        val t = k.newInstance(sichtbar) as androidx.compose.ui.text.input.VisualTransformation
+        return t.filter(androidx.compose.ui.text.AnnotatedString(text)).text.text
+    }
+
+    @Test
+    fun letztesZeichenKurzSichtbar() {
+        assertEquals("•••4", zeige("abc4", 3))
+        assertEquals("••••", zeige("abc4", -1))
+        assertEquals("", zeige("", -1))
+    }
+}

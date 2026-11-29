@@ -2143,4 +2143,6 @@
     <string name="regel_025">Is a parent named as godparent of their own child?</string>
     <string name="regel_128">Is a marriage witness younger than the limit?</string>
     <string name="regel_229">Does an individual have two births, christenings, deaths or burials?</string>
+    <string name="login_password_show">Show password</string>
+    <string name="login_password_hide">Hide password</string>
 </resources>

@@ -36,7 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.runtime.remember
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.Dispatchers
@@ -136,13 +142,7 @@ fun SetupScreen(state: UiState, onSubmit: (String, BasicAuth?) -> Unit) {
                 value = schutzUser, onValueChange = { schutzUser = it }, label = { Text(stringResource(Res.string.setup_basic_auth_user)) },
                 singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
-                value = schutzPass, onValueChange = { schutzPass = it }, label = { Text(stringResource(Res.string.setup_basic_auth_password)) },
-                singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { abschicken() }),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            PasswortFeld(schutzPass, { schutzPass = it }, stringResource(Res.string.setup_basic_auth_password)) { abschicken() }
         } else {
             TextButton(onClick = { schutzOffen = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.setup_basic_auth_open)) }
         }
@@ -175,13 +175,7 @@ fun LoginScreen(state: UiState, appVersion: String, onLogin: (String, String) ->
             value = user, onValueChange = { user = it }, label = { Text(stringResource(Res.string.login_user)) }, singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = password, onValueChange = { password = it }, label = { Text(stringResource(Res.string.login_password)) }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { onLogin(user, password) }),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        PasswortFeld(password, { password = it }, stringResource(Res.string.login_password)) { onLogin(user, password) }
         Button(
             onClick = { onLogin(user, password) },
             enabled = !state.busy && user.isNotBlank() && password.isNotEmpty(),
@@ -245,3 +239,44 @@ fun roleLabel(role: String): String = stringResource(
         else -> Res.string.role_visitor
     }
 )
+
+
+/**
+ * Passwortfeld: verdeckt, das zuletzt getippte Zeichen bleibt kurz sichtbar (wie Android es macht), und das Auge am
+ * Feldende zeigt das ganze Passwort oder verbirgt es wieder - so lassen sich Tippfehler sehen, ohne dass das Passwort
+ * offen dasteht.
+ */
+@Composable
+internal fun PasswortFeld(wert: String, onWert: (String) -> Unit, label: String, onGo: () -> Unit) {
+    var offen by remember { mutableStateOf(false) }
+    // Stelle des eben getippten Zeichens; -1 = keins sichtbar
+    var zuletzt by remember { mutableStateOf(-1) }
+    LaunchedEffect(zuletzt, wert) {
+        if (zuletzt >= 0) { kotlinx.coroutines.delay(1500); zuletzt = -1 }
+    }
+    OutlinedTextField(
+        value = wert,
+        onValueChange = { neu -> zuletzt = if (neu.length == wert.length + 1) neu.length - 1 else -1; onWert(neu) },
+        label = { Text(label) }, singleLine = true,
+        visualTransformation = if (offen) VisualTransformation.None else ZuletztSichtbar(zuletzt),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { onGo() }),
+        trailingIcon = {
+            IconButton(onClick = { offen = !offen }) {
+                Icon(if (offen) VerborgenIcon else SichtbarIcon,
+                    contentDescription = stringResource(if (offen) Res.string.login_password_hide else Res.string.login_password_show))
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** Alle Zeichen als Punkt, ausser dem an [sichtbar] (das eben getippte). Laenge bleibt gleich, die Cursorpositionen auch. */
+private class ZuletztSichtbar(private val sichtbar: Int) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val maske = text.text.mapIndexed { i, c -> if (i == sichtbar) c else '\u2022' }.joinToString("")
+        return TransformedText(AnnotatedString(maske), OffsetMapping.Identity)
+    }
+    override fun equals(other: Any?) = other is ZuletztSichtbar && other.sichtbar == sichtbar
+    override fun hashCode() = sichtbar
+}

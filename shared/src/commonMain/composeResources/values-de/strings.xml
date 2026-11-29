@@ -2138,4 +2138,6 @@
     <string name="regel_025">Steht ein Elternteil als Pate des eigenen Kindes?</string>
     <string name="regel_128">Ist ein Trauzeuge jünger als die Grenze?</string>
     <string name="regel_229">Hat eine Person zwei Geburten, Taufen, Tode oder Begräbnisse?</string>
+    <string name="login_password_show">Passwort anzeigen</string>
+    <string name="login_password_hide">Passwort verbergen</string>
 </resources>
