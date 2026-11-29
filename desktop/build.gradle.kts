@@ -71,7 +71,8 @@ val phpSystem = when {
     else -> "linux-x64"
 }
 val lokalPaket by tasks.registering {
-    val props = listOf("$lokalPrefix.webtrees", "$lokalPrefix.webtreesSha256", "$lokalPrefix.api4webtrees", "$lokalPrefix.api4webtreesSha256", "$lokalPrefix.sammlungen", "$lokalPrefix.sammlungenSha256") +
+    val props = listOf("$lokalPrefix.webtrees", "$lokalPrefix.webtreesSha256", "$lokalPrefix.api4webtrees", "$lokalPrefix.api4webtreesSha256", "$lokalPrefix.sammlungen", "$lokalPrefix.sammlungenSha256",
+        "$lokalPrefix.dna4webtrees", "$lokalPrefix.dna4webtreesSha256") +
         listOfNotNull(phpSystem?.let { "lokal.phpSha256.$it" })
     props.forEach { inputs.property(it, project.property(it) as String) }
     outputs.dir(lokalOrdner)
@@ -115,6 +116,10 @@ val lokalPaket by tasks.registering {
         val sam = project.property("$lokalPrefix.sammlungen") as String
         if (sam.isNotBlank()) laden("https://github.com/thobgg/webtrees-sammlungen/releases/download/v$sam/sammlungen-v$sam.zip", "sammlungen-v$sam.zip",
             project.property("$lokalPrefix.sammlungenSha256") as String).copyTo(File(web, "sammlungen-v$sam.zip"))
+        // Leer = ohne Modul dna4webtrees (Variante 7: nicht geprueft auf webtrees7)
+        val dna = project.property("$lokalPrefix.dna4webtrees") as String
+        if (dna.isNotBlank()) laden("https://github.com/thobgg/dna4webtrees/releases/download/v$dna/dna4webtrees-$dna.zip", "dna4webtrees-$dna.zip",
+            project.property("$lokalPrefix.dna4webtreesSha256") as String).copyTo(File(web, "dna4webtrees-$dna.zip"))
         if (phpSystem != null) {
             val endung = if (phpSystem.startsWith("windows")) "zip" else "tar.gz"
             val archiv = laden("https://github.com/thobgg/app4webtrees/releases/download/php-8.4/php-$phpSystem.$endung",

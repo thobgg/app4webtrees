@@ -60,6 +60,8 @@ object LokalBetrieb : WtClient.LokalerDienst {
     private fun apiZip() = paketDatei("api4webtrees-", "WTAND_API_ZIP")
     /** Modul Sammlungen (Archiv): mitgeliefert, damit Fotos und Dokumente nicht am Baum haengen muessen. */
     private fun sammlungenZip() = paketDatei("sammlungen-", "WTAND_SAMMLUNGEN_ZIP")
+    /** Modul dna4webtrees: mitgeliefert, damit die DNA-Ansicht auch ohne Server geht. */
+    private fun dnaZip() = paketDatei("dna4webtrees-", "WTAND_DNA_ZIP")
 
     /** Bringt dieses Paket alles mit, um einen Stammbaum auf dem PC anzulegen? */
     val verfuegbar: Boolean get() = mitgeliefertesPhp() != null && webtreesZip() != null
@@ -94,7 +96,7 @@ object LokalBetrieb : WtClient.LokalerDienst {
     private fun einrichtung(): LokaleEinrichtung {
         val php = checkNotNull(mitgeliefertesPhp()) { "PHP fehlt im Paket" }
         val zip = checkNotNull(webtreesZip()) { "webtrees fehlt im Paket" }
-        return LokaleEinrichtung(php, zip, apiZip(), sammlungenZip())
+        return LokaleEinrichtung(php, zip, apiZip(), sammlungenZip(), dnaZip())
     }
 
     /** Die Baeume auf diesem PC (Datei › Stammbaum auf diesem PC › Stammbäume verwalten). Blockiert kurz. */
@@ -167,7 +169,7 @@ object LokalBetrieb : WtClient.LokalerDienst {
         val php = mitgeliefertesPhp() ?: return
         runCatching {
             // Neue Programmversion, neue Module: vor dem Start auffrischen (nur wenn sich das Paket geaendert hat)
-            LokaleEinrichtung.moduleAuffrischen(LokalOrte.webtrees, apiZip(), sammlungenZip())
+            LokaleEinrichtung.moduleAuffrischen(LokalOrte.webtrees, apiZip(), sammlungenZip(), dnaZip = dnaZip())
             val s = LokalerServer(php).also { server = it }
             s.starten(wunschPort = zugang.port)
             LokalProtokoll.schreiben("Start: Server bereit auf Port ${s.port}")

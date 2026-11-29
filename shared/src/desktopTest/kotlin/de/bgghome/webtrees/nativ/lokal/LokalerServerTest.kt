@@ -116,6 +116,36 @@ class LokaleEinrichtungTest {
         }
     }
 
+    /** Mitgeliefertes Modul dna4webtrees: eingeschaltet, die App findet es in der Modulliste, Linien und Reiter antworten. */
+    @Test fun dnaImStammbaumAufDiesemPc() {
+        val dna = System.getenv("WTAND_DNA_ZIP")?.let(::File)
+        val ged = File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
+        if (!php.canExecute() || zip?.isFile != true || dna?.isFile != true || !ged.isFile) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        try {
+            val (server, zugang) = LokaleEinrichtung(php, zip, api, dnaZip = dna).einrichten("falkenrath", ged)
+            try {
+                assertTrue(File(LokalOrte.webtrees, "modules_v4/dna4webtrees/module.php").isFile, "dna4webtrees fehlt")
+                val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+                client.baseUrl = server.adresse
+                kotlinx.coroutines.runBlocking {
+                    val info = client.login(zugang.benutzer, zugang.passwort)
+                    assertTrue(de.bgghome.webtrees.nativ.api.DNA_MODUL in info.trees.single().availableModules, info.trees.single().availableModules.toString())
+                    // Falkenrath: I1 Jonas, Y-Linie ueber Vater und Grossvater
+                    val y = client.dnaLinien(zugang.baum, "I1", de.bgghome.webtrees.nativ.api.DnaLinie.Y, false, 4)
+                    assertTrue(y.generationsList.size >= 3, y.toString())
+                    assertEquals(listOf(1L), y.generationsList[0].people.single().sosa)
+                    client.dnaPerson(zugang.baum, "I1")
+                    assertTrue(client.dnaModul().level >= 11)
+                }
+            } finally {
+                server.beenden()
+            }
+        } finally {
+            System.clearProperty("wtand.lokal")
+        }
+    }
+
     /** Umsteiger: Stammbaum aus einer GEDCOM-Datei; ein zweiter Import legt einen neuen Baum an statt zu ueberschreiben. */
     @Test fun ausGedcomUebernehmen() {
         val ged = File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")

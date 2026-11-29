@@ -29,6 +29,7 @@ jobs:
           "WTAND_WEBTREES_ZIP=$((Get-ChildItem "$b\common\webtrees\webtrees-*.zip").FullName)" >> $env:GITHUB_ENV
           "WTAND_API_ZIP=$((Get-ChildItem "$b\common\webtrees\api4webtrees-*.zip").FullName)" >> $env:GITHUB_ENV
           "WTAND_SAMMLUNGEN_ZIP=$((Get-ChildItem "$b\common\webtrees\sammlungen-*.zip").FullName)" >> $env:GITHUB_ENV
+          "WTAND_DNA_ZIP=$((Get-ChildItem "$b\common\webtrees\dna4webtrees-*.zip").FullName)" >> $env:GITHUB_ENV
       - name: Desktop-Tests
         run: ./gradlew --no-daemon :shared:desktopTest :desktop:test
       - name: Bericht bei Fehlern

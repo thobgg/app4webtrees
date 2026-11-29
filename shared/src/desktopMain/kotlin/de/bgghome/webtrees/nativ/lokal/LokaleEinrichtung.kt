@@ -53,6 +53,8 @@ class LokaleEinrichtung(
     private val apiZip: File?,
     /** Modul Sammlungen (Archiv); null = nicht im Paket. Wie api4webtrees: webtrees schaltet gefundene Module selbst ein. */
     private val sammlungenZip: File? = null,
+    /** Modul dna4webtrees (DNA-Ansicht); null = nicht im Paket. */
+    private val dnaZip: File? = null,
 ) {
     fun einrichten(
         titel: String,
@@ -72,7 +74,7 @@ class LokaleEinrichtung(
             wt.deleteRecursively()
             check(tmp.renameTo(wt)) { "Konnte $tmp nicht nach $wt verschieben" }
         }
-        moduleAuffrischen(wt, apiZip, sammlungenZip, schritt)
+        moduleAuffrischen(wt, apiZip, sammlungenZip, schritt, dnaZip)
 
         val alt = LokalerZugang.laden()
         val server = LokalerServer(php)
@@ -304,11 +306,11 @@ class LokaleEinrichtung(
          * wenn das Paket neuere ZIPs bringt als beim letzten Mal (Merkdatei .wtwin-paket mit den ZIP-Namen). So bekommt
          * ein vorhandener Stammbaum auf diesem PC mit einer neuen Programmversion auch die neuen Module.
          */
-        fun moduleAuffrischen(wt: File, apiZip: File?, sammlungenZip: File?, schritt: (String) -> Unit = {}) {
+        fun moduleAuffrischen(wt: File, apiZip: File?, sammlungenZip: File?, schritt: (String) -> Unit = {}, dnaZip: File? = null) {
             val module = File(wt, "modules_v4")
             if (!module.isDirectory) return
             val marke = File(module, ".wtwin-paket")
-            val stand = listOfNotNull(apiZip?.name, sammlungenZip?.name).joinToString("\n")
+            val stand = listOfNotNull(apiZip?.name, sammlungenZip?.name, dnaZip?.name).joinToString("\n")
             if (stand.isEmpty() || marke.takeIf { it.isFile }?.readText() == stand) return
             if (apiZip != null) {
                 schritt("api4webtrees wird eingerichtet …")
@@ -323,6 +325,11 @@ class LokaleEinrichtung(
                 // wtTux7/wtWin7: Sammlungen 1.x laeuft nicht auf webtrees7 (Routing von webtrees 2.3) - ein frueher
                 // mitgeliefertes Modul wieder entfernen, sonst scheitert webtrees beim Start des Moduls
                 File(module, "sammlungen").deleteRecursively()
+            }
+            if (dnaZip != null) {
+                schritt("DNA (dna4webtrees) wird eingerichtet …")
+                File(module, "dna4webtrees").deleteRecursively()
+                LokalerServer.entpacken(dnaZip, module, ohneOberordner = false)
             }
             marke.writeText(stand)
         }
