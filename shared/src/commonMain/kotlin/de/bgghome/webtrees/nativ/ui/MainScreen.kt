@@ -252,6 +252,12 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
             suggestPlaces = viewModel.placeSuggestions(),
             onDismiss = viewModel::addRelativeHandled,
             onSave = { viewModel.addRelativeHandled(); viewModel.addRelative(it) },
+            // Dublettenwarnung wie am PC: gleichnamige Personen zeigen und statt neu anzulegen anfuegen
+            suche = { q -> state.tree?.let { t -> runCatching { viewModel.client.individuals(t.name, q, 1).data }.getOrNull() }.orEmpty() },
+            onLink = { p, rel, fam ->
+                viewModel.addRelativeHandled()
+                viewModel.linkRelative(de.bgghome.webtrees.nativ.api.LinkRequest(p.xref, rel, detail.person.xref, fam))
+            },
         )
     }
 }
