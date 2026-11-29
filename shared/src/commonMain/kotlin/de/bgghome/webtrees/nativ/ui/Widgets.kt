@@ -29,6 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import de.bgghome.webtrees.nativ.data.vornamen
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.bgghome.webtrees.nativ.res.*
@@ -93,6 +98,23 @@ fun TreeTitleBar(state: UiState, viewModel: AppViewModel, openWeb: (String) -> U
 }
 
 /**
+ * Name fuer Listen, die nach Nachnamen sortiert sind (die Personenliste des Servers ist es): "Nachname, Vorname", der
+ * Nachname fett - wie registerName am PC. Ohne getrennte Namensteile (aeltere api4webtrees) aus dem Sortiernamen
+ * ("…, Anna" bei unbekanntem Nachnamen), sonst der Name wie gewohnt.
+ */
+fun listenName(person: Person): AnnotatedString {
+    val (nach, vor) = when {
+        person.surname.isNotBlank() -> person.surname.trim() to person.vornamen.trim()
+        person.sortName.isNotBlank() -> person.sortName.substringBefore(',').trim() to person.sortName.substringAfter(',', "").trim()
+        else -> return AnnotatedString(person.name)
+    }
+    return buildAnnotatedString {
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(nach) }
+        if (vor.isNotEmpty()) append(", $vor")
+    }
+}
+
+/**
  * Eine Person als Listenzeile: Portraet, Name, Lebensdaten und Geburtsort. Private Personen (webtrees zeigt sie
  * Besuchern nur als "Privat") sind nicht antippbar - es gaebe nichts zu sehen.
  */
@@ -103,10 +125,14 @@ fun PersonRow(
     label: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** In Namenslisten, die nach Nachnamen sortiert sind: "Nachname, Vorname", Nachname fett. */
+    nachnameZuerst: Boolean = false,
 ) {
     val name = when {
-        person.isPrivate -> stringResource(Res.string.person_private)
-        else -> person.name.ifEmpty { stringResource(Res.string.person_no_name) }
+        person.isPrivate -> AnnotatedString(stringResource(Res.string.person_private))
+        person.name.isEmpty() -> AnnotatedString(stringResource(Res.string.person_no_name))
+        nachnameZuerst -> listenName(person)
+        else -> AnnotatedString(person.name)
     }
     val place = Ortsanzeige.kurz(person.birth?.place?.name, person.birth?.place?.short)
 

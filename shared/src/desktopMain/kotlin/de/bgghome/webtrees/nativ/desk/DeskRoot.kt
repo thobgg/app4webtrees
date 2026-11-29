@@ -1141,7 +1141,12 @@ private fun SearchField(query: String, onChange: (String) -> Unit, focus: FocusR
 
 @Composable
 private fun IndexRow(person: Person, selected: Boolean, root: Boolean, viewModel: AppViewModel, openWeb: (String) -> Unit) {
-    val name = if (person.isPrivate) stringResource(Res.string.person_private) else person.name.ifEmpty { stringResource(Res.string.person_no_name) }
+    // Die Liste ist nach Nachnamen sortiert: "Nachname, Vorname", Nachname fett
+    val name = when {
+        person.isPrivate -> androidx.compose.ui.text.AnnotatedString(stringResource(Res.string.person_private))
+        person.name.isEmpty() -> androidx.compose.ui.text.AnnotatedString(stringResource(Res.string.person_no_name))
+        else -> de.bgghome.webtrees.nativ.ui.listenName(person)
+    }
     val makeRoot = stringResource(Res.string.action_make_root)
     val profile = stringResource(Res.string.action_profile)
     val web = stringResource(Res.string.chip_open_web)

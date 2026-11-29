@@ -64,7 +64,7 @@ fun SearchSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                         // Kurz vor dem Ende die naechste Seite holen
                         if (index >= state.people.size - 10) LaunchedEffect(state.nextPage) { viewModel.loadMore() }
 
-                        PersonRow(person, selected = person.xref == state.root, onClick = { viewModel.setRoot(person.xref) })
+                        PersonRow(person, selected = person.xref == state.root, onClick = { viewModel.setRoot(person.xref) }, nachnameZuerst = true)
                     }
                     if (state.loadingPeople) {
                         item {
