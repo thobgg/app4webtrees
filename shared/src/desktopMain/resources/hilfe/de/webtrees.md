@@ -1,6 +1,6 @@
 # webtrees im Browser
 
-wtWin ist ein Fenster zu webtrees, kein Ersatz. Die Verwaltung des Stammbaums bleibt auf der webtrees-Seite, und das Programm bringt dich mit einem Klick dorthin.
+wtWin arbeitet direkt mit deinem webtrees-Stammbaum: Personen, Familien, Namen, Quellen, Medien und Notizen bearbeitest du im Programm. In den Browser musst du nur noch für die Verwaltung der Website, und das Programm bringt dich mit einem Klick dorthin.
 
 ## Menü webtrees im Browser
 
@@ -15,10 +15,10 @@ Hier steht nur, was das Programm selbst nicht kann; die Einträge öffnen die pa
 
 ## Was in webtrees bleibt
 
-- Benutzer, Rechte, Datenschutz-Einstellungen und Freigaben
+- Benutzer, Rechte, Datenschutz-Einstellungen und Freigaben des Stammbaums
+- Sperrvermerke (Datenschutz) an einzelnen Datensätzen
 - Module, Design der Website, Sprache der Seite
-- Namen ändern, Quellen und Medienobjekte anlegen und verknüpfen, Notizen bearbeiten
-- Sicherungen des Servers
+- Sicherungen des Servers; beim Stammbaum auf diesem PC sicherst du im Programm (**Datei › Stammbaum und Archiv sichern**)
 
 ## Änderungen aus dem Programm
 

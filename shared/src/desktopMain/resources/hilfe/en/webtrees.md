@@ -1,6 +1,6 @@
 # webtrees in the browser
 
-wtWin is a window to webtrees, not a replacement. Administration of the tree stays on the webtrees site, and the program takes you there with one click.
+wtWin works directly with your webtrees family tree: you edit individuals, families, names, sources, media and notes in the program. You only need the browser for administering the website, and the program takes you there with one click.
 
 ## The webtrees in the browser menu
 
@@ -15,10 +15,10 @@ It only holds what the program cannot do itself; the entries open the matching w
 
 ## What stays in webtrees
 
-- Users, rights, privacy settings and approvals
+- Users, rights, privacy settings and approvals of the tree
+- Restrictions (privacy) on individual records
 - Modules, site design, site language
-- Changing names, creating and linking sources and media objects, editing notes
-- Server backups
+- Backups of the server; for a family tree on this PC you back up in the program (**File › Back up family tree and archive**)
 
 ## Changes made in the program
 

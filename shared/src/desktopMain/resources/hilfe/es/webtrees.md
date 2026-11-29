@@ -1,6 +1,6 @@
 # webtrees en el navegador
 
-wtWin es una ventana a webtrees, no un sustituto. La administración del árbol sigue en el sitio de webtrees, y el programa le lleva allí con un clic.
+wtWin trabaja directamente con su árbol de webtrees: personas, familias, nombres, fuentes, medios y notas se editan en el programa. El navegador solo hace falta para administrar el sitio web, y el programa le lleva allí con un clic.
 
 ## El menú webtrees en el navegador
 
@@ -15,10 +15,10 @@ Solo contiene lo que el programa no puede hacer por sí mismo; las entradas abre
 
 ## Lo que se queda en webtrees
 
-- Usuarios, derechos, configuración de privacidad y aprobaciones
+- Usuarios, derechos, configuración de privacidad y aprobaciones del árbol
+- Restricciones (privacidad) en registros concretos
 - Módulos, diseño del sitio, idioma del sitio
-- Cambiar nombres, crear y vincular fuentes y objetos multimedia, editar notas
-- Copias de seguridad del servidor
+- Copias de seguridad del servidor; para un árbol en este PC la copia se hace en el programa (**Archivo › Copia de seguridad del árbol y el archivo**)
 
 ## Cambios hechos en el programa
 

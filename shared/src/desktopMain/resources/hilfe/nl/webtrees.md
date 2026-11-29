@@ -1,6 +1,6 @@
 # webtrees in de browser
 
-wtWin is een venster op webtrees, geen vervanging. Het beheer van de stamboom blijft op de webtrees-site, en het programma brengt u daar met één klik naartoe.
+wtWin werkt rechtstreeks met uw webtrees-stamboom: personen, gezinnen, namen, bronnen, media en notities bewerkt u in het programma. De browser heeft u alleen nog nodig voor het beheer van de website, en het programma brengt u daar met één klik naartoe.
 
 ## Het menu webtrees in de browser
 
@@ -15,10 +15,10 @@ Hierin staat alleen wat het programma zelf niet kan; de menu-items openen de bij
 
 ## Wat in webtrees blijft
 
-- Gebruikers, rechten, privacy-instellingen en goedkeuringen
+- Gebruikers, rechten, privacy-instellingen en goedkeuringen van de stamboom
+- Beperkingen (privacy) op afzonderlijke records
 - Modules, vormgeving van de site, taal van de site
-- Namen wijzigen, bronnen en mediaobjecten aanmaken en koppelen, notities bewerken
-- Back-ups van de server
+- Back-ups van de server; bij een stamboom op deze pc maakt u de back-up in het programma (**Bestand › Stamboom en archief back-uppen**)
 
 ## Wijzigingen in het programma
 
