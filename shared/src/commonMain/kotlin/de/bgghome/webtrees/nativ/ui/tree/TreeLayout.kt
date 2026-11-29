@@ -3,6 +3,7 @@ package de.bgghome.webtrees.nativ.ui.tree
 import de.bgghome.webtrees.nativ.api.DescendantNode
 import de.bgghome.webtrees.nativ.api.Pedigree
 import de.bgghome.webtrees.nativ.api.Person
+import kotlin.math.roundToInt
 
 /**
  * Ein Geschwister einer Person im Baum, mit seinen Partnern (rechts daneben) und Kindern. Die Kinder werden nur fuer
@@ -39,8 +40,13 @@ data class TreeBox(
     fun contains(px: Float, py: Float) = px >= x && px <= right && py >= y && py <= y + TreeLayout.BOX_H
 }
 
-/** Ein Linienzug (Eckpunkte in dp). Gezeichnet wird er mit runden Ecken. spouse: die kurze Linie zwischen Partnern (Ehe-Symbol). */
-data class Connector(val points: List<Pair<Float, Float>>, val spouse: Boolean = false)
+/**
+ * Ein Linienzug (Eckpunkte in dp). Gezeichnet wird er mit runden Ecken. spouse: die Linie zwischen Partnern (Ehe-Symbol);
+ * [ring] ist die Stelle der Ringe, ohne Angabe die Mitte zwischen Anfang und Ende.
+ */
+data class Connector(val points: List<Pair<Float, Float>>, val spouse: Boolean = false, val ring: Pair<Float, Float>? = null) {
+    val ringMitte: Pair<Float, Float> get() = ring ?: ((points.first().first + points.last().first) / 2 to (points.first().second + points.last().second) / 2)
+}
 
 /**
  * Sanduhr-Baum: Mittelperson, Ahnen nach oben (binaer, Kekule-Nummern), Partner daneben,
@@ -109,6 +115,9 @@ class TreeLayout private constructor(
         const val SIBLING_GAP = 40f
         /** Stufe, um die eine Schiene hoeher liegt, wenn der Knoten ihrer Ehe unter der Schiene einer anderen Ehe liegt. */
         const val RAIL_STEP = 12f
+        /** Bogen der Ehelinie ab der dritten Ehe: so hoch ueber der Kartenoberkante, so weit vom Kartenrand eingerueckt. */
+        const val BOGEN_HOEHE = 16f
+        const val BOGEN_EINZUG = 24f
 
         /**
          * @param siblings Geschwister je Person (XREF -> Liste); Personen ohne Eintrag bekommen keine
@@ -148,6 +157,31 @@ class TreeLayout private constructor(
          * Liefert je Partner true fuer links.
          */
         fun partnerLinks(anzahl: Int): List<Boolean> = List(anzahl) { anzahl >= 2 && it % 2 == 0 }
+
+        /**
+         * Ehelinie zwischen einer Person und einem Partner in derselben Reihe. Steht der Partner direkt daneben, eine kurze
+         * gerade Linie. Steht er weiter aussen (dritte und weitere Ehe, hinter dem inneren Partner), laeuft sie als Bogen
+         * ueber die innere Karte und kommt in der Luecke vor dem Partner herunter - dort sitzen die Ringe und dort geht
+         * die Linie zu den Kindern dieser Ehe ab. So laeuft keine Ehelinie durch eine fremde Karte. Jede weitere Ehe auf
+         * derselben Seite bekommt einen etwas hoeheren, weiter eingerueckten Bogen.
+         */
+        fun ehelinie(person: TreeBox, partner: TreeBox): Connector {
+            val y = person.centerY
+            if (partner.x < person.x) {
+                if (person.x - partner.right <= SPOUSE_GAP + 0.5f) return Connector(listOf(partner.right to y, person.x to y), spouse = true)
+                val luecke = partner.right + SPOUSE_GAP / 2
+                val k = ((person.x - partner.x) / (BOX_W + SPOUSE_GAP)).roundToInt() - 2
+                val start = person.x + BOGEN_EINZUG + k * BOGEN_EINZUG / 2
+                val oben = person.y - BOGEN_HOEHE - k * BOGEN_HOEHE / 2
+                return Connector(listOf(start to person.y, start to oben, luecke to oben, luecke to y, partner.right to y), spouse = true, ring = luecke to y)
+            }
+            if (partner.x - person.right <= SPOUSE_GAP + 0.5f) return Connector(listOf(person.right to y, partner.x to y), spouse = true)
+            val luecke = partner.x - SPOUSE_GAP / 2
+            val k = ((partner.x - person.x) / (BOX_W + SPOUSE_GAP)).roundToInt() - 2
+            val start = person.right - BOGEN_EINZUG - k * BOGEN_EINZUG / 2
+            val oben = person.y - BOGEN_HOEHE - k * BOGEN_HOEHE / 2
+            return Connector(listOf(start to person.y, start to oben, luecke to oben, luecke to y, partner.x to y), spouse = true, ring = luecke to y)
+        }
 
         /** Karten links einer Person samt Abstaenden (Partner links). */
         fun linksBreite(anzahl: Int): Float = partnerLinks(anzahl).count { it } * (SPOUSE_GAP + BOX_W)
@@ -256,9 +290,7 @@ class TreeLayout private constructor(
                 val ankerY: Float
                 if (family.spouse != null && pm != null) {
                     val spouseBox = TreeBox(person = family.spouse, x = centerX + pm - BOX_W / 2, y = y).also { boxes += it }
-                    // Ehelinie zur Person (ab drei Partnern laeuft die der aeusseren durch die Karte der inneren - eine Reihe reicht nicht)
-                    connectors += if (pm < 0) Connector(listOf(spouseBox.right to spouseBox.centerY, personBox.x to personBox.centerY), spouse = true)
-                    else Connector(listOf(personBox.right to personBox.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
+                    connectors += ehelinie(personBox, spouseBox)
                     ankerY = spouseBox.centerY
                 } else ankerY = personBox.bottom
                 val railY = y + BOX_H + V_GAP / 2 - plan.stufe[i] * RAIL_STEP
@@ -450,12 +482,12 @@ class TreeLayout private constructor(
                 sibling.spouses.forEachIndexed { index, spouse ->
                     if (links[index]) {
                         val spouseBox = TreeBox(person = spouse, x = linksX - SPOUSE_GAP - BOX_W, y = y).also { boxes += it }
-                        connectors += Connector(listOf(spouseBox.x + BOX_W to spouseBox.centerY, box.x to box.centerY), spouse = true)
+                        connectors += ehelinie(box, spouseBox)
                         if (index == 0) anchor = (spouseBox.x + BOX_W + SPOUSE_GAP / 2) to spouseBox.centerY
                         linksX = spouseBox.x
                     } else {
                         val spouseBox = TreeBox(person = spouse, x = rechtsX + SPOUSE_GAP, y = y).also { boxes += it }
-                        connectors += Connector(listOf(box.x + BOX_W to box.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
+                        connectors += ehelinie(box, spouseBox)
                         if (index == 0) anchor = (spouseBox.x - SPOUSE_GAP / 2) to spouseBox.centerY
                         rechtsX = spouseBox.x + BOX_W
                     }
@@ -477,11 +509,11 @@ class TreeLayout private constructor(
                         partner.forEachIndexed { index, spouse ->
                             if (links[index]) {
                                 val spouseBox = TreeBox(person = spouse, x = linksX - SPOUSE_GAP - BOX_W, y = childY).also { boxes += it }
-                                connectors += Connector(listOf(spouseBox.x + BOX_W to spouseBox.centerY, childBox.x to childBox.centerY), spouse = true)
+                                connectors += ehelinie(childBox, spouseBox)
                                 linksX = spouseBox.x
                             } else {
                                 val spouseBox = TreeBox(person = spouse, x = rechtsX + SPOUSE_GAP, y = childY).also { boxes += it }
-                                connectors += Connector(listOf(childBox.x + BOX_W to childBox.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
+                                connectors += ehelinie(childBox, spouseBox)
                                 rechtsX = spouseBox.x + BOX_W
                             }
                         }
@@ -508,7 +540,7 @@ class TreeLayout private constructor(
 
             return TreeLayout(
                 boxes.map { it.copy(x = it.x - minX, y = it.y - minY) },
-                connectors.map { line -> line.copy(points = line.points.map { (x, y) -> x - minX to y - minY }) },
+                connectors.map { line -> line.copy(points = line.points.map { (x, y) -> x - minX to y - minY }, ring = line.ring?.let { (x, y) -> x - minX to y - minY }) },
                 maxX - minX, maxY - minY, canEdit,
                 rows = boxes.map { it.y - minY }.distinct().sorted(),
             )

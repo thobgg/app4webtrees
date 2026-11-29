@@ -54,6 +54,30 @@ class BaumProbe {
         }
     }
 
+    /** Zeichnet einen erdachten Fall ohne Server: eine Person mit vier Ehen und je zwei Kindern. WT_BAUMBILD_EHEN=/pfad */
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    @Test
+    fun bildVierEhen() {
+        val ziel = System.getenv("WT_BAUMBILD_EHEN")?.let { java.io.File(it) } ?: return
+        ziel.mkdirs()
+        System.setProperty("java.util.prefs.userRoot", java.io.File(ziel, "prefs").absolutePath)
+        fun p(x: String, sex: String = "M") = Person(xref = x, name = x, sex = sex)
+        val d = de.bgghome.webtrees.nativ.api.DescendantNode(p("Person"), (1..4).map { n ->
+            de.bgghome.webtrees.nativ.api.DescendantFamily("F$n", spouse = p("Ehe $n", "F"), children = (1..2).map { de.bgghome.webtrees.nativ.api.DescendantNode(p("Kind $n.$it")) })
+        })
+        val ped = de.bgghome.webtrees.nativ.api.Pedigree(root = "Person", generations = 2, ancestors = listOf(
+            de.bgghome.webtrees.nativ.api.Ancestor(1, p("Person")), de.bgghome.webtrees.nativ.api.Ancestor(2, p("Vater")), de.bgghome.webtrees.nativ.api.Ancestor(3, p("Mutter", "F"))))
+        val layout = TreeLayout.build(ped, d, false, mapOf("Person" to listOf(Sibling(p("Bruder"), (1..3).map { p("Schwägerin $it", "F") }))))
+        androidx.compose.ui.ImageComposeScene(width = 2000, height = 700, density = androidx.compose.ui.unit.Density(1.4f)) {
+            de.bgghome.webtrees.nativ.desk.DeskTheme {
+                de.bgghome.webtrees.nativ.ui.tree.FamilyTreeView(layout, null, false, 1.0f, false, {}, {}, {}, { _, _ -> })
+            }
+        }.use { scene ->
+            scene.render(); (1..40).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
+            java.io.File(ziel, "vier-ehen.png").writeBytes(scene.render(3_000_000_000L).encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes)
+        }
+    }
+
     private suspend fun geschwister(client: WtClient, tree: String, p: de.bgghome.webtrees.nativ.api.Pedigree): Map<String, List<Sibling>> {
         val byNumber = p.ancestors.associate { it.n to it.person }
         val siblings = HashMap<String, List<Sibling>>()
@@ -115,7 +139,7 @@ class BaumProbe {
                     // Linien (ohne Ehelinien): kein Abschnitt darf durch eine Karte laufen, die nicht sein Anfang oder Ende ist,
                     // und senkrechte Abschnitte einer Familie duerfen keine waagerechte Schiene einer anderen Familie kreuzen.
                     val segs = l.connectors.filter { !it.spouse }.flatMap { c -> c.points.zipWithNext().map { (a, b) -> Triple(c.points.first(), a, b) } }
-                    val durch = segs.flatMap { (_, a, b) ->
+                    val durch = (segs + l.connectors.filter { it.spouse }.flatMap { c -> c.points.zipWithNext().map { (a, b) -> Triple(c.points.first(), a, b) } }).flatMap { (_, a, b) ->
                         val r = 2f
                         l.boxes.filter { box ->
                             if (a.first == b.first) a.first > box.x + r && a.first < box.right - r && minOf(a.second, b.second) < box.bottom - r && maxOf(a.second, b.second) > box.y + r

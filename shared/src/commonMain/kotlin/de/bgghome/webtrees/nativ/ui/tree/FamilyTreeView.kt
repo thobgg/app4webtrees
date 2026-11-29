@@ -297,8 +297,8 @@ fun FamilyTreeView(
 
                         // Ehe-Symbol: zwei Ringe auf der Linie zwischen Partnern - nicht mehr, wenn die Karten nur noch Kaesten sind
                         if (line.spouse && level != DetailLevel.Box) {
-                            val (ax, ay) = line.points.first(); val (bx, by) = line.points.last()
-                            val cx = (ax + bx) / 2 * density; val cy = (ay + by) / 2 * density
+                            val (rx, ry) = line.ringMitte
+                            val cx = rx * density; val cy = ry * density
                             val r = 4.5f * density * level.textScale.coerceAtMost(1.5f)
                             val ring = Stroke(width = 1.2f * density)
                             drawCircle(ringFill, r * 1.9f, Offset(cx, cy))

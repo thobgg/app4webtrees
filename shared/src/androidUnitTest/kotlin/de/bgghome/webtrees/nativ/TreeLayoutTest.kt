@@ -347,4 +347,34 @@ class TreeLayoutTest {
         val box = layout.boxes.associateBy { it.person.xref }
         assertEquals(TreeLayout.H_GAP, box.getValue("C2").x - box.getValue("C1").right, 0.01f)
     }
+
+    @Test
+    fun outerMarriagesBowOverTheInnerCardInsteadOfCrossingIt() {
+        // Vier Ehen: die dritte und vierte Partnerin stehen aussen. Ihre Ehelinien laufen als Bogen ueber die inneren Karten,
+        // keine Linie durch eine Karte; die Ringe und der Abgang zu den Kindern sitzen in der Luecke vor der Partnerin.
+        val descendants = DescendantNode(p("I1"), (1..4).map { n ->
+            DescendantFamily("F$n", spouse = p("S$n", "F"), children = listOf(DescendantNode(p("K$n"))))
+        })
+        val layout = TreeLayout.build(Pedigree(root = "I1", generations = 1, ancestors = listOf(Ancestor(1, p("I1")))), descendants, canEdit = false)
+        assertNoOverlap(layout)
+        val box = layout.boxes.associateBy { it.person.xref }
+        val alle = layout.connectors.flatMap { c -> c.points.zipWithNext() }
+        val durch = alle.flatMap { (a, b) ->
+            layout.boxes.filter { bx ->
+                val r = 1f
+                if (a.first == b.first) a.first > bx.x + r && a.first < bx.right - r && minOf(a.second, b.second) < bx.bottom - r && maxOf(a.second, b.second) > bx.y + r
+                else a.second > bx.y + r && a.second < bx.bottom - r && minOf(a.first, b.first) < bx.right - r && maxOf(a.first, b.first) > bx.x + r
+            }.map { it.person.xref }
+        }
+        assertTrue("Linie durch Karte: $durch", durch.isEmpty())
+        // S3 links aussen: Ringe in der Luecke zwischen S3 und S1, dort beginnt auch die Linie zu K3
+        val s3 = box.getValue("S3")
+        val ring = layout.connectors.single { it.spouse && it.points.last().first == s3.right }.ringMitte
+        assertEquals(s3.right + TreeLayout.SPOUSE_GAP / 2, ring.first, 0.01f)
+        val k3 = box.getValue("K3")
+        assertNotNull(layout.connectors.firstOrNull { !it.spouse && it.points.first() == ring && it.points.last() == (k3.centerX to k3.y) })
+        // Die beiden Boegen (links zu S3, rechts zu S4) beruehren sich nicht
+        val boegen = layout.connectors.filter { it.spouse && it.points.size > 2 }
+        assertEquals(2, boegen.size)
+    }
 }
