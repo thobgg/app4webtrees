@@ -30,4 +30,4 @@ Personen, an denen du gerade arbeitest, merkst du dir: **Strg+D**, **Person › 
 
 ## Orte, Quellen, Doppelte
 
-Suchen nach Orten und Quellen sowie „Doppelte finden“ erledigt webtrees selbst; das Menü **webtrees** öffnet die passenden Seiten im Browser. Wer zwei Personen verwandtschaftlich einordnen will, nimmt die Tafel **Verwandtschaftsweg** (siehe [Tafeln](hilfe:tafeln)).
+Orte und Quellen haben eigene Fenster (Menü **Ansicht**), doppelte Personen findest du unter **Extras › Doppelte Personen finden und zusammenführen**. Wer zwei Personen verwandtschaftlich einordnen will, nimmt die Tafel **Verwandtschaftsweg** (siehe [Tafeln](hilfe:tafeln)).

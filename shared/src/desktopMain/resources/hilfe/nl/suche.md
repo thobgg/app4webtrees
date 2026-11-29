@@ -30,4 +30,4 @@ Houd de personen bij waaraan u werkt: **Ctrl+D**, **Persoon › Bladwijzer** of 
 
 ## Plaatsen, bronnen, dubbele
 
-Zoeken naar plaatsen en bronnen en „Dubbele zoeken“ doet webtrees zelf; het menu **webtrees** opent de bijbehorende pagina's in de browser. Hoe twee personen verwant zijn, ziet u met het schema **Verwantschapspad** (zie [Schema's](hilfe:tafeln)).
+Plaatsen en bronnen hebben eigen vensters (menu **Beeld**); dubbele personen vindt u onder **Extra › Dubbele personen zoeken en samenvoegen**. Hoe twee personen verwant zijn, ziet u met het schema **Verwantschapspad** (zie [Schema's](hilfe:tafeln)).

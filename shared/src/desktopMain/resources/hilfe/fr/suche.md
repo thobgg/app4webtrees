@@ -30,4 +30,4 @@ Gardez sous la main les personnes sur lesquelles vous travaillez : **Ctrl+D**, *
 
 ## Lieux, sources, doublons
 
-La recherche de lieux et de sources ainsi que « Trouver les doublons » sont assurées par webtrees lui-même ; le menu **webtrees** ouvre les pages correspondantes dans le navigateur. Pour voir comment deux personnes sont apparentées, utilisez le tableau **Lien de parenté** (voir [Tableaux](hilfe:tafeln)).
+Lieux et sources ont leurs propres fenêtres (menu **Affichage**) ; les personnes en double se trouvent sous **Outils › Trouver et fusionner les personnes en double**. Pour voir comment deux personnes sont apparentées, utilisez le tableau **Lien de parenté** (voir [Tableaux](hilfe:tafeln)).

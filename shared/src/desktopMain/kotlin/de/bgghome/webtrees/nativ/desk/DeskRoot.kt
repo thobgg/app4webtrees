@@ -573,16 +573,17 @@ private fun FrameWindowScope.DeskMenuBar(
                 val t = state.tree?.name.orEmpty()
                 val manager = state.tree?.role == "manager"
                 fun web(route: String) = runCatching { viewModel.client.url(route, emptyMap()).toString() }.getOrNull()?.let(openWeb)
-                Item(stringResource(Res.string.desk_web_places_browser), onClick = { web("/tree/$t/place-list") })
-                Item(stringResource(Res.string.desk_web_sources_browser), onClick = { web("/tree/$t/source-list") })
-                Separator()
-                Item(stringResource(Res.string.desk_web_merge), enabled = manager, onClick = { web("/tree/$t/merge-step1") })
+                // Nur, was das Programm selbst nicht kann: Orte, Quellen und doppelte Personen haben eigene Fenster
+                // (Fenster und Extras), beim Stammbaum auf diesem PC auch GEDCOM speichern und uebernehmen.
                 Item(stringResource(Res.string.desk_web_duplicates), enabled = manager, onClick = { web("/tree/$t/duplicates") })
+                Item(stringResource(Res.string.desk_web_merge), enabled = manager, onClick = { web("/tree/$t/merge-step1") })
                 Item(stringResource(Res.string.desk_web_check), enabled = manager, onClick = { web("/tree/$t/check") })
                 Item(stringResource(Res.string.desk_web_datafix), enabled = manager, onClick = { web("/tree/$t/data-fix") })
-                Separator()
-                Item(stringResource(Res.string.desk_web_export), enabled = manager, onClick = { web("/tree/$t/export") })
-                Item(stringResource(Res.string.desk_web_import), enabled = manager, onClick = { web("/tree/$t/import") })
+                if (onGedcom == null) {
+                    Separator()
+                    Item(stringResource(Res.string.desk_web_export), enabled = manager, onClick = { web("/tree/$t/export") })
+                    Item(stringResource(Res.string.desk_web_import), enabled = manager, onClick = { web("/tree/$t/import") })
+                }
             }
             Menu(stringResource(Res.string.desk_menu_view), enabled = main) {
                 Menu(stringResource(Res.string.desk_appearance)) {

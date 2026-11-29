@@ -2,13 +2,12 @@
 
 wtWin is a window to webtrees, not a replacement. Administration of the tree stays on the webtrees site, and the program takes you there with one click.
 
-## The webtrees menu
+## The webtrees in the browser menu
 
-The entries open the matching webtrees page in the browser; sign in there if asked.
+It only holds what the program cannot do itself; the entries open the matching webtrees page in the browser, sign in there if asked. Everything else wtWin does itself: places and sources in their own windows (**View** menu), duplicate individuals under **Tools › Find and merge duplicate individuals**.
 
-- **Places** and **Sources:** the lists of the tree.
-- **Merge records**, **Find duplicates**, **Check tree**, **Data fixes:** the administration tools (tree managers only).
-- **Export GEDCOM** and **Import GEDCOM** (managers only).
+- **Duplicate families, sources and others**, **Merge families, sources and others**, **Check the family tree**, **Data fixes:** the administration tools (tree managers only).
+- **Export GEDCOM** and **Import GEDCOM** (managers only). For a family tree on this PC they are not here but in the program: **File › Save as GEDCOM** and **File › Family trees on this PC**.
 
 ## A person in the browser
 

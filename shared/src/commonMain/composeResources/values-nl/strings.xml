@@ -593,17 +593,15 @@
     <string name="desk_color_coding">Kleurcodering</string>
     <string name="desk_copy_text">Persoonstekst kopiëren</string>
     <string name="desk_copy_row">Regel kopiëren</string>
-    <string name="desk_menu_webtrees">webtrees</string>
+    <string name="desk_menu_webtrees">webtrees in de browser</string>
     <string name="desk_web_export">GEDCOM exporteren</string>
     <string name="desk_web_import">GEDCOM importeren</string>
-    <string name="desk_web_merge">Records samenvoegen</string>
-    <string name="desk_web_duplicates">Dubbele zoeken</string>
+    <string name="desk_web_merge">Gezinnen, bronnen en andere samenvoegen</string>
+    <string name="desk_web_duplicates">Dubbele gezinnen, bronnen en andere</string>
     <string name="desk_web_check">Stamboom controleren</string>
     <string name="desk_web_datafix">Gegevens corrigeren</string>
     <string name="desk_web_places">Plaatsen</string>
     <string name="desk_web_sources">Bronnen</string>
-    <string name="desk_web_places_browser">Plaatsen in de browser</string>
-    <string name="desk_web_sources_browser">Bronnen in de browser</string>
     <string name="desk_web_hint">Opent in de browser – daar moet u zich mogelijk aanmelden.</string>
     <string name="desk_tab_parents">Ouders/broers/zussen</string>
     <string name="desk_tab_partners">Partners/kinderen</string>
@@ -1527,7 +1525,7 @@
     <string name="desk_note_edit">Notitie bewerken</string>
     <string name="desk_note_shared">gedeelde notitie – in webtrees bewerken</string>
     <!-- Personen zusammenfuehren (ab API-Stufe 29) -->
-    <string name="desk_merge_menu">Personen samenvoegen …</string>
+    <string name="desk_merge_menu">Dubbele personen zoeken en samenvoegen …</string>
     <string name="desk_merge_window">Personen samenvoegen</string>
     <string name="desk_merge_with">Samenvoegen met …</string>
     <string name="desk_merge_pairs">Mogelijke dubbelen</string>

@@ -2,13 +2,12 @@
 
 wtWin es una ventana a webtrees, no un sustituto. La administración del árbol sigue en el sitio de webtrees, y el programa le lleva allí con un clic.
 
-## El menú webtrees
+## El menú webtrees en el navegador
 
-Las entradas abren la página correspondiente de webtrees en el navegador; inicie sesión allí si se le pide.
+Solo contiene lo que el programa no puede hacer por sí mismo; las entradas abren la página correspondiente de webtrees en el navegador, inicie sesión allí si se le pide. Todo lo demás lo hace wtWin: lugares y fuentes en sus propias ventanas (menú **Ver**), personas duplicadas en **Herramientas › Buscar y fusionar personas duplicadas**.
 
-- **Lugares** y **Fuentes:** las listas del árbol.
-- **Fusionar registros**, **Buscar duplicados**, **Comprobar el árbol genealógico**, **Correcciones de datos:** las herramientas de administración (solo para administradores del árbol).
-- **Exportar GEDCOM** e **Importar GEDCOM** (solo administradores).
+- **Familias, fuentes y otros duplicados**, **Fusionar familias, fuentes y otros**, **Comprobar el árbol genealógico**, **Correcciones de datos:** las herramientas de administración (solo para administradores del árbol).
+- **Exportar GEDCOM** e **Importar GEDCOM** (solo administradores). Para un árbol en este PC no están aquí sino en el programa: **Archivo › Guardar como GEDCOM** y **Archivo › Árboles en este PC**.
 
 ## Una persona en el navegador
 

@@ -601,17 +601,15 @@
     <string name="desk_color_coding">Código de colores</string>
     <string name="desk_copy_text">Copiar texto de la persona</string>
     <string name="desk_copy_row">Copiar fila</string>
-    <string name="desk_menu_webtrees">webtrees</string>
+    <string name="desk_menu_webtrees">webtrees en el navegador</string>
     <string name="desk_web_export">Exportar GEDCOM</string>
     <string name="desk_web_import">Importar GEDCOM</string>
-    <string name="desk_web_merge">Fusionar registros</string>
-    <string name="desk_web_duplicates">Buscar duplicados</string>
+    <string name="desk_web_merge">Fusionar familias, fuentes y otros</string>
+    <string name="desk_web_duplicates">Familias, fuentes y otros duplicados</string>
     <string name="desk_web_check">Comprobar el árbol genealógico</string>
     <string name="desk_web_datafix">Correcciones de datos</string>
     <string name="desk_web_places">Lugares</string>
     <string name="desk_web_sources">Fuentes</string>
-    <string name="desk_web_places_browser">Lugares en el navegador</string>
-    <string name="desk_web_sources_browser">Fuentes en el navegador</string>
     <string name="desk_web_hint">Se abre en el navegador; puede que tenga que iniciar sesión ahí.</string>
     <string name="desk_tab_parents">Padres/hermanos</string>
     <string name="desk_tab_partners">Parejas/hijos</string>
@@ -1546,7 +1544,7 @@
     <string name="desk_note_edit">Editar nota</string>
     <string name="desk_note_shared">nota compartida: editar en webtrees</string>
     <!-- Personen zusammenfuehren (ab API-Stufe 29) -->
-    <string name="desk_merge_menu">Fusionar personas …</string>
+    <string name="desk_merge_menu">Buscar y fusionar personas duplicadas …</string>
     <string name="desk_merge_window">Fusionar personas</string>
     <string name="desk_merge_with">Fusionar con …</string>
     <string name="desk_merge_pairs">Posibles duplicados</string>

@@ -30,4 +30,4 @@ Keep the persons you are working on: **Ctrl+D**, **Person › Bookmark** or righ
 
 ## Places, sources, duplicates
 
-Searching for places and sources and "Find duplicates" are done by webtrees itself; the **webtrees** menu opens the matching pages in the browser. To see how two persons are related, use the **Relationship path** chart (see [Charts](hilfe:tafeln)).
+Places and sources have their own windows (**View** menu); duplicate individuals are under **Tools › Find and merge duplicate individuals**. To see how two persons are related, use the **Relationship path** chart (see [Charts](hilfe:tafeln)).

@@ -601,17 +601,15 @@
     <string name="desk_color_coding">Code couleur</string>
     <string name="desk_copy_text">Copier le texte de la personne</string>
     <string name="desk_copy_row">Copier la ligne</string>
-    <string name="desk_menu_webtrees">webtrees</string>
+    <string name="desk_menu_webtrees">webtrees dans le navigateur</string>
     <string name="desk_web_export">Exporter en GEDCOM</string>
     <string name="desk_web_import">Importer un GEDCOM</string>
-    <string name="desk_web_merge">Fusionner des enregistrements</string>
-    <string name="desk_web_duplicates">Trouver les doublons</string>
+    <string name="desk_web_merge">Fusionner familles, sources et autres</string>
+    <string name="desk_web_duplicates">Familles, sources et autres en double</string>
     <string name="desk_web_check">Vérifier l’arbre généalogique</string>
     <string name="desk_web_datafix">Corrections de données</string>
     <string name="desk_web_places">Lieux</string>
     <string name="desk_web_sources">Sources</string>
-    <string name="desk_web_places_browser">Lieux dans le navigateur</string>
-    <string name="desk_web_sources_browser">Sources dans le navigateur</string>
     <string name="desk_web_hint">S’ouvre dans le navigateur – vous devrez peut-être vous y connecter.</string>
     <string name="desk_tab_parents">Parents/fratrie</string>
     <string name="desk_tab_partners">Conjoints/enfants</string>
@@ -1546,7 +1544,7 @@
     <string name="desk_note_edit">Modifier la note</string>
     <string name="desk_note_shared">note partagée – à modifier dans webtrees</string>
     <!-- Personen zusammenfuehren (ab API-Stufe 29) -->
-    <string name="desk_merge_menu">Fusionner des personnes …</string>
+    <string name="desk_merge_menu">Trouver et fusionner les personnes en double …</string>
     <string name="desk_merge_window">Fusionner des personnes</string>
     <string name="desk_merge_with">Fusionner avec …</string>
     <string name="desk_merge_pairs">Doublons possibles</string>

@@ -2,13 +2,12 @@
 
 wtWin ist ein Fenster zu webtrees, kein Ersatz. Die Verwaltung des Stammbaums bleibt auf der webtrees-Seite, und das Programm bringt dich mit einem Klick dorthin.
 
-## Menü webtrees
+## Menü webtrees im Browser
 
-Die Einträge öffnen die passende webtrees-Seite im Browser; dort musst du dich gegebenenfalls anmelden.
+Hier steht nur, was das Programm selbst nicht kann; die Einträge öffnen die passende webtrees-Seite im Browser, dort musst du dich gegebenenfalls anmelden. Alles andere erledigt wtWin selbst: Orte und Quellen in eigenen Fenstern (Menü **Ansicht**), doppelte Personen unter **Extras › Doppelte Personen finden und zusammenführen**.
 
-- **Orte** und **Quellen:** die Listen des Stammbaums.
-- **Datensätze zusammenführen**, **Doppelte finden**, **Stammbaum prüfen**, **Daten angleichen:** die Werkzeuge der Verwaltung (nur für Verwalter des Stammbaums).
-- **GEDCOM exportieren** und **GEDCOM importieren** (nur Verwalter).
+- **Doppelte Familien, Quellen und andere**, **Familien, Quellen und andere zusammenführen**, **Stammbaum prüfen**, **Daten angleichen:** die Werkzeuge der Verwaltung (nur für Verwalter des Stammbaums).
+- **GEDCOM exportieren** und **GEDCOM importieren** (nur Verwalter). Beim Stammbaum auf diesem PC stehen sie nicht hier, sondern im Programm: **Datei › Als GEDCOM speichern** und **Datei › Stammbäume auf diesem PC**.
 
 ## Eine Person im Browser
 

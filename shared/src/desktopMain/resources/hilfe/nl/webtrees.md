@@ -2,13 +2,12 @@
 
 wtWin is een venster op webtrees, geen vervanging. Het beheer van de stamboom blijft op de webtrees-site, en het programma brengt u daar met één klik naartoe.
 
-## Het menu webtrees
+## Het menu webtrees in de browser
 
-De menu-items openen de bijbehorende webtrees-pagina in de browser; meld u daar aan als daarom gevraagd wordt.
+Hierin staat alleen wat het programma zelf niet kan; de menu-items openen de bijbehorende webtrees-pagina in de browser, meld u daar aan als daarom gevraagd wordt. Al het andere doet wtWin zelf: plaatsen en bronnen in eigen vensters (menu **Beeld**), dubbele personen onder **Extra › Dubbele personen zoeken en samenvoegen**.
 
-- **Plaatsen** en **Bronnen:** de lijsten van de stamboom.
-- **Records samenvoegen**, **Dubbele zoeken**, **Stamboom controleren**, **Gegevens corrigeren:** de beheerhulpmiddelen (alleen voor beheerders van de stamboom).
-- **GEDCOM exporteren** en **GEDCOM importeren** (alleen beheerders).
+- **Dubbele gezinnen, bronnen en andere**, **Gezinnen, bronnen en andere samenvoegen**, **Stamboom controleren**, **Gegevens corrigeren:** de beheerhulpmiddelen (alleen voor beheerders van de stamboom).
+- **GEDCOM exporteren** en **GEDCOM importeren** (alleen beheerders). Bij een stamboom op deze pc staan ze niet hier maar in het programma: **Bestand › Opslaan als GEDCOM** en **Bestand › Stambomen op deze pc**.
 
 ## Een persoon in de browser
 

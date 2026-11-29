@@ -30,4 +30,4 @@ Guarde las personas con las que está trabajando: **Ctrl+D**, **Persona › Aña
 
 ## Lugares, fuentes, duplicados
 
-La búsqueda de lugares y fuentes y «Buscar duplicados» los realiza el propio webtrees; el menú **webtrees** abre las páginas correspondientes en el navegador. Para ver cómo están emparentadas dos personas, use el gráfico **Camino de parentesco** (véase [Gráficos](hilfe:tafeln)).
+Lugares y fuentes tienen sus propias ventanas (menú **Ver**); las personas duplicadas están en **Herramientas › Buscar y fusionar personas duplicadas**. Para ver cómo están emparentadas dos personas, use el gráfico **Camino de parentesco** (véase [Gráficos](hilfe:tafeln)).
