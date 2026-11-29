@@ -27,6 +27,8 @@ class MarkeBildErzeugen {
         val ziel = System.getenv("WT_MARKEBILD")?.let(::File) ?: return
         ziel.mkdirs()
         System.setProperty("java.util.prefs.userRoot", File(ziel, "prefs").absolutePath)
+        // Sprache der Oberflaeche fuer Bilder der englischen Seiten: WT_SPRACHE=en
+        System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)); de.bgghome.webtrees.nativ.Sprache.setzen(it) }
         val plat = DesktopPlattform().also { Desktop.plattform = it }
         val vm = AppViewModel(plat)
         val (bw, bh, dichte) = (System.getenv("WT_BILD") ?: "1400:820:1.25").split(':')

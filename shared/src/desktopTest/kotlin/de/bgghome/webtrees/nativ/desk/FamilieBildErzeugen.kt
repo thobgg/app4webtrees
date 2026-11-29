@@ -32,6 +32,8 @@ class FamilieBildErzeugen {
         val ziel = System.getenv("WT_FAMILIENBILD")?.let(::File) ?: return
         ziel.mkdirs()
         System.setProperty("java.util.prefs.userRoot", File(ziel, "prefs").absolutePath)
+        // Sprache der Oberflaeche fuer Bilder der englischen Seiten: WT_SPRACHE=en
+        System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)); de.bgghome.webtrees.nativ.Sprache.setzen(it) }
         val url = System.getenv("WT_URL") ?: "http://192.168.178.73:8095"
         val plat = DesktopPlattform().also { Desktop.plattform = it }
         plat.client.klartextUeberall = true

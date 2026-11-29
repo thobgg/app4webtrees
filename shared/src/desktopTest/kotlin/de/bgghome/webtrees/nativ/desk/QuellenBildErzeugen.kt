@@ -25,6 +25,8 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
+import org.jetbrains.compose.resources.stringResource
+import de.bgghome.webtrees.nativ.res.*
 
 /**
  * Kein Test, sondern ein Werkzeug fuer Homepage und README: zeichnet die Quellenverwaltung (Liste links, gewaehlte
@@ -49,6 +51,8 @@ class QuellenBildErzeugen {
     @Test
     fun erzeugen() {
         val ziel = System.getenv("WT_QUELLENBILD")?.let(::File) ?: return
+        // Sprache fuer Bilder der englischen Seiten (WT_SPRACHE=en) - nur Locale, ohne Einstellungen zu schreiben
+        System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)) }
         ziel.mkdirs()
         val baum = System.getenv("WT_BAUM") ?: "falkenrath"
         val xref = System.getenv("WT_QUELLE") ?: "S1"
@@ -61,7 +65,7 @@ class QuellenBildErzeugen {
             DeskTheme {
                 Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     Column(Modifier.width(380.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface)) {
-                        Text("${liste.size} Quellen", Modifier.padding(12.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.desk_sources_count, liste.size, liste.size), Modifier.padding(12.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Box(Modifier.weight(1f).fillMaxWidth()) { QuellenListe(liste, xref) {} }
                     }

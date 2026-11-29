@@ -32,6 +32,8 @@ class ZusammenfuehrenBildErzeugen {
     @Test
     fun erzeugen() {
         val ziel = System.getenv("WT_MERGEBILD")?.let(::File) ?: return
+        // Sprache fuer Bilder der englischen Seiten (WT_SPRACHE=en) - nur Locale, ohne Einstellungen zu schreiben
+        System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)) }
         ziel.mkdirs()
         val p1 = Person("I52", "Johann Heinrich Falkenrath", given = "Johann Heinrich", surname = "Falkenrath", sex = "M", isDead = true, lifespanServer = "1801–1869")
         val p2 = Person("I412", "Johann Heinrich Falkenrath", given = "Johann Heinrich", surname = "Falkenrath", sex = "M", isDead = true, lifespanServer = "1801–")

@@ -36,6 +36,8 @@ class OrteBildErzeugen {
     @Test
     fun erzeugen() {
         val ziel = System.getenv("WT_ORTBILD")?.let(::File) ?: return
+        // Sprache fuer Bilder der englischen Seiten (WT_SPRACHE=en) - nur Locale, ohne Einstellungen zu schreiben
+        System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)) }
         ziel.mkdirs()
         val baum = System.getenv("WT_BAUM") ?: "falkenrath14"
         val ort = System.getenv("WT_ORT") ?: "Bienenbüttel, Uelzen, Niedersachsen, Deutschland"
