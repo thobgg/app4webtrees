@@ -107,6 +107,8 @@ class TreeLayout private constructor(
         const val EXPAND_DOWN_DX = 40f
         /** Luft zwischen Geschwistergruppe und Person - groesser als zum Partner, sonst liest man den Schwager als Partner. */
         const val SIBLING_GAP = 40f
+        /** Stufe, um die eine Schiene hoeher liegt, wenn der Knoten ihrer Ehe unter der Schiene einer anderen Ehe liegt. */
+        const val RAIL_STEP = 12f
 
         /**
          * @param siblings Geschwister je Person (XREF -> Liste); Personen ohne Eintrag bekommen keine
@@ -152,74 +154,124 @@ class TreeLayout private constructor(
 
         // ── Nachkommen (nach unten) ──────────────────────────────────
 
-        private fun unitWidth(node: DescendantNode): Float = BOX_W + node.families.count { it.spouse != null } * (SPOUSE_GAP + BOX_W)
+        /*
+         * Jede Ehe ist ein Familienknoten: die Mitte der Ehelinie zwischen den Partnern (ohne Partner die Unterkante der
+         * Person). Die Kinder einer Ehe haengen an ihrem Knoten, nach oben wie nach unten nach demselben Muster. Die Breite
+         * rechnet mit der Kontur je Reihe (links, rechts) wie der Reingold-Tilford- bzw. Walker-Algorithmus fuer Baeume: ein
+         * Teilbaum rueckt so nah an den Nachbarn, wie es dessen Ausdehnung in jeder Reihe erlaubt, nicht nur seine breiteste.
+         */
 
-        private fun childSlots(node: DescendantNode): Int = node.families.sumOf { it.children.size }
+        /** Plan eines Nachkommen-Teilbaums, Koordinaten relativ zur Kartenmitte der Person. */
+        private class Plan(
+            /** Ausdehnung je Reihe (0 = Reihe der Person). */
+            val kontur: List<Pair<Float, Float>>,
+            /** Mitte der Partnerkarte je Familie (null ohne Partner). */
+            val partnerMitte: List<Float?>,
+            /** Familienknoten je Familie: x der Mitte der Ehelinie (ohne Partner die Kartenmitte der Person). */
+            val knoten: List<Float>,
+            /** Kindermitten je Familie. */
+            val kinder: List<List<Float>>,
+            /** Hoehenstufe der Schiene je Familie: 0 = normal, 1, 2 ... hoeher, damit sich Schienen verschiedener Ehen nicht schneiden. */
+            val stufe: List<Int>,
+        )
 
-        private fun subtreeWidth(node: DescendantNode): Float {
-            var children = node.families.sumOf { family -> family.children.sumOf { subtreeWidth(it).toDouble() } }.toFloat()
-            val slots = childSlots(node)
-            if (slots > 1) children += (slots - 1) * H_GAP
+        private val plaene = java.util.IdentityHashMap<DescendantNode, Plan>()
 
-            return maxOf(unitWidth(node), children)
+        /** Wie weit muss Kontur b (relativ) nach rechts, damit sie in jeder gemeinsamen Reihe mindestens luft rechts von a steht? */
+        private fun abstand(a: List<Pair<Float, Float>>, b: List<Pair<Float, Float>>, luft: Float): Float {
+            var s = -Float.MAX_VALUE
+            for (d in 0 until minOf(a.size, b.size)) s = maxOf(s, a[d].second + luft - b[d].first)
+            return s
         }
 
-        fun placeDescendants(node: DescendantNode, left: Float, depth: Int, isFocus: Boolean): TreeBox {
-            val span = subtreeWidth(node)
-            val y = depth * (BOX_H + V_GAP)
-            val partner = node.families.count { it.spouse != null }
-            val links = partnerLinks(partner)
-            val unitLeft = left + (span - unitWidth(node)) / 2
+        private fun vereinigen(ziel: MutableList<Pair<Float, Float>>, b: List<Pair<Float, Float>>, dx: Float, ab: Int = 0) {
+            b.forEachIndexed { d, (l, r) ->
+                val i = d + ab
+                if (i < ziel.size) ziel[i] = minOf(ziel[i].first, l + dx) to maxOf(ziel[i].second, r + dx) else ziel += (l + dx) to (r + dx)
+            }
+        }
 
-            val personBox = TreeBox(person = node.person, x = unitLeft + linksBreite(partner), y = y, isFocus = isFocus, canExpandDown = node.weitere, canCollapse = node.aufgeklappt).also { boxes += it }
-            if (isFocus) { focusBox = personBox; focusLinks = linksBreite(partner) }
-            var rechtsX = personBox.x + BOX_W
-            var linksX = personBox.x
-
-            // Partner daneben (bei mehreren abwechselnd links und rechts); von jeder Verbindung gehen die gemeinsamen Kinder ab.
-            val anchors = mutableListOf<Pair<Float, Float>>()
+        private fun plan(node: DescendantNode): Plan = plaene.getOrPut(node) {
+            val mitPartner = node.families.count { it.spouse != null }
+            val links = partnerLinks(mitPartner)
+            val schritt = BOX_W + SPOUSE_GAP
+            var linksN = 0
+            var rechtsN = 0
             var nr = 0
-            node.families.forEach { family ->
-                if (family.spouse != null) {
-                    if (links[nr++]) {
-                        val spouseBox = TreeBox(person = family.spouse, x = linksX - SPOUSE_GAP - BOX_W, y = y).also { boxes += it }
-                        connectors += Connector(listOf(spouseBox.x + BOX_W to spouseBox.centerY, personBox.x to personBox.centerY), spouse = true)
-                        anchors += (spouseBox.x + BOX_W + SPOUSE_GAP / 2) to spouseBox.centerY
-                        linksX = spouseBox.x
-                    } else {
-                        val spouseBox = TreeBox(person = family.spouse, x = rechtsX + SPOUSE_GAP, y = y).also { boxes += it }
-                        connectors += Connector(listOf(personBox.x + BOX_W to personBox.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
-                        anchors += (spouseBox.x - SPOUSE_GAP / 2) to spouseBox.centerY
-                        rechtsX = spouseBox.x + BOX_W
-                    }
-                } else {
-                    anchors += personBox.centerX to personBox.bottom
+            val partnerMitte = node.families.map { f ->
+                if (f.spouse == null) null else if (links[nr++]) -(++linksN) * schritt else (++rechtsN) * schritt
+            }
+            val knoten = partnerMitte.map { m -> if (m == null) 0f else if (m < 0) m + schritt / 2 else m - schritt / 2 }
+
+            // Kindergruppen von links nach rechts in der Reihenfolge ihrer Knoten, damit sich keine Linien kreuzen
+            val reihenfolge = node.families.indices.filter { node.families[it].children.isNotEmpty() }.sortedBy { knoten[it] }
+            val gruppen = reihenfolge.map { i ->
+                val kinder = node.families[i].children.map { plan(it) }
+                val kontur = mutableListOf<Pair<Float, Float>>()
+                val mitten = mutableListOf<Float>()
+                kinder.forEach { k ->
+                    val dx = if (mitten.isEmpty()) 0f else abstand(kontur, k.kontur, H_GAP)
+                    mitten += dx; vereinigen(kontur, k.kontur, dx)
                 }
+                Triple(i, mitten.toList(), kontur.toList())
             }
 
-            // Kinderreihe, mittig unter der Einheit
-            var childrenWidth = node.families.sumOf { family -> family.children.sumOf { subtreeWidth(it).toDouble() } }.toFloat()
-            val slots = childSlots(node)
-            if (slots > 1) childrenWidth += (slots - 1) * H_GAP
-
-            var childLeft = left + (span - childrenWidth) / 2
-            val railY = y + BOX_H + V_GAP / 2
-
-            node.families.forEachIndexed { index, family ->
-                val (anchorX, anchorY) = anchors[index]
-                val childBoxes = family.children.map { child ->
-                    placeDescendants(child, childLeft, depth + 1, false).also { childLeft += subtreeWidth(child) + H_GAP }
-                }
-                connectDown(anchorX, anchorY, railY, childBoxes)
+            // Gruppen moeglichst mittig unter ihrem Knoten, ohne sich zu beruehren; danach als Ganzes ausgleichen
+            val lage = FloatArray(gruppen.size)
+            val bisher = mutableListOf<Pair<Float, Float>>()
+            gruppen.forEachIndexed { g, (i, mitten, kontur) ->
+                val wunsch = knoten[i] - (mitten.first() + mitten.last()) / 2
+                lage[g] = if (bisher.isEmpty()) wunsch else maxOf(wunsch, abstand(bisher, kontur, SIBLING_GAP))
+                vereinigen(bisher, kontur, lage[g])
+            }
+            if (gruppen.isNotEmpty()) {
+                val ausgleich = gruppen.indices.sumOf { g -> (lage[g] - (knoten[gruppen[g].first] - (gruppen[g].second.first() + gruppen[g].second.last()) / 2)).toDouble() }.toFloat() / gruppen.size
+                for (g in lage.indices) lage[g] -= ausgleich
             }
 
+            val kinder = MutableList(node.families.size) { emptyList<Float>() }
+            gruppen.forEachIndexed { g, (i, mitten, _) -> kinder[i] = mitten.map { it + lage[g] } }
+
+            val kontur = mutableListOf(-BOX_W / 2 - linksN * schritt to BOX_W / 2 + rechtsN * schritt)
+            gruppen.forEachIndexed { g, (i, _, gk) -> vereinigen(kontur, gk, lage[g], ab = 1) }
+
+            // Schienen: liegt der Knoten einer Ehe unter der Schiene einer anderen, kommt seine Schiene hoeher
+            val spanne = node.families.indices.associateWith { i ->
+                kinder[i].takeIf { it.isNotEmpty() }?.let { minOf(knoten[i], it.first()) to maxOf(knoten[i], it.last()) }
+            }
+            val stufe = node.families.indices.map { i ->
+                if (kinder[i].isEmpty()) 0 else spanne.count { (j, sp) -> j != i && sp != null && knoten[i] > sp.first + 0.5f && knoten[i] < sp.second - 0.5f }
+            }
+            Plan(kontur, partnerMitte, knoten, kinder, stufe)
+        }
+
+        fun placeDescendants(node: DescendantNode, centerX: Float, depth: Int, isFocus: Boolean): TreeBox {
+            val plan = plan(node)
+            val y = depth * (BOX_H + V_GAP)
+            val personBox = TreeBox(person = node.person, x = centerX - BOX_W / 2, y = y, isFocus = isFocus, canExpandDown = node.weitere, canCollapse = node.aufgeklappt).also { boxes += it }
+            if (isFocus) { focusBox = personBox; focusLinks = plan.partnerMitte.count { it != null && it < 0 } * (SPOUSE_GAP + BOX_W) }
+
+            node.families.forEachIndexed { i, family ->
+                val pm = plan.partnerMitte[i]
+                val ankerY: Float
+                if (family.spouse != null && pm != null) {
+                    val spouseBox = TreeBox(person = family.spouse, x = centerX + pm - BOX_W / 2, y = y).also { boxes += it }
+                    // Ehelinie zur Person (ab drei Partnern laeuft die der aeusseren durch die Karte der inneren - eine Reihe reicht nicht)
+                    connectors += if (pm < 0) Connector(listOf(spouseBox.right to spouseBox.centerY, personBox.x to personBox.centerY), spouse = true)
+                    else Connector(listOf(personBox.right to personBox.centerY, spouseBox.x to spouseBox.centerY), spouse = true)
+                    ankerY = spouseBox.centerY
+                } else ankerY = personBox.bottom
+                val railY = y + BOX_H + V_GAP / 2 - plan.stufe[i] * RAIL_STEP
+                val childBoxes = family.children.mapIndexed { k, child -> placeDescendants(child, centerX + plan.kinder[i][k], depth + 1, false) }
+                connectDown(centerX + plan.knoten[i], ankerY, railY, childBoxes)
+            }
             return personBox
         }
 
         private fun connectDown(anchorX: Float, anchorY: Float, railY: Float, children: List<TreeBox>) {
             if (children.isEmpty()) return
 
-            // Je Kind ein eigener Linienzug: Anker -> Schiene -> Kind. Auf der Schiene liegen sie uebereinander.
+            // Je Kind ein eigener Linienzug: Familienknoten -> Schiene -> Kind. Auf der Schiene liegen sie uebereinander.
             children.forEach { child ->
                 connectors += Connector(listOf(anchorX to anchorY, anchorX to railY, child.centerX to railY, child.centerX to child.y))
             }
@@ -356,24 +408,28 @@ class TreeLayout private constructor(
                 )
             }
 
+            // Familienknoten der Eltern: Mitte der Ehelinie, bei einem Elternteil allein dessen Unterkante. Von dort geht eine
+            // Linie zur Schiene, an der das Kind und seine Geschwister haengen - wie nach unten zu den Kindern.
             val railY = y - V_GAP / 2
-            if (parentCenters.isNotEmpty()) {
-                parentCenters.forEach { connectors += Connector(listOf(centerX to y, centerX to railY, it to railY, it to y - V_GAP)) }
+            val knoten = when (parentCenters.size) {
+                2 -> {
+                    val parentY = y - (BOX_H + V_GAP) + BOX_H / 2
+                    connectors += Connector(listOf(parentCenters[0] + BOX_W / 2 to parentY, parentCenters[1] - BOX_W / 2 to parentY), spouse = true)
+                    (parentCenters[0] + parentCenters[1]) / 2 to parentY
+                }
+                1 -> parentCenters[0] to y - V_GAP
+                else -> null
             }
-            // Vater und Mutter als Paar: Ehelinie mit Ringen zwischen den Karten wie bei Partnern der Mittelperson
-            if (parentCenters.size == 2) {
-                val parentY = y - (BOX_H + V_GAP) + BOX_H / 2
-                connectors += Connector(listOf(parentCenters[0] + BOX_W / 2 to parentY, parentCenters[1] - BOX_W / 2 to parentY), spouse = true)
-            }
+            if (knoten != null) connectors += Connector(listOf(knoten, knoten.first to railY, centerX to railY, centerX to y))
 
-            placeSiblings(n, centerX, y, if (parentCenters.isEmpty()) null else railY)
+            placeSiblings(n, centerX, y, knoten, railY)
         }
 
         /**
-         * Geschwister mit Partnern neben der Karte an Platz n. Sie haengen an derselben Elternlinie (railY) wie die
-         * Person selbst; ohne Eltern im Baum haetten sie nicht geladen werden koennen.
+         * Geschwister mit Partnern neben der Karte an Platz n. Sie haengen am selben Familienknoten der Eltern und an derselben
+         * Schiene (railY) wie die Person selbst; ohne Eltern im Baum haetten sie nicht geladen werden koennen.
          */
-        private fun placeSiblings(n: Int, centerX: Float, y: Float, railY: Float?) {
+        private fun placeSiblings(n: Int, centerX: Float, y: Float, knoten: Pair<Float, Float>?, railY: Float) {
             val group = siblingsOf(n)
             if (group.isEmpty()) return
 
@@ -405,7 +461,7 @@ class TreeLayout private constructor(
                     }
                 }
 
-                if (railY != null) connectors += Connector(listOf(box.centerX to y, box.centerX to railY, centerX to railY))
+                if (knoten != null) connectors += Connector(listOf(knoten, knoten.first to railY, box.centerX to railY, box.centerX to y))
 
                 val children = cousinsOf(n, sibling)
                 if (children.isNotEmpty()) {

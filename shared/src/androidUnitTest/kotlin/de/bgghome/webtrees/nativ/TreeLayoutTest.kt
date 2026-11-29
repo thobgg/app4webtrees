@@ -284,4 +284,67 @@ class TreeLayoutTest {
         assertTrue(layout.width > 0 && layout.height > 0)
         assertTrue(layout.boxes.all { it.x >= 0 && it.y >= 0 && it.right <= layout.width })
     }
+
+    /** Abschnitte aller Linien ohne Ehelinien, mit ihrem Anfangspunkt (= Familienknoten). */
+    private fun abschnitte(l: TreeLayout) = l.connectors.filter { !it.spouse }.flatMap { c -> c.points.zipWithNext().map { (a, b) -> Triple(c.points.first(), a, b) } }
+
+    @Test
+    fun childLinesStartAtTheFamilyNodeUpAndDown() {
+        val siblings = mapOf("I4" to listOf(Sibling(p("U4"))))
+        val layout = sample(canEdit = false, siblings = siblings)
+        val box = layout.boxes.associateBy { it.person.xref }
+        // Nach oben: I4 und sein Bruder U4 haengen an der Mitte der Ehelinie von I8 und I9
+        val mitte = (box.getValue("I8").right + box.getValue("I9").x) / 2
+        listOf("I4", "U4").forEach { k ->
+            val kind = box.getValue(k)
+            assertNotNull(k, layout.connectors.firstOrNull { c -> !c.spouse && c.points.first().first == mitte && c.points.last() == (kind.centerX to kind.y) })
+        }
+        // Nach unten: die Kinder von I1 und S1 haengen an der Mitte zwischen S1 und I1
+        val unten = (box.getValue("S1").right + box.getValue("I1").x) / 2
+        listOf("C1", "C2").forEach { k ->
+            val kind = box.getValue(k)
+            assertNotNull(k, layout.connectors.firstOrNull { c -> !c.spouse && c.points.first().first == unten && c.points.last() == (kind.centerX to kind.y) })
+        }
+        // Ein Elternteil allein: die Linie beginnt an seiner Unterkante (I2 ohne Mutter ueber I1)
+        val i2 = box.getValue("I2")
+        assertNotNull(layout.connectors.firstOrNull { c -> !c.spouse && c.points.first() == (i2.centerX to i2.bottom) })
+    }
+
+    @Test
+    fun threeMarriagesKeepChildrenUnderTheirParentsWithoutCrossingLines() {
+        // Drei Ehen mit je drei Kindern: Partner abwechselnd links und rechts, die Kinder jeder Ehe unter ihrem Knoten,
+        // in derselben Reihenfolge von links nach rechts wie die Knoten, und keine Linie kreuzt die Schiene einer anderen Ehe.
+        fun kinder(vor: String) = (1..3).map { DescendantNode(p("$vor$it")) }
+        val descendants = DescendantNode(p("I1"), listOf(
+            DescendantFamily("F1", spouse = p("S1", "F"), children = kinder("A")),
+            DescendantFamily("F2", spouse = p("S2", "F"), children = kinder("B")),
+            DescendantFamily("F3", spouse = p("S3", "F"), children = kinder("C")),
+        ))
+        val layout = TreeLayout.build(Pedigree(root = "I1", generations = 1, ancestors = listOf(Ancestor(1, p("I1")))), descendants, canEdit = false)
+        assertNoOverlap(layout)
+        val box = layout.boxes.associateBy { it.person.xref }
+        // S3 (dritte Ehe) steht links aussen, S1 links innen, S2 rechts: also Kinder C, dann A, dann B
+        assertTrue(box.getValue("S3").x < box.getValue("S1").x && box.getValue("S1").x < box.getValue("I1").x && box.getValue("I1").x < box.getValue("S2").x)
+        assertTrue(box.getValue("C3").right <= box.getValue("A1").x && box.getValue("A3").right <= box.getValue("B1").x)
+        val segs = abschnitte(layout)
+        val kreuz = segs.filter { (_, a, b) -> a.first == b.first }.flatMap { (fa, a, b) ->
+            segs.filter { (fb, c, d) -> fa != fb && c.second == d.second && c.second > minOf(a.second, b.second) && c.second < maxOf(a.second, b.second) &&
+                a.first > minOf(c.first, d.first) && a.first < maxOf(c.first, d.first) }
+        }
+        assertTrue("Kreuzungen: $kreuz", kreuz.isEmpty())
+    }
+
+    @Test
+    fun descendantsUseTheRowContourNotTheWidestRow() {
+        // C1 hat viele Enkel, C2 keine: C2 darf in seiner Reihe dicht neben C1 stehen, auch wenn darunter die Enkel breiter sind
+        val enkel = (1..6).map { DescendantNode(p("G$it")) }
+        val descendants = DescendantNode(p("I1"), listOf(DescendantFamily("F1", children = listOf(
+            DescendantNode(p("C1"), listOf(DescendantFamily("F2", children = enkel))),
+            DescendantNode(p("C2")),
+        ))))
+        val layout = TreeLayout.build(Pedigree(root = "I1", generations = 1, ancestors = listOf(Ancestor(1, p("I1")))), descendants, canEdit = false)
+        assertNoOverlap(layout)
+        val box = layout.boxes.associateBy { it.person.xref }
+        assertEquals(TreeLayout.H_GAP, box.getValue("C2").x - box.getValue("C1").right, 0.01f)
+    }
 }

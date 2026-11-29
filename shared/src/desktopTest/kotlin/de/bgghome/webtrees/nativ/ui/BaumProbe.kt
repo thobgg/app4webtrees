@@ -78,7 +78,7 @@ class BaumProbe {
             var fehler = 0
             for (x in alle.filter { it == (System.getenv("WT_NUR") ?: it) }) {
                 val p = runCatching { client.pedigree(tree, x, 4) }.getOrNull() ?: continue
-                val d = client.descendants(tree, x, 3).tree.bisTiefe(2)
+                val d = client.descendants(tree, x, 3).tree.bisTiefe((System.getenv("WT_TIEFE") ?: "2").toInt())
                 val byNumber = p.ancestors.associate { it.n to it.person }
                 val siblings = HashMap<String, List<Sibling>>()
                 byNumber.keys.filter { n -> (31 - Integer.numberOfLeadingZeros(n)) < 3 && (2 * n in byNumber || 2 * n + 1 in byNumber) }.forEach { n ->
@@ -112,6 +112,33 @@ class BaumProbe {
                     val getrennt = ahnenBox.keys.filter { it % 2 == 0 && it + 1 in ahnenBox }
                         .filter { kotlin.math.abs(ahnenBox.getValue(it + 1).x - ahnenBox.getValue(it).x - (TreeLayout.BOX_W + TreeLayout.SPOUSE_GAP)) > 0.5f }
                     if (getrennt.isNotEmpty()) { fehler++; println("PAAR GETRENNT bei $x: $getrennt") }
+                    // Linien (ohne Ehelinien): kein Abschnitt darf durch eine Karte laufen, die nicht sein Anfang oder Ende ist,
+                    // und senkrechte Abschnitte einer Familie duerfen keine waagerechte Schiene einer anderen Familie kreuzen.
+                    val segs = l.connectors.filter { !it.spouse }.flatMap { c -> c.points.zipWithNext().map { (a, b) -> Triple(c.points.first(), a, b) } }
+                    val durch = segs.flatMap { (_, a, b) ->
+                        val r = 2f
+                        l.boxes.filter { box ->
+                            if (a.first == b.first) a.first > box.x + r && a.first < box.right - r && minOf(a.second, b.second) < box.bottom - r && maxOf(a.second, b.second) > box.y + r
+                            else a.second > box.y + r && a.second < box.bottom - r && minOf(a.first, b.first) < box.right - r && maxOf(a.first, b.first) > box.x + r
+                        }.map { it.person.xref }
+                    }.distinct()
+                    if (durch.isNotEmpty()) { fehler++; println("LINIE DURCH KARTE bei $x (Geschwister=$mitGeschwistern, Cousins=$cousins): $durch") }
+                    val senk = segs.filter { (_, a, b) -> a.first == b.first && a.second != b.second }
+                    val waag = segs.filter { (_, a, b) -> a.second == b.second && a.first != b.first }
+                    val kreuz = senk.flatMap { (fa, a, b) ->
+                        waag.filter { (fb, c, d) ->
+                            fa != fb && c.second > minOf(a.second, b.second) + 0.5f && c.second < maxOf(a.second, b.second) - 0.5f &&
+                                a.first > minOf(c.first, d.first) + 0.5f && a.first < maxOf(c.first, d.first) - 0.5f
+                        }.map { (_, c, _) -> "(${a.first.toInt()},${c.second.toInt()})" }
+                    }.distinct()
+                    if (kreuz.isNotEmpty()) { fehler++; println("KREUZUNG bei $x (Geschwister=$mitGeschwistern, Cousins=$cousins): $kreuz") }
+                    // Nach oben: die Linie vom Kind zu einem Elternpaar beginnt in der Mitte der Ehelinie (Familienknoten)
+                    val ohneMitte = ahnenBox.keys.filter { it % 2 == 0 && it + 1 in ahnenBox }.filter { v ->
+                        val mitte = (ahnenBox.getValue(v).right + ahnenBox.getValue(v + 1).x) / 2
+                        val kind = ahnenBox[v / 2] ?: l.focus
+                        l.connectors.none { c -> !c.spouse && kotlin.math.abs(c.points.first().first - mitte) < 0.5f && c.points.any { kotlin.math.abs(it.first - kind.centerX) < 0.5f && kotlin.math.abs(it.second - kind.y) < 0.5f } }
+                    }
+                    if (ohneMitte.isNotEmpty()) { fehler++; println("ELTERNLINIE NICHT AUS DER EHE bei $x: $ohneMitte") }
                     if (ueber.isNotEmpty()) { fehler++; println("UEBERLAPPT bei $x (Geschwister=$mitGeschwistern, Cousins=$cousins): $ueber") }
                     if (fehltAhn.isNotEmpty() || fehltPartner.isNotEmpty()) {
                         fehler++
