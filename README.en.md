@@ -14,6 +14,8 @@
   <a href="https://github.com/thobgg/app4webtrees/releases/latest"><img src="https://img.shields.io/badge/macOS-wtMac%20.dmg%20(Test)-A2AAAD?style=for-the-badge&logo=apple&logoColor=white" alt="macOS: wtMac (.dmg), for testing"></a>
 </p>
 
+<p align="center"><b>New in 1.66: tree by families, more DNA.</b> In the tree, children and siblings hang from the middle of their parents’ marriage; with several marriages, the children of each stand below their own parents, without crossing lines. DNA shows an estimated relationship, shared matches, Y-STR and WikiTree, on the PC also groups, a chromosome map and ancient DNA; the family tree on this PC ships the DNA module. Plus three new check rules, place pictures from Wikimedia Commons (PC) and a password field that briefly shows the last character.</p>
+
 <p align="center"><b>New in 1.65: parents as a couple in the tree.</b> In wtAnd and the “Tree in the centre” layout, father and mother always stand side by side with a marriage line, further up too; the father’s ancestors grow to the left, the mother’s to the right. Before, parents drifted far apart with many generations, siblings or cousins.</p>
 
 <p align="center"><b>New in 1.64: DNA.</b> For an individual the inheritance lines of Y-DNA, mtDNA and X-DNA, the recorded tests and haplogroups, matches with the relationship in the family tree and the range usual for it, and who on a line could still test. On the PC also: add tests and matches, coverage by tested descendants, ancestors supported by DNA and all DNA entries of the tree. Needs the webtrees module <a href="https://github.com/thobgg/dna4webtrees/releases">dna4webtrees</a> on the server; the lines are derived from the recorded relationships, not a test result.</p>
