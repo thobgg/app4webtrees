@@ -98,6 +98,21 @@ import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.*
 import org.jetbrains.compose.resources.stringResource
 import java.time.LocalDate
+import de.bgghome.webtrees.deskui.Abschnitt
+import de.bgghome.webtrees.deskui.Dialogleiste
+import de.bgghome.webtrees.deskui.Flaeche
+import de.bgghome.webtrees.deskui.Knopf
+import de.bgghome.webtrees.deskui.KopfZelle
+import de.bgghome.webtrees.deskui.Reiter
+import de.bgghome.webtrees.deskui.SchlichtKnopf
+import de.bgghome.webtrees.deskui.SymbolKnopf
+import de.bgghome.webtrees.deskui.TabellenKopf
+import de.bgghome.webtrees.deskui.TabellenZeile
+import de.bgghome.webtrees.deskui.Ui
+import de.bgghome.webtrees.deskui.UiText
+import de.bgghome.webtrees.deskui.Umschalter
+import de.bgghome.webtrees.deskui.Zelle
+import de.bgghome.webtrees.deskui.zellAkzent
 
 /*
  * Der Eingabedialog: ein eigenes Fenster fuer eine Person - oben Bild, Name und Alter, links Reiter (Daten als
@@ -142,23 +157,41 @@ fun PersonSheet(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         },
         onKeyEvent = { e -> personKopierTaste(e, viewModel) },
     ) {
-        DeskTheme { androidx.compose.runtime.CompositionLocalProvider(LocalQuelleOeffnen provides onQuelle, LocalOpenWeb provides openWeb) {
-            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                Box(Modifier.fillMaxWidth()) { if (state.loadingDetail) LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                if (detail == null) return@Column
-                SheetHeader(detail)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(Modifier.weight(1f).fillMaxWidth()) {
-                    SheetTabs(state, detail, viewModel, openWeb, Modifier.weight(1f).fillMaxHeight(), einfach, onEinfach = { einfach = it; DeskLayout.prefs.putBoolean("blatt_einfach", it) })
-                    val verwandteBreite = rememberBreite("blatt_verwandte", 260f)
-                    Trenner(verwandteBreite, "blatt_verwandte", 200f, 520f, rechts = true)
-                    RelativesColumn(detail, viewModel, Modifier.width(verwandteBreite.value.dp).fillMaxHeight())
+        DeskTheme {
+            PersonSheetInhalt(
+                state, viewModel, openWeb, onQuelle, einfach, onEinfach = { einfach = it; DeskLayout.prefs.putBoolean("blatt_einfach", it) },
+                canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
+                onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = schliessen,
+            )
+            if (schliessenFragen) UngespeichertDialog(viewModel, onWeiter = { schliessenFragen = false; onClose() }, onAbbrechen = { schliessenFragen = false })
+        }
+    }
+}
+
+/** Inhalt des Personenblatt-Fensters, ohne Fenster - auch fuer Bildwerkzeuge ohne Bildschirm. */
+@Composable
+internal fun PersonSheetInhalt(
+    state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onQuelle: ((String) -> Unit)?,
+    einfach: Boolean, onEinfach: (Boolean) -> Unit,
+    canPrev: Boolean, canNext: Boolean, onStep: (Int) -> Unit, onFirst: () -> Unit, onLast: () -> Unit, onClose: () -> Unit,
+) {
+    val detail = state.detail
+    androidx.compose.runtime.CompositionLocalProvider(LocalQuelleOeffnen provides onQuelle, LocalOpenWeb provides openWeb) {
+        Column(Modifier.fillMaxSize().background(Ui.aktuell.farben.fenster)) {
+            Box(Modifier.fillMaxWidth()) { if (state.loadingDetail) LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (detail == null) return@Column
+            SheetHeader(detail)
+            Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
+                SheetTabs(state, detail, viewModel, openWeb, Modifier.weight(1f).fillMaxHeight(), einfach, onEinfach)
+                val verwandteBreite = rememberBreite("blatt_verwandte", 230f)
+                Trenner(verwandteBreite, "blatt_verwandte", 200f, 520f, rechts = true)
+                // Verwandte auf eigener Flaeche, oben buendig mit dem Inhalt unter den Reitern
+                Flaeche(Modifier.width(verwandteBreite.value.dp).fillMaxHeight().padding(top = 32.dp)) {
+                    RelativesColumn(detail, viewModel, Modifier.fillMaxSize())
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SheetFooter(state, detail, viewModel, canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step, onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = schliessen)
-                if (schliessenFragen) UngespeichertDialog(viewModel, onWeiter = { schliessenFragen = false; onClose() }, onAbbrechen = { schliessenFragen = false })
             }
-        } }
+            SheetFooter(state, detail, viewModel, canPrev, canNext, onStep, onFirst, onLast, onClose)
+        }
     }
 }
 
@@ -168,17 +201,26 @@ private fun SheetHeader(detail: IndividualDetail) {
     val birthYear = person.birth?.date?.year?.takeIf { it > 0 }
     val endYear = if (person.isDead) person.death?.date?.year?.takeIf { it > 0 } else LocalDate.now().year
     val age = if (birthYear != null && endYear != null && endYear >= birthYear) endYear - birthYear else null
-    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Portrait(person, Modifier.size(56.dp).clip(MaterialTheme.shapes.small))
-        Spacer(Modifier.width(12.dp))
-        Text(person.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val ui = Ui.aktuell
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Portrait(person, Modifier.size(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeGross)))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            UiText(person.name, stil = ui.schrift.titel, zeilen = 1)
+            // Lebensdaten in einer Zeile unter dem Namen
+            val leben = listOfNotNull(
+                person.birth?.let { e -> listOf("*", e.date?.text, e.place?.name?.let(Ortsanzeige::text)).filter { !it.isNullOrBlank() }.joinToString(" ").takeIf { it.length > 1 } },
+                person.death?.takeIf { person.isDead }?.let { e -> listOf("†", e.date?.text, e.place?.name?.let(Ortsanzeige::text)).filter { !it.isNullOrBlank() }.joinToString(" ").takeIf { it.length > 1 } },
+            ).joinToString("  ·  ")
+            if (leben.isNotEmpty()) UiText(leben, stil = ui.schrift.klein, farbe = ui.farben.textZweit, zeilen = 1)
+        }
         // Kennung des Datensatzes (Issue 13): klein, markierbar zum Kopieren; die eindeutige Kennung (GEDCOM-L _UID) als Tooltip
         Tipp(detail.uids.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.desk_gl_uid) + ": " + it.joinToString(", ") }) {
             androidx.compose.foundation.text.selection.SelectionContainer {
-                Text(person.xref, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
+                UiText(person.xref, Modifier.padding(horizontal = 12.dp), stil = ui.schrift.klein, farbe = ui.farben.textZweit)
             }
         }
-        age?.let { Text(stringResource(Res.string.desk_age, it), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        age?.let { UiText(stringResource(Res.string.desk_age, it), farbe = ui.farben.textZweit) }
     }
 }
 
@@ -194,40 +236,21 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
         Res.string.desk_tab_sources, Res.string.tab_media, Res.string.desk_tab_life, Res.string.tab_map,
     )
 
-    Column(modifier.background(MaterialTheme.colorScheme.surface)) {
-        // Kompakte Reiter mit Symbol, alle sichtbar; bei zu wenig Platz waagerecht rollbar.
-        val icons = listOf(Icons.AutoMirrored.Filled.List, Icons.Default.Person, Icons.Default.Favorite, Icons.Default.Create, Icons.Default.Info, PhotoIcon, Icons.Default.DateRange, Icons.Default.Place)
+    Column(modifier) {
+        // Karteireiter aus dem Bausatz mit Symbol; bei zu wenig Platz waagerecht rollbar.
         val tabScroll = androidx.compose.foundation.rememberScrollState()
-        Row(Modifier.fillMaxWidth().horizontalScroll(tabScroll)) {
-            labels.forEachIndexed { i, l ->
-                val aktiv = tab == i
-                Column(
-                    Modifier.clickable { tab = i }.padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icons[i], contentDescription = null, Modifier.size(15.dp), tint = if (aktiv) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(5.dp))
-                        Text(stringResource(l), style = MaterialTheme.typography.labelLarge, color = if (aktiv) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                    }
-                    Box(Modifier.padding(top = 4.dp).height(2.dp).fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent))
-                }
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Reiter(labels.map { stringResource(it) }, tab, { tab = it }, Modifier.fillMaxWidth().horizontalScroll(tabScroll),
+            symbole = listOf(Icons.AutoMirrored.Filled.List, Icons.Default.Person, Icons.Default.Favorite, Icons.Default.Create,
+                Icons.Default.Info, PhotoIcon, Icons.Default.DateRange, Icons.Default.Place))
+        Flaeche(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 // Der Umschalter gehoert zum Reiter Daten - nur hier wirkt er (Formular oder Tabelle)
                 0 -> Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(Res.string.desk_mode_label), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val ui = Ui.aktuell
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        UiText(stringResource(Res.string.desk_mode_label), Modifier.weight(1f), stil = ui.schrift.klein, farbe = ui.farben.textZweit)
                         Tipp(stringResource(Res.string.tipp_mode)) {
-                            Row(Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)) {
-                                listOf(true to Res.string.desk_mode_simple, false to Res.string.desk_mode_full).forEach { (wert, text) ->
-                                    Text(stringResource(text), Modifier.background(if (einfach == wert) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.shapes.small)
-                                        .clickable { onEinfach(wert) }.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
-                                }
-                            }
+                            Umschalter(listOf(stringResource(Res.string.desk_mode_simple), stringResource(Res.string.desk_mode_full)), if (einfach) 0 else 1, { onEinfach(it == 0) })
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) { if (einfach) EinfachDaten(formular, canEdit, viewModel) else FactTable(detail, canEdit, viewModel, onEdit = { r -> dialog = ProfileDialog.EditFact(r.fact, r.record) }, onDelete = { r -> dialog = ProfileDialog.DeleteFact(r.fact, r.record) }, onNew = { dialog = ProfileDialog.NewFact }) }
@@ -664,18 +687,14 @@ private fun EreignisTabelle(
     fun kopf(s: EreignisSortierung) { if (sortierung == s) absteigend = !absteigend else { sortierung = s; absteigend = false }; selected = -1 }
 
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().background(colors.surfaceVariant).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            @Composable
-            fun Kopf(text: String, s: EreignisSortierung, gewicht: Float) {
-                val pfeil = if (sortierung == s) (if (absteigend) " ▼" else " ▲") else ""
-                Text(text + pfeil, Modifier.weight(gewicht).clickable { kopf(s) }.padding(vertical = 5.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
-            Kopf(stringResource(Res.string.desk_col_event), EreignisSortierung.Art, 0.26f)
-            Kopf(stringResource(Res.string.desk_col_date), EreignisSortierung.Datum, 0.2f)
-            Kopf(stringResource(Res.string.desk_col_place), EreignisSortierung.Ort, 0.44f)
-            Kopf(stringResource(Res.string.desk_col_age), EreignisSortierung.Alter, 0.06f)
-            Merker(Icons.Default.Create, stringResource(Res.string.desk_tab_notes))
-            Merker(Icons.Default.Info, stringResource(Res.string.desk_tab_sources))
+        TabellenKopf {
+            fun pfeil(s: EreignisSortierung) = if (sortierung == s) (if (absteigend) " ▼" else " ▲") else ""
+            KopfZelle(stringResource(Res.string.desk_col_event) + pfeil(EreignisSortierung.Art), 0.26f, onClick = { kopf(EreignisSortierung.Art) })
+            KopfZelle(stringResource(Res.string.desk_col_date) + pfeil(EreignisSortierung.Datum), 0.2f, onClick = { kopf(EreignisSortierung.Datum) })
+            KopfZelle(stringResource(Res.string.desk_col_place) + pfeil(EreignisSortierung.Ort), 0.44f, onClick = { kopf(EreignisSortierung.Ort) })
+            KopfZelle(stringResource(Res.string.desk_col_age) + pfeil(EreignisSortierung.Alter), 0.06f, onClick = { kopf(EreignisSortierung.Alter) })
+            KopfZelle("", breite = 28.dp) { Merker(Icons.Default.Create, stringResource(Res.string.desk_tab_notes)) }
+            KopfZelle("", breite = 28.dp) { Merker(Icons.Default.Info, stringResource(Res.string.desk_tab_sources)) }
         }
         val list = rememberLazyListState()
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -693,36 +712,28 @@ private fun EreignisTabelle(
                     ContextMenuItem(textKopieren) { detail?.let(::personentextKopieren) },
                     ContextMenuItem(metaSuche) { detail?.let(MetaSuche::fuer) },
                 ) }) {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(if (i == selected) colors.secondaryContainer else if (i % 2 == 1) colors.surfaceContainerLow else colors.surface)
-                        .fokusRahmen()
-                        .combinedClickable(onClick = { selected = i }, onDoubleClick = { if (canEdit) onEdit(row) })
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                ) {
-                    Text(row.label, Modifier.weight(0.26f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(f.date?.text.orEmpty(), Modifier.weight(0.2f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                    Text(where, Modifier.weight(0.44f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(alterBeiEreignis(geburtJd, f)?.toString().orEmpty(), Modifier.weight(0.06f), style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant, maxLines = 1)
+                TabellenZeile(i == selected, i, Modifier.fokusRahmen(), onClick = { selected = i }, onDoppel = { if (canEdit) onEdit(row) }) {
+                    Zelle(row.label, 0.26f)
+                    Zelle(f.date?.text.orEmpty(), 0.2f)
+                    Zelle(where, 0.44f, zeilen = 2)
+                    Zelle(alterBeiEreignis(geburtJd, f)?.toString().orEmpty(), 0.06f, zweit = true)
                     MerkerWert(f.notizenOhnePaten().isNotEmpty())
                     MerkerWert(f.sources.isNotEmpty())
                 }
                 }
-                HorizontalDivider(color = colors.outlineVariant)
             }
         }
         ListenLeiste(list)
         }
-        val detailHoehe = rememberBreite("blatt_detail_hoehe", 260f)
+        val detailHoehe = rememberBreite("blatt_detail_hoehe", 180f)
         TrennerWaagrecht(detailHoehe, "blatt_detail_hoehe", 90f, 600f, unten = true)
         // Der Detailbereich ist nur so hoch wie sein Inhalt (hoechstens die gezogene Hoehe) - der Rest bleibt der Tabelle
         EreignisDetail(rows.getOrNull(selected), geburtJd, Modifier.fillMaxWidth().heightIn(max = detailHoehe.value.dp), canEdit, detail, viewModel)
         if (canEdit) {
-            Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onNew) { Icon(Icons.Default.Add, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(Res.string.action_add_event)) }
-                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { rows.getOrNull(selected)?.let(onEdit) }, enabled = selected >= 0) { Text(stringResource(Res.string.action_edit)) }
-                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { rows.getOrNull(selected)?.let(onDelete) }, enabled = selected >= 0 && rows.getOrNull(selected)?.fact?.tag != "NAME") { Text(stringResource(Res.string.action_delete)) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
+                Knopf("+ " + stringResource(Res.string.action_add_event), onNew)
+                Knopf(stringResource(Res.string.action_edit), { rows.getOrNull(selected)?.let(onEdit) }, aktiv = selected >= 0)
+                Knopf(stringResource(Res.string.action_delete), { rows.getOrNull(selected)?.let(onDelete) }, aktiv = selected >= 0 && rows.getOrNull(selected)?.fact?.tag != "NAME")
             }
         }
     }
@@ -746,15 +757,12 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
     var entfernen by remember { mutableStateOf<ZitatZiel?>(null) }
     var patenFuer by remember { mutableStateOf<FactJson?>(null) }
     val tree = viewModel?.state?.value?.tree?.name.orEmpty()
-    Column(modifier.background(colors.surface)) {
-        Row(Modifier.fillMaxWidth().background(colors.surfaceVariant.copy(alpha = 0.5f))) {
+    Column(modifier) {
+        Reiter(
             listOf(stringResource(Res.string.desk_detail_data), stringResource(Res.string.desk_tab_notes) + (f?.notizenOhnePaten()?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: ""),
-                stringResource(Res.string.desk_tab_sources) + (f?.sources?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: "")).forEachIndexed { i, t ->
-                Text(t, Modifier.clickable { reiter = i }.background(if (reiter == i) colors.surface else androidx.compose.ui.graphics.Color.Transparent)
-                    .padding(horizontal = 12.dp, vertical = 5.dp), style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (reiter == i) FontWeight.SemiBold else FontWeight.Normal, color = if (reiter == i) colors.primary else colors.onSurface)
-            }
-        }
+                stringResource(Res.string.desk_tab_sources) + (f?.sources?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: "")),
+            reiter, { reiter = it }, Modifier.padding(horizontal = 8.dp),
+        )
         val scroll = rememberScrollState()
         Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
             androidx.compose.foundation.text.selection.SelectionContainer { Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -817,12 +825,12 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
             val q = f.sources.getOrNull(gewaehlt)
             val ziel = q?.let { ZitatZiel(record, f.id, gewaehlt, it) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { zitat = ZitatZiel(record, f.id, null, null) }) { Text("+ " + stringResource(Res.string.desk_cite_add)) }
-                TextButton(onClick = { zitat = ziel }, enabled = ziel != null) { Text(stringResource(Res.string.action_edit)) }
-                TextButton(onClick = { entfernen = ziel }, enabled = ziel != null) { Text(stringResource(Res.string.desk_cite_remove)) }
-                TextButton(onClick = { ziel?.let { viewModel.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt - 1))) { gewaehlt-- } } }, enabled = ziel != null && gewaehlt > 0) { Text("▲") }
-                TextButton(onClick = { ziel?.let { viewModel.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt + 1))) { gewaehlt++ } } }, enabled = ziel != null && gewaehlt < f.sources.lastIndex) { Text("▼") }
-                TextButton(onClick = { kopieren = q }, enabled = q != null) { Text(stringResource(Res.string.desk_cite_copy)) }
+                Knopf("+ " + stringResource(Res.string.desk_cite_add), { zitat = ZitatZiel(record, f.id, null, null) })
+                Knopf(stringResource(Res.string.action_edit), { zitat = ziel }, aktiv = ziel != null)
+                Knopf(stringResource(Res.string.desk_cite_remove), { entfernen = ziel }, aktiv = ziel != null)
+                SchlichtKnopf("▲", { ziel?.let { viewModel.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt - 1))) { gewaehlt-- } } }, aktiv = ziel != null && gewaehlt > 0)
+                SchlichtKnopf("▼", { ziel?.let { viewModel.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt + 1))) { gewaehlt++ } } }, aktiv = ziel != null && gewaehlt < f.sources.lastIndex)
+                Knopf(stringResource(Res.string.desk_cite_copy), { kopieren = q }, aktiv = q != null)
             }
         }
     }
@@ -845,12 +853,12 @@ val LocalOpenWeb = androidx.compose.runtime.staticCompositionLocalOf<(String) ->
 /** Kopf einer schmalen Merkerspalte: nur das Symbol, der Name beim Ueberfahren. */
 @Composable
 private fun Merker(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String) {
-    Tipp(name) { Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = name, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) } }
+    Tipp(name) { Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = name, Modifier.size(14.dp), tint = Ui.aktuell.farben.textZweit) } }
 }
 
 @Composable
 private fun MerkerWert(da: Boolean) {
-    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { if (da) Text("✓", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { if (da) UiText("✓", farbe = zellAkzent()) }
 }
 
 /** Rechts: Vater, Mutter, Geschwister, Partner, Kinder - jede Gruppe mit einer farbigen Kopfzeile. */
@@ -860,10 +868,10 @@ private fun RelativesColumn(detail: IndividualDetail, viewModel: AppViewModel, m
     val parents = detail.parentFamilies.firstOrNull()
     val siblings = detail.parentFamilies.flatMap { it.children }.filter { it.xref != self }.distinctBy { it.xref }
     val children = detail.spouseFamilies.flatMap { it.children }
-    Column(modifier.background(MaterialTheme.colorScheme.surface)) {
+    Column(modifier.padding(4.dp)) {
         val list = rememberLazyListState()
         Box(Modifier.weight(1f)) {
-        LazyColumn(Modifier.fillMaxSize(), state = list) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(1.dp)) {
             item { Group(stringResource(Res.string.rel_father), listOfNotNull(parents?.husband), viewModel) }
             item { Group(stringResource(Res.string.rel_mother), listOfNotNull(parents?.wife), viewModel) }
             item { Group(stringResource(Res.string.desk_siblings), siblings, viewModel) }
@@ -877,8 +885,8 @@ private fun RelativesColumn(detail: IndividualDetail, viewModel: AppViewModel, m
                 detail.spouseFamilies.forEach { fam ->
                     val sp = fam.spouse
                     if (sp != null) VerwandtenZeile(sp, viewModel)
-                    else Text(unbekannt, Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                    else UiText(unbekannt, Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+                        stil = Ui.aktuell.schrift.text.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), farbe = Ui.aktuell.farben.textZweit)
                 }
             }
             item { Group(stringResource(Res.string.desk_children), children, viewModel) }
@@ -886,28 +894,30 @@ private fun RelativesColumn(detail: IndividualDetail, viewModel: AppViewModel, m
         ListenLeiste(list)
         }
         if (detail.canEdit) {
-            TextButton(onClick = { viewModel.requestAddRelative(self) }, modifier = Modifier.padding(4.dp)) {
-                Icon(Icons.Default.Add, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(Res.string.action_add_relative))
-            }
+            SchlichtKnopf("+ " + stringResource(Res.string.action_add_relative) + " …", { viewModel.requestAddRelative(self) }, Modifier.padding(4.dp))
         }
     }
 }
 
 @Composable
 private fun Group(title: String, people: List<Person>, viewModel: AppViewModel, leerStrich: Boolean = true) {
-    val colors = MaterialTheme.colorScheme
-    Text(title, Modifier.fillMaxWidth().background(colors.primary).padding(horizontal = 8.dp, vertical = 3.dp), color = colors.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+    Abschnitt(title, Modifier.padding(top = 4.dp))
     people.forEach { p -> VerwandtenZeile(p, viewModel) }
-    if (people.isEmpty() && leerStrich) Text("–", Modifier.padding(horizontal = 10.dp, vertical = 3.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    if (people.isEmpty() && leerStrich) UiText("–", Modifier.padding(horizontal = 10.dp, vertical = 3.dp), farbe = Ui.aktuell.farben.textZweit)
 }
 
+/** Name links, Lebensjahre rechts in zweitrangiger Farbe; Klick zeigt die Person. */
 @Composable
 private fun VerwandtenZeile(p: Person, viewModel: AppViewModel) {
-    Text(
-        registerName(p, stringResource(Res.string.person_private), stringResource(Res.string.person_no_name)) + jahre(p).let { if (it.isNotEmpty()) "  $it" else "" },
-        Modifier.fillMaxWidth().clickable(enabled = !p.isPrivate) { viewModel.select(p.xref) }.padding(horizontal = 10.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
+    val ui = Ui.aktuell
+    Row(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeKlein))
+            .clickable(enabled = !p.isPrivate) { viewModel.select(p.xref) }.padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        UiText(registerName(p, stringResource(Res.string.person_private), stringResource(Res.string.person_no_name)), Modifier.weight(1f), zeilen = 1)
+        jahre(p).takeIf { it.isNotEmpty() }?.let { UiText(it, Modifier.padding(start = 8.dp), farbe = ui.farben.textZweit, zeilen = 1) }
+    }
 }
 
 @Composable
@@ -916,22 +926,23 @@ private fun SheetFooter(
     canPrev: Boolean, canNext: Boolean, onStep: (Int) -> Unit, onFirst: () -> Unit, onLast: () -> Unit, onClose: () -> Unit,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (detail.canEdit) TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.action_delete_person)) }
-        val appName = LocalAppName.current
-        val baum = state.tree?.title.orEmpty()
-        val titel = stringResource(Res.string.desk_title_sheet, detail.person.name)
-        TextButton(onClick = { drucken(listenPdf(personenblattZeilen(detail), appName, baum), titel) }) { Text(stringResource(Res.string.desk_print)) }
-        TextButton(onClick = { alsPdf(listenPdf(personenblattZeilen(detail), appName, baum), titel) }) { Text("PDF") }
-        Spacer(Modifier.weight(1f))
-        IconButton(onClick = onFirst, enabled = canPrev) { Text("⏮", fontSize = 16.sp) }
-        IconButton(onClick = { onStep(-1) }, enabled = canPrev) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
-        IconButton(onClick = { onStep(1) }, enabled = canNext) { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) }
-        IconButton(onClick = onLast, enabled = canNext) { Text("⏭", fontSize = 16.sp) }
-        Spacer(Modifier.weight(1f))
-        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { viewModel.setRoot(detail.person.xref); onClose() }) { Text(stringResource(Res.string.desk_as_centre)) }
-        Spacer(Modifier.width(6.dp))
-        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onClose) { Text(stringResource(Res.string.action_close)) }
+    val appName = LocalAppName.current
+    val baum = state.tree?.title.orEmpty()
+    val titel = stringResource(Res.string.desk_title_sheet, detail.person.name)
+    // Fusszeile nach der Regel des Bausatzes: links Nebenaktionen und Blaettern, rechts Hauptknopf und Schliessen
+    Dialogleiste(
+        haupt = stringResource(Res.string.desk_as_centre), onHaupt = { viewModel.setRoot(detail.person.xref); onClose() },
+        abbrechen = stringResource(Res.string.action_close), onAbbrechen = onClose,
+        rand = 12.dp,
+    ) {
+        if (detail.canEdit) SchlichtKnopf(stringResource(Res.string.action_delete_person), { confirmDelete = true })
+        SchlichtKnopf(stringResource(Res.string.desk_print) + " …", { drucken(listenPdf(personenblattZeilen(detail), appName, baum), titel) })
+        SchlichtKnopf("PDF …", { alsPdf(listenPdf(personenblattZeilen(detail), appName, baum), titel) })
+        Spacer(Modifier.width(24.dp))
+        SymbolKnopf("⇤", onFirst, aktiv = canPrev) { UiText("⇤", farbe = it) }
+        SymbolKnopf("←", { onStep(-1) }, aktiv = canPrev) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, Modifier.size(16.dp), tint = it) }
+        SymbolKnopf("→", { onStep(1) }, aktiv = canNext) { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, Modifier.size(16.dp), tint = it) }
+        SymbolKnopf("⇥", onLast, aktiv = canNext) { UiText("⇥", farbe = it) }
     }
     if (confirmDelete) {
         ConfirmDialog(

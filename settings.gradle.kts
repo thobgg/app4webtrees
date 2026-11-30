@@ -28,3 +28,4 @@ rootProject.name = "app4webtrees"
 include(":shared")
 include(":app")
 include(":desktop")
+include(":deskui")

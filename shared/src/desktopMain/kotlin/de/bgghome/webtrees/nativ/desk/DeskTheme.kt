@@ -20,8 +20,7 @@ import de.bgghome.webtrees.nativ.ui.LocalDeskMode
 import de.bgghome.webtrees.nativ.ui.WtTheme
 
 /**
- * Das Aussehen am Schreibtisch: dieselben Farben wie wtAnd, aber dichter und eckiger - Schrift eine Stufe kleiner,
- * kaum Rundungen, keine 48-dp-Tippflaechen. So wirkt das Fenster wie ein Arbeitsprogramm, nicht wie ein Handy.
+ * Das Aussehen am Schreibtisch: dieselben Farben wie wtAnd, aber eckiger - kaum Rundungen, keine 48-dp-Tippflaechen. So wirkt das Fenster wie ein Arbeitsprogramm, nicht wie ein Handy.
  */
 /** Hell, dunkel oder wie das System - gilt fuer alle Fenster; Voreinstellung hell wie bei Arbeitsprogrammen ueblich. */
 object DeskErscheinung {
@@ -51,9 +50,24 @@ fun DeskTheme(content: @Composable () -> Unit) {
                     unhoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
                     hoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 ),
-                content = content,
-            )
+            ) {
+                // Neue Bausteine (Modul deskui): Bausatz nach System, hell/dunkel wie oben
+                de.bgghome.webtrees.deskui.DeskUiThema(DeskBausatz.aktiv, DeskErscheinung.dunkel ?: androidx.compose.foundation.isSystemInDarkTheme(), inhalt = content)
+            }
         }
+    }
+}
+
+/**
+ * Welcher Bausatz: unter Linux (wtTux, deb) GNOME klassisch, sonst (wtWin exe, wtMac) Windows 11.
+ * Zum Vergleichen und fuer Bildwerkzeuge: -Dwtand.bausatz=windows11|gnome.
+ */
+object DeskBausatz {
+    val aktiv: de.bgghome.webtrees.deskui.Bausatz get() = when (System.getProperty("wtand.bausatz")?.lowercase()) {
+        "windows11", "windows" -> de.bgghome.webtrees.deskui.Bausatz.Windows11
+        "gnome" -> de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch
+        else -> if (System.getProperty("os.name").orEmpty().startsWith("Linux")) de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch
+        else de.bgghome.webtrees.deskui.Bausatz.Windows11
     }
 }
 
@@ -65,8 +79,8 @@ private val systemSchrift: FontFamily? =
         SystemFont("Segoe UI", FontWeight.Bold), SystemFont("Segoe UI Semibold", FontWeight.Medium),
     ) else null
 
-private fun TextStyle.kleiner(): TextStyle =
-    copy(fontSize = fontSize * 0.9f, lineHeight = lineHeight * 0.9f, fontFamily = systemSchrift ?: fontFamily)
+// Schrift wie am Handy, nicht verkleinert: Lesbarkeit geht vor Dichte
+private fun TextStyle.kleiner(): TextStyle = copy(fontFamily = systemSchrift ?: fontFamily)
 
 private fun Typography.dichter() = Typography(
     displayLarge = displayLarge.kleiner(), displayMedium = displayMedium.kleiner(), displaySmall = displaySmall.kleiner(),

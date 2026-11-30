@@ -69,6 +69,8 @@ kotlin {
                 api(libs.kotlinx.coroutines.swing)
                 // PDF-Seiten rendern (Android: PdfRenderer im System)
                 implementation("org.apache.pdfbox:pdfbox:3.0.8")
+                // Bausteine der Desktop-Oberflaeche (Windows 11 / GNOME klassisch)
+                api(project(":deskui"))
             }
         }
         val desktopTest by getting {
