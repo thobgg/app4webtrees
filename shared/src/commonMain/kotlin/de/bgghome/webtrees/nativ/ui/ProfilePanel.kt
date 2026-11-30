@@ -186,6 +186,16 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
 
                 val tab = state.detailTab.coerceIn(0, TABS.lastIndex)
 
+                val teile = LocalDeskTeile.current
+                // Am PC Karteireiter des Bausatzes
+                if (desk && teile != null) {
+                    val titel = TABS.mapIndexed { index, title ->
+                        val label = stringResource(title)
+                        if (index == 1 && detail.media.isNotEmpty()) stringResource(Res.string.tab_with_count, label, detail.media.size) else label
+                    }
+                    teile.Reiter(titel, tab, { viewModel.setDetailTab(it) }, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                } else
                 // Verschiebbar: vier Reiter passen in das schmale Tablet-Panel sonst nur mit Zeilenumbruch.
                 ScrollableTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 4.dp) {
                     TABS.forEachIndexed { index, title ->
@@ -335,24 +345,28 @@ private fun DeskProfileHeader(
                 }
             }
         }
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        val teile = LocalDeskTeile.current
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (canEdit) {
                 Box {
-                    TextButton(onClick = { onAddMenu(true) }) {
+                    if (teile != null) teile.Knopf("+ " + stringResource(Res.string.action_add) + "  ▾", { onAddMenu(true) }, true)
+                    else TextButton(onClick = { onAddMenu(true) }) {
                         Icon(Icons.Default.Add, contentDescription = null, Modifier.padding(end = 4.dp))
                         Text(stringResource(Res.string.action_add))
                     }
                     DropdownMenu(expanded = addMenu, onDismissRequest = { onAddMenu(false) }) { addMenuItems() }
                 }
             }
-            if (!isRoot) TextButton(onClick = onMakeRoot) { Text(stringResource(Res.string.action_make_root)) }
-            onOpenWeb?.let { TextButton(onClick = it) { Text(stringResource(Res.string.chip_open_web)) } }
-            if (canEdit) {
+            if (!isRoot) { if (teile != null) teile.Knopf(stringResource(Res.string.action_make_root), onMakeRoot, true) else TextButton(onClick = onMakeRoot) { Text(stringResource(Res.string.action_make_root)) } }
+            // Mit Bausatz: der Browser nur noch im Menue - was das Programm kann, steht im Programm
+            if (teile == null) onOpenWeb?.let { TextButton(onClick = it) { Text(stringResource(Res.string.chip_open_web)) } }
+            if (canEdit || (teile != null && onOpenWeb != null)) {
                 var more by remember { mutableStateOf(false) }
                 Box {
                     IconButton(onClick = { more = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.action_menu)) }
                     DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(Res.string.action_delete_person)) }, onClick = { more = false; onDelete() })
+                        if (teile != null) onOpenWeb?.let { web -> DropdownMenuItem(text = { Text(stringResource(Res.string.chip_open_web)) }, onClick = { more = false; web() }) }
+                        if (canEdit) DropdownMenuItem(text = { Text(stringResource(Res.string.action_delete_person)) }, onClick = { more = false; onDelete() })
                     }
                 }
             }

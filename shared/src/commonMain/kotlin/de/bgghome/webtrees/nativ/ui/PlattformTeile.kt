@@ -35,6 +35,23 @@ expect fun zwischenablageLeeren()
 val LocalDeskMode = staticCompositionLocalOf { false }
 
 /**
+ * Bedienelemente der Desktop-Oberflaeche (Bausatz Windows 11 / GNOME klassisch) fuer gemeinsamen Code: der Desktop
+ * setzt sie in [LocalDeskTeile], am Handy ist dort null und es bleibt bei Material.
+ */
+interface DeskTeile {
+    @androidx.compose.runtime.Composable
+    fun Reiter(titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: androidx.compose.ui.Modifier)
+    @androidx.compose.runtime.Composable
+    fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean)
+    @androidx.compose.runtime.Composable
+    fun HauptKnopf(text: String, onClick: () -> Unit, aktiv: Boolean)
+    @androidx.compose.runtime.Composable
+    fun SchlichtKnopf(text: String, onClick: () -> Unit, aktiv: Boolean)
+}
+
+val LocalDeskTeile = staticCompositionLocalOf<DeskTeile?> { null }
+
+/**
  * Ein Foto, das hochgeladen werden soll - unabhaengig davon, woher es kommt (Android: content://-Adresse aus
  * Galerie oder Kamera, Desktop: Datei). [preview] ist das Modell fuer die Vorschau (Coil kennt beide Arten).
  */

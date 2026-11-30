@@ -51,6 +51,7 @@ fun DeskTheme(content: @Composable () -> Unit) {
             CompositionLocalProvider(
                 LocalMinimumInteractiveComponentSize provides 0.dp,
                 LocalDeskMode provides true,
+                de.bgghome.webtrees.nativ.ui.LocalDeskTeile provides BausatzTeile,
                 LocalScrollbarStyle provides ScrollbarStyle(
                     minimalHeight = 24.dp, thickness = 10.dp, shape = RoundedCornerShape(2.dp), hoverDurationMillis = 200,
                     unhoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
@@ -105,3 +106,16 @@ private fun Typography.dichter(f: FontFamily?) = Typography(
     bodyLarge = bodyLarge.kleiner(f), bodyMedium = bodyMedium.kleiner(f), bodySmall = bodySmall.kleiner(f),
     labelLarge = labelLarge.kleiner(f), labelMedium = labelMedium.kleiner(f), labelSmall = labelSmall.kleiner(f),
 )
+
+/** Bausteine des Bausatzes fuer gemeinsamen Code (Personentafel, Dialoge). */
+private object BausatzTeile : de.bgghome.webtrees.nativ.ui.DeskTeile {
+    @Composable
+    override fun Reiter(titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: androidx.compose.ui.Modifier) =
+        de.bgghome.webtrees.deskui.Reiter(titel, gewaehlt, onWahl, modifier)
+    @Composable
+    override fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean) = de.bgghome.webtrees.deskui.Knopf(text, onClick, aktiv = aktiv)
+    @Composable
+    override fun HauptKnopf(text: String, onClick: () -> Unit, aktiv: Boolean) = de.bgghome.webtrees.deskui.HauptKnopf(text, onClick, aktiv = aktiv)
+    @Composable
+    override fun SchlichtKnopf(text: String, onClick: () -> Unit, aktiv: Boolean) = de.bgghome.webtrees.deskui.SchlichtKnopf(text, onClick, aktiv = aktiv)
+}

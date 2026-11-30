@@ -851,7 +851,22 @@ internal fun ClassicToolbar(
             BoxWithConstraints(Modifier.weight(1f)) {
                 val platz = maxWidth.value
                 fun breite(e: LeistenEintrag, text: Boolean) = if (e is Knopf) (if (text) textBreiten.getValue(e.label) else KNOPF_SYMBOL) else TRENNER
-                val mitText = symboltexte && eintraege.sumOf { breite(it, true).toDouble() } <= platz
+                val textSumme = eintraege.sumOf { breite(it, true).toDouble() }
+                // Beschriftung geht vor einer Zeile: passt sie nicht in eine, verteilen sich die Knoepfe auf zwei
+                // (wenig geuebte Nutzer deuten Symbole ohne Text schwer)
+                if (symboltexte && textSumme > platz && textSumme <= 2 * platz - 2 * KNOPF_TEXT) {
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        eintraege.forEach { e ->
+                            when (e) {
+                                is Trenner -> ToolSeparator()
+                                is Knopf -> LeistenKnopf(e, true, (textBreiten.getValue(e.label) - 8f).dp)
+                            }
+                        }
+                    }
+                    return@BoxWithConstraints
+                }
+                val mitText = symboltexte && textSumme <= platz
                 // Passt es auch ohne Texte nicht, bleibt vorne, was neben "Mehr" Platz hat; der Rest geht ins Menue.
                 var sichtbar = eintraege
                 var rest = emptyList<Knopf>()
