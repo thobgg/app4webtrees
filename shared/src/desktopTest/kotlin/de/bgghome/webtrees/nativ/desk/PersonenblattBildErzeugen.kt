@@ -25,7 +25,8 @@ import kotlin.test.Test
  *   WT_BLATTBILD=/pfad WT_NAME=vorher WTAND_PHP=desktop/build/lokal/linux-x64/php/php \
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*PersonenblattBildErzeugen*'
  *
- * WT_XREF (Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1100:820).
+ * WT_XREF (Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1100:820), WT_REITER="0 1 2" (je Reiter ein Bild, Vorgabe 0),
+ * WT_ZEILE (gewaehlte Tabellenzeile, Vorgabe keine).
  */
 class PersonenblattBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -62,17 +63,19 @@ class PersonenblattBildErzeugen {
             val name = System.getenv("WT_NAME") ?: "personenblatt"
             // WT_BAUSATZ="windows11 gnome": je Bausatz ein Bild (<name>-<bausatz>.png); ohne: der des Systems
             val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
-            for (b in bausaetze) {
+            val reiterListe = (System.getenv("WT_REITER") ?: "0").split(' ').filter(String::isNotBlank).map(String::toInt)
+            val zeile = System.getenv("WT_ZEILE")?.toIntOrNull() ?: -1
+            for (b in bausaetze) for (r in reiterListe) {
                 if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
                 ImageComposeScene(width = bw, height = bh, density = Density(1f)) {
                     val st by vm.state.collectAsState()
-                    DeskTheme {
+                    DeskTheme { androidx.compose.runtime.CompositionLocalProvider(LocalBlattVorwahl provides BlattVorwahl(r, zeile)) {
                         PersonSheetInhalt(st, vm, {}, null, einfach = false, onEinfach = {}, canPrev = true, canNext = true,
                             onStep = {}, onFirst = {}, onLast = {}, onClose = {})
-                    }
+                    } }
                 }.use { scene ->
                     scene.render(); (1..40).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
-                    val datei = if (b.isEmpty()) "$name.png" else "$name-$b.png"
+                    val datei = name + (if (b.isEmpty()) "" else "-$b") + (if (reiterListe.size > 1) "-r$r" else "") + ".png"
                     File(ziel, datei).writeBytes(scene.render(2_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
                 }
             }

@@ -40,12 +40,9 @@ internal fun Patenschaften(detail: IndividualDetail, onPerson: (String) -> Unit)
     if (liste.isEmpty()) return
     val colors = MaterialTheme.colorScheme
     var offen by remember { mutableStateOf(DeskLayout.prefs.getBoolean("blatt_paten", true)) }
-    HorizontalDivider(color = colors.outlineVariant)
-    Row(
-        Modifier.fillMaxWidth().background(colors.surfaceVariant).clickable { offen = !offen; DeskLayout.prefs.putBoolean("blatt_paten", offen) }
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        Text((if (offen) "▾ " else "▸ ") + stringResource(Res.string.assoc_section) + " (${liste.size})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+    val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+    Box(Modifier.fillMaxWidth().clickable { offen = !offen; DeskLayout.prefs.putBoolean("blatt_paten", offen) }.padding(horizontal = 4.dp, vertical = 2.dp)) {
+        de.bgghome.webtrees.deskui.Abschnitt((if (offen) "▾ " else "▸ ") + stringResource(Res.string.assoc_section) + " (${liste.size})")
     }
     if (!offen) return
     val scroll = rememberScrollState()
@@ -53,7 +50,7 @@ internal fun Patenschaften(detail: IndividualDetail, onPerson: (String) -> Unit)
         Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 4.dp)) {
             // Gruppen in Reihenfolge des ersten Auftretens: "Patin bei", "Zeugin bei" ...
             liste.groupBy { it.label2.ifBlank { it.role } }.forEach { (rolle, eintraege) ->
-                Text(stringResource(Res.string.assoc_in_role, rolle), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+                de.bgghome.webtrees.deskui.UiText(stringResource(Res.string.assoc_in_role, rolle), Modifier.padding(top = 2.dp), stil = ui.schrift.betont, farbe = ui.farben.textZweit)
                 eintraege.forEach { a -> PatenschaftZeile(a, onPerson) }
             }
         }
@@ -63,16 +60,12 @@ internal fun Patenschaften(detail: IndividualDetail, onPerson: (String) -> Unit)
 
 @Composable
 private fun PatenschaftZeile(a: AssociatedIn, onPerson: (String) -> Unit) {
-    val colors = MaterialTheme.colorScheme
+    val ui = de.bgghome.webtrees.deskui.Ui.aktuell
     val ziel = if (a.recordType == "FAM") a.husband ?: a.wife else a.record.ifBlank { null }
     val was = if (a.recordType == "FAM") a.label + " " + a.name else stringResource(Res.string.assoc_in_of, a.label, a.name)
     val ort = a.place?.short?.ifBlank { null } ?: a.place?.name?.ifBlank { null }
     Row(Modifier.fillMaxWidth().then(if (ziel != null) Modifier.clickable { onPerson(ziel) } else Modifier).padding(vertical = 1.dp)) {
-        Text(a.date?.year?.takeIf { it > 0 }?.toString().orEmpty(), Modifier.width(44.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        Text(
-            was + (ort?.let { ", $it" } ?: ""),
-            style = MaterialTheme.typography.bodyMedium, color = if (ziel != null) colors.primary else colors.onSurface,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        de.bgghome.webtrees.deskui.UiText(a.date?.year?.takeIf { it > 0 }?.toString().orEmpty(), Modifier.width(48.dp), farbe = ui.farben.textZweit)
+        de.bgghome.webtrees.deskui.UiText(was + (ort?.let { ", $it" } ?: ""), farbe = if (ziel != null) ui.farben.akzent else ui.farben.text, zeilen = 1)
     }
 }

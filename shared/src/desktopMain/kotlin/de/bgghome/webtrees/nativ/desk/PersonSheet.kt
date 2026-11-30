@@ -113,6 +113,7 @@ import de.bgghome.webtrees.deskui.UiText
 import de.bgghome.webtrees.deskui.Umschalter
 import de.bgghome.webtrees.deskui.Zelle
 import de.bgghome.webtrees.deskui.zellAkzent
+import de.bgghome.webtrees.deskui.zellFarbe
 
 /*
  * Der Eingabedialog: ein eigenes Fenster fuer eine Person - oben Bild, Name und Alter, links Reiter (Daten als
@@ -228,7 +229,8 @@ private fun SheetHeader(detail: IndividualDetail) {
 private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppViewModel, openWeb: (String) -> Unit, modifier: Modifier, einfach: Boolean, onEinfach: (Boolean) -> Unit) {
     val formular = Entwuerfe.fuer(detail.person.xref)
     LaunchedEffect(detail) { formular.abgleichen(detail) }
-    var tab by remember { mutableStateOf(0) }
+    val vorwahl = LocalBlattVorwahl.current
+    var tab by remember { mutableStateOf(vorwahl.reiter) }
     var dialog by remember { mutableStateOf<ProfileDialog?>(null) }
     val canEdit = detail.canEdit
     val labels = listOf(
@@ -280,16 +282,19 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
 private fun PersonLine(p: Person, viewModel: AppViewModel, einzug: Int = 0) {
     val priv = stringResource(Res.string.person_private)
     val none = stringResource(Res.string.person_no_name)
-    Text(
-        registerName(p, priv, none) + jahre(p).let { if (it.isNotEmpty()) "   $it" else "" },
+    val ui = Ui.aktuell
+    Row(
         Modifier.fillMaxWidth().fokusRahmen().clickable(enabled = !p.isPrivate) { viewModel.select(p.xref) }.padding(start = (12 + einzug * 18).dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
-        style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        UiText(registerName(p, priv, none), Modifier.weight(1f), zeilen = 1)
+        jahre(p).takeIf { it.isNotEmpty() }?.let { UiText(it, Modifier.padding(start = 8.dp), farbe = ui.farben.textZweit, zeilen = 1) }
+    }
 }
 
 @Composable
 private fun Heading(text: String) {
-    Text(text, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+    Abschnitt(text, Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
 }
 
 /** Reiter Eltern/Geschwister: jede Herkunftsfamilie mit Vater, Mutter und den Geschwistern. */
@@ -300,13 +305,13 @@ private fun ParentsTab(detail: IndividualDetail, viewModel: AppViewModel) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             detail.parentFamilies.forEach { fam ->
                 item { Heading(stringResource(Res.string.rel_father)) }
-                item { fam.husband?.let { PersonLine(it, viewModel) } ?: Text("–", Modifier.padding(12.dp, 4.dp)) }
+                item { fam.husband?.let { PersonLine(it, viewModel) } ?: Strich() }
                 item { Heading(stringResource(Res.string.rel_mother)) }
-                item { fam.wife?.let { PersonLine(it, viewModel) } ?: Text("–", Modifier.padding(12.dp, 4.dp)) }
+                item { fam.wife?.let { PersonLine(it, viewModel) } ?: Strich() }
                 item { Heading(stringResource(Res.string.desk_siblings)) }
-                items(fam.children) { c -> if (c.xref == detail.person.xref) Text(registerName(c, "", "") + "   " + c.lifespan, Modifier.padding(12.dp, 5.dp), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium) else PersonLine(c, viewModel) }
+                items(fam.children) { c -> if (c.xref == detail.person.xref) UiText(registerName(c, "", "") + "   " + c.lifespan, Modifier.padding(12.dp, 5.dp), stil = Ui.aktuell.schrift.betont) else PersonLine(c, viewModel) }
             }
-            if (detail.parentFamilies.isEmpty()) item { Text("–", Modifier.padding(12.dp)) }
+            if (detail.parentFamilies.isEmpty()) item { Strich() }
             detail.halfSiblings().groupBy { it.paternal }.toSortedMap(reverseOrder()).forEach { (paternal, group) ->
                 item { Heading(stringResource(if (paternal) Res.string.half_siblings_paternal else Res.string.half_siblings_maternal)) }
                 items(group) { PersonLine(it.person, viewModel) }
@@ -350,7 +355,7 @@ private fun PartnersTab(
                                 ?: unbekannterPartner(detail.person.sex)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
-                                    AuswahlZeile(name + jahr, i == gewaehlt, kursiv = sp == null,
+                                    AuswahlZeile(name + jahr, i == gewaehlt, i, kursiv = sp == null,
                                         onClick = { gewaehlt = i }, onDoppel = sp?.takeIf { !it.isPrivate }?.let { { viewModel.select(it.xref) } })
                                 }
                                 // Reihenfolge der Partnerschaften (ab API-Stufe 30, mit Bearbeitungsrecht)
@@ -360,12 +365,12 @@ private fun PartnersTab(
                                 }
                             }
                         }
-                        if (familien.isEmpty()) item { Text("–", Modifier.padding(12.dp, 6.dp), color = colors.onSurfaceVariant) }
+                        if (familien.isEmpty()) item { Strich() }
                     }
                     ListenLeiste(liste)
                 }
             }
-            VerticalDivider(color = colors.outlineVariant)
+            Box(Modifier.width(1.dp).fillMaxHeight().background(Ui.aktuell.farben.flaecheRahmen))
             // ── Kinder der gewaehlten Partnerschaft ──
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 KopfMitPlus(stringResource(Res.string.desk_children), if (canEdit) stringResource(Res.string.desk_child_add) else null) {
@@ -379,7 +384,7 @@ private fun PartnersTab(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
                                     AuswahlZeile(registerName(k, stringResource(Res.string.person_private), stringResource(Res.string.person_no_name)) + jahre(k).let { if (it.isNotEmpty()) "  $it" else "" },
-                                        false, onClick = {}, onDoppel = if (k.isPrivate) null else { { viewModel.select(k.xref) } })
+                                        false, i, onClick = {}, onDoppel = if (k.isPrivate) null else { { viewModel.select(k.xref) } })
                                 }
                                 // Reihenfolge der Kinder an der Familie (ab API-Stufe 30, mit Bearbeitungsrecht)
                                 if (canEdit && viewModel.tasksSupported && familie != null && kinder.size > 1) ReihenfolgePfeile(i, kinder.size) { ziel ->
@@ -388,7 +393,7 @@ private fun PartnersTab(
                                 }
                             }
                         }
-                        if (kinder.isEmpty()) item { Text("–", Modifier.padding(12.dp, 6.dp), color = colors.onSurfaceVariant) }
+                        if (kinder.isEmpty()) item { Strich() }
                     }
                     ListenLeiste(liste)
                 }
@@ -403,7 +408,7 @@ private fun PartnersTab(
             val rows = familie.facts.filter { it.known && !(standWaehlbar && it.tag == "_STAT") }.map { FactRow(it, familie.xref, faktLabelMitArt(it)) }
             EreignisTabelle(rows, familie.xref, canEdit, onEdit, onDelete, onNew = { onNewFact(familie.xref) }, Modifier.weight(1f).fillMaxWidth(), geburtJd(detail), detail, viewModel)
         } else {
-            Text(stringResource(Res.string.desk_partner_none), Modifier.padding(12.dp), color = colors.onSurfaceVariant)
+            UiText(stringResource(Res.string.desk_partner_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit)
         }
     }
 }
@@ -417,9 +422,9 @@ private fun Familienstand(familie: de.bgghome.webtrees.nativ.api.FamilyJson, vie
         "NEVER MARRIED" to stringResource(Res.string.desk_gl_status_never_married), "UNKNOWN" to stringResource(Res.string.desk_gl_status_unknown))
     var offen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.desk_gl_family_status), Modifier.width(130.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        UiText(stringResource(Res.string.desk_gl_family_status), Modifier.width(130.dp), farbe = Ui.aktuell.farben.textZweit)
         Box {
-            OutlinedButton(onClick = { offen = true }, shape = MaterialTheme.shapes.small) { Text(texte[roh] ?: roh) }
+            Knopf((texte[roh] ?: roh) + "  ▾", { offen = true })
             DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) {
                 texte.forEach { (wert, text) ->
                     DropdownMenuItem(text = { Text(text) }, onClick = { offen = false; if (wert != roh) viewModel.familyStatus(familie, wert) })
@@ -431,10 +436,10 @@ private fun Familienstand(familie: de.bgghome.webtrees.nativ.api.FamilyJson, vie
 
 @Composable
 private fun KopfMitPlus(titel: String, plus: String?, onPlus: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(titel, Modifier.weight(1f).padding(vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+    TabellenKopf {
+        KopfZelle(titel, 1f)
         if (plus != null) Tipp(plus) {
-            IconButton(onClick = onPlus, modifier = Modifier.size(28.dp)) { Icon(Icons.Default.Add, contentDescription = plus, Modifier.size(16.dp)) }
+            SymbolKnopf(plus, onPlus) { farbe -> Icon(Icons.Default.Add, contentDescription = null, Modifier.size(16.dp), tint = farbe) }
         }
     }
 }
@@ -445,24 +450,24 @@ private fun KopfMitPlus(titel: String, plus: String?, onPlus: () -> Unit) {
 @Composable
 private fun ReihenfolgePfeile(i: Int, n: Int, onZiel: (Int) -> Unit) {
     Row {
-        Tipp(stringResource(Res.string.desk_reorder_up)) { TextButton(onClick = { onZiel(i - 1) }, enabled = i > 0, modifier = Modifier.width(34.dp)) { Text("▲", style = MaterialTheme.typography.labelSmall) } }
-        Tipp(stringResource(Res.string.desk_reorder_down)) { TextButton(onClick = { onZiel(i + 1) }, enabled = i < n - 1, modifier = Modifier.width(34.dp)) { Text("▼", style = MaterialTheme.typography.labelSmall) } }
+        val hoch = stringResource(Res.string.desk_reorder_up); val runter = stringResource(Res.string.desk_reorder_down)
+        Tipp(hoch) { SymbolKnopf(hoch, { onZiel(i - 1) }, aktiv = i > 0) { farbe -> UiText("▲", stil = Ui.aktuell.schrift.klein, farbe = farbe) } }
+        Tipp(runter) { SymbolKnopf(runter, { onZiel(i + 1) }, aktiv = i < n - 1) { farbe -> UiText("▼", stil = Ui.aktuell.schrift.klein, farbe = farbe) } }
     }
 }
 
 @Composable
-private fun AuswahlZeile(text: String, aktiv: Boolean, kursiv: Boolean = false, onClick: () -> Unit, onDoppel: (() -> Unit)?) {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        text,
-        Modifier.fillMaxWidth().background(if (aktiv) colors.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
-            .fokusRahmen().combinedClickable(onDoubleClick = onDoppel, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
-        style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal,
-        fontStyle = if (kursiv) androidx.compose.ui.text.font.FontStyle.Italic else null,
-        color = if (kursiv) colors.onSurfaceVariant else colors.onSurface,
-    )
+private fun AuswahlZeile(text: String, aktiv: Boolean, nummer: Int, kursiv: Boolean = false, onClick: () -> Unit, onDoppel: (() -> Unit)?) {
+    TabellenZeile(aktiv, nummer, Modifier.fokusRahmen(), onClick = onClick, onDoppel = onDoppel) {
+        UiText(text, Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 3.dp),
+            stil = Ui.aktuell.schrift.text.copy(fontStyle = if (kursiv) androidx.compose.ui.text.font.FontStyle.Italic else null),
+            farbe = zellFarbe(zweit = kursiv), zeilen = 1)
+    }
 }
+
+/** Platzhalter, wenn eine Liste leer ist. */
+@Composable
+private fun Strich() = UiText("–", Modifier.padding(horizontal = 12.dp, vertical = 5.dp), farbe = Ui.aktuell.farben.textZweit)
 
 /** Reiter Notizen: eigene Notizen und die an Ereignissen. Bearbeitet wird vorerst in webtrees. */
 @Composable
@@ -478,33 +483,31 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
         val list = rememberLazyListState()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize(), state = list) {
-                if (eigene.isEmpty() && anEreignissen.isEmpty()) item { Text(stringResource(Res.string.desk_notes_none), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (eigene.isEmpty() && anEreignissen.isEmpty()) item { UiText(stringResource(Res.string.desk_notes_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit) }
                 items(eigene, key = { it.id }) { f ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        Text(f.value, style = MaterialTheme.typography.bodyMedium)
-                        if (darfSchreiben) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (f.noteXref == null) Text(stringResource(Res.string.desk_media_edit), Modifier.clickable { bearbeiten = f }.padding(vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                            else Text(stringResource(Res.string.desk_note_shared), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(stringResource(Res.string.action_delete), Modifier.clickable { onLoeschen(f) }.padding(vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        UiText(f.value)
+                        if (darfSchreiben) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand), verticalAlignment = Alignment.CenterVertically) {
+                            if (f.noteXref == null) Knopf(stringResource(Res.string.desk_media_edit), { bearbeiten = f })
+                            else UiText(stringResource(Res.string.desk_note_shared), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
+                            Knopf(stringResource(Res.string.action_delete), { onLoeschen(f) })
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    de.bgghome.webtrees.deskui.Trenner()
                 }
                 items(anEreignissen) { (wo, text) ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        Text(wo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(text, style = MaterialTheme.typography.bodyMedium)
+                        UiText(wo, stil = Ui.aktuell.schrift.betont, farbe = Ui.aktuell.farben.textZweit)
+                        UiText(text)
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    de.bgghome.webtrees.deskui.Trenner()
                 }
             }
             ListenLeiste(list)
         }
-        Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (darfSchreiben) OutlinedButton(onClick = { neu = true }, shape = MaterialTheme.shapes.small) { Text("+ " + stringResource(Res.string.desk_note_new)) }
-            if (detail.person.url.isNotBlank()) TextButton(onClick = { openWeb(detail.person.url) }) { Text(stringResource(Res.string.desk_edit_in_web)) }
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
+            if (darfSchreiben) Knopf("+ " + stringResource(Res.string.desk_note_new), { neu = true })
+            if (detail.person.url.isNotBlank()) SchlichtKnopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) })
         }
     }
     if (viewModel != null && (neu || bearbeiten != null)) {
@@ -562,10 +565,10 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
         Column(
             (if (darfSchreiben) Modifier.dragAndDropTarget(shouldStartDragAndDrop = { true }, target = ablage) else Modifier)
                 .fillMaxSize().verticalScroll(scroll).padding(12.dp)
-                .border(if (ziehtDarueber) 2.dp else 0.dp, if (ziehtDarueber) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.shapes.small),
+                .border(if (ziehtDarueber) 2.dp else 0.dp, if (ziehtDarueber) Ui.aktuell.farben.akzent else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(Ui.aktuell.masse.eckeKlein)),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (m.isEmpty()) Text(stringResource(Res.string.desk_place_nothing), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (m.isEmpty()) UiText(stringResource(Res.string.desk_place_nothing), farbe = Ui.aktuell.farben.textZweit)
             else MedienReihe(m, openWeb,
                 onLoesen = if (darfSchreiben) ({ x -> viewModel.unlinkMedia(x.xref) }) else null,
                 // Hauptbild festlegen: an die erste Stelle, ab API-Stufe 35 auch mit GEDCOM-L "_PRIM Y"
@@ -579,13 +582,11 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
                     }
                 })
             if (darfSchreiben) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, shape = MaterialTheme.shapes.small) {
-                        Text(stringResource(Res.string.desk_source_add_file))
-                    }
-                    OutlinedButton(onClick = { waehlen = true }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_media_existing)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
+                    Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } })
+                    Knopf(stringResource(Res.string.desk_media_existing), { waehlen = true })
                 }
-                Text(stringResource(Res.string.desk_media_drop_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                UiText(stringResource(Res.string.desk_media_drop_hint), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
             }
             // Gruppenbilder aus dem Archiv, auf denen die Person markiert ist (Sammlungen ab Stufe 5) - haengen nicht an ihr
             state.archive?.takeIf { it.api >= 5 && it.personenFilter }?.let { a ->
@@ -609,18 +610,18 @@ private fun SourcesTab(detail: IndividualDetail, openWeb: (String) -> Unit) {
         val list = rememberLazyListState()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize(), state = list) {
-                if (quellen.isEmpty()) item { Text(stringResource(Res.string.desk_sources_none), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (quellen.isEmpty()) item { UiText(stringResource(Res.string.desk_sources_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit) }
                 items(quellen) { (titel, wo) ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        Text(titel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        Text(wo.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        UiText(titel, stil = Ui.aktuell.schrift.betont)
+                        UiText(wo.joinToString(", "), farbe = Ui.aktuell.farben.textZweit)
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    de.bgghome.webtrees.deskui.Trenner()
                 }
             }
             ListenLeiste(list)
         }
-        if (detail.person.url.isNotBlank()) TextButton(onClick = { openWeb(detail.person.url) }, modifier = Modifier.padding(4.dp)) { Text(stringResource(Res.string.desk_edit_in_web)) }
+        if (detail.person.url.isNotBlank()) SchlichtKnopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) }, Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
     }
 }
 
@@ -666,7 +667,8 @@ private fun EreignisTabelle(
     onEdit: (FactRow) -> Unit, onDelete: (FactRow) -> Unit, onNew: () -> Unit, modifier: Modifier, geburtJd: Int = 0,
     detail: IndividualDetail? = null, viewModel: AppViewModel? = null,
 ) {
-    var selected by remember(schluessel) { mutableStateOf(-1) }
+    val vorwahl = LocalBlattVorwahl.current
+    var selected by remember(schluessel) { mutableStateOf(vorwahl.zeile) }
     var sortierung by remember { mutableStateOf<EreignisSortierung?>(null) }
     var absteigend by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -767,23 +769,23 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
         Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
             androidx.compose.foundation.text.selection.SelectionContainer { Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (f == null) {
-                    Text(stringResource(Res.string.desk_detail_choose), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    UiText(stringResource(Res.string.desk_detail_choose), farbe = Ui.aktuell.farben.textZweit)
                 } else when (reiter) {
                     0 -> {
                         @Composable
                         fun Zeile(label: String, wert: String) {
                             if (wert.isBlank()) return
-                            Row { Text(label, Modifier.width(130.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                                Text(wert, style = MaterialTheme.typography.bodyMedium) }
+                            Row { UiText(label, Modifier.width(130.dp), farbe = Ui.aktuell.farben.textZweit)
+                                UiText(wert) }
                         }
-                        Text(row.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        UiText(row.label, stil = Ui.aktuell.schrift.betont)
                         val alter = alterBeiEreignis(geburtJd, f)
                         Zeile(stringResource(Res.string.desk_col_date), f.date?.text.orEmpty() + (alter?.let { "   (" + stringResource(Res.string.desk_detail_age, it) + ")" } ?: ""))
                         val ortOeffnen = de.bgghome.webtrees.nativ.ui.LocalPlaceOpener.current
                         val ort = f.place?.name.orEmpty()
                         if (ortOeffnen != null && ort.isNotBlank()) Row {
-                            Text(stringResource(Res.string.fact_place), Modifier.width(130.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                            Text(Ortsanzeige.text(ort), Modifier.clickable { ortOeffnen(ort) }, style = MaterialTheme.typography.bodyMedium, color = colors.primary)
+                            UiText(stringResource(Res.string.fact_place), Modifier.width(130.dp), farbe = Ui.aktuell.farben.textZweit)
+                            UiText(Ortsanzeige.text(ort), Modifier.clickable { ortOeffnen(ort) }, farbe = Ui.aktuell.farben.akzent)
                         } else Zeile(stringResource(Res.string.fact_place), Ortsanzeige.text(ort))
                         Zeile(stringResource(Res.string.desk_detail_value),
                             if (f.tag == "NAME") de.bgghome.webtrees.nativ.data.GedcomName.aus(f.value).anzeige() else f.value)
@@ -803,16 +805,14 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                         // Paten/Trauzeugen bearbeiten (Server ab API-Stufe 20): bei Taufe und Heirat immer, sonst wenn es schon Beteiligte gibt
                         if (canEdit && viewModel != null && viewModel.state.value.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE) &&
                             (f.tag in setOf("CHR", "BAPM", "MARR") || f.associates.isNotEmpty() || f.freeAssociates.isNotEmpty())) {
-                            TextButton(onClick = { patenFuer = f }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp)) {
-                                Text(patenKnopfText(f.tag))
-                            }
+                            Knopf(patenKnopfText(f.tag), { patenFuer = f }, Modifier.padding(top = 4.dp))
                         }
                     }
-                    1 -> if (f.notizenOhnePaten().isEmpty()) Text(stringResource(Res.string.desk_detail_no_notes), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                        else f.notizenOhnePaten().forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                    else -> if (f.sources.isEmpty()) Text(stringResource(Res.string.desk_detail_no_sources), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    1 -> if (f.notizenOhnePaten().isEmpty()) UiText(stringResource(Res.string.desk_detail_no_notes), farbe = Ui.aktuell.farben.textZweit)
+                        else f.notizenOhnePaten().forEach { UiText(it) }
+                    else -> if (f.sources.isEmpty()) UiText(stringResource(Res.string.desk_detail_no_sources), farbe = Ui.aktuell.farben.textZweit)
                         else f.sources.forEachIndexed { i, q ->
-                            Box(Modifier.fillMaxWidth().background(if (schreiben && i == gewaehlt) colors.secondaryContainer.copy(alpha = 0.5f) else androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.shapes.extraSmall)
+                            Box(Modifier.fillMaxWidth().background(if (schreiben && i == gewaehlt) Ui.aktuell.farben.akzent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(Ui.aktuell.masse.eckeKlein))
                                 .clickable { gewaehlt = i }.padding(horizontal = 4.dp)) {
                                 VerweisAnzeige(q, LocalQuelleOeffnen.current, LocalOpenWeb.current)
                             }
@@ -845,6 +845,10 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
         )
     }
 }
+
+/** Anfangs gewaehlter Reiter und Tabellenzeile - nur fuer Bildwerkzeuge, sonst Reiter Daten ohne Auswahl. */
+internal data class BlattVorwahl(val reiter: Int = 0, val zeile: Int = -1)
+internal val LocalBlattVorwahl = androidx.compose.runtime.staticCompositionLocalOf { BlattVorwahl() }
 
 /** Aus dem Personenblatt eine Quelle in der Quellenverwaltung oeffnen (null: Server kennt keine Quellen-Routen). */
 val LocalQuelleOeffnen = androidx.compose.runtime.staticCompositionLocalOf<((String) -> Unit)?> { null }
