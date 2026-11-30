@@ -122,7 +122,7 @@ val lokalPaket by tasks.registering {
             project.property("$lokalPrefix.dna4webtreesSha256") as String).copyTo(File(web, "dna4webtrees-$dna.zip"))
         if (phpSystem != null) {
             val endung = if (phpSystem.startsWith("windows")) "zip" else "tar.gz"
-            val archiv = laden("https://github.com/thobgg/app4webtrees/releases/download/php-8.4/php-$phpSystem.$endung",
+            val archiv = laden("https://github.com/thobgg/app4webtrees/releases/download/php-${project.property("lokal.php")}/php-$phpSystem.$endung",
                 "php-$phpSystem.$endung", project.property("lokal.phpSha256.$phpSystem") as String)
             project.copy {
                 from(if (endung == "zip") zipTree(archiv) else tarTree(resources.gzip(archiv)))

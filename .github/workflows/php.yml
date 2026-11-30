@@ -1,7 +1,7 @@
 # PHP fuer "Neuen Stammbaum auf diesem PC anlegen" (Stufe 4, 27.09.2026).
 # wtWin/wtTux bringen ein eigenes, statisches PHP mit, das webtrees mit SQLite ausfuehrt (php -S, nur 127.0.0.1).
 # Die fertigen Pakete von static-php.dev passen nicht (mal fehlt intl, mal pdo_sqlite) - darum selbst bauen.
-# Nur von Hand (Actions > PHP > Run workflow); das Ergebnis haengt am Vor-Release "php-8.4", von dort holt es der
+# Nur von Hand (Actions > PHP > Run workflow); das Ergebnis haengt am Vor-Release "php-<PHP_VERSION>", von dort holt es der
 # Paketbau (desktop/build.gradle.kts). Nicht bei jedem Release neu bauen: PHP aendert sich selten.
 name: PHP
 
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 env:
-  PHP_VERSION: "8.4"
+  PHP_VERSION: "8.5"
   SPC_VERSION: "2.8.5"
   # webtrees 2.2 (composer.json): Pflicht ctype curl gd iconv intl json mbstring pcre pdo session xml,
   # dazu pdo_sqlite (Datenbank), zip (Upgrade-Assistent), zlib; dom/simplexml/xmlreader/xmlwriter fuer GEDCOM-Import
@@ -92,14 +92,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
-      - name: An das Vor-Release php-8.4 haengen
+      - name: An das Vor-Release php-<PHP_VERSION> haengen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum php-*.tar.gz php-*.zip > php-sha256.txt
           cat php-sha256.txt
-          gh release view php-8.4 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create php-8.4 -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
-              --title "PHP 8.4 fuer wtWin/wtTux (nur Baustein)" \
+          gh release view "php-$PHP_VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "php-$PHP_VERSION" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "PHP $PHP_VERSION fuer wtWin/wtTux (nur Baustein)" \
               --notes "Statisches PHP fuer 'Neuen Stammbaum auf diesem PC anlegen'. Kein Programm zum Herunterladen - steckt im Installer."
-          gh release upload php-8.4 -R "$GITHUB_REPOSITORY" php-*.tar.gz php-*.zip php-sha256.txt --clobber
+          gh release upload "php-$PHP_VERSION" -R "$GITHUB_REPOSITORY" php-*.tar.gz php-*.zip php-sha256.txt --clobber
