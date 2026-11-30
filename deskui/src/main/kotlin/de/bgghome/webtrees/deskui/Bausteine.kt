@@ -396,12 +396,14 @@ fun zellAkzent(): Color {
     return if (LocalZeileGewaehlt.current) ui.farben.aufAkzent else ui.farben.akzent
 }
 
-/** Knopf nur mit Symbol (Blättern, Werkzeuge); [beschreibung] für Bildschirmleser. */
+/** Knopf nur mit Symbol (Blättern, Werkzeuge); [beschreibung] für Bildschirmleser; [innen] für enge Werkzeugleisten. */
 @Composable
 fun SymbolKnopf(
     beschreibung: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktiv: Boolean = true,
+    innen: androidx.compose.foundation.layout.PaddingValues? = null,
     inhalt: @Composable (Color) -> Unit,
-) = KnopfGrund(Ui.aktuell.schlichtKnopf, onClick, modifier.semantics { contentDescription = beschreibung }, aktiv, null, false, inhalt)
+) = KnopfGrund(Ui.aktuell.schlichtKnopf.let { if (innen != null) it.eng(innen) else it }, onClick,
+    modifier.semantics { contentDescription = beschreibung }, aktiv, null, false, inhalt)
 
 /** Umschalter zwischen wenigen Möglichkeiten (Windows: Segmente; GNOME: gedrückte Knöpfe). */
 @Composable

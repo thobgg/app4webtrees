@@ -977,25 +977,26 @@ private fun MerklisteFenster(state: UiState, viewModel: AppViewModel, openSheet:
 
 @Composable
 private fun ToolItem(icon: ImageVector, label: String, enabled: Boolean = true, active: Boolean = false, mitText: Boolean = true, breite: Dp = 54.dp, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val tint = if (!enabled) colors.onSurfaceVariant.copy(alpha = 0.4f) else if (active) colors.primary else colors.onSurface
-    Column(
-        Modifier
-            .background(if (active) colors.surface else colors.surfaceVariant, MaterialTheme.shapes.extraSmall)
-            .fokusRahmen()
-            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 4.dp)
-            .width(if (mitText) breite else 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, contentDescription = if (mitText) null else label, Modifier.size(22.dp), tint = tint)
-        if (mitText) Text(label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    // Knopf der Werkzeugleiste aus dem Bausatz: flach, beim Ueberfahren erhaben (GNOME) bzw. hinterlegt (Windows);
+    // der aktive Bereich (Startseite, Baum, Fotos) bleibt sichtbar hinterlegt
+    val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+    val form = androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeKlein)
+    de.bgghome.webtrees.deskui.SymbolKnopf(
+        label, onClick,
+        Modifier.fokusRahmen().then(if (active) Modifier.background(ui.farben.akzent.copy(alpha = 0.16f), form) else Modifier),
+        aktiv = enabled, innen = androidx.compose.foundation.layout.PaddingValues(4.dp),
+    ) { farbe ->
+        val tint = if (active && enabled) ui.farben.akzent else farbe
+        Column(Modifier.width(if (mitText) breite else 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = null, Modifier.size(22.dp), tint = tint)
+            if (mitText) Text(label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
 @Composable
 private fun ToolSeparator() {
-    VerticalDivider(Modifier.height(36.dp).padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.outline)
+    Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(36.dp).background(de.bgghome.webtrees.deskui.Ui.aktuell.farben.flaecheRahmen.copy(alpha = 0.6f)))
 }
 
 /** "Gehe zu": die Personenliste in einem kleinen Fenster; eine Wahl macht die Person zur Zentralperson. */
@@ -1174,10 +1175,14 @@ private fun IndexRow(person: Person, selected: Boolean, root: Boolean, viewModel
     }) {
       // Beim Darueberfahren: Bild und Lebensdaten
       TooltipArea(tooltip = { if (!person.isPrivate) PersonKurzinfo(person) }, delayMillis = 600) {
+        // Auswahl wie in allen Tabellen des Bausatzes: voll in Akzentfarbe, Schrift hell
+        val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+        val schrift = if (selected) ui.farben.aufAkzent else MaterialTheme.colorScheme.onSurface
+        val zweit = if (selected) ui.farben.aufAkzent.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                .background(if (selected) ui.farben.akzent else MaterialTheme.colorScheme.surface)
                 .fokusRahmen()
                 .clickable(enabled = !person.isPrivate) { viewModel.setRoot(person.xref) }
                 .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1186,9 +1191,9 @@ private fun IndexRow(person: Person, selected: Boolean, root: Boolean, viewModel
             Avatar(person, 28.dp)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = if (root) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = MaterialTheme.typography.bodyMedium, color = schrift, fontWeight = if (root) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (person.lifespan.isNotBlank()) {
-                    Text(person.lifespan, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(person.lifespan, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1)
                 }
             }
         }
@@ -1273,14 +1278,15 @@ private fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String) 
 // ── Statuszeile ──────────────────────────────────────────────────────
 
 @Composable
-private fun StatusBar(state: UiState, version: String, appName: String) {
+internal fun StatusBar(state: UiState, version: String, appName: String) {
     val host = state.baseUrl.toHttpUrlOrNull()?.let { url -> url.host + (if (url.port != 80 && url.port != 443) ":${url.port}" else "") } ?: state.baseUrl
     val user = state.info?.user
     val who = if (user?.loggedIn == true) stringResource(Res.string.trees_signed_in_as, user.userName) else stringResource(Res.string.desk_guest)
     val parts = listOfNotNull(host.takeIf { it.isNotEmpty() }, state.tree?.title, state.tree?.individuals?.takeIf { it > 0 }?.let { stringResource(Res.string.desk_status_persons, it) },
         who, state.tree?.role?.let { roleLabel(it) },
         if (WtClient.isCleartext(state.baseUrl)) stringResource(Res.string.http_home_hint) else null)
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    // Statuszeile im Fenstergrund, wie bei Programmen des Systems
+    Surface(color = MaterialTheme.colorScheme.background) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(parts.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1)
             // Neuere Version (UpdatePruefung): eine Zeile, Klick oeffnet die Download-Seite, x ueberspringt diese Version

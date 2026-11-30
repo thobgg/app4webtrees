@@ -72,6 +72,9 @@ class KnopfMasse(val ecke: Dp, val innen: PaddingValues, val mindestBreite: Dp, 
 @Immutable
 class KnopfStil(private val anstriche: Map<Zustand, Anstrich>, val masse: KnopfMasse, val fett: Boolean = false) {
     fun fuer(z: Zustand): Anstrich = anstriche.getValue(z)
+    /** Derselbe Anstrich mit anderem Innenabstand und ohne Mindestmaße (Werkzeugleisten). */
+    fun eng(innen: PaddingValues): KnopfStil =
+        KnopfStil(anstriche, KnopfMasse(masse.ecke, innen, 0.dp, 0.dp, masse.rahmen), fett)
 }
 
 /** Alles, was ein Baustein über den aktiven Bausatz wissen muss. */
