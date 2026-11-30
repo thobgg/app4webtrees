@@ -20,7 +20,7 @@ class GedcomVergleichTest {
         val i130 = Regex("(?s)0 @I130@ INDI.*?(?=\n0 @)").find(t)!!.value
         val deat = Regex("1 DEAT\n2 DATE ([^\n]+)").find(i130)
         assertTrue(deat != null, "I130 hat ein Sterbedatum")
-        t = t.replace(i130, i130.replace("1 DEAT\n2 DATE " + deat!!.groupValues[1], "1 DEAT\n2 DATE 1 JAN 1999"))
+        t = t.replace(i130, i130.replace("1 DEAT\n2 DATE " + deat.groupValues[1], "1 DEAT\n2 DATE 1 JAN 1999"))
         val i1 = Regex("(?s)0 @I1@ INDI.*?(?=\n0 @)").find(t)!!.value
         t = t.replace(i1 + "\n", "")
         val i2 = Regex("(?s)0 @I2@ INDI.*?(?=\n0 @)").find(t)!!.value

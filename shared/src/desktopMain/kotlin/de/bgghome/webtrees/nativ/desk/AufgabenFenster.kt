@@ -86,7 +86,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
     }
 
     androidx.compose.ui.window.Window(
-        onCloseRequest = onClose, title = stringResource(Res.string.desk_tasks_window) + " – " + state.tree?.title.orEmpty(),
+        onCloseRequest = onClose, title = stringResource(Res.string.desk_tasks_window) + " – " + state.tree.title.orEmpty(),
         state = arbeitsfenster("fenster_aufgaben", 900, 600),
         onPreviewKeyEvent = { e ->
             when {
@@ -134,7 +134,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val root = state.root
                     val name = state.detail?.person?.takeIf { it.xref == root }?.name ?: root.orEmpty()
-                    Knopf(stringResource(Res.string.desk_task_new), root != null && state.tree?.canEdit == true) { dialog = AufgabeZiel(root!!, name) }
+                    Knopf(stringResource(Res.string.desk_task_new), root != null && state.tree.canEdit == true) { dialog = AufgabeZiel(root!!, name) }
                     Knopf(stringResource(Res.string.desk_check_rerun), true) { neu++ }
                     Spacer(Modifier.weight(1f))
                     Knopf(stringResource(Res.string.action_close), true, onClose)

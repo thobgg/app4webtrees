@@ -656,7 +656,7 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                             CircularProgressIndicator(color = androidx.compose.ui.graphics.Color.White)
                             Text(stringResource(Res.string.desk_chart_loading_any), Modifier.padding(top = 8.dp), color = androidx.compose.ui.graphics.Color.White)
                         }
-                        else -> ZoomVorschau(vb!!, zoom, versatz, { z, v -> zoom = z; versatz = v }, ::klick)
+                        else -> ZoomVorschau(vb, zoom, versatz, { z, v -> zoom = z; versatz = v }, ::klick)
                     }
                 }
             }

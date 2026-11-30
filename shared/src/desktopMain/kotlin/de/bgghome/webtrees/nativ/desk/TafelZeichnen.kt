@@ -716,7 +716,7 @@ internal fun tafelVerzeichnis(doc: PDDocument, titel: String, eintraege: List<Ve
             seite = PDPage(a4).also { doc.addPage(it) }
             cs = PDPageContentStream(doc, seite)
             val kopf = Texte.t(Res.string.desk_chart_index_title) + if (titel.isNotBlank()) " – $titel" else ""
-            cs!!.beginText(); cs!!.setFont(schrift.fett, 12f); cs!!.newLineAtOffset(rand, a4.height - rand); cs!!.schreibe(schrift.fett, 12f, kopf); cs!!.endText()
+            cs.beginText(); cs.setFont(schrift.fett, 12f); cs.newLineAtOffset(rand, a4.height - rand); cs.schreibe(schrift.fett, 12f, kopf); cs.endText()
             spalte = 0
         }
         y = a4.height - rand - 26f

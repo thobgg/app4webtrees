@@ -820,8 +820,8 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                 TextButton(onClick = { zitat = ZitatZiel(record, f.id, null, null) }) { Text("+ " + stringResource(Res.string.desk_cite_add)) }
                 TextButton(onClick = { zitat = ziel }, enabled = ziel != null) { Text(stringResource(Res.string.action_edit)) }
                 TextButton(onClick = { entfernen = ziel }, enabled = ziel != null) { Text(stringResource(Res.string.desk_cite_remove)) }
-                TextButton(onClick = { ziel?.let { viewModel!!.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt - 1))) { gewaehlt-- } } }, enabled = ziel != null && gewaehlt > 0) { Text("▲") }
-                TextButton(onClick = { ziel?.let { viewModel!!.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt + 1))) { gewaehlt++ } } }, enabled = ziel != null && gewaehlt < f.sources.lastIndex) { Text("▼") }
+                TextButton(onClick = { ziel?.let { viewModel.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt - 1))) { gewaehlt-- } } }, enabled = ziel != null && gewaehlt > 0) { Text("▲") }
+                TextButton(onClick = { ziel?.let { viewModel.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt + 1))) { gewaehlt++ } } }, enabled = ziel != null && gewaehlt < f.sources.lastIndex) { Text("▼") }
                 TextButton(onClick = { kopieren = q }, enabled = q != null) { Text(stringResource(Res.string.desk_cite_copy)) }
             }
         }

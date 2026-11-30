@@ -103,7 +103,7 @@ class TreeLayoutTest {
         )
         assertNoOverlap(layout)
 
-        val box = layout.boxes.filter { it.person != null }.associateBy { it.person.xref }
+        val box = layout.boxes.associateBy { it.person.xref }
         // Mittelperson und Vater: Geschwister links; Mutter-Seite (I5): rechts
         assertEquals(box.getValue("I1").y, box.getValue("B1").y, 0.01f)
         assertTrue(box.getValue("B2").x < box.getValue("B1").x || box.getValue("B1").x < box.getValue("I1").x)
@@ -130,7 +130,7 @@ class TreeLayoutTest {
 
         assertNull(without.boxes.firstOrNull { it.person.xref == "K1" })
 
-        val box = with.boxes.filter { it.person != null }.associateBy { it.person.xref }
+        val box = with.boxes.associateBy { it.person.xref }
         // Cousins in der Reihe der Mittelperson, unter dem Onkel, links von deren Geschwistern
         listOf("K1", "K2", "K3").forEach { assertEquals(box.getValue("I1").y, box.getValue(it).y, 0.01f) }
         assertTrue(box.getValue("K3").x + TreeLayout.BOX_W <= box.getValue("B1").x)
@@ -152,10 +152,10 @@ class TreeLayoutTest {
         assertNoOverlap(with)
 
         // Ohne die Einstellung keine Partnerkarten, auch nicht ohne Cousins
-        assertNull(without.boxes.firstOrNull { it.person?.xref == "K1S" })
-        assertNull(offWithoutCousins.boxes.firstOrNull { it.person?.xref == "K1" || it.person?.xref == "K1S" })
+        assertNull(without.boxes.firstOrNull { it.person.xref == "K1S" })
+        assertNull(offWithoutCousins.boxes.firstOrNull { it.person.xref == "K1" || it.person.xref == "K1S" })
 
-        val box = with.boxes.filter { it.person != null }.associateBy { it.person.xref }
+        val box = with.boxes.associateBy { it.person.xref }
         // Partner in der Reihe des Cousins; bei zwei Ehen der erste links, der zweite rechts daneben, dann erst der naechste Cousin
         listOf("K1S", "K1T").forEach { assertEquals(box.getValue("K1").y, box.getValue(it).y, 0.01f) }
         assertEquals(box.getValue("K1S").x + TreeLayout.BOX_W + TreeLayout.SPOUSE_GAP, box.getValue("K1").x, 0.01f)

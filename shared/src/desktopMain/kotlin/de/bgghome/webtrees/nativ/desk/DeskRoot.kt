@@ -505,7 +505,7 @@ private fun FrameWindowScope.DeskMenuBar(
                 Item(stringResource(Res.string.desk_pdf_sheet), enabled = main && state.root != null, onClick = drucke::personenblattPdf)
                 Separator()
                 if (loggedIn) {
-                    Item(stringResource(Res.string.menu_sign_out_user, state.info?.user?.userName.orEmpty()), onClick = viewModel::logout)
+                    Item(stringResource(Res.string.menu_sign_out_user, state.info.user.userName.orEmpty()), onClick = viewModel::logout)
                 } else if (main) {
                     Item(stringResource(Res.string.action_sign_in), onClick = viewModel::showLogin)
                 }
@@ -550,7 +550,7 @@ private fun FrameWindowScope.DeskMenuBar(
                 // Sonstiges
                 Item(stringResource(Res.string.chip_open_web), enabled = selected?.person?.url?.isNotBlank() == true, onClick = { selected?.let { openWeb(it.person.url) } })
                 Item(stringResource(Res.string.desk_copy_text), enabled = state.detail != null, shortcut = KeyShortcut(Key.C, ctrl = true, shift = true), onClick = { state.detail?.let(::personentextKopieren) })
-                Item(stringResource(Res.string.desk_meta_menu), enabled = state.detail != null && state.detail?.person?.isPrivate == false, onClick = { state.detail?.let(MetaSuche::fuer) })
+                Item(stringResource(Res.string.desk_meta_menu), enabled = state.detail != null && state.detail.person.isPrivate == false, onClick = { state.detail?.let(MetaSuche::fuer) })
             }
             Menu(stringResource(Res.string.desk_menu_create), enabled = main) {
                 Item(stringResource(Res.string.desk_list_ancestors), enabled = state.root != null, onClick = { onListe(ListenArt.Ahnen) })

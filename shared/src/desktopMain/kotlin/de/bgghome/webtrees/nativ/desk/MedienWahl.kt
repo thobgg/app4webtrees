@@ -72,7 +72,7 @@ fun MedienWahlDialog(
     LaunchedEffect(tree) {
         var seite: Int? = 1
         while (seite != null) {
-            val p = withContext(Dispatchers.IO) { runCatching { client.mediaList(tree, seite!!) }.getOrNull() } ?: break
+            val p = withContext(Dispatchers.IO) { runCatching { client.mediaList(tree, seite) }.getOrNull() } ?: break
             alle += p.data; seite = p.nextPage
         }
         laden = false

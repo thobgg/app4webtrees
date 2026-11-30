@@ -286,7 +286,7 @@ private fun OrtSeite(tree: String, name: String, viewModel: AppViewModel, onOeff
                     loc?.notes?.takeIf { it.isNotEmpty() }?.let { Feld(stringResource(Res.string.desk_tab_notes), it.joinToString("\n\n")) }
                     if (!loc?.events.isNullOrEmpty()) {
                         Abschnitt(stringResource(Res.string.desk_place_tab_history))
-                        loc!!.events.forEach { ev ->
+                        loc.events.forEach { ev ->
                             Zeile(listOfNotNull(ev.date?.text, ev.label.ifBlank { ev.type }).joinToString(" · "), (listOfNotNull(ev.value) + ev.notes).joinToString("\n"), onClick = null)
                         }
                     }

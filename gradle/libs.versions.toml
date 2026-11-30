@@ -1,8 +1,8 @@
 # Versionen wie in mpd-app (Stand 23.09.2026) - liegen damit schon im Gradle-Cache (Offline-Build).
 [versions]
 agp = "8.13.2"
-# Compose Multiplatform 1.11.1 braucht Kotlin 2.2.x.
-kotlin = "2.2.10"
+# Kotlin 2.3.x: AGP 8.13 (Lint) liest Kotlin-Metadaten nur bis 2.3; 2.4 erst mit AGP 9.
+kotlin = "2.3.21"
 # Desktop-Client: Compose Multiplatform (Linux/Windows aus einer Codebasis), Stand wie mpd-app.
 composeMultiplatform = "1.11.1"
 coreKtx = "1.18.0"

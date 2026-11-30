@@ -62,7 +62,7 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
         value = withContext(Dispatchers.IO) { runCatching { viewModel.client.changes(tree, 200).changes } }
     }
     androidx.compose.ui.window.Window(
-        onCloseRequest = onClose, title = stringResource(Res.string.desk_changes_window) + " – " + state.tree?.title.orEmpty(),
+        onCloseRequest = onClose, title = stringResource(Res.string.desk_changes_window) + " – " + state.tree.title.orEmpty(),
         state = arbeitsfenster("fenster_aenderungen", 820, 600),
         onPreviewKeyEvent = { e ->
             when {

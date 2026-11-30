@@ -371,7 +371,7 @@ private fun webTeile(buch: Buch): WebTeile {
                 !b.neueSeite -> ziel?.add(b)
                 else -> ziel = null
             }
-            is Absatz -> if (ziel != null) ziel!!.add(b) else if (eintraege.isEmpty() && haeuser.isEmpty()) vorwort += b
+            is Absatz -> if (ziel != null) ziel.add(b) else if (eintraege.isEmpty() && haeuser.isEmpty()) vorwort += b
         }
     }
     return WebTeile(vorwort, eintraege, haeuser, verz, titel)

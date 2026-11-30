@@ -144,7 +144,7 @@ fun FamilyTreeView(
         val viewH = constraints.maxHeight.toFloat()
 
         // Neue Mittelperson -> in die Mitte ruecken, Zoom behalten.
-        val focusKey = layout.focus.person?.xref
+        val focusKey = layout.focus.person.xref
         val halter = ansicht ?: remember { BaumAnsicht() }
         var scale by halter.scaleState
         // Nach "Alles zeigen" unter MIN_SCALE: das Rad darf von dort aus weiterzoomen, ohne auf MIN_SCALE zu springen.

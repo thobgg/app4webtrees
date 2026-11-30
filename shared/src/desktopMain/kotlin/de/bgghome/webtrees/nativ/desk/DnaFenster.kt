@@ -46,7 +46,7 @@ fun DnaFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Uni
     fun name(x: String) = state.detail?.takeIf { it.person.xref == x }?.person?.name ?: state.people.firstOrNull { it.xref == x }?.name ?: x
     val farben = MaterialTheme.colorScheme
     androidx.compose.ui.window.Window(
-        onCloseRequest = onClose, title = stringResource(Res.string.dna_title) + " – " + state.tree?.title.orEmpty(),
+        onCloseRequest = onClose, title = stringResource(Res.string.dna_title) + " – " + state.tree.title.orEmpty(),
         state = arbeitsfenster("fenster_dna", 640, 780),
         onPreviewKeyEvent = { e ->
             when {
@@ -64,7 +64,7 @@ fun DnaFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Uni
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (proband != start) Knopf(stringResource(Res.string.dna_from_selected, name(proband)), true) { start = proband }
-                    if (state.tree?.canEdit == true) {
+                    if (state.tree.canEdit == true) {
                         Knopf(stringResource(Res.string.dna_add_test), true) { formular = DnaFormular.Test }
                         Knopf(stringResource(Res.string.dna_add_match), true) { formular = DnaFormular.Treffer }
                     }

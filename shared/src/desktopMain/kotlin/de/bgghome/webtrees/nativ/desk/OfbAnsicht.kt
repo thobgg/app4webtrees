@@ -125,7 +125,7 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
                 val d = familienbuchLaden(viewModel.client, tree, bilder = false, haeuser = haeuser, fortschritt = { fortschritt = it })
                 OrtsKurznamen.laden(viewModel.client, tree)
                 val o = BuchOptionen(bilder = false, ortFilter = ort, familienChronologisch = chrono, haeuser = haeuser, quellen = quellen, paten = paten)
-                ofbInhalt(familienbuch(d, o, state.tree?.title.orEmpty(), appName))
+                ofbInhalt(familienbuch(d, o, state.tree.title.orEmpty(), appName))
             }
         }
     }

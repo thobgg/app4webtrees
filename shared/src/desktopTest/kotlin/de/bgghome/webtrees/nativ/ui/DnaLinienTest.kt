@@ -57,7 +57,7 @@ class DnaLinienTest {
         val z = r.tree!!.zeilen()
         assertEquals(listOf("I21" to 0, "I15" to 1, "I8" to 2, "I18" to 1), z.map { it.knoten.xref to it.tiefe })
         assertEquals(r.count, z.size - 1)
-        assertEquals(DnaNachkommenLage.Liste, dnaNachkommenLage(DnaLinie.Y, r.tree!!))
+        assertEquals(DnaNachkommenLage.Liste, dnaNachkommenLage(DnaLinie.Y, r.tree))
     }
 
     @Test
