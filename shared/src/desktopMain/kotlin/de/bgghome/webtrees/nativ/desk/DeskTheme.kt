@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.compositeOver
 import de.bgghome.webtrees.nativ.ui.LocalDeskMode
 import de.bgghome.webtrees.nativ.ui.WtTheme
 
@@ -33,10 +34,15 @@ object DeskErscheinung {
 
 @Composable
 fun DeskTheme(content: @Composable () -> Unit) {
-    WtTheme(dark = DeskErscheinung.dunkel) {
+    val dunkel = DeskErscheinung.dunkel ?: androidx.compose.foundation.isSystemInDarkTheme()
+    val bausatz = DeskBausatz.aktiv
+    val ui = androidx.compose.runtime.remember(bausatz, dunkel) { de.bgghome.webtrees.deskui.DeskUi.von(bausatz, dunkel) }
+    WtTheme(dark = dunkel) {
+        // Brücke: Fenster, die noch Material-Bauteile nutzen, bekommen Farben und Schrift des Bausatzes -
+        // so gilt eine Stiländerung an einer Stelle für alle Fenster.
         MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme,
-            typography = MaterialTheme.typography.dichter(),
+            colorScheme = MaterialTheme.colorScheme.ausBausatz(ui),
+            typography = MaterialTheme.typography.dichter(ui.schrift.text.fontFamily),
             shapes = Shapes(
                 extraSmall = RoundedCornerShape(2.dp), small = RoundedCornerShape(3.dp), medium = RoundedCornerShape(4.dp),
                 large = RoundedCornerShape(6.dp), extraLarge = RoundedCornerShape(8.dp),
@@ -52,7 +58,7 @@ fun DeskTheme(content: @Composable () -> Unit) {
                 ),
             ) {
                 // Neue Bausteine (Modul deskui): Bausatz nach System, hell/dunkel wie oben
-                de.bgghome.webtrees.deskui.DeskUiThema(DeskBausatz.aktiv, DeskErscheinung.dunkel ?: androidx.compose.foundation.isSystemInDarkTheme(), inhalt = content)
+                de.bgghome.webtrees.deskui.DeskUiThema(bausatz, dunkel, inhalt = content)
             }
         }
     }
@@ -71,21 +77,31 @@ object DeskBausatz {
     }
 }
 
-/** Unter Windows die Schrift des Systems (Segoe UI), sonst die Vorgabe der Plattform. */
-@OptIn(ExperimentalTextApi::class)
-private val systemSchrift: FontFamily? =
-    if (System.getProperty("os.name").orEmpty().startsWith("Windows")) FontFamily(
-        SystemFont("Segoe UI", FontWeight.Normal), SystemFont("Segoe UI Semibold", FontWeight.SemiBold),
-        SystemFont("Segoe UI", FontWeight.Bold), SystemFont("Segoe UI Semibold", FontWeight.Medium),
-    ) else null
+/** Material-Farbrollen aus dem Bausatz; was der Bausatz nicht kennt (Container, Tertiär), bleibt wie bei wtAnd. */
+private fun androidx.compose.material3.ColorScheme.ausBausatz(ui: de.bgghome.webtrees.deskui.DeskUi): androidx.compose.material3.ColorScheme {
+    val f = ui.farben
+    val fenster = f.fenster
+    val flaeche = f.flaeche.compositeOver(fenster)
+    fun deckend(c: androidx.compose.ui.graphics.Color) = c.compositeOver(flaeche)
+    return copy(
+        primary = f.akzent, onPrimary = f.aufAkzent,
+        background = fenster, onBackground = deckend(f.text),
+        surface = flaeche, onSurface = deckend(f.text),
+        surfaceVariant = fenster, onSurfaceVariant = deckend(f.textZweit),
+        surfaceContainerLowest = fenster, surfaceContainerLow = flaeche, surfaceContainer = flaeche,
+        surfaceContainerHigh = flaeche, surfaceContainerHighest = fenster,
+        outline = deckend(f.hakenRahmen), outlineVariant = deckend(f.flaecheRahmen.copy(alpha = maxOf(f.flaecheRahmen.alpha, 0.12f))),
+        error = f.fehler,
+    )
+}
 
-// Schrift wie am Handy, nicht verkleinert: Lesbarkeit geht vor Dichte
-private fun TextStyle.kleiner(): TextStyle = copy(fontFamily = systemSchrift ?: fontFamily)
+// Schrift wie am Handy, nicht verkleinert (Lesbarkeit geht vor Dichte), in der Schriftfamilie des Bausatzes
+private fun TextStyle.kleiner(familie: FontFamily?): TextStyle = copy(fontFamily = familie ?: fontFamily)
 
-private fun Typography.dichter() = Typography(
-    displayLarge = displayLarge.kleiner(), displayMedium = displayMedium.kleiner(), displaySmall = displaySmall.kleiner(),
-    headlineLarge = headlineLarge.kleiner(), headlineMedium = headlineMedium.kleiner(), headlineSmall = headlineSmall.kleiner(),
-    titleLarge = titleLarge.kleiner(), titleMedium = titleMedium.kleiner(), titleSmall = titleSmall.kleiner(),
-    bodyLarge = bodyLarge.kleiner(), bodyMedium = bodyMedium.kleiner(), bodySmall = bodySmall.kleiner(),
-    labelLarge = labelLarge.kleiner(), labelMedium = labelMedium.kleiner(), labelSmall = labelSmall.kleiner(),
+private fun Typography.dichter(f: FontFamily?) = Typography(
+    displayLarge = displayLarge.kleiner(f), displayMedium = displayMedium.kleiner(f), displaySmall = displaySmall.kleiner(f),
+    headlineLarge = headlineLarge.kleiner(f), headlineMedium = headlineMedium.kleiner(f), headlineSmall = headlineSmall.kleiner(f),
+    titleLarge = titleLarge.kleiner(f), titleMedium = titleMedium.kleiner(f), titleSmall = titleSmall.kleiner(f),
+    bodyLarge = bodyLarge.kleiner(f), bodyMedium = bodyMedium.kleiner(f), bodySmall = bodySmall.kleiner(f),
+    labelLarge = labelLarge.kleiner(f), labelMedium = labelMedium.kleiner(f), labelSmall = labelSmall.kleiner(f),
 )

@@ -26,7 +26,7 @@ import kotlin.test.Test
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*PersonenblattBildErzeugen*'
  *
  * WT_XREF (Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1100:820), WT_REITER="0 1 2" (je Reiter ein Bild, Vorgabe 0),
- * WT_ZEILE (gewaehlte Tabellenzeile, Vorgabe keine).
+ * WT_ZEILE (gewaehlte Tabellenzeile, Vorgabe keine), WT_EINFACH=1 (Reiter Daten als Formular).
  */
 class PersonenblattBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -70,7 +70,7 @@ class PersonenblattBildErzeugen {
                 ImageComposeScene(width = bw, height = bh, density = Density(1f)) {
                     val st by vm.state.collectAsState()
                     DeskTheme { androidx.compose.runtime.CompositionLocalProvider(LocalBlattVorwahl provides BlattVorwahl(r, zeile)) {
-                        PersonSheetInhalt(st, vm, {}, null, einfach = false, onEinfach = {}, canPrev = true, canNext = true,
+                        PersonSheetInhalt(st, vm, {}, null, einfach = System.getenv("WT_EINFACH") == "1", onEinfach = {}, canPrev = true, canNext = true,
                             onStep = {}, onFirst = {}, onLast = {}, onClose = {})
                     } }
                 }.use { scene ->
