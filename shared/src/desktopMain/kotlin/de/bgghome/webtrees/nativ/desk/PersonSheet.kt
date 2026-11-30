@@ -125,7 +125,11 @@ import de.bgghome.webtrees.deskui.zellFarbe
 private data class FactRow(val fact: FactJson, val record: String?, val label: String)
 
 @Composable
-fun PersonSheet(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onClose: () -> Unit, onQuelle: ((String) -> Unit)? = null) {
+fun PersonSheet(
+    state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onClose: () -> Unit, onQuelle: ((String) -> Unit)? = null,
+    /** Dialoge, die zu diesem Fenster gehoeren (Verwandte hinzufuegen aus dem Blatt) - so liegen sie vor ihm. */
+    dialoge: @Composable () -> Unit = {},
+) {
     val detail = state.detail
     val people = state.people.filter { !it.isPrivate }
     val index = people.indexOfFirst { it.xref == state.selected }
@@ -164,6 +168,7 @@ fun PersonSheet(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                 canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
                 onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = schliessen,
             )
+            dialoge()
             if (schliessenFragen) UngespeichertDialog(viewModel, onWeiter = { schliessenFragen = false; onClose() }, onAbbrechen = { schliessenFragen = false })
         }
     }
@@ -343,7 +348,7 @@ private fun PartnersTab(
             // ── Partner ──
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 KopfMitPlus(stringResource(Res.string.rel_partner), if (canEdit) stringResource(Res.string.desk_partner_add) else null) {
-                    Verwandtenwahl.vorwahl = "spouse"; viewModel.requestAddRelative(detail.person.xref)
+                    Verwandtenwahl.vorwahl = "spouse"; Verwandtenwahl.imBlatt = true; viewModel.requestAddRelative(detail.person.xref)
                 }
                 val liste = rememberLazyListState()
                 Box(Modifier.weight(1f)) {
@@ -374,7 +379,7 @@ private fun PartnersTab(
             // ── Kinder der gewaehlten Partnerschaft ──
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 KopfMitPlus(stringResource(Res.string.desk_children), if (canEdit) stringResource(Res.string.desk_child_add) else null) {
-                    Verwandtenwahl.vorwahl = "child"; Verwandtenwahl.familie = familie?.xref; viewModel.requestAddRelative(detail.person.xref)
+                    Verwandtenwahl.vorwahl = "child"; Verwandtenwahl.familie = familie?.xref; Verwandtenwahl.imBlatt = true; viewModel.requestAddRelative(detail.person.xref)
                 }
                 val liste = rememberLazyListState()
                 Box(Modifier.weight(1f)) {
@@ -898,7 +903,7 @@ private fun RelativesColumn(detail: IndividualDetail, viewModel: AppViewModel, m
         ListenLeiste(list)
         }
         if (detail.canEdit) {
-            SchlichtKnopf("+ " + stringResource(Res.string.action_add_relative) + " …", { viewModel.requestAddRelative(self) }, Modifier.padding(4.dp))
+            SchlichtKnopf("+ " + stringResource(Res.string.action_add_relative) + " …", { Verwandtenwahl.imBlatt = true; viewModel.requestAddRelative(self) }, Modifier.padding(4.dp))
         }
     }
 }

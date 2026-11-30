@@ -104,6 +104,7 @@
     <string name="date_as_text">Como texto</string>
     <string name="date_pick">Elegir</string>
     <string name="date_incomplete">Falta algo: el año siempre es necesario, y el día solo con su mes.</string>
+    <string name="date_impossible">Este día no existe en el calendario; compruébelo, por favor.</string>
     <string name="date_text_day">%1$d de %2$s de %3$s</string>
     <string name="date_text_month">%1$s de %2$s</string>
     <string name="date_text_about">hacia %1$s</string>

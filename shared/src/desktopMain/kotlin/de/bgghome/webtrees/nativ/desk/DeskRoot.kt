@@ -397,7 +397,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
         CompositionLocalProvider(de.bgghome.webtrees.nativ.ui.LocalPlaceOpener provides ortOeffnen) {
             // Verwandte hinzufuegen - aus der Tafel, vom Kontextmenue oder von der "+"-Lasche einer Karte.
             val detail = state.detail
-            if (state.addRelativeFor != null && detail != null && detail.person.xref == state.addRelativeFor && !state.loadingDetail) {
+            val verwandtenDialog: @Composable () -> Unit = { if (state.addRelativeFor != null && detail != null && detail.person.xref == state.addRelativeFor && !state.loadingDetail) {
                 RelativeDialog(
                     target = RelativeTarget.of(detail),
                     suggestPlaces = viewModel.placeSuggestions(),
@@ -411,9 +411,15 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                         viewModel.linkRelative(de.bgghome.webtrees.nativ.api.LinkRequest(p.xref, rel, detail.person.xref, fam))
                     },
                 )
-            }
+            } }
+            // Keine Anfrage mehr offen: Herkunft vergessen, damit die naechste aus dem Hauptfenster dort erscheint
+            androidx.compose.runtime.LaunchedEffect(state.addRelativeFor) { if (state.addRelativeFor == null) Verwandtenwahl.imBlatt = false }
+            // Aus dem Personenblatt angefragt: Dialog im Blatt, sonst im Hauptfenster (er laege sonst verdeckt dahinter)
+            val imBlatt = sheetOpen && state.detail != null && Verwandtenwahl.imBlatt
+            if (!imBlatt) verwandtenDialog()
 
-            if (sheetOpen && state.detail != null) PersonSheet(state, viewModel, openWeb, onClose = { sheetOpen = false }, onQuelle = if (quellenApi) ({ quellen = it }) else null)
+            if (sheetOpen && state.detail != null) PersonSheet(state, viewModel, openWeb, onClose = { sheetOpen = false }, onQuelle = if (quellenApi) ({ quellen = it }) else null,
+                dialoge = { if (imBlatt) verwandtenDialog() })
         }
         quellen?.let { start -> if (state.tree != null) QuellenFenster(state, viewModel, start, openWeb, onClose = { quellen = null }) }
         orte?.let { start -> if (state.tree != null) OrteFenster(state, viewModel, start, openWeb, onClose = { orte = null; orteBereinigen = false }, onBlatt = openSheet, bereinigen = orteBereinigen) }

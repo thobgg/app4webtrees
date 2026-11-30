@@ -81,6 +81,13 @@ class LokaleEinrichtungTest {
             val (server, zugang) = LokaleEinrichtung(php, zip, api, sammlungen).einrichten("Familie Test") { schritte += it }
             try {
                 assertTrue(LokalOrte.eingerichtet, schritte.toString())
+                // Startperson in der Sprache der Einrichtung, ohne die englische Notiz der Kommandozeile
+                val x1 = ProcessBuilder(
+                    php.absolutePath, "-r",
+                    "\$d=new PDO('sqlite:data/webtrees.sqlite');foreach(\$d->query(\"SELECT i_gedcom FROM wt_individuals WHERE i_id='X1'\") as \$r)echo \$r[0];",
+                ).directory(LokalOrte.webtrees).redirectErrorStream(true).start().inputStream.bufferedReader().readText()
+                assertTrue("1 NAME Karl /MUSTERMANN/" in x1 && "NOTE" !in x1, x1)
+                assertTrue(LokaleEinrichtung.istPlatzhalter(x1), x1)
                 // Modul Sammlungen (Archiv) liegt neben api4webtrees und ist eingeschaltet: die Archiv-Uebersicht antwortet
                 if (sammlungen != null) assertTrue(File(LokalOrte.webtrees, "modules_v4/sammlungen/module.php").isFile, "Sammlungen fehlt")
                 // Merkdatei traegt die ZIP-Namen; ein aelterer Stand loest beim naechsten Start das Auffrischen aus

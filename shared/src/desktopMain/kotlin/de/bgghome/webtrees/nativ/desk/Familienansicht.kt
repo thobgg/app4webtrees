@@ -104,7 +104,9 @@ object Verwandtenwahl {
     var familie: String? by mutableStateOf(null)
     /** Geschlecht vorbelegen ("M"/"F"), von "+ Sohn" / "+ Tochter". */
     var geschlecht: String? by mutableStateOf(null)
-    fun leeren() { vorwahl = null; familie = null; geschlecht = null }
+    /** Angefragt im Personenblatt: dann erscheint der Dialog dort und nicht verdeckt im Hauptfenster. */
+    var imBlatt: Boolean by mutableStateOf(false)
+    fun leeren() { vorwahl = null; familie = null; geschlecht = null; imBlatt = false }
 }
 
 /** Die Familie des Probanden auf dem gewaehlten Reiter; Eltern je Partner aus dessen erster Herkunftsfamilie. */

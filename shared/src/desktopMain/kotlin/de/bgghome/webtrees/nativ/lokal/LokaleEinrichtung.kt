@@ -111,7 +111,11 @@ class LokaleEinrichtung(
             cli("site-setting", "USE_REGISTRATION_MODULE", "0")
             // Ein Benutzer, keine Moderation: eigene Aenderungen gelten sofort (wie in jedem Genealogie-Programm).
             cli("user-setting", z.benutzer, "auto_accept", "1")
-            if (gedcom == null) merkeLeerAngelegt(baum)
+            if (gedcom == null) {
+                // Die Kommandozeile legt die Startperson immer englisch an ("John DOE" mit englischer Notiz)
+                runCatching { einlesenSkript(z.benutzer, baum, "--startperson", sprache) }
+                merkeLeerAngelegt(baum)
+            }
         }
         if (gedcom != null) {
             try {
@@ -342,8 +346,9 @@ class LokaleEinrichtung(
          */
         fun istPlatzhalter(datensatz: String): Boolean {
             val z = datensatz.trim().lines().map { it.trimEnd() }
-            return z.size == 6 && z[0] == "0 @X1@ INDI" && z[1].startsWith("1 NAME ") && z[2] == "1 SEX M" &&
-                z[3] == "1 BIRT" && z[4] == "2 DATE 01 JAN 1850" && z[5].startsWith("2 NOTE ")
+            // Mit Notiz (von webtrees selbst) oder ohne (vom Programm uebersetzt angelegt, siehe --startperson)
+            return z.size in 5..6 && z[0] == "0 @X1@ INDI" && z[1].startsWith("1 NAME ") && z[2] == "1 SEX M" &&
+                z[3] == "1 BIRT" && z[4] == "2 DATE 01 JAN 1850" && (z.size == 5 || z[5].startsWith("2 NOTE "))
         }
 
         /** Windows-/Linux-Benutzername, auf das beschraenkt, was webtrees und Anmeldeformulare sicher vertragen. */

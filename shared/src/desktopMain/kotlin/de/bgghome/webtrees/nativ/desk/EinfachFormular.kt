@@ -316,7 +316,8 @@ fun EinfachDaten(formular: EinfachFormular, canEdit: Boolean, viewModel: AppView
                                                 Text(stringResource(Res.string.desk_date_as_text), style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
-                                    }
+                                    } else if (de.bgghome.webtrees.nativ.ui.datumUnmoeglich(datumGedcom(f.datum)))
+                                        Text(stringResource(Res.string.date_impossible), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                                 }
                                 Box(Modifier.weight(1f)) { PlaceField(f.ort, { f.ort = it }, Res.string.fact_place, vorschlaege) }
                             }

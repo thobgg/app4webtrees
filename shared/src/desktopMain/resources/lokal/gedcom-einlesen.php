@@ -9,6 +9,9 @@
 // Aufruf im webtrees-Ordner (wtWin/wtTux schreibt die Datei dorthin, wo auch router.php liegt, und fuehrt sie dort aus):
 //   php gedcom-einlesen.php BENUTZER BAUM DATEI       Datei in den (leeren) Baum einlesen
 //   php gedcom-einlesen.php BENUTZER BAUM --loeschen  Baum samt Einstellungen entfernen (nach einem Fehlschlag)
+//   php gedcom-einlesen.php BENUTZER BAUM --startperson SPRACHE
+//                                                    Startperson eines neuen Baums in SPRACHE und ohne englischen Hinweis
+//                                                    (die Kommandozeile legt Baeume immer auf Englisch an)
 // Ausgabe zeilenweise: ZEICHENSATZ <Name>, HINWEIS <Text>, FORTSCHRITT <Zahl>, FEHLER <Datensatz-Anfang> - <Grund>,
 // DATENSAETZE <Zahl>, UEBERSPRUNGEN <Zahl>, GELOESCHT <Baum>, ABBRUCH <Grund> (Rueckgabewert 1).
 declare(strict_types=1);
@@ -25,6 +28,7 @@ use Fisharebest\Webtrees\Encodings\UTF8;
 use Fisharebest\Webtrees\Encodings\Windows1252;
 use Fisharebest\Webtrees\Exceptions\GedcomErrorException;
 use Fisharebest\Webtrees\GedcomFilters\GedcomEncodingFilter;
+use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Services\GedcomImportService;
 use Fisharebest\Webtrees\Services\TreeService;
@@ -77,6 +81,21 @@ if ($datei === '--loeschen') {
 
 if ($tree === null) {
     abbruch('Stammbaum "' . $baum_name . '" nicht gefunden.');
+}
+
+// Startperson X1 so, wie sie beim Anlegen im Browser in dieser Sprache hiesse (TreeService::create), ohne die Notiz
+// "Edit this individual ..." - die bliebe nach dem Ueberschreiben von Name und Datum stehen.
+if ($datei === '--startperson') {
+    $sprache = (string) ($argv[4] ?? 'de');
+    I18N::init(code: $sprache, setup: true);
+    $name = I18N::translate('John /DOE/');
+    $alt  = DB::table('individuals')->where('i_file', '=', $tree->id())->where('i_id', '=', 'X1')->value('i_gedcom');
+    if (is_string($alt) && str_contains($alt, "\n2 DATE 01 JAN 1850\n2 NOTE ")) {
+        $neu = "0 @X1@ INDI\n1 NAME " . $name . "\n1 SEX M\n1 BIRT\n2 DATE 01 JAN 1850";
+        Registry::container()->get(GedcomImportService::class)->updateRecord($neu, $tree, false);
+    }
+    echo 'STARTPERSON ', $name, PHP_EOL;
+    exit(0);
 }
 
 $fp = @fopen($datei, 'rb');

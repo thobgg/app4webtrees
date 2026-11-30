@@ -152,6 +152,9 @@ class DateInputState(gedcom: String, displayText: String) {
     /** Beim Aendern wird das Datum nur gesendet, wenn es sich wirklich geaendert hat. */
     val changed: Boolean get() = result != initialResult
 
+    /** Tag, den es im Kalender nicht gibt (31. April, 29. Februar ohne Schaltjahr) - Hinweis, kein Verbot. */
+    val unmoeglich: Boolean get() = datumUnmoeglich(result)
+
     /** Ob sich der eingetippte Text ins Formular uebernehmen laesst. */
     val canPick: Boolean get() = DateForm.fromGedcom(GedcomDate.fromInput(text)) != null
 
@@ -163,6 +166,20 @@ class DateInputState(gedcom: String, displayText: String) {
         // Ein halb ausgefuelltes Formular hat noch kein GEDCOM - dann bleibt der vorige Text stehen.
         form.toGedcom()?.let { text = it }
         textMode = true
+    }
+}
+
+/**
+ * Ob ein GEDCOM-Datum einen Tag nennt, den es nicht gibt - dieselbe Regel wie in der Pruefung (Gibt es Daten, die es
+ * nicht gibt?). Julianische und andere Kalender (@#D...@) bleiben ungeprueft.
+ */
+fun datumUnmoeglich(gedcom: String?): Boolean {
+    val g = gedcom?.trim()?.uppercase().orEmpty()
+    if (g.isEmpty() || "@#" in g) return false
+    return Regex("(\\d{1,2}) (JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) (\\d{1,4})").findAll(g).any { m ->
+        val (t, mon, j) = m.destructured
+        val monat = DatePart.MONTHS.indexOf(mon) + 1
+        t.toInt() !in 1..de.bgghome.webtrees.nativ.pruefung.PruefDatum.tageImMonat(j.toInt(), monat)
     }
 }
 
@@ -189,6 +206,10 @@ internal fun DateInput(state: DateInputState, label: StringResource) {
             }
         }
 
+        if (state.unmoeglich) Text(
+            stringResource(Res.string.date_impossible),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { if (!state.textMode) DateSummary(state.form) }
             if (!state.textMode) {
