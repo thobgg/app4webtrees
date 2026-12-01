@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,6 +108,6 @@ internal fun AdressenDialog(vorschlaege: List<HausVorschlag>, fortschritt: Strin
                 Text(stringResource(Res.string.desk_places_addresses_run, gewaehlt.size))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !laeuft) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !laeuft, text = stringResource(Res.string.action_cancel)) },
     )
 }

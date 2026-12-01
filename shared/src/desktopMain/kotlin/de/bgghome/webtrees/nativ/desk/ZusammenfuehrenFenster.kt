@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.background
@@ -257,6 +258,6 @@ private fun PaarWaehlen(erste: Person?, suche: suspend (String) -> List<Person>,
         confirmButton = {
             TextButton(enabled = a != null && b != null && a?.xref != b?.xref, onClick = { onWahl(a!!, b!!) }) { Text(stringResource(Res.string.desk_merge_do)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }

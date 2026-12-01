@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.background
@@ -117,7 +118,7 @@ fun MedienWahlDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

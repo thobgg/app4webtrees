@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
@@ -74,6 +75,6 @@ fun AnfuegenDialog(ziel: Person, viewModel: AppViewModel, tree: String, onClose:
                 onClose()
             }) { Text(stringResource(Res.string.desk_link_do)) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_cancel)) },
     )
 }

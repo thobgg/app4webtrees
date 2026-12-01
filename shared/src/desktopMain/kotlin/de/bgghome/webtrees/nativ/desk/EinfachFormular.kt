@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.api.DateJson
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -263,7 +264,7 @@ fun UngespeichertDialog(viewModel: AppViewModel, onWeiter: () -> Unit, onAbbrech
         confirmButton = {
             TextButton(onClick = { Entwuerfe.alleVerwerfen(); onWeiter() }, enabled = !speichert) { Text(stringResource(Res.string.desk_unsaved_discard)) }
         },
-        dismissButton = { TextButton(onClick = onAbbrechen, enabled = !speichert) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onAbbrechen, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

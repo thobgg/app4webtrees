@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.layout.Arrangement
@@ -100,7 +101,7 @@ fun LokaleBaeumeDialog(state: UiState, viewModel: AppViewModel, onClose: () -> U
                 LokalAnlegenFeld(viewModel, neu = true, onFertig = onClose)
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true) },
     )
 
     loeschen?.let { b ->
@@ -117,7 +118,7 @@ fun LokaleBaeumeDialog(state: UiState, viewModel: AppViewModel, onClose: () -> U
                     }
                 }) { Text(stringResource(Res.string.lokal_trees_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { loeschen = null }) { Text(stringResource(Res.string.action_cancel)) } },
+            dismissButton = { DialogKnopf(onClick = { loeschen = null }, text = stringResource(Res.string.action_cancel)) },
         )
     }
 }

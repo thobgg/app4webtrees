@@ -146,6 +146,6 @@ internal fun AufgabeDialogHandy(ziel: AufgabeFuer, viewModel: AppViewModel, tree
                 }
             }) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = { onClose(false) }) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = { onClose(false) }, text = stringResource(Res.string.action_cancel)) },
     )
 }

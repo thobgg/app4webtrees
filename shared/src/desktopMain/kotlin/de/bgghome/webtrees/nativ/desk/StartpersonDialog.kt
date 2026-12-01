@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import androidx.compose.foundation.clickable
 import de.bgghome.webtrees.nativ.ui.setRoot
 import androidx.compose.foundation.verticalScroll
@@ -73,6 +74,6 @@ internal fun StartpersonFrage(state: UiState, viewModel: AppViewModel, onClose: 
         confirmButton = {
             aktuell?.let { p -> TextButton(onClick = { nehmen(p.xref) }) { Text(stringResource(Res.string.desk_start_ask_current, registerName(p, "", p.xref))) } }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.desk_start_ask_later)) } },
+        dismissButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.desk_start_ask_later)) },
     )
 }

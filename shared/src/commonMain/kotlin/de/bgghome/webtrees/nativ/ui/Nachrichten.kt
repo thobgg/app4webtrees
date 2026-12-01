@@ -208,7 +208,7 @@ internal fun NachrichtDialog(state: UiState, viewModel: AppViewModel, entwurf: N
                 onClick = { viewModel.sendMessage(listOf(to), subject, nachrichtText(body, entwurf.url), entwurf.url) { ok -> if (ok) { onDismiss(); viewModel.loadMessages() } } },
             ) { Text(stringResource(Res.string.messages_send)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

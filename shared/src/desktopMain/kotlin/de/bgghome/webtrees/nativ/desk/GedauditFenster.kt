@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
@@ -550,6 +551,6 @@ private fun GedauditUeber(appName: String, onClose: () -> Unit) {
                 Text(stringResource(Res.string.ga_about_unofficial), style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true) },
     )
 }

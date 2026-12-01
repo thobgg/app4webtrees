@@ -1350,8 +1350,8 @@ private fun UpdateDialog(e: UpdatePruefung.Ergebnis, eigene: String, onClose: ()
             UpdatePruefung.Ergebnis.Aktuell -> stringResource(Res.string.desk_update_latest, eigene)
             UpdatePruefung.Ergebnis.Fehler -> stringResource(Res.string.desk_update_failed)
         }) },
-        confirmButton = { if (e is UpdatePruefung.Ergebnis.Neuer) TextButton(onClick = { openBrowser(UpdatePruefung.seite); onClose() }) { Text(stringResource(Res.string.desk_update_download)) } },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { if (e is UpdatePruefung.Ergebnis.Neuer) DialogKnopf(onClick = { openBrowser(UpdatePruefung.seite); onClose() }, text = stringResource(Res.string.desk_update_download), haupt = true) },
+        dismissButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close)) },
     )
 }
 
@@ -1382,6 +1382,6 @@ private fun UeberDialog(state: UiState, viewModel: AppViewModel, appName: String
                 Text(stringResource(Res.string.desk_about_unofficial, appName), style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { onClose() }) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { DialogKnopf(onClick = { onClose() }, text = stringResource(Res.string.action_close), haupt = true) },
     )
 }

@@ -197,6 +197,6 @@ fun PersonZuordnen(start: String, suche: suspend (String) -> List<Person>, onDis
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }

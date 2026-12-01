@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -124,7 +125,7 @@ fun DnaEintragenDialog(art: DnaFormular, client: WtClient, tree: String, xref: S
                 }
             }) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = { onClose(false) }) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = { onClose(false) }, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

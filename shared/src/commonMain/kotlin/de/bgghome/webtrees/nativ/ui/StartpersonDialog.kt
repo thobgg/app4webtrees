@@ -55,7 +55,7 @@ fun StartpersonDialog(state: UiState, viewModel: AppViewModel, onClose: () -> Un
                 Text(stringResource(Res.string.desk_start_person_set))
             }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

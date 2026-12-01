@@ -58,8 +58,8 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () ->
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { if (text.isNotEmpty()) Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        confirmButton = { DialogKnopf(onClick = onConfirm, text = confirm, haupt = true) },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -77,7 +77,7 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, onDismiss: 
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -224,7 +224,7 @@ fun FactDialog(
                 },
             ) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -429,7 +429,7 @@ fun RelativeDialog(
                 },
             ) { Text(stringResource(Res.string.action_create)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -443,6 +443,24 @@ fun relationLabel(relation: String): String = stringResource(
         else -> Res.string.rel_child
     }
 )
+
+/**
+ * Knopf in der Knopfleiste eines Dialogs: am PC ein Knopf des Bausatzes ([haupt] = der bestaetigende, hervorgehoben),
+ * am Handy der gewohnte Textknopf.
+ */
+@Composable
+fun DialogKnopf(onClick: () -> Unit, text: String, enabled: Boolean = true, haupt: Boolean = false) {
+    val teile = LocalDeskTeile.current
+    when {
+        teile == null -> TextButton(onClick = onClick, enabled = enabled) { Text(text) }
+        haupt -> teile.HauptKnopf(text, onClick, enabled)
+        else -> teile.Knopf(text, onClick, enabled)
+    }
+}
+
+/** Reihenfolge der Dialogknoepfe am PC: true = bestaetigender Knopf ganz rechts (GNOME), false = links davon Abbrechen (Windows). */
+val LocalHauptKnopfRechts = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 
 /**
  * Der Dialog der App. Am Handy der Material-Dialog wie gehabt ("Abbrechen" vor "OK"); am Desktop in der
@@ -472,7 +490,7 @@ internal fun WtAlertDialog(
                     }
                     text?.let { Box(Modifier.weight(1f, fill = false)) { it() } }
                     Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                        confirmButton(); dismissButton?.invoke()
+                        if (LocalHauptKnopfRechts.current) { dismissButton?.invoke(); confirmButton() } else { confirmButton(); dismissButton?.invoke() }
                     }
                 }
             }
@@ -481,7 +499,9 @@ internal fun WtAlertDialog(
         AlertDialog(
             onDismissRequest = onDismissRequest,
             title = title, text = text,
-            confirmButton = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { confirmButton(); dismissButton() } },
+            confirmButton = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (LocalHauptKnopfRechts.current) { dismissButton(); confirmButton() } else { confirmButton(); dismissButton() }
+            } },
         )
     } else {
         // Handy: Fenster laesst der Tastatur Platz, der Inhalt rollt (Issue 34); am PC wirkt beides nicht.

@@ -248,7 +248,8 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
         val tabScroll = androidx.compose.foundation.rememberScrollState()
         Reiter(labels.map { stringResource(it) }, tab, { tab = it }, Modifier.fillMaxWidth().horizontalScroll(tabScroll),
             symbole = listOf(Icons.AutoMirrored.Filled.List, Icons.Default.Person, Icons.Default.Favorite, Icons.Default.Create,
-                Icons.Default.Info, PhotoIcon, Icons.Default.DateRange, Icons.Default.Place))
+                Icons.Default.Info, PhotoIcon, Icons.Default.DateRange, Icons.Default.Place),
+            bilder = listOf("daten", "startperson", "herz", "notiz", "quellen", "fotos", "verlauf", "orte").map(Symbole::bild))
         Flaeche(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 // Der Umschalter gehoert zum Reiter Daten - nur hier wirkt er (Formular oder Tabelle)
@@ -533,8 +534,8 @@ private fun NotizDialog(alt: String, onDismiss: () -> Unit, onSave: (String) -> 
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (alt.isEmpty()) Res.string.desk_note_new else Res.string.desk_note_edit)) },
         text = { androidx.compose.material3.OutlinedTextField(text, { text = it }, Modifier.width(560.dp), minLines = 8, label = { Text(stringResource(Res.string.fact_note)) }) },
-        confirmButton = { TextButton(enabled = text.isNotBlank() && text.trim() != alt.trim(), onClick = { onSave(text.trim()) }) { Text(stringResource(Res.string.action_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        confirmButton = { DialogKnopf(enabled = text.isNotBlank() && text.trim() != alt.trim(), onClick = { onSave(text.trim()) }, text = stringResource(Res.string.action_save), haupt = true) },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

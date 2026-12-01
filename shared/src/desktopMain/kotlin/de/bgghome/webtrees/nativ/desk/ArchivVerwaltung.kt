@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -132,7 +133,7 @@ fun SammlungDialog(
                 }
             }) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(enabled = !speichert, onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(enabled = !speichert, onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -168,7 +169,7 @@ fun UmbenennenDialog(tree: String, client: WtClient, e: ArchiveEntry, onDismiss:
                 }
             }) { Text(stringResource(Res.string.desk_archive_rename).removeSuffix(" …")) }
         },
-        dismissButton = { TextButton(enabled = !laeuft, onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(enabled = !laeuft, onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -212,7 +213,7 @@ fun AlbenDialog(tree: String, client: WtClient, bilder: List<ArchiveEntry>, albe
                 fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        confirmButton = { TextButton(onClick = { if (geaendert) onGeaendert(); onDismiss() }) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { DialogKnopf(onClick = { if (geaendert) onGeaendert(); onDismiss() }, text = stringResource(Res.string.action_close), haupt = true) },
     )
 }
 
@@ -255,7 +256,7 @@ fun PostkarteDialog(e: ArchiveEntry, onDismiss: () -> Unit, onSave: (PostkartenA
                 ))
             }) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -302,6 +303,6 @@ fun ArchivEinstellungenDialog(tree: String, client: WtClient, onDismiss: () -> U
                 }
             }) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }

@@ -33,7 +33,7 @@ fun SpracheDialog(onDismiss: () -> Unit, onChosen: () -> Unit) {
                 Sprache.ALLE.forEach { (code, name) -> Wahl(name, gewaehlt == code) { Sprache.setzen(code); onChosen() } }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_close), haupt = true) },
     )
 }
 

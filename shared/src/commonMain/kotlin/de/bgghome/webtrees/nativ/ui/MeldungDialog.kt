@@ -55,7 +55,7 @@ fun MeldungDialog(message: String, details: String?, onClose: () -> Unit) {
                 if (kopiert) Text(stringResource(Res.string.msg_copied), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true) },
         dismissButton = {
             Row {
                 TextButton(onClick = {

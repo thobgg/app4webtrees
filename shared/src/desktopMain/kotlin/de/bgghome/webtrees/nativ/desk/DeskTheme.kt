@@ -52,6 +52,7 @@ fun DeskTheme(content: @Composable () -> Unit) {
                 LocalMinimumInteractiveComponentSize provides 0.dp,
                 LocalDeskMode provides true,
                 de.bgghome.webtrees.nativ.ui.LocalDeskTeile provides BausatzTeile,
+                de.bgghome.webtrees.nativ.ui.LocalHauptKnopfRechts provides (bausatz == de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch),
                 LocalScrollbarStyle provides ScrollbarStyle(
                     minimalHeight = 24.dp, thickness = 10.dp, shape = RoundedCornerShape(2.dp), hoverDurationMillis = 200,
                     unhoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),

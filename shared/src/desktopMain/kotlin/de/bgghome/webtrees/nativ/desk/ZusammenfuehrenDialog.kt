@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.background
@@ -179,7 +180,7 @@ internal fun ZusammenfuehrenDialogInhalt(start: Dublette, zugriff: Zusammenfuehr
                 }
             }) { Text(stringResource(Res.string.desk_merge_confirm)) }
         },
-        dismissButton = { TextButton(onClick = { onClose(geaendert) }) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = { onClose(geaendert) }, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

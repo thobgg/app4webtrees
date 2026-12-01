@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -131,7 +132,7 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche) {
         confirmButton = {
             if (name != null) TextButton(onClick = { openBrowser(metaSucheUrl(name!!, ort)); schliessen() }) { Text(stringResource(Res.string.desk_meta_search)) }
         },
-        dismissButton = { TextButton(onClick = schliessen) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = schliessen, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

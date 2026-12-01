@@ -180,7 +180,7 @@ private fun ArchiveUploadDialog(
                 },
             ) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -201,8 +201,8 @@ fun ExifEditDialog(entry: ArchiveEntry, suggestPersons: PlaceSuggest?, onDismiss
                 ExifFields(form, suggestPersons)
             }
         },
-        confirmButton = { TextButton(enabled = form.dateOk, onClick = { onSave(form.request()) }) { Text(stringResource(Res.string.action_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        confirmButton = { DialogKnopf(enabled = form.dateOk, onClick = { onSave(form.request()) }, text = stringResource(Res.string.action_save), haupt = true) },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

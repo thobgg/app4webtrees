@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -119,7 +120,7 @@ internal fun OrteBereinigenDialog(
             }
         },
         breite = 1040.dp,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_close), haupt = true) },
     )
 }
 

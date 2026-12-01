@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,7 +62,7 @@ fun OrtsanzeigeDialog(onDismiss: () -> Unit) {
                 Text("$beispielFern → ${vorschau(beispielFern)}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
             }
         },
-        confirmButton = { TextButton(onClick = { Ortsanzeige.setzen(form, heimat); onDismiss() }) { Text(stringResource(Res.string.desk_place_take)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        confirmButton = { DialogKnopf(onClick = { Ortsanzeige.setzen(form, heimat); onDismiss() }, text = stringResource(Res.string.desk_place_take), haupt = true) },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }

@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.ContextMenuArea
@@ -835,7 +836,7 @@ private fun HochladenDialog(
                 }
             }) { Text(stringResource(Res.string.desk_archive_upload_start)) }
         },
-        dismissButton = { if (!ende) TextButton(enabled = !laeuft, onClick = { onClose(abgelegt > 0) }) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { if (!ende) DialogKnopf(enabled = !laeuft, onClick = { onClose(abgelegt > 0) }, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -918,7 +919,7 @@ internal fun SicherungDialog(onClose: () -> Unit) {
                 }
             }
         },
-        confirmButton = { if (ergebnis != null) TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { if (ergebnis != null) DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true) },
     )
 }
 
@@ -955,7 +956,7 @@ internal fun GedcomSpeichernDialog(viewModel: de.bgghome.webtrees.nativ.ui.AppVi
                 }
             }
         },
-        confirmButton = { if (ergebnis != null) TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } },
+        confirmButton = { if (ergebnis != null) DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true) },
     )
 }
 

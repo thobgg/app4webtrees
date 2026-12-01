@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.layout.Arrangement
@@ -146,7 +147,7 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
                 }
             }) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !speichert) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -184,7 +185,7 @@ fun UnbenutzteDialog(tree: String, quellen: List<SourceSummary>, viewModel: AppV
                 }
             }) { Text(stringResource(Res.string.desk_sources_unused_delete, gewaehlt.size)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !laeuft) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !laeuft, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

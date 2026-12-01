@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.background
@@ -204,7 +205,7 @@ fun ZitatDialog(ziel: ZitatZiel, tree: String, viewModel: AppViewModel, onDismis
                 viewModel.saveCitations(listOf(ziel.record to anfrage())) { onDismiss() }
             }) { Text(stringResource(Res.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !speichert) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )
     if (neueQuelle) QuelleDialog(tree, null, viewModel, onDismiss = { neueQuelle = false }, onSaved = { quelle = it; quellenNeu++ })
     if (medienWahl) MedienWahlDialog(tree, viewModel.client, medien.map { it.xref }.toSet(), onDismiss = { medienWahl = false },
@@ -267,7 +268,7 @@ fun ZitatKopierenDialog(q: SourceRef, detail: IndividualDetail, eigenesFact: Str
                 viewModel.saveCitations(auftraege) { onDismiss() }
             }) { Text(stringResource(Res.string.desk_cite_copy_action, ziele.value.size)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !speichert) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )
 }
 

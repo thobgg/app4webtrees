@@ -226,6 +226,8 @@ fun Haken(gewaehlt: Boolean, onWahl: (Boolean) -> Unit, text: String, modifier: 
 fun Reiter(
     titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: Modifier = Modifier,
     symbole: List<ImageVector?> = emptyList(),
+    /** Farbige Symbole je Reiter; haben Vorrang vor [symbole]. */
+    bilder: List<androidx.compose.ui.graphics.ImageBitmap?> = emptyList(),
 ) {
     val ui = Ui.aktuell
     val f = ui.farben
@@ -253,7 +255,9 @@ fun Reiter(
                     .padding(horizontal = 7.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                symbole.getOrNull(i)?.let { s ->
+                val bild = bilder.getOrNull(i)
+                if (bild != null) Image(bild, null, Modifier.size(18.dp))
+                else symbole.getOrNull(i)?.let { s ->
                     Image(rememberVectorPainter(s), null, Modifier.size(15.dp), colorFilter = ColorFilter.tint(if (an) f.akzent else f.text))
                 }
                 UiText(t, stil = if (an) ui.schrift.betont else ui.schrift.text, farbe = f.text, zeilen = 1)
@@ -407,8 +411,10 @@ fun zellAkzent(): Color {
 fun SymbolKnopf(
     beschreibung: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktiv: Boolean = true,
     innen: androidx.compose.foundation.layout.PaddingValues? = null,
+    /** Mit Rahmen wie ein gewöhnlicher Knopf (kleine Regler), sonst flach. */
+    rahmen: Boolean = false,
     inhalt: @Composable (Color) -> Unit,
-) = KnopfGrund(Ui.aktuell.schlichtKnopf.let { if (innen != null) it.eng(innen) else it }, onClick,
+) = KnopfGrund((if (rahmen) Ui.aktuell.knopf else Ui.aktuell.schlichtKnopf).let { if (innen != null) it.eng(innen) else it }, onClick,
     modifier.semantics { contentDescription = beschreibung }, aktiv, null, false, inhalt)
 
 /** Umschalter zwischen wenigen Möglichkeiten (Windows: Segmente; GNOME: gedrückte Knöpfe). */

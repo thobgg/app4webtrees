@@ -347,13 +347,10 @@ fun Navigator(
 /** Die Regler ueber der Tafel: Generationen (2 bis 7), Stil, Zoom (60 bis 300 Prozent, auch Strg+Mausrad; Klick auf die Zahl: 100) und Einpassen (= 100). */
 @Composable
 private fun TafelRegler(generationen: Int, onGenerationen: (Int) -> Unit, zoom: Float, onZoom: (Float) -> Unit, stil: NavStil, onStil: (NavStil) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         var open by remember { mutableStateOf(false) }
         Box {
-            Row(Modifier.clickable { open = true }.padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(pluralStringResource(Res.plurals.tree_generations_n, generationen, generationen), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            }
+            TextKnopf(pluralStringResource(Res.plurals.tree_generations_n, generationen, generationen) + "  ▾", "", breit = true) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 (2..7).forEach { n ->
                     DropdownMenuItem(text = { Text(pluralStringResource(Res.plurals.tree_generations_n, n, n), fontWeight = if (n == generationen) FontWeight.SemiBold else FontWeight.Normal) },
@@ -361,13 +358,10 @@ private fun TafelRegler(generationen: Int, onGenerationen: (Int) -> Unit, zoom: 
                 }
             }
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(8.dp))
         var stilOffen by remember { mutableStateOf(false) }
         Box {
-            Row(Modifier.clickable { stilOffen = true }.padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.desk_nav_style), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            }
+            TextKnopf(stringResource(Res.string.desk_nav_style) + "  ▾", "", breit = true) { stilOffen = true }
             DropdownMenu(expanded = stilOffen, onDismissRequest = { stilOffen = false }) {
                 StilEintrag(stringResource(Res.string.desk_nav_style_edge), stil.kante) { onStil(stil.copy(kante = it)) }
                 StilEintrag(stringResource(Res.string.desk_nav_style_medallion), stil.medaillon) { onStil(stil.copy(medaillon = it)) }
@@ -392,13 +386,11 @@ private fun StilEintrag(text: String, an: Boolean, onWechsel: (Boolean) -> Unit)
 
 @Composable
 private fun TextKnopf(zeichen: String, beschreibung: String, breit: Boolean = false, onClick: () -> Unit) {
-    Box(
-        Modifier.height(24.dp).let { if (breit) it.padding(horizontal = 0.dp) else it.width(24.dp) }
-            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
-            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraSmall).clickable(onClickLabel = beschreibung, onClick = onClick)
-            .let { if (breit) it.padding(horizontal = 8.dp) else it },
-        contentAlignment = Alignment.Center,
-    ) { Text(zeichen, style = if (breit) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false) }
+    // Knopf des Bausatzes, in der Reglerleiste etwas enger
+    de.bgghome.webtrees.deskui.SymbolKnopf(beschreibung, onClick, Modifier.height(28.dp).let { if (breit) it else it.width(30.dp) }, rahmen = true,
+        innen = androidx.compose.foundation.layout.PaddingValues(horizontal = if (breit) 10.dp else 0.dp)) { farbe ->
+        Text(zeichen, style = if (breit) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium, color = farbe, maxLines = 1, softWrap = false)
+    }
 }
 
 /** Anstelle eines fehlenden Partners: "Mutter unbekannt" bei einem Mann, "Vater unbekannt" bei einer Frau. */
@@ -650,7 +642,8 @@ private fun Chart(
             if (a != null) {
                 Gestuft(stufe(gen(n), m.t), Modifier.offset(left(n), top(n))) {
                     PersonBox(a.person, Art.Ahn, viewModel, onOpenSheet, openWeb, Modifier, pfeilRechts = gen(n) == g - 1 && a.hasParents,
-                        breite = breiteIn(n), hoehe = grundH(gen(n), m.hoch), flach = true, schrift = minOf(m.hoch, 1.25f))
+                        breite = breiteIn(n), hoehe = grundH(gen(n), m.hoch), flach = true, schrift = minOf(m.hoch, 1.25f),
+                        ohneBild = a.person.thumb == null && gen(n) >= 3)
                 }
             } else if ((n / 2) in ahnen) {
                 val kind = ahnen.getValue(n / 2).person
@@ -773,6 +766,8 @@ private fun PersonBox(
     person: Person, art: Art, viewModel: AppViewModel, onOpenSheet: (String) -> Unit, openWeb: (String) -> Unit, modifier: Modifier,
     pfeilLinks: Boolean = false, pfeilRechts: Boolean = false, breite: Dp = BOX_W, hoehe: Dp = BOX_H,
     flach: Boolean = hoehe < BOX_H, schrift: Float = 1f,
+    /** Stark verkleinerte Kaesten der aeusseren Generationen: ohne Portraet, der Name bekommt den Platz. */
+    ohneBild: Boolean = false,
 ) {
     val c = boxColors(person.sex)
     val name = registerName(person, stringResource(Res.string.person_private), stringResource(Res.string.person_no_name))
@@ -823,7 +818,8 @@ private fun PersonBox(
             if (stil.kante) Box(Modifier.width(5.dp).fillMaxHeight().background(linie ?: c.border))
             else if (windows) Box(Modifier.width(7.dp).fillMaxHeight().background(c.border))
             if (pfeilLinks) Text("◀", fontSize = 11.sp, color = onSurface, modifier = Modifier.padding(start = 2.dp))
-            if (stil.medaillon || !stil.kante) Portrait(person, Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp).size(hoehe - 8.dp).clip(CircleShape).border(1.dp, c.border.copy(alpha = 0.7f), CircleShape))
+            if (ohneBild) Spacer(Modifier.width(4.dp))
+            else if (stil.medaillon || !stil.kante) Portrait(person, Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp).size(hoehe - 8.dp).clip(CircleShape).border(1.dp, c.border.copy(alpha = 0.7f), CircleShape))
             else Portrait(person, Modifier.padding(1.dp).size(hoehe - 2.dp))
             Column(Modifier.weight(1f).padding(start = 6.dp, end = 4.dp)) {
                 // Name und Lebensdaten fuellen den Kasten: grosse Schrift, kaum Rand, kraeftiges Schwarz
