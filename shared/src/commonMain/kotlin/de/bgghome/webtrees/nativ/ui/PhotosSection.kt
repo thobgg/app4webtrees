@@ -1,5 +1,7 @@
 package de.bgghome.webtrees.nativ.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,7 +51,7 @@ import de.bgghome.webtrees.nativ.api.MediaJson
  */
 @Composable
 fun PhotosSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().then(if (LocalDeskMode.current) Modifier.background(treeColors.canvas ?: MaterialTheme.colorScheme.background) else Modifier)) {
         TreeTitleBar(state, viewModel, openWeb)
 
         // Umschaltung Stammbaum/Archiv (nur mit Modul) und rechts der Schalter fuer das dichte Raster
@@ -147,7 +149,11 @@ fun MediaGrid(
         items(media) { item ->
             if (onEnd != null && item === last) LaunchedEffect(media.size + documents.size) { onEnd() }
 
-            Column(Modifier.clickable { onOpen(item) }) {
+            // Am PC: jedes Bild wie ein Abzug in hellem Rahmen mit Schatten
+            val desk = LocalDeskMode.current && !dense
+            val rahmen = RoundedCornerShape(5.dp)
+            Column((if (desk) Modifier.shadow(3.dp, rahmen).background(MaterialTheme.colorScheme.surface, rahmen).border(1.dp, MaterialTheme.colorScheme.outlineVariant, rahmen).clip(rahmen) else Modifier)
+                .clickable { onOpen(item) }.then(if (desk) Modifier.padding(6.dp) else Modifier)) {
                 Thumbnail(item.thumb, item.title, rounded = !dense)
                 if (!dense) Text(
                     item.title.ifEmpty { item.mime }, maxLines = 1, overflow = TextOverflow.Ellipsis,

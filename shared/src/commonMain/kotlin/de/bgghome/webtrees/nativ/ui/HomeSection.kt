@@ -1,5 +1,16 @@
 package de.bgghome.webtrees.nativ.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
+import de.bgghome.webtrees.nativ.api.Person
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +67,11 @@ fun HomeSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
     val oeffnen = LocalNachschlagen.current
     if (neueNachricht) NachrichtDialog(state, viewModel, NachrichtEntwurf(), onDismiss = { neueNachricht = false })
 
+    val teile = LocalDeskTeile.current
+    if (LocalDeskMode.current && teile != null) {
+        DeskStart(state, viewModel, teile, onNeueNachricht = { neueNachricht = true })
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         TreeTitleBar(state, viewModel, openWeb)
 
@@ -272,4 +288,144 @@ internal fun datumMitKalender(datum: DateJson): String? {
     val text = datum.text.takeIf { it.isNotBlank() } ?: return null
     val kalender = kalenderName(datum.calendar) ?: return text
     return stringResource(Res.string.calendar_date_line, text, kalender)
+}
+
+
+// ─── Startseite am PC ─────────────────────────────────────────────────
+
+/**
+ * Startseite am PC: zwei Spalten mit Karten in der Art der Personenkarte - links Stammbaum, Startperson, offene
+ * Aenderungen, Nachrichten und zuletzt Angesehene, rechts die Jahrestage. Dichte Zeilen statt Handy-Listen.
+ */
+@Composable
+private fun DeskStart(state: UiState, viewModel: AppViewModel, teile: DeskTeile, onNeueNachricht: () -> Unit) {
+    val user = state.info?.user
+    val tree = state.tree
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().background(treeColors.canvas ?: colors.background).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(if (user?.loggedIn == true) stringResource(Res.string.home_greeting, user.realName.ifEmpty { user.userName }) else stringResource(Res.string.home_welcome),
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                DeskKarte(tree?.title.orEmpty(), "baum", teile) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val facts = listOfNotNull(
+                            tree?.individuals?.takeIf { it > 0 }?.let { stringResource(Res.string.tree_people_count, it) },
+                            tree?.let { stringResource(Res.string.home_role, roleLabel(it.role)) },
+                        )
+                        Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            teile.Knopf(stringResource(Res.string.home_open_tree), { viewModel.setSection(Section.Tree) }, true, "baum")
+                            teile.Knopf(stringResource(Res.string.nav_search), { viewModel.setSection(Section.Search) }, true, "suchen")
+                        }
+                    }
+                }
+                state.recent.firstOrNull { it.xref == state.home }?.let { home ->
+                    DeskKarte(stringResource(Res.string.home_start_person), "startperson", teile) { DeskPersonZeile(home, 0) { viewModel.setRoot(home.xref) } }
+                }
+                if (state.pending.isNotEmpty()) DeskKarte(stringResource(Res.string.home_pending, state.pending.size), "aenderungen", teile) {
+                    state.pending.forEachIndexed { index, record ->
+                        if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                        PendingRow(record, onOpen = viewModel::setRoot, onDecide = { accept -> viewModel.moderate(record.xref, accept) })
+                    }
+                    Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.End) {
+                        teile.Knopf(stringResource(Res.string.pending_accept_all), { viewModel.moderate(null, true) }, true, null)
+                    }
+                }
+                if (viewModel.messagesSupported) {
+                    val neue = viewModel.unreadMessages().size
+                    val gesamt = viewModel.messagesTotal
+                    val oeffnen = LocalNachschlagen.current
+                    DeskKarte(stringResource(Res.string.messages_title) + (if (gesamt > 0) " ($gesamt)" else "") + (if (neue > 0) "  ·  " + stringResource(Res.string.messages_new_count, neue) else ""), "notiz", teile) {
+                        if (state.messages.isEmpty()) Text(stringResource(Res.string.messages_none), Modifier.padding(12.dp), color = colors.onSurfaceVariant)
+                        state.messages.take(3).forEachIndexed { index, m ->
+                            if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                            NachrichtZeile(m, neu = m.id > state.messagesSeen) { oeffnen?.invoke(Nachschlag.Nachrichten) }
+                        }
+                        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            teile.Knopf(stringResource(Res.string.messages_new), onNeueNachricht, true, null)
+                            if (oeffnen != null) teile.Knopf(stringResource(Res.string.messages_all), { oeffnen(Nachschlag.Nachrichten) }, true, null)
+                        }
+                    }
+                }
+                DeskKarte(stringResource(Res.string.home_recent), "verlauf", teile) {
+                    if (state.recent.isEmpty()) Text(stringResource(Res.string.home_recent_empty), Modifier.padding(12.dp), color = colors.onSurfaceVariant)
+                    state.recent.forEachIndexed { index, person -> DeskPersonZeile(person, index) { viewModel.setRoot(person.xref) } }
+                }
+            }
+            if (viewModel.anniversariesSupported) Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                val jahrestage = if (state.anniversaryLivingOnly) state.anniversaries.filter { it.vonLebenden() } else state.anniversaries
+                DeskKarte(stringResource(Res.string.home_anniversaries), "verlauf", teile, rechts = {
+                    Row(Modifier.clickable { viewModel.setAnniversaryLivingOnly(!state.anniversaryLivingOnly) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(state.anniversaryLivingOnly, { viewModel.setAnniversaryLivingOnly(it) }, Modifier.size(28.dp))
+                        Text(stringResource(Res.string.anniv_living_only), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }) {
+                    if (jahrestage.isEmpty()) Text(stringResource(Res.string.anniv_none), Modifier.padding(12.dp), color = colors.onSurfaceVariant)
+                    jahrestage.take(20).forEachIndexed { index, a -> DeskJahrestagZeile(a, index, viewModel::setRoot) }
+                }
+            }
+        }
+    }
+}
+
+/** Karte der Startseite am PC: Kopf mit Symbol und Titel in hellem Akzentverlauf, darunter der Inhalt auf Weiss; gerundet, mit Schatten. */
+@Composable
+private fun DeskKarte(titel: String, symbol: String, teile: DeskTeile, rechts: (@Composable () -> Unit)? = null, inhalt: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val form = RoundedCornerShape(6.dp)
+    val hell = if (colors.background.luminance() < 0.5f) Color.Black else Color.White
+    Column(Modifier.fillMaxWidth().shadow(4.dp, form).background(colors.surface, form).border(1.dp, colors.primary.copy(alpha = 0.55f), form).clip(form)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 36.dp)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(colors.primary, hell, 0.82f), 1f to androidx.compose.ui.graphics.lerp(colors.primary, hell, 0.62f)))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            teile.Symbol(symbol, 24)
+            Text(titel, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            rechts?.invoke()
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.primary.copy(alpha = 0.55f)))
+        inhalt()
+    }
+}
+
+/** Dichte Personenzeile am PC: Punkt in der Geschlechtsfarbe, Name, rechts die Lebensjahre; gestreift. */
+@Composable
+private fun DeskPersonZeile(person: Person, nummer: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val baum = treeColors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 28.dp).background(if (nummer % 2 == 1) colors.primary.copy(alpha = 0.06f) else Color.Transparent)
+            .clickable(enabled = !person.isPrivate, onClick = onClick).padding(horizontal = 10.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(10.dp).background(baum.fillForSex(person.sex) ?: baum.forSex(person.sex), CircleShape).border(1.dp, baum.forSex(person.sex), CircleShape))
+        Spacer(Modifier.width(8.dp))
+        Text(if (person.isPrivate) stringResource(Res.string.person_private) else person.name.ifEmpty { stringResource(Res.string.person_no_name) },
+            Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (person.lifespan.isNotBlank()) Text(person.lifespan, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/** Dichte Jahrestagszeile am PC: wann (heute hervorgehoben), wer, was und vor wie vielen Jahren. */
+@Composable
+private fun DeskJahrestagZeile(a: Anniversary, nummer: Int, onOpen: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val baum = treeColors
+    val wer = a.person ?: a.couple.firstOrNull()
+    val wann = when (a.inDays) { 0 -> stringResource(Res.string.anniv_today); 1 -> stringResource(Res.string.anniv_tomorrow); else -> stringResource(Res.string.anniv_in_days, a.inDays) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 28.dp).background(if (nummer % 2 == 1) colors.primary.copy(alpha = 0.06f) else Color.Transparent)
+            .then(if (wer != null && !wer.isPrivate) Modifier.clickable { onOpen(wer.xref) } else Modifier).padding(horizontal = 10.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(wann, Modifier.width(96.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (a.inDays == 0) colors.primary else colors.onSurfaceVariant, fontWeight = if (a.inDays == 0) FontWeight.Bold else FontWeight.Normal)
+        if (wer != null) Box(Modifier.size(10.dp).background(baum.fillForSex(wer.sex) ?: baum.forSex(wer.sex), CircleShape).border(1.dp, baum.forSex(wer.sex), CircleShape))
+        Spacer(Modifier.width(8.dp))
+        Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(Res.string.anniv_line, a.label, a.years), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
+    }
 }

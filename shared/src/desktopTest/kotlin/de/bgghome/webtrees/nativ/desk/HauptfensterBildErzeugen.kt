@@ -28,6 +28,7 @@ import de.bgghome.webtrees.nativ.ui.Screen
 import de.bgghome.webtrees.nativ.ui.login
 import de.bgghome.webtrees.nativ.ui.select
 import de.bgghome.webtrees.nativ.ui.setRoot
+import de.bgghome.webtrees.nativ.ui.setSection
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -40,7 +41,7 @@ import kotlin.test.Test
  *   WT_HAUPTBILD=/pfad WT_NAME=vorher WTAND_PHP=desktop/build/lokal/linux-x64/php/php \
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*HauptfensterBildErzeugen*'
  *
- * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1400:860), WT_BAUSATZ="windows11 gnome", WT_AUFBAU=navigator (sonst Baum in der Mitte).
+ * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1400:860), WT_BAUSATZ="windows11 gnome", WT_AUFBAU=navigator|start|fotos (sonst Baum in der Mitte).
  */
 class HauptfensterBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -73,7 +74,8 @@ class HauptfensterBildErzeugen {
             while ((vm.state.value.detail?.person?.xref != xref || vm.state.value.loadingDetail) && w++ < 200) Thread.sleep(100)
             check(vm.state.value.detail?.person?.xref == xref) { "Person $xref nicht geladen: ${vm.state.value.error}" }
             vm.setRoot(xref)
-            Thread.sleep(4000)
+            when (System.getenv("WT_AUFBAU")) { "start" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Home); "fotos" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Photos) }
+            Thread.sleep(5000)
             val (bw, bh) = (System.getenv("WT_BILD") ?: "1400:860").split(':').map(String::toInt)
             val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
             for (b in bausaetze) {
@@ -86,6 +88,8 @@ class HauptfensterBildErzeugen {
                                 symboltexte = true, onMerkliste = {}, onListe = {}, onTabelle = {}, onTafel = {}, onPruefung = {},
                                 onQuellen = {}, onOrte = {}, layout = DeskLayout.TreeCentre, onAufgaben = {}, onAenderungen = {}, onArchiv = {})
                             if (System.getenv("WT_AUFBAU") == "navigator") Box(Modifier.weight(1f).fillMaxWidth()) { Navigator(st, vm, {}, {}) }
+                            else if (System.getenv("WT_AUFBAU") == "start") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.HomeSection(st, vm, {}) }
+                            else if (System.getenv("WT_AUFBAU") == "fotos") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.PhotosSection(st, vm, {}) }
                             else Row(Modifier.weight(1f).fillMaxWidth()) {
                                 PersonIndex(st, vm, {}, remember { FocusRequester() }, Modifier.width(280.dp).fillMaxHeight())
                                 Box(Modifier.weight(1f).fillMaxHeight()) { DeskTree(st, vm, {}) }
