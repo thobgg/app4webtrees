@@ -73,10 +73,8 @@ fun HomeSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         TreeTitleBar(state, viewModel, openWeb)
 
         // Am Tablet nicht ueber die ganze Breite ziehen
-        LazyColumn(
-            Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        // Zwei Teile: am Tablet quer nebeneinander (links Stammbaum und Nachrichten, rechts Jahrestage und Zuletzt), sonst untereinander
+        val links: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             item {
                 val greeting = when {
                     user?.loggedIn == true -> stringResource(Res.string.home_greeting, user.realName.ifEmpty { user.userName })
@@ -149,6 +147,8 @@ fun HomeSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                     }
                 }
             }
+        }
+        val rechts: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             if (viewModel.anniversariesSupported) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -185,6 +185,19 @@ fun HomeSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                         }
                     }
                 }
+            }
+        }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth >= 900.dp) {
+                Row(Modifier.fillMaxSize().widthIn(max = 1400.dp)) {
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = links)
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = rechts)
+                }
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth(),
+                    contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) { links(); rechts() }
             }
         }
     }

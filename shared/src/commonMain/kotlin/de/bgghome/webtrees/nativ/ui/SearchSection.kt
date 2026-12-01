@@ -1,5 +1,10 @@
 package de.bgghome.webtrees.nativ.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
@@ -36,7 +41,11 @@ fun SearchSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
         TreeTitleBar(state, viewModel, openWeb)
 
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.widthIn(max = 720.dp)) {
+          // Breit (Tablet quer): links die Liste, rechts das Profil der angetippten Person; schmal wie bisher nur die Liste
+          BoxWithConstraints(Modifier.fillMaxSize()) {
+          val breit = maxWidth >= 900.dp
+          Row(Modifier.fillMaxSize()) {
+            Column(if (breit) Modifier.width(420.dp) else Modifier.widthIn(max = 720.dp)) {
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = viewModel::search,
@@ -67,7 +76,8 @@ fun SearchSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
 
                         // gestreift, damit das Auge in langen Listen die Zeile haelt
                         Box(Modifier.fillMaxWidth().background(if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent)) {
-                            PersonRow(person, selected = person.xref == state.root, onClick = { viewModel.setRoot(person.xref) }, nachnameZuerst = true)
+                            PersonRow(person, selected = person.xref == (if (breit) state.selected else state.root),
+                                onClick = { if (breit) viewModel.select(person.xref) else viewModel.setRoot(person.xref) }, nachnameZuerst = true)
                         }
                     }
                     if (state.loadingPeople) {
@@ -79,6 +89,14 @@ fun SearchSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                     }
                 }
             }
+            if (breit) {
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    state.detail?.let { ProfilePanel(state, it, viewModel, openWeb, onClose = null) }
+                }
+            }
+          }
+          }
         }
     }
 }

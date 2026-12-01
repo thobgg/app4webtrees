@@ -15,6 +15,7 @@ import de.bgghome.webtrees.nativ.ui.Screen
 import de.bgghome.webtrees.nativ.ui.Section
 import de.bgghome.webtrees.nativ.ui.WtTheme
 import de.bgghome.webtrees.nativ.ui.openPerson
+import de.bgghome.webtrees.nativ.ui.select
 import de.bgghome.webtrees.nativ.ui.setRoot
 import de.bgghome.webtrees.nativ.ui.setSection
 import org.jetbrains.skia.EncodedImageFormat
@@ -69,7 +70,7 @@ class HandyBildErzeugen {
                     "start" -> vm.setSection(Section.Home)
                     "baum" -> { vm.setSection(Section.Tree); vm.setRoot(xref) }
                     "person" -> { vm.setSection(Section.Tree); vm.openPerson(xref, false) }
-                    "suche" -> vm.setSection(Section.Search)
+                    "suche" -> { vm.setSection(Section.Search); vm.select(xref) }
                     "fotos" -> vm.setSection(Section.Photos)
                 }
                 Thread.sleep(3000)
