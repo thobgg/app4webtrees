@@ -40,7 +40,7 @@ import kotlin.test.Test
  *   WT_HAUPTBILD=/pfad WT_NAME=vorher WTAND_PHP=desktop/build/lokal/linux-x64/php/php \
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*HauptfensterBildErzeugen*'
  *
- * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1400:860), WT_BAUSATZ="windows11 gnome".
+ * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1400:860), WT_BAUSATZ="windows11 gnome", WT_AUFBAU=navigator (sonst Baum in der Mitte).
  */
 class HauptfensterBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -85,7 +85,8 @@ class HauptfensterBildErzeugen {
                             ClassicToolbar(st, vm, {}, onGoTo = {}, onSheet = {}, nav = DeskNav(true, false, {}, {}), drucke = DeskDruck(st, vm, "wtTux"),
                                 symboltexte = true, onMerkliste = {}, onListe = {}, onTabelle = {}, onTafel = {}, onPruefung = {},
                                 onQuellen = {}, onOrte = {}, layout = DeskLayout.TreeCentre, onAufgaben = {}, onAenderungen = {}, onArchiv = {})
-                            Row(Modifier.weight(1f).fillMaxWidth()) {
+                            if (System.getenv("WT_AUFBAU") == "navigator") Box(Modifier.weight(1f).fillMaxWidth()) { Navigator(st, vm, {}, {}) }
+                            else Row(Modifier.weight(1f).fillMaxWidth()) {
                                 PersonIndex(st, vm, {}, remember { FocusRequester() }, Modifier.width(280.dp).fillMaxHeight())
                                 Box(Modifier.weight(1f).fillMaxHeight()) { DeskTree(st, vm, {}) }
                                 Box(Modifier.width(400.dp).fillMaxHeight()) { st.detail?.let { ProfilePanel(st, it, vm, {}, onClose = null) } }

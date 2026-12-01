@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.shadow
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.data.vornamen
@@ -146,13 +147,34 @@ object MaryHill {
 
 private data class BoxColors(val fill: Color, val border: Color)
 
+/** Ecken der Personenkaesten je Bausatz. */
+@Composable
+private fun kastenForm(): androidx.compose.ui.graphics.Shape =
+    androidx.compose.foundation.shape.RoundedCornerShape(if (de.bgghome.webtrees.deskui.Ui.aktuell.bausatz == de.bgghome.webtrees.deskui.Bausatz.Windows11) 9.dp else 6.dp)
+
+/** Flaeche eines Personenkastens: GNOME Verlauf von hell nach Geschlechtsfarbe mit Glanzkante, Windows zarte Pastellflaeche. */
+@Composable
+private fun kastenGrund(fill: Color, kante: Boolean): androidx.compose.ui.graphics.Brush {
+    val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+    val hell = if (ui.dunkel) Color.Black else Color.White
+    return when {
+        kante -> androidx.compose.ui.graphics.SolidColor(fill)
+        ui.bausatz == de.bgghome.webtrees.deskui.Bausatz.Windows11 -> androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.lerp(fill, hell, 0.5f))
+        else -> androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to androidx.compose.ui.graphics.lerp(fill, hell, if (ui.dunkel) 0f else 0.75f),
+            0.06f to androidx.compose.ui.graphics.lerp(fill, hell, if (ui.dunkel) 0.1f else 0.5f),
+            1f to fill,
+        )
+    }
+}
+
 @Composable
 private fun boxColors(sex: String): BoxColors {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return when (sex) {
-        "M" -> if (dark) BoxColors(Color(0xFF244B6B), Color(0xFF7FB2DA)) else BoxColors(Color(0xFFA2BCDE), Color(0xFF35598A))
-        "F" -> if (dark) BoxColors(Color(0xFF5E2F36), Color(0xFFE09AA2)) else BoxColors(Color(0xFFF0ACA1), Color(0xFFA34E47))
-        else -> if (dark) BoxColors(Color(0xFF3A4242), Color(0xFF8E9998)) else BoxColors(Color(0xFFD9DFDF), Color(0xFF6E7978))
+        "M" -> if (dark) BoxColors(Color(0xFF244B6B), Color(0xFF7FB2DA)) else BoxColors(Color(0xFF9DBDE0), Color(0xFF204A87))
+        "F" -> if (dark) BoxColors(Color(0xFF5E2F36), Color(0xFFE09AA2)) else BoxColors(Color(0xFFF4B8B0), Color(0xFFA40000))
+        else -> if (dark) BoxColors(Color(0xFF3A4242), Color(0xFF8E9998)) else BoxColors(Color(0xFFD3D7CF), Color(0xFF555753))
     }
 }
 
@@ -207,7 +229,7 @@ fun Navigator(
             else -> false
         }
     }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(tasten)) {
+    Column(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: MaterialTheme.colorScheme.background).then(tasten)) {
     // Generationen, Stil und Zoom ueber der Tafel, rechts - im Navigator statt in der Symbolleiste
     // (dort fehlte bei 125 % Skalierung der Platz).
     TafelRegler(state.ancestorGenerations, viewModel::setAncestorGenerations, zoom, onZoom, stil) { stil = it; it.speichern() }
@@ -722,18 +744,26 @@ private fun PersonBox(
             if (darfLoeschen) ContextMenuItem(loeschen) { Loeschwahl.person = person.xref to person.name } else null,
         )
     }) {
+        // Kasten je Bausatz: GNOME plastisch (Verlauf, Glanzkante), Windows zart mit Farbkante; beide mit Schatten und
+        // gerundet. Die Zentralperson traegt den Rahmen in Akzentfarbe.
+        val form = kastenForm()
+        val windows = de.bgghome.webtrees.deskui.Ui.aktuell.bausatz == de.bgghome.webtrees.deskui.Bausatz.Windows11
+        val akzent = de.bgghome.webtrees.deskui.Ui.aktuell.farben.akzent
         Row(
             Modifier.size(breite, hoehe)
-                .background(fill)
-                .border(if (art == Art.Zentral) 2.5.dp else 1.5.dp, rand)
+                .shadow(if (flach) 2.dp else 4.dp, form)
+                .background(kastenGrund(fill, stil.kante), form)
+                .border(if (art == Art.Zentral) 3.dp else if (windows) 1.5.dp else 1.dp, if (art == Art.Zentral && !stil.kante) akzent else rand, form)
+                .clip(form)
                 .fokusRahmen()
                 .combinedClickable(enabled = !person.isPrivate, onClick = klick, onDoubleClick = { onOpenSheet(person.xref) }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Kante: Geschlechtsfarbe (oder die Linienfarbe der Farbkodierung) als schmaler Balken links
             if (stil.kante) Box(Modifier.width(5.dp).fillMaxHeight().background(linie ?: c.border))
+            else if (windows) Box(Modifier.width(7.dp).fillMaxHeight().background(c.border))
             if (pfeilLinks) Text("◀", fontSize = 11.sp, color = onSurface, modifier = Modifier.padding(start = 2.dp))
-            if (stil.medaillon) Portrait(person, Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp).size(hoehe - 8.dp).clip(CircleShape).border(1.dp, c.border.copy(alpha = 0.7f), CircleShape))
+            if (stil.medaillon || !stil.kante) Portrait(person, Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp).size(hoehe - 8.dp).clip(CircleShape).border(1.dp, c.border.copy(alpha = 0.7f), CircleShape))
             else Portrait(person, Modifier.padding(1.dp).size(hoehe - 2.dp))
             Column(Modifier.weight(1f).padding(start = 6.dp, end = 4.dp)) {
                 // Name und Lebensdaten fuellen den Kasten: grosse Schrift, kaum Rand, kraeftiges Schwarz
@@ -757,8 +787,9 @@ private fun LeerBox(sex: String, modifier: Modifier, onClick: (() -> Unit)?, tex
     val kante = LocalNavStil.current.kante
     Box(
         modifier.size(breite, hoehe)
-            .background(if (kante) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f) else c.fill.copy(alpha = 0.55f))
-            .border(1.5.dp, if (kante) MaterialTheme.colorScheme.outlineVariant else c.border.copy(alpha = 0.6f))
+            .background(if (kante) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f) else c.fill.copy(alpha = 0.4f), kastenForm())
+            .border(1.dp, if (kante) MaterialTheme.colorScheme.outlineVariant else c.border.copy(alpha = 0.45f), kastenForm())
+            .clip(kastenForm())
             .let { if (onClick != null) it.clickable(onClick = onClick) else it },
         contentAlignment = Alignment.CenterStart,
     ) {
