@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -191,8 +192,8 @@ fun AlbenDialog(tree: String, client: WtClient, bilder: List<ArchiveEntry>, albe
                 if (bilder.size > 1) Text(stringResource(Res.string.desk_archive_selected, bilder.size), style = MaterialTheme.typography.labelMedium)
                 if (alben.isEmpty()) Text(stringResource(Res.string.desk_archive_albums_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(alben, key = { it.slug }) { a ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    itemsIndexed(alben, key = { _, it -> it.slug }) { nummer, a ->
+                        Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(drin[a.slug] == true, { an ->
                                 drin[a.slug] = an
                                 scope.launch {
@@ -281,12 +282,12 @@ fun ArchivEinstellungenDialog(tree: String, client: WtClient, onDismiss: () -> U
                         label = { Text(stringResource(Res.string.desk_archive_cache_ttl, d.grenzen.cacheTtl.min, d.grenzen.cacheTtl.max)) })
                     OutlinedTextField(seite, { seite = it.filter(Char::isDigit).take(4) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(Res.string.desk_archive_page_size, d.grenzen.seitenGroesse.min, d.grenzen.seitenGroesse.max)) })
-                    TextButton(onClick = {
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_cache_clear), {
                         scope.launch {
                             runCatching { withContext(Dispatchers.IO) { client.archiveClearCache(tree) } }
                                 .onSuccess { meldung = Texte.t(Res.string.desk_archive_cache_cleared) }.onFailure { fehler = fehlerText(it) }
                         }
-                    }) { Text(stringResource(Res.string.desk_archive_cache_clear)) }
+                    }, symbol = Symbole.bild("loeschen"))
                 }
                 meldung?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +44,8 @@ import kotlinx.coroutines.flow.debounce
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -70,6 +74,8 @@ import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.ConfirmDialog
 import de.bgghome.webtrees.nativ.ui.WtAlertDialog
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import de.bgghome.webtrees.nativ.ui.setRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -168,7 +174,9 @@ fun GesichterInhalt(
     val unbekannt = stringResource(Res.string.desk_faces_unknown)
     fun beschriftung(b: Bereich) = b.name.ifBlank { unbekannt }
     val farben = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxSize().background(farben.background)) {
+    // Grund cremefarben; die Liste der Markierungen rechts auf einer weissen Karte mit Schatten
+    val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background)) {
         // ── Bild mit Rahmen ──
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF202020))) {
             val dichte = LocalDensity.current.density
@@ -274,7 +282,7 @@ fun GesichterInhalt(
         }
 
         // ── Liste und Knoepfe ──
-        Column(Modifier.width(320.dp).fillMaxHeight().background(farben.surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.width(320.dp).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (bereiche.isEmpty()) stringResource(Res.string.desk_faces_none) else stringResource(Res.string.desk_faces_count, bereiche.size),
                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             if (bearbeiten) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -283,12 +291,14 @@ fun GesichterInhalt(
             }
             Text(stringResource(if (bearbeiten && z.markieren) Res.string.desk_faces_mark_hint else Res.string.desk_faces_hover_hint),
                 style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-            HorizontalDivider(color = farben.outlineVariant)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                items(Gesichter.reihenfolge(bereiche)) { i ->
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                itemsIndexed(Gesichter.reihenfolge(bereiche)) { nummer, i ->
                     val b = bereiche[i]
+                    val an = i == z.gewaehlt
+                    val zweit = if (an) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
+                    // gestreift, Auswahl voll in Akzentfarbe; die ueberfahrene Zeile nur getoent, damit sie sich von der Auswahl abhebt
                     Row(Modifier.fillMaxWidth()
-                        .background(if (i == z.gewaehlt || i == z.ueber) farben.secondaryContainer else Color.Transparent)
+                        .background(if (an) farben.primary else if (i == z.ueber) farben.primary.copy(alpha = 0.18f) else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
                         .onPointerEvent(PointerEventType.Enter) { z.ueber = i }
                         .onPointerEvent(PointerEventType.Exit) { if (z.ueber == i) z.ueber = null }
                         .combinedClickable(onClick = { z.gewaehlt = i; b.xref?.let(onPerson) }, onDoubleClick = { if (bearbeiten) z.zuordnen = i })
@@ -296,16 +306,16 @@ fun GesichterInhalt(
                         Column(Modifier.weight(1f)) {
                             Text(beschriftung(b), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 fontStyle = if (b.name.isBlank()) FontStyle.Italic else FontStyle.Normal,
-                                color = if (b.xref != null) farben.primary else farben.onSurface)
-                            if (b.xref == null && b.name.isNotBlank()) Text(stringResource(Res.string.desk_faces_not_in_tree), style = MaterialTheme.typography.labelSmall, color = farben.onSurfaceVariant)
+                                color = if (an) farben.onPrimary else if (b.xref != null) farben.primary else farben.onSurface)
+                            if (b.xref == null && b.name.isNotBlank()) Text(stringResource(Res.string.desk_faces_not_in_tree), style = MaterialTheme.typography.labelSmall, color = zweit)
                         }
-                        b.xref?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = farben.onSurfaceVariant) }
+                        b.xref?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = zweit) }
                     }
                 }
             }
             if (bearbeiten && z.gewaehlt != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { z.zuordnen = z.gewaehlt }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_faces_assign)) }
-                OutlinedButton(onClick = { z.gewaehlt?.let(z::entfernen) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_faces_delete)) }
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_faces_delete), { z.gewaehlt?.let(z::entfernen) }, symbol = Symbole.bild("loeschen"))
             }
             if (bearbeiten) Text(stringResource(Res.string.desk_faces_note), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
             z.fehler?.let { Text(it, color = farben.error, style = MaterialTheme.typography.bodySmall) }
@@ -313,7 +323,7 @@ fun GesichterInhalt(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onSchliessen) { Text(stringResource(Res.string.action_close)) }
-                if (bearbeiten) OutlinedButton(enabled = z.geaendert && !z.speichert, shape = MaterialTheme.shapes.small, onClick = {
+                if (bearbeiten) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_save), aktiv = z.geaendert && !z.speichert, symbol = Symbole.bild("speichern"), onClick = {
                     z.speichert = true; z.fehler = null
                     scope.launch {
                         runCatching {
@@ -330,7 +340,7 @@ fun GesichterInhalt(
                             .onFailure { z.fehler = meldung(it) }
                         z.speichert = false
                     }
-                }) { Text(stringResource(Res.string.action_save)) }
+                })
             }
         }
     }
@@ -389,8 +399,13 @@ private fun ZuordnenDialog(
                 }
                 Box(Modifier.fillMaxWidth().height(260.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)) {
                     LazyColumn(Modifier.fillMaxSize()) {
-                        items(treffer, key = { it.xref }) { p ->
-                            Row(Modifier.fillMaxWidth().clickable { onWahl(p.name.replace("/", "").trim(), p.xref, haengen) }.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        itemsIndexed(treffer, key = { _, it -> it.xref }) { nummer, p ->
+                            val bf = de.bgghome.webtrees.nativ.ui.treeColors
+                            // gestreift, vorn der Punkt in der Geschlechtsfarbe
+                            Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent)
+                                .clickable { onWahl(p.name.replace("/", "").trim(), p.xref, haengen) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), CircleShape).border(1.dp, bf.forSex(p.sex), CircleShape))
                                 Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(listOf(p.lifespan, p.xref).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)

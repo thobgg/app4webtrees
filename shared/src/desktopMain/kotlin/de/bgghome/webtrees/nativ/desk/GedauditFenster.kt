@@ -16,6 +16,17 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import de.bgghome.webtrees.nativ.api.IndividualDetail
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
+import de.bgghome.webtrees.nativ.ui.treeColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -174,6 +185,7 @@ fun GedauditFenster(fenster: FrameWindowScope?, startDatei: File?, onQuit: () ->
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?, onQuit: () -> Unit, vorgabeTreffer: Boolean, inWtWin: Boolean) {
     val appName = LocalAppName.current
@@ -275,7 +287,10 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Grund cremefarben; Regeln, Treffer und Person auf weissen Karten mit Schatten
+    val farben = MaterialTheme.colorScheme
+    val karte = RoundedCornerShape(6.dp)
+    Box(Modifier.fillMaxSize().background(treeColors.canvas ?: farben.background)) {
         when {
             datei == null -> Startseite(zuletzt, onOeffnen = ::waehlen, onDatei = ::oeffnen)
             geladen == null -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -285,11 +300,11 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                 Text(stringResource(Res.string.ga_read_error, meldung(geladen?.exceptionOrNull())), color = MaterialTheme.colorScheme.error)
                 Knopf(stringResource(Res.string.ga_open), true, onClick = ::waehlen)
             }
-            else -> Row(Modifier.fillMaxSize()) {
+            else -> Row(Modifier.fillMaxSize().padding(12.dp)) {
                 val b = baum!!
                 // ── Einstellungen und Regeln ──
                 val pruefBreite = rememberBreite("ga_liste", 470f)
-                Column(Modifier.width(pruefBreite.value.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.width(pruefBreite.value.dp).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                     Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Einstellung(stringResource(Res.string.desk_check_preset), stringResource(Res.string.tipp_preset)) {
                             val namen = Voreinstellung.alle.associate { it.id to PruefTexte.nameText(it) } + ("eigene" to stringResource(Res.string.desk_check_preset_own))
@@ -317,11 +332,11 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                                 RegelZeile(null, stringResource(Res.string.desk_check_all), alle, false, gewaehlt == null, true, onHaken = null) { gewaehlt = null }
                             }
                             RegelGruppe.entries.forEach { g ->
-                                item(key = g.name) { Spacer(Modifier.height(8.dp)); ArtGruppe(stringResource(gruppenName(g))) }
-                                items(Regelkatalog.alle.filter { it.gruppe == g }, key = { it.id }) { r ->
+                                item(key = g.name) { Spacer(Modifier.height(8.dp)); de.bgghome.webtrees.deskui.Abschnitt(stringResource(gruppenName(g)), Modifier.padding(start = 8.dp, end = 8.dp, bottom = 2.dp)) }
+                                itemsIndexed(Regelkatalog.alle.filter { it.gruppe == g }, key = { _, it -> it.id }) { nummer, r ->
                                     val an = r.id !in aus
                                     val zahl = if (an) e?.treffer?.get(r.id)?.count { it.schluessel !in abgehakt } else null
-                                    RegelZeile(r, PruefTexte.frageText(r), zahl, schwereVon(r.id) == Schwere.Fehler, gewaehlt == r.id, an,
+                                    RegelZeile(r, PruefTexte.frageText(r), zahl, schwereVon(r.id) == Schwere.Fehler, gewaehlt == r.id, an, nummer = nummer,
                                         onHaken = { aus = if (it) aus - r.id else aus + r.id; eigene() }) { gewaehlt = r.id }
                                     if (gewaehlt == r.id) RegelEinstellung(r, grenzwerte[r.id], schwereVon(r.id),
                                         onWert = { w -> grenzwerte = if (w == null) grenzwerte - r.id else grenzwerte + (r.id to w); wahl.grenzwerte(grenzwerte); eigene() },
@@ -352,7 +367,7 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                 Trenner(pruefBreite, "ga_liste", 300f, 900f)
 
                 // ── Treffer und Person ──
-                Column(Modifier.weight(1f).fillMaxHeight().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val r = gewaehlt?.let { Regelkatalog.nachId[it] }
                     Text(r?.let { "${it.id}  ${PruefTexte.frageText(it)}" } ?: stringResource(Res.string.desk_check_title, baumTitel),
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -368,22 +383,21 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                         val zahlAbgehakt = (e?.anzahl ?: 0) - (e?.treffer?.values?.sumOf { l -> l.count { it.schluessel !in abgehakt } } ?: 0)
                         if (zahlAbgehakt > 0) Haken(stringResource(Res.string.desk_check_show_ticked, zahlAbgehakt), zeigeAbgehakt) { zeigeAbgehakt = it }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val personHoehe = rememberBreite("ga_person", 260f)
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                         when {
                             e == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                             else -> {
                                 val alle = if (r == null) e.treffer.values.flatten() else e.treffer[r.id].orEmpty()
                                 val zeilen = if (zeigeAbgehakt) alle else alle.filter { it.schluessel !in abgehakt }
                                 if (zeilen.isEmpty()) Text(stringResource(if (r != null && r.id in aus) Res.string.desk_check_off else Res.string.desk_check_none),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 else {
                                     val trefferListe = rememberLazyListState()
                                     LazyColumn(Modifier.fillMaxSize(), state = trefferListe) {
-                                        items(zeilen) { t ->
+                                        itemsIndexed(zeilen) { nummer, t ->
                                             TrefferZeileDatei(t, b, r == null, schwereVon(t.regel), t.schluessel in abgehakt, aktiv = t === treffer,
-                                                onClick = { treffer = t }, onAbhaken = { abhaken(t) })
+                                                onClick = { treffer = t }, onAbhaken = { abhaken(t) }, nummer = nummer)
                                         }
                                     }
                                     ListenLeiste(trefferListe)
@@ -392,7 +406,7 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                         }
                     }
                     TrennerWaagrecht(personHoehe, "ga_person", 120f, 600f, unten = true)
-                    Box(Modifier.height(personHoehe.value.dp).fillMaxWidth()) {
+                    Box(Modifier.height(personHoehe.value.dp).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte).padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
                         // Die Person des Treffers und, bei Paaren (Dubletten, Eltern und Kind, Partner), die zweite daneben
                         val erste = treffer?.let { trefferPerson(it, b) }
                         val zweite = treffer?.let { t -> paarAus(t)?.geht ?: t.fakten.map { it.record }.firstOrNull { it != erste && it in b.individuals } }
@@ -404,12 +418,12 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                             Box(Modifier.weight(1f).fillMaxHeight()) { PersonKarte(b, zweite) }
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.ga_open), true, onClick = ::waehlen) }
-                        Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.ga_reload), true) { neu++ } }
-                        Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.desk_print), bereit) { drucken(doc(), druckTitel) } }
-                        Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.desk_save_pdf), bereit) { alsPdf(doc(), druckTitel) } }
+                    // Knoepfe in natuerlicher Breite, einzeilig; bei schmalem Fenster in die naechste Zeile
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.ga_open), ::waehlen, Modifier.align(Alignment.CenterVertically))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.ga_reload), { neu++ }, Modifier.align(Alignment.CenterVertically))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { drucken(doc(), druckTitel) }, aktiv = bereit, symbol = Symbole.bild("drucken"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { alsPdf(doc(), druckTitel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
                     }
                 }
             }
@@ -441,34 +455,43 @@ private fun Startseite(zuletzt: List<File>, onOeffnen: () -> Unit, onDatei: (Fil
 }
 
 @Composable
-private fun TrefferZeileDatei(t: Treffer, b: TreeExport, mitRegel: Boolean, schwere: Schwere, abgehakt: Boolean, aktiv: Boolean, onClick: () -> Unit, onAbhaken: () -> Unit) {
+private fun TrefferZeileDatei(t: Treffer, b: TreeExport, mitRegel: Boolean, schwere: Schwere, abgehakt: Boolean, aktiv: Boolean, onClick: () -> Unit, onAbhaken: () -> Unit, nummer: Int = 0) {
     val xref = trefferPerson(t, b)
     val p = b.person(xref)
     val blass = if (abgehakt) 0.45f else 1f
     val kopierText = stringResource(Res.string.desk_copy_text)
     val metaText = stringResource(Res.string.desk_meta_menu)
     val meta = LocalMetaSuche.current
+    // gestreift, der gewaehlte Treffer voll in Akzentfarbe mit heller Schrift
+    val farben = MaterialTheme.colorScheme
+    val schrift = (if (aktiv) farben.onPrimary else farben.onSurface).copy(alpha = blass)
+    val zweit = (if (aktiv) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant).copy(alpha = blass)
     ContextMenuArea(items = { listOfNotNull(xref?.let { x -> ContextMenuItem(kopierText) { b.detail(x)?.let(::personentextKopieren) } },
         xref?.let { x -> ContextMenuItem(metaText) { b.detail(x)?.let(meta::fuer) } }) }) {
     Row(
-        Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+        Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
             .fokusRahmen().clickable(onClick = onClick).padding(start = 8.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Punkt in der Geschlechtsfarbe; ohne Person (Familie) bleibt der Platz frei
+        val bf = treeColors
+        if (p != null) Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), CircleShape).border(1.dp, bf.forSex(p.sex), CircleShape))
+        else Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(8.dp))
         if (mitRegel) Text(t.regel, Modifier.width(40.dp), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
-            color = (if (schwere == Schwere.Fehler) MaterialTheme.colorScheme.error else WARN_FARBE).copy(alpha = blass))
+            color = if (aktiv) schrift else (if (schwere == Schwere.Fehler) MaterialTheme.colorScheme.error else WARN_FARBE).copy(alpha = blass))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(p?.let(::registerName) ?: t.familie.orEmpty(), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = blass), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                p?.lifespan?.takeIf(String::isNotBlank)?.let { Text("  ($it)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = blass)) }
-                Text("  " + listOfNotNull(xref, t.familie).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = blass))
+                    color = schrift, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                p?.lifespan?.takeIf(String::isNotBlank)?.let { Text("  ($it)", style = MaterialTheme.typography.bodySmall, color = zweit) }
+                Text("  " + listOfNotNull(xref, t.familie).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = zweit)
             }
-            Text(t.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = blass), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(t.text, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         IconButton(onClick = onAbhaken, modifier = Modifier.size(32.dp)) {
             Icon(Icons.Default.Check, stringResource(if (abgehakt) Res.string.desk_check_untick else Res.string.desk_check_tick), Modifier.size(18.dp),
-                tint = if (abgehakt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                tint = if (aktiv) farben.onPrimary.copy(alpha = if (abgehakt) 1f else 0.6f) else if (abgehakt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
         }
     }
     }
@@ -534,8 +557,7 @@ internal fun PersonKarte(b: TreeExport, xref: String?) {
 internal fun personText(p: Person) = p.name.ifBlank { "?" } + p.lifespan.takeIf(String::isNotBlank)?.let { " ($it)" }.orEmpty() + "  ${p.xref}"
 
 @Composable
-private fun Ueberschrift(text: String) =
-    Text(text, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Ueberschrift(text: String) = de.bgghome.webtrees.deskui.Abschnitt(text, Modifier.padding(top = 6.dp, bottom = 2.dp))
 
 @Composable
 private fun GedauditUeber(appName: String, onClose: () -> Unit) {

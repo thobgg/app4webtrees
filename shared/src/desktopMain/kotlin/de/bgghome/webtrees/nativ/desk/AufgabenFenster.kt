@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
@@ -36,6 +37,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -93,7 +97,9 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
             }
         },
     ) {
-        Surface(Modifier.fillMaxSize(), color = farben.surface) {
+        // Grund cremefarben, die Liste auf einer weissen Karte mit Schatten
+        val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+        Surface(Modifier.fillMaxSize(), color = de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background) {
             Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = nurOffene, onCheckedChange = { nurOffene = it })
@@ -102,7 +108,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                     liste?.getOrNull()?.let { Text(stringResource(Res.string.desk_tasks_count, it.size), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant) }
                 }
                 meldung?.let { Text(it, color = farben.error, style = MaterialTheme.typography.bodySmall) }
-                Box(Modifier.weight(1f).fillMaxWidth().border(1.dp, farben.outlineVariant)) {
+                Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                     val l = liste
                     when {
                         l == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -111,8 +117,8 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                         else -> {
                             val ls = rememberLazyListState()
                             LazyColumn(Modifier.fillMaxSize(), state = ls) {
-                                items(l.getOrThrow(), key = { it.record + "|" + it.factId }) { t ->
-                                    AufgabeZeile(t, state.root,
+                                itemsIndexed(l.getOrThrow(), key = { _, it -> it.record + "|" + it.factId }) { nummer, t ->
+                                    AufgabeZeile(t, state.root, nummer,
                                         onKlick = { viewModel.setRoot(t.record) }, onDoppel = { openSheet(t.record) },
                                         onBearbeiten = { dialog = AufgabeZiel(t.record, t.name, t) },
                                         onErledigt = {
@@ -121,7 +127,6 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                                                     .onSuccess { neu++ }.onFailure { meldung = meldung(it) }
                                             }
                                         })
-                                    HorizontalDivider(color = farben.outlineVariant)
                                 }
                             }
                             ListenLeiste(ls)
@@ -131,10 +136,10 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val root = state.root
                     val name = state.detail?.person?.takeIf { it.xref == root }?.name ?: root.orEmpty()
-                    Knopf(stringResource(Res.string.desk_task_new), root != null && state.tree.canEdit == true) { dialog = AufgabeZiel(root!!, name) }
-                    Knopf(stringResource(Res.string.desk_check_rerun), true) { neu++ }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_new), { dialog = AufgabeZiel(root!!, name) }, aktiv = root != null && state.tree.canEdit == true, symbol = Symbole.bild("neu"))
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ })
                     Spacer(Modifier.weight(1f))
-                    Knopf(stringResource(Res.string.action_close), true, onClose)
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
             }
         }
@@ -143,24 +148,28 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
 }
 
 @Composable
-private fun AufgabeZeile(t: TaskJson, root: String?, onKlick: () -> Unit, onDoppel: () -> Unit, onBearbeiten: () -> Unit, onErledigt: () -> Unit) {
+private fun AufgabeZeile(t: TaskJson, root: String?, nummer: Int, onKlick: () -> Unit, onDoppel: () -> Unit, onBearbeiten: () -> Unit, onErledigt: () -> Unit) {
     val farben = MaterialTheme.colorScheme
+    // gestreift; Aufgaben des Probanden voll in Akzentfarbe mit heller Schrift
+    val gewaehlt = t.record == root
+    val schrift = if (gewaehlt) farben.onPrimary else farben.onSurface
+    val zweit = if (gewaehlt) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth().fokusRahmen().combinedClickable(onClick = onKlick, onDoubleClick = onDoppel)
-            .background(if (t.record == root) farben.secondaryContainer.copy(alpha = 0.4f) else farben.surface)
+            .background(if (gewaehlt) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(t.date?.text ?: "–", Modifier.width(110.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+        Text(t.date?.text ?: "–", Modifier.width(110.dp), style = MaterialTheme.typography.bodySmall, color = zweit)
         Column(Modifier.weight(1f)) {
-            Text(t.text + if (t.pending) "  (" + stringResource(Res.string.desk_change_pending) + ")" else "", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(listOf(t.name + " (" + t.record + ")", t.user).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (t.note.isNotBlank()) Text(t.note, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(t.text + if (t.pending) "  (" + stringResource(Res.string.desk_change_pending) + ")" else "", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = schrift, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(listOf(t.name + " (" + t.record + ")", t.user).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (t.note.isNotBlank()) Text(t.note, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // GEDCOM-L (ab API-Stufe 34): Beschreibung, Einordnung, Termine, Archiv und Loesung
-            AufgabeGedcomL(t)
+            AufgabeGedcomL(t, schrift, zweit)
         }
-        TextButton(onClick = onBearbeiten) { Text(stringResource(Res.string.desk_task_edit)) }
-        TextButton(onClick = onErledigt) { Text(stringResource(Res.string.desk_task_done)) }
+        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_edit), onBearbeiten, symbol = Symbole.bild("blatt"))
+        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_done), onErledigt)
     }
 }
 
@@ -261,12 +270,13 @@ private fun Wahl(label: String, wert: String, werte: List<String>, text: @Compos
     }
 }
 
-/** Die GEDCOM-L-Felder einer Aufgabe in zwei, drei kleinen Zeilen; ohne diese Felder nichts. */
+/** Die GEDCOM-L-Felder einer Aufgabe in zwei, drei kleinen Zeilen; ohne diese Felder nichts. [schrift] und [zweit] setzen die Farben in einer hervorgehobenen Zeile. */
 @Composable
-internal fun AufgabeGedcomL(t: TaskJson) {
+internal fun AufgabeGedcomL(t: TaskJson, schrift: Color = Color.Unspecified, zweit: Color = Color.Unspecified) {
     val farben = MaterialTheme.colorScheme
+    val neben = if (zweit != Color.Unspecified) zweit else farben.onSurfaceVariant
     val klein = MaterialTheme.typography.bodySmall
-    t.description?.takeIf { it.isNotBlank() && it != t.text }?.let { Text(it, style = klein, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+    t.description?.takeIf { it.isNotBlank() && it != t.text }?.let { Text(it, style = klein, color = schrift, maxLines = 3, overflow = TextOverflow.Ellipsis) }
     val teile = listOfNotNull(
         t.category?.takeIf(String::isNotBlank)?.let { stringResource(Res.string.desk_task_category) + ": " + it },
         t.priority?.takeIf(String::isNotBlank)?.let { stringResource(Res.string.desk_task_priority) + ": " + it },
@@ -276,6 +286,6 @@ internal fun AufgabeGedcomL(t: TaskJson) {
         t.completed?.text?.takeIf(String::isNotBlank)?.let { stringResource(Res.string.desk_task_completed) + " " + it },
         t.repository?.let { r -> stringResource(Res.string.desk_task_repository) + ": " + (r.name ?: r.xref) },
     )
-    if (teile.isNotEmpty()) Text(teile.joinToString(" · "), style = klein, color = farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    t.solution?.takeIf(String::isNotBlank)?.let { Text(stringResource(Res.string.desk_task_solution) + ": " + it, style = klein, color = farben.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+    if (teile.isNotEmpty()) Text(teile.joinToString(" · "), style = klein, color = neben, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    t.solution?.takeIf(String::isNotBlank)?.let { Text(stringResource(Res.string.desk_task_solution) + ": " + it, style = klein, color = neben, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 }

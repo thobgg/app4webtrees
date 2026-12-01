@@ -4,6 +4,7 @@ import de.bgghome.webtrees.nativ.ui.meldung
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,9 +15,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -52,6 +58,8 @@ import de.bgghome.webtrees.nativ.gedcom.PaarArt
 import de.bgghome.webtrees.nativ.gedcom.Vergleich
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.LocalAppName
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
@@ -126,7 +134,10 @@ fun VergleichInhalt(g: GeladeneDatei, onClose: () -> Unit, vorgabeB: File? = nul
         run {
             val b = ergebnis?.getOrNull()?.first; val v = ergebnis?.getOrNull()?.second
             if (vorgabeB != null && v != null && gewaehlt == null) v.geaendert.firstOrNull()?.let { gewaehlt = Eintrag(it.a, it.b, it) }
-            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Grund cremefarben; Gruppen, Eintraege und Einzelheiten auf weissen Karten mit Schatten
+            val farben = MaterialTheme.colorScheme
+            val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            Column(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(Res.string.ga_compare), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(nameA + "  ↔  " + (nameB.ifBlank { "?" }), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -150,44 +161,52 @@ fun VergleichInhalt(g: GeladeneDatei, onClose: () -> Unit, vorgabeB: File? = nul
                         )
                         Row(Modifier.weight(1f).fillMaxWidth()) {
                             // Gruppen
-                            Column(Modifier.width(260.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface)) {
-                                gruppen.forEach { (gr, inhalt) ->
+                            Column(Modifier.width(260.dp).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                                gruppen.forEachIndexed { nummer, (gr, inhalt) ->
                                     val (titel, liste) = inhalt
-                                    Row(Modifier.fillMaxWidth().background(if (gruppe == gr) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent).fokusRahmen()
+                                    val an = gruppe == gr
+                                    // gestreift, die gewaehlte Gruppe voll in Akzentfarbe
+                                    Row(Modifier.fillMaxWidth().background(if (an) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
                                         .clickable { gruppe = gr; gewaehlt = null }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(titel, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (gruppe == gr) FontWeight.SemiBold else FontWeight.Normal)
+                                        Text(titel, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (an) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (an) farben.onPrimary else farben.onSurface)
                                         Text(liste.size.toString(), Modifier.width(44.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End,
-                                            color = if (liste.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else if (gr == Gruppe.Gleich) MaterialTheme.colorScheme.onSurface else WARN_FARBE,
+                                            color = if (an) farben.onPrimary else if (liste.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else if (gr == Gruppe.Gleich) MaterialTheme.colorScheme.onSurface else WARN_FARBE,
                                             fontWeight = if (liste.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal)
                                     }
                                 }
                             }
-                            VerticalDivider(Modifier.padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
                             // Eintraege und Details
                             Column(Modifier.weight(1f).fillMaxHeight()) {
                                 val liste = gruppen.first { it.first == gruppe }.second.second
                                 val lst = rememberLazyListState()
-                                Box(Modifier.weight(1f).fillMaxWidth()) {
-                                    if (liste.isEmpty()) Text(stringResource(Res.string.desk_check_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                                    if (liste.isEmpty()) Text(stringResource(Res.string.desk_check_none), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     else LazyColumn(Modifier.fillMaxSize(), state = lst) {
-                                        items(liste) { e ->
+                                        itemsIndexed(liste) { nummer, e ->
                                             val pa = e.a?.let { a.person(it) }; val pb = e.b?.let { b.person(it) }
                                             val aktiv = gewaehlt === e
+                                            val schrift = if (aktiv) farben.onPrimary else farben.onSurface
+                                            val zweit = if (aktiv) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
+                                            val bf = de.bgghome.webtrees.nativ.ui.treeColors
                                             val kopierText = stringResource(Res.string.desk_copy_text)
                                             ContextMenuArea(items = { listOfNotNull(
                                                 e.a?.let { x -> ContextMenuItem("$kopierText ($nameA)") { a.detail(x)?.let(::personentextKopieren) } },
                                                 e.b?.let { x -> ContextMenuItem("$kopierText ($nameB)") { b.detail(x)?.let(::personentextKopieren) } },
                                             ) }) {
-                                            Row(Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent).fokusRahmen()
-                                                .clickable { gewaehlt = e }.padding(start = 8.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            // gestreift, Auswahl voll in Akzentfarbe, vorn der Punkt in der Geschlechtsfarbe
+                                            Row(Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
+                                                .clickable { gewaehlt = e }.padding(start = 10.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                (pa ?: pb)?.let { p -> Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), CircleShape).border(1.dp, bf.forSex(p.sex), CircleShape)) }
                                                 Column(Modifier.weight(1f)) {
                                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Text((pa ?: pb)?.let(::registerName) ?: "?", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                        (pa ?: pb)?.lifespan?.takeIf(String::isNotBlank)?.let { Text("  ($it)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                                        Text("  " + listOfNotNull(e.a, e.b?.takeIf { it != e.a }).joinToString(" / "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                        Text((pa ?: pb)?.let(::registerName) ?: "?", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        (pa ?: pb)?.lifespan?.takeIf(String::isNotBlank)?.let { Text("  ($it)", style = MaterialTheme.typography.bodySmall, color = zweit) }
+                                                        Text("  " + listOfNotNull(e.a, e.b?.takeIf { it != e.a }).joinToString(" / "), style = MaterialTheme.typography.bodySmall, color = zweit)
                                                     }
                                                     e.paar?.aenderungen?.takeIf { it.isNotEmpty() }?.let { ae ->
-                                                        Text(ae.joinToString(", ") { feldName(it.feld) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        Text(ae.joinToString(", ") { feldName(it.feld) }, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                     }
                                                 }
                                             }
@@ -196,9 +215,9 @@ fun VergleichInhalt(g: GeladeneDatei, onClose: () -> Unit, vorgabeB: File? = nul
                                     }
                                     ListenLeiste(lst)
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
                                 val e = gewaehlt
-                                Box(Modifier.height(330.dp).fillMaxWidth()) {
+                                Box(Modifier.height(330.dp).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte).padding(10.dp)) {
                                     if (e == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(Res.string.ga_compare_select), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                     else Column(Modifier.fillMaxSize()) {
                                         e.paar?.aenderungen?.takeIf { it.isNotEmpty() }?.let { ae -> Aenderungen(ae, nameA, nameB) }
@@ -218,8 +237,8 @@ fun VergleichInhalt(g: GeladeneDatei, onClose: () -> Unit, vorgabeB: File? = nul
                     val bereit = v != null && b != null
                     fun doc() = listenPdf(vergleichZeilen(v!!, a, b!!, nameA, nameB), appName, "$nameA – $nameB")
                     val titel = Texte.t(Res.string.ga_compare) + ": $nameA – $nameB"
-                    Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.desk_print), bereit) { drucken(doc(), titel) } }
-                    Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.desk_save_pdf), bereit) { alsPdf(doc(), titel) } }
+                    Box(Modifier.weight(1f)) { de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { drucken(doc(), titel) }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("drucken")) }
+                    Box(Modifier.weight(1f)) { de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { alsPdf(doc(), titel) }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("speichern")) }
                     Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.action_close), true, onClose) }
                 }
             }

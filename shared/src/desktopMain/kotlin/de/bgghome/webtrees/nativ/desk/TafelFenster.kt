@@ -3,6 +3,9 @@ package de.bgghome.webtrees.nativ.desk
 import de.bgghome.webtrees.nativ.ui.meldung
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -378,10 +381,12 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
         onPreviewKeyEvent = { e -> when { e.key == Key.Escape -> { onClose(); true }; e.key == Key.F1 && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown -> { Hilfe.oeffnen("tafeln"); true }; else -> false } },
     ) {
         DeskTheme {
-            Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // Bedienbereiche als weisse Karten auf cremefarbenem Grund; die Vorschau rechts bleibt unveraendert
+            val kartenForm = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: MaterialTheme.colorScheme.background)) {
                 // Tafelarten
                 val artBreite = rememberBreite("tafel_arten", 210f)
-                Column(Modifier.width(artBreite.value.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(vertical = 8.dp)) {
+                Column(Modifier.width(artBreite.value.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp).shadow(3.dp, kartenForm).background(MaterialTheme.colorScheme.surface, kartenForm).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), kartenForm).clip(kartenForm).padding(vertical = 8.dp)) {
                     listOf(
                         Res.string.desk_chart_group_ancestors to listOf(TafelArt.Ahnen, TafelArt.AhnenSeiten, TafelArt.Faecher, TafelArt.Kreis, TafelArt.Zeitleiste, TafelArt.Stammlinie, TafelArt.Mutterstamm, TafelArt.Aeltester),
                         Res.string.desk_chart_group_descendants to listOf(TafelArt.Stamm, TafelArt.StammSeiten, TafelArt.Cousins),
@@ -395,7 +400,7 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                 Trenner(artBreite, "tafel_arten", 160f, 400f)
                 // Einstellungen: oben das Noetigste, darunter aufklappbare Gruppen (28.09.2026)
                 val einstBreite = rememberBreite("tafel_einstellungen", 330f)
-                Column(Modifier.width(einstBreite.value.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.width(einstBreite.value.dp).fillMaxHeight().padding(vertical = 12.dp).shadow(3.dp, kartenForm).background(MaterialTheme.colorScheme.surface, kartenForm).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), kartenForm).clip(kartenForm).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(artTexte.getValue(art).first), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(artTexte.getValue(art).second), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -588,12 +593,12 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                     val titel = o.titel.ifBlank { titelVorgabe }
                     // Beim Drucken bleibt das Blatt offen: der Druck laeuft im Hintergrund und greift auf seine Inhalte zu.
                     if (art == TafelArt.AhnenSeiten || art == TafelArt.StammSeiten) {
-                        Knopf(stringResource(Res.string.desk_chart_print_pages), bereit) { erzeugen(true)?.first?.let { drucken(it, titel) } }
-                        Knopf(stringResource(Res.string.desk_chart_pdf_pages), bereit) { erzeugen(true)?.first?.let { alsPdf(it, titel) } }
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_print_pages), { erzeugen(true)?.first?.let { drucken(it, titel) } }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("drucken"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_pdf_pages), { erzeugen(true)?.first?.let { alsPdf(it, titel) } }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("speichern"))
                     } else {
-                        Knopf(stringResource(Res.string.desk_chart_print_one), bereit) { erzeugen(true)?.first?.let { drucken(aufEinBlatt(it), titel) } }
-                        Knopf(stringResource(Res.string.desk_chart_pdf_poster), bereit) { erzeugen(true)?.first?.let { alsPdf(it, titel) } }
-                        Knopf(stringResource(Res.string.desk_chart_png), bereit) { erzeugen()?.first?.let { alsPng(it, titel) } }
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_print_one), { erzeugen(true)?.first?.let { drucken(aufEinBlatt(it), titel) } }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("drucken"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_pdf_poster), { erzeugen(true)?.first?.let { alsPdf(it, titel) } }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("speichern"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_png), { erzeugen()?.first?.let { alsPng(it, titel) } }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("speichern"))
                     }
                     if (art != TafelArt.AhnenSeiten && art != TafelArt.StammSeiten) Gruppe("grossdruck", stringResource(Res.string.desk_group_bigprint), false) {
                         GrossdruckWahl(druck, { druck = it }, info, bereit,
@@ -690,13 +695,15 @@ internal fun Haken(text: String, wert: Boolean, tipp: String? = null, onWechsel:
 
 @Composable
 internal fun ArtGruppe(text: String) {
-    Text(text, Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    de.bgghome.webtrees.deskui.Abschnitt(text, Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
 }
 
 @Composable
 internal fun ArtEintrag(text: String, aktiv: Boolean, onClick: () -> Unit) {
-    Text(text, Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+    // gewaehlter Eintrag voll in der Akzentfarbe mit heller Schrift
+    Text(text, Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
         .fokusRahmen().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 6.dp),
+        color = if (aktiv) MaterialTheme.colorScheme.onPrimary else androidx.compose.ui.graphics.Color.Unspecified,
         style = MaterialTheme.typography.bodyMedium, fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal)
 }
 

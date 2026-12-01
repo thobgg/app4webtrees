@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -72,9 +74,11 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
             }
         },
     ) {
-        Surface(Modifier.fillMaxSize(), color = farben.surface) {
+        // Grund cremefarben, die Liste auf einer weissen Karte mit Schatten
+        val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+        Surface(Modifier.fillMaxSize(), color = de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background) {
             Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f).fillMaxWidth().border(1.dp, farben.outlineVariant)) {
+                Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                     val l = liste
                     when {
                         l == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -85,22 +89,25 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
                             LazyColumn(Modifier.fillMaxSize(), state = ls) {
                                 itemsIndexed(l.getOrThrow()) { i, e ->
                                     val person = e.type == "INDI"
+                                    // gestreift; der Proband voll in Akzentfarbe mit heller Schrift
+                                    val gewaehlt = e.xref == state.root
+                                    val schrift = if (gewaehlt) farben.onPrimary else farben.onSurface
+                                    val zweit = if (gewaehlt) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
                                     Row(
                                         Modifier.fillMaxWidth().fokusRahmen()
                                             .combinedClickable(enabled = person, onClick = { viewModel.setRoot(e.xref) }, onDoubleClick = { openSheet(e.xref) })
-                                            .background(if (i % 2 == 1) farben.surfaceVariant.copy(alpha = 0.35f) else farben.surface)
+                                            .background(if (gewaehlt) farben.primary else if (i % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
                                             .padding(horizontal = 10.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        Text(isoZeit(e.time), Modifier.width(130.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-                                        Text(e.user, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(isoZeit(e.time), Modifier.width(130.dp), style = MaterialTheme.typography.bodySmall, color = zweit)
+                                        Text(e.user, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(stringResource(when (e.action) { "created" -> Res.string.desk_change_created; "deleted" -> Res.string.desk_change_deleted; else -> Res.string.desk_change_updated }),
-                                            Modifier.width(90.dp), style = MaterialTheme.typography.bodySmall)
+                                            Modifier.width(90.dp), style = MaterialTheme.typography.bodySmall, color = schrift)
                                         Text(e.name + "  (" + e.xref + ")" + if (e.pending) "  · " + stringResource(Res.string.desk_change_pending) else "",
-                                            Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (e.xref == state.root) FontWeight.SemiBold else FontWeight.Normal,
+                                            Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (e.xref == state.root) FontWeight.SemiBold else FontWeight.Normal, color = schrift,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
-                                    HorizontalDivider(color = farben.outlineVariant)
                                 }
                             }
                             ListenLeiste(ls)
@@ -108,9 +115,9 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Knopf(stringResource(Res.string.desk_check_rerun), true) { neu++ }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ })
                     Spacer(Modifier.weight(1f))
-                    Knopf(stringResource(Res.string.action_close), true, onClose)
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
             }
         }

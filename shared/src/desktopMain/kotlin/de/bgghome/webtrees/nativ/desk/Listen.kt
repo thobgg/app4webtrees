@@ -4,6 +4,9 @@ import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -408,9 +411,11 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
         onPreviewKeyEvent = { e -> when { e.key == Key.Escape -> { onClose(); true }; e.key == Key.F1 && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown -> { Hilfe.oeffnen("listen"); true }; else -> false } },
     ) {
         DeskTheme {
-            Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // Bedienbereiche als weisse Karten auf cremefarbenem Grund; die Vorschau rechts bleibt unveraendert
+            val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: MaterialTheme.colorScheme.background)) {
                 val artBreite = rememberBreite("liste_arten", 210f)
-                Column(Modifier.width(artBreite.value.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(vertical = 8.dp)) {
+                Column(Modifier.width(artBreite.value.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp).shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), karte).clip(karte).padding(vertical = 8.dp)) {
                     listOf(
                         Res.string.desk_chart_group_ancestors to listOf(ListenArt.Ahnen, ListenArt.Spitzenahnen, ListenArt.Stammlinie, ListenArt.Mutterstamm, ListenArt.Ahnenwertung),
                         Res.string.desk_chart_group_descendants to listOf(ListenArt.Stamm, ListenArt.Nachfahrenzahl),
@@ -423,7 +428,7 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
                 }
                 Trenner(artBreite, "liste_arten", 160f, 400f)
                 val einstBreite = rememberBreite("liste_einstellungen", 320f)
-                Column(Modifier.width(einstBreite.value.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.width(einstBreite.value.dp).fillMaxHeight().padding(vertical = 12.dp).shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), karte).clip(karte).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(listenTexte.getValue(art).first), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(listenTexte.getValue(art).second), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -477,8 +482,8 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
                     seiten?.second?.let { Text(stringResource(Res.string.desk_list_pages, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val z = zeilen?.getOrNull()
-                    Knopf(stringResource(Res.string.desk_print), !z.isNullOrEmpty()) { z?.let { drucken(listenPdf(it, appName, baum), titel) } }
-                    Knopf(stringResource(Res.string.desk_save_pdf), !z.isNullOrEmpty()) { z?.let { alsPdf(listenPdf(it, appName, baum), titel) } }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { z?.let { drucken(listenPdf(it, appName, baum), titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty(), symbol = Symbole.bild("drucken"))
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { z?.let { alsPdf(listenPdf(it, appName, baum), titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty(), symbol = Symbole.bild("speichern"))
                     Spacer(Modifier.height(4.dp))
                     Knopf(stringResource(Res.string.action_close), true, onClose)
                 }

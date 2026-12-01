@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -40,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -60,6 +63,8 @@ import de.bgghome.webtrees.nativ.api.SourceRef
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.UiState
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import de.bgghome.webtrees.nativ.ui.select
 import de.bgghome.webtrees.nativ.ui.setRoot
 import kotlinx.coroutines.Dispatchers
@@ -112,9 +117,12 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
             // Breite der Liste: am Trennstrich ziehen, gemerkt
             var listeBreite by remember { mutableStateOf(DeskLayout.prefs.getString("quellen_liste", null)?.toFloatOrNull() ?: 380f) }
             val dichte = androidx.compose.ui.platform.LocalDensity.current.density
-            Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            val farben = MaterialTheme.colorScheme
+            val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            // cremefarbener Grund, Liste und Quelle je auf einer weissen Karte mit Schatten
+            Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background).padding(12.dp)) {
                 // ── Liste ──
-                Column(Modifier.width(listeBreite.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.width(listeBreite.dp).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                     Box(Modifier.fillMaxWidth().padding(10.dp)) {
                         BasicTextField(suche, { suche = it }, singleLine = true,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -133,7 +141,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                         if (canEdit && alle.any { it.uses == 0 }) TextButton(onClick = { dialog = QuellenDialog.Unbenutzte }) { Text(stringResource(Res.string.desk_sources_unused), style = MaterialTheme.typography.labelMedium) }
                     }
                     if (canEdit) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { dialog = QuellenDialog.Neu }, shape = MaterialTheme.shapes.small) { Text("+ " + stringResource(Res.string.desk_source_new)) }
+                        de.bgghome.webtrees.deskui.Knopf("+ " + stringResource(Res.string.desk_source_new), { dialog = QuellenDialog.Neu }, symbol = Symbole.bild("neu"))
                     }
                     HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Box(Modifier.weight(1f)) {
@@ -150,7 +158,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                 Ziehgriff(onZiehen = { listeBreite = (listeBreite + it / dichte).coerceIn(220f, 720f) }) { DeskLayout.prefs.putString("quellen_liste", listeBreite.toString()) }
 
                 // ── Die gewaehlte Quelle ──
-                Box(Modifier.weight(1f).fillMaxHeight()) {
+                Box(Modifier.weight(1f).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                     val d = detail
                     when {
                         gewaehlt == null -> Text(stringResource(Res.string.desk_sources_choose), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -201,18 +209,22 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
 internal fun QuellenListe(treffer: List<de.bgghome.webtrees.nativ.api.SourceSummary>, gewaehlt: String?, onWahl: (String) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         val ls = rememberLazyListState()
+        val farben = MaterialTheme.colorScheme
         LazyColumn(Modifier.fillMaxSize(), state = ls) {
-            items(treffer, key = { it.xref }) { q ->
+            itemsIndexed(treffer, key = { _, it -> it.xref }) { nummer, q ->
                 val aktiv = q.xref == gewaehlt
-                Column(Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                val schrift = if (aktiv) farben.onPrimary else farben.onSurface
+                val zweit = if (aktiv) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
+                // gestreift, die gewaehlte Zeile voll in Akzentfarbe
+                Column(Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
                     .fokusRahmen().clickable { onWahl(q.xref) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(q.title.ifBlank { q.xref }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("${q.uses}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal, color = schrift, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${q.uses}", style = MaterialTheme.typography.labelMedium, color = zweit)
                     }
                     val unter = listOf(q.author, listOf(q.repository, q.callNumber).filter(String::isNotBlank).joinToString(", ")).filter(String::isNotBlank).joinToString(" · ")
-                    if (unter.isNotBlank()) Text(unter, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (unter.isNotBlank()) Text(unter, style = MaterialTheme.typography.bodySmall, color = zweit,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -243,11 +255,11 @@ internal fun QuelleDetail(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(q.title.ifBlank { q.xref }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 if (canEdit && q.canEdit) {
-                    OutlinedButton(onClick = { onBearbeiten(q) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.action_edit)) }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_edit), { onBearbeiten(q) }, symbol = Symbole.bild("blatt"))
                     Tipp(stringResource(Res.string.tipp_source_from_file)) { OutlinedButton(onClick = { onDatei(q) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_source_add_file)) } }
-                    OutlinedButton(onClick = { onLoeschen(q) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_source_delete)) }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_delete), { onLoeschen(q) }, symbol = Symbole.bild("loeschen"))
                 }
-                OutlinedButton(onClick = { openWeb(q.url) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.chip_open_web)) }
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.chip_open_web), { openWeb(q.url) }, symbol = Symbole.bild("webtrees"))
             }
             @Composable
             fun Zeile(label: StringResource, wert: String) {
@@ -270,21 +282,25 @@ internal fun QuelleDetail(
 
             Abschnitt(Res.string.desk_source_cited_by)
             if (q.individuals.isEmpty() && q.families.isEmpty()) Text(stringResource(Res.string.desk_source_unused), color = farben.onSurfaceVariant)
-            q.individuals.forEach { p ->
-                Row(Modifier.fillMaxWidth().fokusRahmen().combinedClickable(enabled = !p.isPrivate, onDoubleClick = { onMitte(p.xref) }) { onPerson(p.xref) }
-                    .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // gestreifte Zeilen ohne Zwischenabstand, vorn der Punkt in der Geschlechtsfarbe
+            val bf = de.bgghome.webtrees.nativ.ui.treeColors
+            if (q.individuals.isNotEmpty()) Column(Modifier.fillMaxWidth()) { q.individuals.forEachIndexed { nummer, p ->
+                Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
+                    .fokusRahmen().combinedClickable(enabled = !p.isPrivate, onDoubleClick = { onMitte(p.xref) }) { onPerson(p.xref) }
+                    .padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape).border(1.dp, bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))
                     Text(registerName(p.person(), stringResource(Res.string.person_private), stringResource(Res.string.person_no_name)) + jahre(p.person()).let { if (it.isNotEmpty()) "  $it" else "" },
                         Modifier.width(320.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(p.facts.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
                 }
-            }
+            } }
             if (q.moreIndividuals > 0) Text(stringResource(Res.string.desk_source_more, q.moreIndividuals), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-            q.families.forEach { f ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            if (q.families.isNotEmpty()) Column(Modifier.fillMaxWidth()) { q.families.forEachIndexed { nummer, f ->
+                Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 6.dp, vertical = 4.dp)) {
                     Text(f.name, Modifier.width(320.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(f.facts.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
                 }
-            }
+            } }
             if (q.moreFamilies > 0) Text(stringResource(Res.string.desk_source_more, q.moreFamilies), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         }
         SenkrechteLeiste(scroll)
@@ -293,8 +309,7 @@ internal fun QuelleDetail(
 
 @Composable
 private fun Abschnitt(titel: StringResource) {
-    Text(stringResource(titel), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    de.bgghome.webtrees.deskui.Abschnitt(stringResource(titel), Modifier.padding(top = 10.dp))
 }
 
 /** Vorschaubilder von Scans und Fotos; ein Klick oeffnet die Datei. */

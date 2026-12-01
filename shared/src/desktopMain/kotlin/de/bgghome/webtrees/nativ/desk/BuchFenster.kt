@@ -6,6 +6,9 @@ import de.bgghome.webtrees.nativ.Texte
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -197,9 +200,11 @@ fun BuchFenster(state: UiState, viewModel: AppViewModel, onClose: () -> Unit) {
         onPreviewKeyEvent = { e -> when { e.key == Key.Escape -> { onClose(); true }; e.key == Key.F1 && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown -> { Hilfe.oeffnen("buecher"); true }; else -> false } },
     ) {
         DeskTheme {
-            Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // Bedienbereiche als weisse Karten auf cremefarbenem Grund; die Vorschau rechts bleibt unveraendert
+            val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: MaterialTheme.colorScheme.background)) {
                 val artBreite = rememberBreite("buch_arten", 200f)
-                Column(Modifier.width(artBreite.value.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(vertical = 8.dp)) {
+                Column(Modifier.width(artBreite.value.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp).shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), karte).clip(karte).padding(vertical = 8.dp)) {
                     ArtGruppe(stringResource(Res.string.desk_book_group_standard))
                     ArtEintrag(stringResource(Res.string.desk_book_ancestor_book), art == BuchArt.Vorfahren) { art = BuchArt.Vorfahren; o = o.copy(generationen = o.generationen.coerceAtMost(12)) }
                     ArtEintrag(stringResource(Res.string.desk_book_descendant_book), nachfahren) { art = BuchArt.Nachfahren; o = o.copy(generationen = o.generationen.coerceAtMost(10)) }
@@ -209,7 +214,7 @@ fun BuchFenster(state: UiState, viewModel: AppViewModel, onClose: () -> Unit) {
                 }
                 Trenner(artBreite, "buch_arten", 160f, 400f)
                 val einstBreite = rememberBreite("buch_einstellungen", 340f)
-                Column(Modifier.width(einstBreite.value.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.width(einstBreite.value.dp).fillMaxHeight().padding(vertical = 12.dp).shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), karte).clip(karte).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(when (art) { BuchArt.Nachfahren -> Res.string.desk_book_descendant_book; BuchArt.Familien -> Res.string.desk_book_family_book; else -> Res.string.desk_book_ancestor_book }),
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(when (art) { BuchArt.Nachfahren -> Res.string.desk_book_descendant_hint; BuchArt.Familien -> Res.string.desk_book_family_hint; else -> Res.string.desk_book_ancestor_hint }),
@@ -298,7 +303,7 @@ fun BuchFenster(state: UiState, viewModel: AppViewModel, onClose: () -> Unit) {
                     seiten?.second?.let { Text(stringResource(Res.string.desk_list_pages, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val b = buch
-                    Knopf(stringResource(Res.string.desk_print), b != null) { b?.let { drucken(buchPdf(it), it.titel) } }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { b?.let { drucken(buchPdf(it), it.titel) } }, Modifier.fillMaxWidth(), aktiv = b != null, symbol = Symbole.bild("drucken"))
                     Text(stringResource(Res.string.desk_book_save_as), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         BuchFormat.entries.forEach { f ->

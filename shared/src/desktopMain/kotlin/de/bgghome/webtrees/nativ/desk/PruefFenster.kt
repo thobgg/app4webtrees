@@ -3,6 +3,17 @@ package de.bgghome.webtrees.nativ.desk
 import de.bgghome.webtrees.nativ.ui.meldung
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
+import de.bgghome.webtrees.nativ.ui.treeColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -192,7 +203,7 @@ internal fun dateiWaehlen(titel: String, speichern: Boolean, vorschlag: String =
 /** Ein Ereignis, das gerade bearbeitet wird: der Fakt, sein Datensatz und die Person, zu der er gehoert. */
 private class Bearbeitung(val fakt: FactJson, val record: String, val person: String, val familie: Boolean)
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) -> Unit, onClose: () -> Unit, onOrteBereinigen: (() -> Unit)? = null,
     onZusammenfuehren: ((de.bgghome.webtrees.nativ.data.Dublette) -> Unit)? = null, onAufgabe: ((AufgabeZiel) -> Unit)? = null) {
@@ -252,10 +263,13 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
         onPreviewKeyEvent = { e -> when { e.key == Key.Escape && bearbeiten == null -> { onClose(); true }; e.key == Key.F1 && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown -> { Hilfe.oeffnen("pruefung"); true }; else -> false } },
     ) {
         DeskTheme {
-            Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // Grund cremefarben; Regeln und Treffer auf weissen Karten mit Schatten
+            val farben = MaterialTheme.colorScheme
+            val karte = RoundedCornerShape(6.dp)
+            Row(Modifier.fillMaxSize().background(treeColors.canvas ?: farben.background).padding(12.dp)) {
                 // ── Einstellungen und Regeln ──
                 val pruefBreite = rememberBreite("pruef_liste", 470f)
-                Column(Modifier.width(pruefBreite.value.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.width(pruefBreite.value.dp).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                     Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Einstellung(stringResource(Res.string.desk_check_preset), stringResource(Res.string.tipp_preset)) {
                             val namen = Voreinstellung.alle.associate { it.id to PruefTexte.nameText(it) } + ("eigene" to stringResource(Res.string.desk_check_preset_own))
@@ -274,11 +288,11 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                                 RegelZeile(null, stringResource(Res.string.desk_check_all), alle, false, gewaehlt == null, true, onHaken = null) { gewaehlt = null }
                             }
                             RegelGruppe.entries.forEach { g ->
-                                item(key = g.name) { Spacer(Modifier.height(8.dp)); ArtGruppe(stringResource(gruppenName(g))) }
-                                items(Regelkatalog.alle.filter { it.gruppe == g }, key = { it.id }) { r ->
+                                item(key = g.name) { Spacer(Modifier.height(8.dp)); de.bgghome.webtrees.deskui.Abschnitt(stringResource(gruppenName(g)), Modifier.padding(start = 8.dp, end = 8.dp, bottom = 2.dp)) }
+                                itemsIndexed(Regelkatalog.alle.filter { it.gruppe == g }, key = { _, it -> it.id }) { nummer, r ->
                                     val an = r.id !in aus
                                     val zahl = if (an) ergebnis?.treffer?.get(r.id)?.count { it.schluessel !in abgehakt } else null
-                                    RegelZeile(r, PruefTexte.frageText(r), zahl, schwereVon(r.id) == Schwere.Fehler, gewaehlt == r.id, an,
+                                    RegelZeile(r, PruefTexte.frageText(r), zahl, schwereVon(r.id) == Schwere.Fehler, gewaehlt == r.id, an, nummer = nummer,
                                         onHaken = { aus = if (it) aus - r.id else aus + r.id; eigene() }) { gewaehlt = r.id }
                                     if (gewaehlt == r.id) RegelEinstellung(r, grenzwerte[r.id], schwereVon(r.id),
                                         onWert = { w ->
@@ -315,7 +329,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                 Trenner(pruefBreite, "pruef_liste", 300f, 900f)
 
                 // ── Treffer ──
-                Column(Modifier.weight(1f).fillMaxHeight().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val r = gewaehlt?.let { Regelkatalog.nachId[it] }
                     Text(r?.let { "${it.id}  ${PruefTexte.frageText(it)}" } ?: stringResource(Res.string.desk_check_title, baumTitel),
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -330,13 +344,12 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (zahlAbgehakt > 0) Haken(stringResource(Res.string.desk_check_show_ticked, zahlAbgehakt), zeigeAbgehakt) { zeigeAbgehakt = it }
                         // Schreibvarianten von Orten gleich im Ortsfenster zusammenfuehren
-                        if (r?.id == "510" && onOrteBereinigen != null) TextButton(onClick = onOrteBereinigen) { Text(stringResource(Res.string.pruef_places_cleanup)) }
+                        if (r?.id == "510" && onOrteBereinigen != null) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.pruef_places_cleanup), onOrteBereinigen, symbol = Symbole.bild("orte"))
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                         val fehlerText = baum?.exceptionOrNull()
                         when {
-                            fehlerText != null -> Text(meldung(fehlerText), color = MaterialTheme.colorScheme.error)
+                            fehlerText != null -> Text(meldung(fehlerText), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
                             e == null || b == null -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                                 val (x, n) = fortschritt
                                 if (n > 0) LinearProgressIndicator(progress = { x.toFloat() / n }, modifier = Modifier.width(280.dp)) else CircularProgressIndicator()
@@ -346,13 +359,13 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                                 val alle = if (r == null) e.treffer.values.flatten() else e.treffer[r.id].orEmpty()
                                 val zeilen = if (zeigeAbgehakt) alle else alle.filter { it.schluessel !in abgehakt }
                                 if (zeilen.isEmpty()) Text(stringResource(if (r != null && r.id in aus) Res.string.desk_check_off else Res.string.desk_check_none),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 else {
                                     val trefferListe = rememberLazyListState()
                                     LazyColumn(Modifier.fillMaxSize(), state = trefferListe) {
-                                        items(zeilen) { t ->
+                                        itemsIndexed(zeilen) { nummer, t ->
                                             TrefferZeile(t, b, r == null, schwereVon(t.regel), t.schluessel in abgehakt, state.root, state.tree?.canEdit == true,
-                                                viewModel, openSheet, onAbhaken = { abhaken(t) }, onBearbeiten = { bearbeiten = it }, onZusammenfuehren = onZusammenfuehren, onAufgabe = onAufgabe)
+                                                viewModel, openSheet, onAbhaken = { abhaken(t) }, onBearbeiten = { bearbeiten = it }, onZusammenfuehren = onZusammenfuehren, onAufgabe = onAufgabe, nummer = nummer)
                                         }
                                     }
                                     ListenLeiste(trefferListe)
@@ -360,15 +373,15 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                             }
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Knoepfe in natuerlicher Breite, einzeilig; bei schmalem Fenster in die naechste Zeile
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val bereit = e != null && b != null
                         fun doc() = listenPdf(pruefZeilen(e!!, b!!, baumTitel, grenzwerte, schwere, abgehakt), appName, baumTitel)
                         val titel = stringResource(Res.string.desk_check_title, baumTitel)
-                        Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.desk_check_rerun), baum != null) { neu++ } }
-                        Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.desk_print), bereit) { drucken(doc(), titel) } }
-                        Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.desk_save_pdf), bereit) { alsPdf(doc(), titel) } }
-                        Box(Modifier.weight(1f)) { Knopf(stringResource(Res.string.action_close), true, onClose) }
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ }, aktiv = baum != null, symbol = Symbole.bild("pruefung"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { drucken(doc(), titel) }, aktiv = bereit, symbol = Symbole.bild("drucken"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { alsPdf(doc(), titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.CenterVertically))
                     }
                 }
             }
@@ -391,19 +404,22 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
 }
 
 @Composable
-internal fun RegelZeile(r: Regel?, text: String, zahl: Int?, fehler: Boolean, aktiv: Boolean, an: Boolean, onHaken: ((Boolean) -> Unit)?, onClick: () -> Unit) {
+internal fun RegelZeile(r: Regel?, text: String, zahl: Int?, fehler: Boolean, aktiv: Boolean, an: Boolean, nummer: Int = 0, onHaken: ((Boolean) -> Unit)?, onClick: () -> Unit) {
+    val farben = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+        // gestreift, die gewaehlte Regel voll in Akzentfarbe
+        Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
             .fokusRahmen().clickable(onClick = onClick).padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onHaken != null) Checkbox(checked = an, onCheckedChange = onHaken, modifier = Modifier.size(32.dp)) else Spacer(Modifier.width(32.dp))
         Text(r?.id.orEmpty(), Modifier.width(34.dp), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = if (aktiv) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant)
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
             fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (an) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            color = if (aktiv) farben.onPrimary else if (an) farben.onSurface else farben.onSurfaceVariant)
         val farbe = when {
+            aktiv -> farben.onPrimary
             zahl == null || zahl == 0 -> MaterialTheme.colorScheme.onSurfaceVariant
             fehler -> MaterialTheme.colorScheme.error
             else -> WARN_FARBE
@@ -450,16 +466,23 @@ private fun TrefferZeile(
     viewModel: AppViewModel, openSheet: (String) -> Unit, onAbhaken: () -> Unit, onBearbeiten: (Bearbeitung) -> Unit,
     onZusammenfuehren: ((de.bgghome.webtrees.nativ.data.Dublette) -> Unit)? = null,
     onAufgabe: ((AufgabeZiel) -> Unit)? = null,
+    nummer: Int = 0,
 ) {
     val xref = trefferPerson(t, b)
     val p = b.person(xref)
     val blass = if (abgehakt) 0.45f else 1f
+    val farben = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().fokusRahmen()
+        Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
             .combinedClickable(enabled = xref != null, onClick = { xref?.let { viewModel.setRoot(it) } }, onDoubleClick = { xref?.let(openSheet) })
             .padding(start = 8.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Punkt in der Geschlechtsfarbe; ohne Person (Familie) bleibt der Platz frei
+        val bf = treeColors
+        if (p != null) Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), CircleShape).border(1.dp, bf.forSex(p.sex), CircleShape))
+        else Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(8.dp))
         if (mitRegel) Text(t.regel, Modifier.width(40.dp), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
             color = (if (schwere == Schwere.Fehler) MaterialTheme.colorScheme.error else WARN_FARBE).copy(alpha = blass))
         Column(Modifier.weight(1f)) {

@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.DragData
@@ -283,11 +286,14 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
     ) {
         DeskTheme {
             val farben = MaterialTheme.colorScheme
-            Box(Modifier.fillMaxSize().background(farben.background)) {
+            // Karten: weisse Flaeche mit Schatten und Rahmen in der Akzentfarbe auf dem cremefarbenen Fenstergrund
+            val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            Box(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background)) {
                 Row(Modifier.fillMaxSize()) {
                     // ── Sammlungen ──
                     val links = remember { mutableStateOf(DeskLayout.prefs.getString("archiv_liste", null)?.toFloatOrNull() ?: 270f) }
-                    Column(Modifier.width(links.value.dp).fillMaxHeight().background(farben.surface)) {
+                    Column(Modifier.width(links.value.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
+                        .shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                         Box(Modifier.weight(1f)) {
                             SammlungenListe(archive, wahl, inaktive = verwaltung?.sammlungen?.filter { !it.aktiv }.orEmpty(),
                                 onBearbeiten = if (darfVerwalten) ({ slug -> sammlungBearbeiten = daten(slug) }) else null,
@@ -310,9 +316,9 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                     Trenner(links, "archiv_liste", 200f, 480f)
 
                     // ── Raster ──
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 12.dp)) {
                         val s = seite
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(s?.name.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -332,15 +338,13 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                     }
                                 }
                             }
-                            if (darfHochladen) OutlinedButton(onClick = { dateienWaehlen()?.let { hochladen = it } }, shape = MaterialTheme.shapes.small) {
-                                Text(stringResource(Res.string.desk_archive_add))
-                            }
+                            if (darfHochladen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), { dateienWaehlen()?.let { hochladen = it } }, symbol = Symbole.bild("neu"))
                             if (archive.galerie.isNotBlank()) TextButton(onClick = { openWeb(archive.galerie) }) { Text(stringResource(Res.string.viewer_open_web)) }
                         }
-                        HorizontalDivider(color = farben.outlineVariant)
                         BoxWithConstraints(
                             (if (darfHochladen) Modifier.dragAndDropTarget(shouldStartDragAndDrop = { true }, target = ablage) else Modifier)
                                 .weight(1f).fillMaxWidth()
+                                .shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)
                                 .border(if (ziehtDarueber) 2.dp else 0.dp, if (ziehtDarueber) farben.primary else Color.Transparent),
                         ) {
                             val kante = KANTEN[stufe]
@@ -439,14 +443,15 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                         }
                         val unten = meldung ?: fehler?.takeIf { eintraege.isNotEmpty() }
                         Text(unten ?: if (darfHochladen) stringResource(Res.string.desk_archive_drop_hint) else "",
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall,
+                            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 6.dp), style = MaterialTheme.typography.bodySmall,
                             color = if (unten != null && unten == fehler) farben.error else farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
 
                     // ── Angaben zur Datei ──
                     val rechts = remember { mutableStateOf(DeskLayout.prefs.getString("archiv_detail", null)?.toFloatOrNull() ?: 330f) }
                     Trenner(rechts, "archiv_detail", 240f, 560f, rechts = true)
-                    Box(Modifier.width(rechts.value.dp).fillMaxHeight().background(farben.surface)) {
+                    Box(Modifier.width(rechts.value.dp).fillMaxHeight().padding(end = 12.dp, top = 12.dp, bottom = 12.dp)
+                        .shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                         when {
                             einer != null -> DateiAngaben(einer, viewModel.canEditExif && einer.istBild && einer.pfad != null, postkarte = postkarte(einer),
                                 onAbgleich = { u -> scope.launch {
@@ -460,7 +465,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 onPerson = { viewModel.setRoot(it) }, onKopien = { kopienSpeichern(listOf(einer)) })
                             gewaehlte.size > 1 -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(stringResource(Res.string.desk_archive_selected, gewaehlte.size), style = MaterialTheme.typography.titleSmall)
-                                OutlinedButton(onClick = { kopienSpeichern(gewaehlte) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_archive_download)) }
+                                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), { kopienSpeichern(gewaehlte) }, symbol = Symbole.bild("speichern"))
                                 OutlinedButton(onClick = { pfadeKopieren(gewaehlte) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_archive_copy_path)) }
                             }
                         }
@@ -589,25 +594,25 @@ private fun SammlungenListe(
             val liste = archive.sammlungen.filter { it.art == art }
             if (liste.isNotEmpty()) {
                 item { Ueberschrift(stringResource(titel)) }
-                items(liste, key = { "s:" + it.slug }) { c ->
-                    mitMenue(c.slug, true) { Zeile(c.name.ifBlank { c.slug }, c.anzahl, wahl == ArchivPunkt(c.slug), farbe(c)) { onWahl(ArchivPunkt(c.slug)) } }
+                itemsIndexed(liste, key = { _, it -> "s:" + it.slug }) { nummer, c ->
+                    mitMenue(c.slug, true) { Zeile(c.name.ifBlank { c.slug }, c.anzahl, wahl == ArchivPunkt(c.slug), farbe(c), nummer) { onWahl(ArchivPunkt(c.slug)) } }
                 }
             }
         }
         // Ausgeblendete Sammlungen (nur fuer Verwalter sichtbar): blass, per Rechtsklick wieder einblenden
         if (inaktive.isNotEmpty()) {
             item { Ueberschrift(stringResource(Res.string.desk_archive_hidden)) }
-            items(inaktive, key = { "i:" + it.slug }) { d ->
+            itemsIndexed(inaktive, key = { _, it -> "i:" + it.slug }) { nummer, d ->
                 mitMenue(d.slug, false) {
-                    Box(Modifier.alpha(0.55f)) { Zeile(d.name.ifBlank { d.slug }, d.anzahl, false, farbeAus(d.farbe)) {} }
+                    Box(Modifier.alpha(0.55f)) { Zeile(d.name.ifBlank { d.slug }, d.anzahl, false, farbeAus(d.farbe), nummer) {} }
                 }
             }
         }
         if (archive.unverknuepft.isNotEmpty()) {
             item { Ueberschrift(stringResource(Res.string.archive_unlinked)) }
-            items(archive.unverknuepft, key = { "u:" + it.typ }) { t ->
+            itemsIndexed(archive.unverknuepft, key = { _, it -> "u:" + it.typ }) { nummer, t ->
                 val p = ArchivPunkt("__unlinked__", t.typ)
-                Zeile(t.name.ifBlank { t.typ }, t.anzahl, wahl == p, null) { onWahl(p) }
+                Zeile(t.name.ifBlank { t.typ }, t.anzahl, wahl == p, null, nummer) { onWahl(p) }
             }
         }
         if (archive.frei.gesamt > 0) item {
@@ -625,18 +630,18 @@ private fun farbe(c: ArchiveCollection): Color? = c.farbe?.removePrefix("#")?.ta
 
 @Composable
 private fun Ueberschrift(text: String) =
-    Text(text, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 2.dp), style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+    de.bgghome.webtrees.deskui.Abschnitt(text, Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 3.dp))
 
 @Composable
-private fun Zeile(name: String, anzahl: Int, gewaehlt: Boolean, farbe: Color?, onClick: () -> Unit) {
+private fun Zeile(name: String, anzahl: Int, gewaehlt: Boolean, farbe: Color?, nummer: Int = 0, onClick: () -> Unit) {
     val farben = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().fokusRahmen().background(if (gewaehlt) farben.secondaryContainer else Color.Transparent).clickable(onClick = onClick)
+    // gestreift, Auswahl voll in der Akzentfarbe mit heller Schrift
+    Row(Modifier.fillMaxWidth().fokusRahmen().background(if (gewaehlt) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).clickable(onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).background(farbe ?: Color.Transparent, MaterialTheme.shapes.extraSmall))
         Text(name, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            fontWeight = if (gewaehlt) FontWeight.SemiBold else FontWeight.Normal)
-        Text(anzahl.toString(), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+            fontWeight = if (gewaehlt) FontWeight.SemiBold else FontWeight.Normal, color = if (gewaehlt) farben.onPrimary else farben.onSurface)
+        Text(anzahl.toString(), style = MaterialTheme.typography.labelMedium, color = if (gewaehlt) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant)
     }
 }
 
@@ -679,12 +684,12 @@ private fun DateiAngaben(e: ArchiveEntry, darfBearbeiten: Boolean, onOeffnen: ()
             if (e.rueckseite != null) OutlinedButton(onClick = { hinten = !hinten }, shape = MaterialTheme.shapes.small) { Text("↻ " + stringResource(Res.string.desk_postcard_turn)) }
             if (darfBearbeiten && !postkarte) OutlinedButton(onClick = onBearbeiten, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.viewer_edit_exif)) }
         }
-        if (postkarte && onPostkarte != null) OutlinedButton(onClick = onPostkarte, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_postcard_edit)) }
+        if (postkarte && onPostkarte != null) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_postcard_edit), onPostkarte, symbol = Symbole.bild("blatt"))
         else if (darfBearbeiten && postkarte) Text(stringResource(Res.string.desk_postcard_edit_later), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         if (onGesichter != null) OutlinedButton(onClick = onGesichter, shape = MaterialTheme.shapes.small) {
             Text(stringResource(Res.string.desk_faces_menu) + if (e.bereiche.isNotEmpty()) "  (${e.bereiche.size})" else "")
         }
-        TextButton(onClick = onKopien) { Text(stringResource(Res.string.desk_archive_download)) }
+        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), onKopien, symbol = Symbole.bild("speichern"))
         SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(e.bildunterschrift.ifEmpty { e.datei }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -719,8 +724,7 @@ private fun DateiAngaben(e: ArchiveEntry, darfBearbeiten: Boolean, onOeffnen: ()
         // Abgleich mit webtrees: nur Medienobjekte; uebernommen wird aus webtrees in die Datei (wie in der Lightbox)
         val unterschiede = if (postkarte) emptyList() else de.bgghome.webtrees.nativ.data.ArchivAbgleich.unterschiede(e)
         if (unterschiede.isNotEmpty()) {
-            HorizontalDivider(color = farben.outlineVariant)
-            Text(stringResource(Res.string.desk_sync_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_sync_title))
             val leer = stringResource(Res.string.desk_sync_empty)
             unterschiede.forEach { u ->
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

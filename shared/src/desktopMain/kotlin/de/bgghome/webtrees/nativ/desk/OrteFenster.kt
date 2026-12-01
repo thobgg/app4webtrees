@@ -31,6 +31,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -255,9 +261,13 @@ internal fun OrteInhalt(
     // Breite der Liste: am Trennstrich ziehen, gemerkt wie die Seitenleisten im Hauptfenster
     var listeBreite by remember { mutableStateOf(DeskLayout.prefs.getString("orte_liste", null)?.toFloatOrNull() ?: 380f) }
     val dichte = androidx.compose.ui.platform.LocalDensity.current.density
-    Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Grund cremefarben; Liste und Inhalt des Orts auf weissen Karten mit Schatten
+    val farben = MaterialTheme.colorScheme
+    val kartenform = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background).padding(12.dp)) {
         // ── Liste ──
-        Column(Modifier.width(listeBreite.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.width(listeBreite.dp).fillMaxHeight().shadow(3.dp, kartenform).background(farben.surface, kartenform)
+            .border(1.dp, farben.primary.copy(alpha = 0.45f), kartenform).clip(kartenform)) {
             Box(Modifier.fillMaxWidth().padding(10.dp)) {
                 BasicTextField(suche, onSuche, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -295,16 +305,17 @@ internal fun OrteInhalt(
                     else -> {
                         val ls = rememberLazyListState()
                         LazyColumn(Modifier.fillMaxSize(), state = ls) {
-                            items(treffer, key = { it.name }) { o ->
+                            itemsIndexed(treffer, key = { _, it -> it.name }) { nummer, o ->
                                 val aktiv = o.name.equals(gewaehlt, ignoreCase = true)
-                                Row(Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                                // gestreift, der gewaehlte Ort voll in Akzentfarbe mit heller Schrift
+                                Row(Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
                                     .fokusRahmen().clickable { onWahl(o.name) }.padding(horizontal = 12.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    Text(o.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                                    Text(o.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (aktiv) farben.onPrimary else farben.onSurface,
                                         fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     // Ein Punkt fuer "hat Koordinaten", wie das Symbol im Reiter
-                                    if (o.lat != null) Text("◉ ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                    Text("${o.events}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (o.lat != null) Text("◉ ", style = MaterialTheme.typography.labelSmall, color = if (aktiv) farben.onPrimary else farben.primary)
+                                    Text("${o.events}", style = MaterialTheme.typography.labelMedium, color = if (aktiv) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant)
                                 }
                             }
                         }
@@ -316,7 +327,8 @@ internal fun OrteInhalt(
         Ziehgriff(onZiehen = { listeBreite = (listeBreite + it / dichte).coerceIn(220f, 720f) }) { DeskLayout.prefs.putString("orte_liste", listeBreite.toString()) }
 
         // ── Der gewaehlte Ort oder die Karte ──
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Box(Modifier.weight(1f).fillMaxHeight().then(if (karte && liste?.getOrNull()?.places != null)
+            Modifier.shadow(3.dp, kartenform).background(farben.surface, kartenform).border(1.dp, farben.primary.copy(alpha = 0.45f), kartenform).clip(kartenform) else Modifier)) {
             val alleOrte = liste?.getOrNull()?.places
             when {
                 karte && alleOrte != null -> {
@@ -364,7 +376,7 @@ private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String)
         OrtReiter.Koordinaten -> if (o.lat != null && o.lng != null) 1 else 0
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (onUmbenennen != null && o.canEdit) {
                 // Wie ein Eingabefeld: aendern und mit dem Haken (oder Enter) bestaetigen - gibt es den Namen schon,
@@ -387,28 +399,41 @@ private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String)
             } else {
                 SelectionContainer(Modifier.weight(1f)) { Text(o.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
             }
-            if (onBearbeiten != null && o.canEdit && loc?.canEdit != false) OutlinedButton(onClick = { onBearbeiten(o) }, shape = MaterialTheme.shapes.small) {
-                Text(stringResource(Res.string.action_edit))
-            }
-            if (loc != null && loc.url.isNotBlank()) OutlinedButton(onClick = { openWeb(loc.url) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.chip_open_web)) }
+            if (onBearbeiten != null && o.canEdit && loc?.canEdit != false)
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_edit), { onBearbeiten(o) }, symbol = Symbole.bild("blatt"))
+            if (loc != null && loc.url.isNotBlank()) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.chip_open_web), { openWeb(loc.url) }, symbol = Symbole.bild("webtrees"))
             onClose?.let { OutlinedButton(onClick = it, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.action_close)) } }
         }
-        PrimaryScrollableTabRow(selectedTabIndex = reiter.ordinal, edgePadding = 12.dp, containerColor = MaterialTheme.colorScheme.background) {
+        // Karteireiter mit Symbol; passen sie nicht in die Breite, laesst sich die Leiste waagrecht rollen
+        val farben = MaterialTheme.colorScheme
+        val kartenform = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.Bottom) {
             OrtReiter.entries.forEach { r ->
                 val n = anzahl(r)
                 val text = stringResource(r.titel) + if (n > 0 && r != OrtReiter.Daten && r != OrtReiter.Koordinaten) " ($n)" else ""
+                val bild = Symbole.bild(when (r) {
+                    OrtReiter.Daten -> "daten"
+                    OrtReiter.Personen -> "verwandte"
+                    OrtReiter.Geschichte -> "uhr"
+                    OrtReiter.Notizen -> "notiz"
+                    OrtReiter.Quellen -> "quellen"
+                    OrtReiter.Medien -> "fotos"
+                    OrtReiter.Koordinaten -> "orte"
+                })
                 Tab(selected = r == reiter, onClick = { reiter = r }, text = {
+                    if (bild != null) androidx.compose.foundation.Image(bild, null, Modifier.size(18.dp))
                     Text(text, maxLines = 1, color = if (n == 0 && pflege == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface)
                 })
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, kartenform).background(farben.surface, kartenform)
+            .border(1.dp, farben.primary.copy(alpha = 0.45f), kartenform).clip(kartenform)) {
             when (reiter) {
-                OrtReiter.Personen -> Rollbar { Personen(o, viewModel, onBlatt) }
-                OrtReiter.Geschichte -> Rollbar { Geschichte(o, viewModel, onBlatt) }
+                OrtReiter.Personen -> Rollbar(0.dp) { Personen(o, viewModel, onBlatt) }
+                OrtReiter.Geschichte -> Rollbar(0.dp) { Geschichte(o, viewModel, onBlatt) }
                 OrtReiter.Daten -> Rollbar { Daten(o, onWahl, openWeb, viewModel?.client?.userAgent, pflege) }
                 OrtReiter.Notizen -> Rollbar { OrtNotizen(o, pflege) }
-                OrtReiter.Quellen -> Rollbar { OrtQuellen(o, pflege, openWeb) }
+                OrtReiter.Quellen -> Rollbar(0.dp) { OrtQuellen(o, pflege, openWeb) }
                 OrtReiter.Medien -> Rollbar { OrtMedien(o, pflege, openWeb) }
                 OrtReiter.Koordinaten -> Koordinaten(o, openWeb)
             }
@@ -417,10 +442,11 @@ private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String)
 }
 
 @Composable
-private fun Rollbar(inhalt: @Composable () -> Unit) {
+private fun Rollbar(abstand: androidx.compose.ui.unit.Dp = 6.dp, inhalt: @Composable () -> Unit) {
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { inhalt() }
+        // gestreifte Listen stehen ohne Abstand zwischen den Zeilen
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(abstand)) { inhalt() }
         SenkrechteLeiste(scroll)
     }
 }
@@ -460,10 +486,10 @@ private fun Geschichte(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((Stri
     val eintraege = geschichte(o)
     if (eintraege.isEmpty()) { Leer(); return }
     Text(stringResource(Res.string.desk_place_history_hint), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-    eintraege.forEach { e ->
-        Row(Modifier.fillMaxWidth().fokusRahmen()
+    eintraege.forEachIndexed { nummer, e ->
+        Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
             .then(if (e.xref != null && viewModel != null) Modifier.combinedClickable(onDoubleClick = { if (onBlatt != null) onBlatt(e.xref) else viewModel.setRoot(e.xref) }) { viewModel.select(e.xref) } else Modifier)
-            .padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+            .padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
             Text(e.datum, Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Column(Modifier.weight(1f)) {
                 if (e.amOrt) {
@@ -486,35 +512,38 @@ private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String
     val farben = MaterialTheme.colorScheme
     if (o.individuals.isEmpty() && o.families.isEmpty()) Leer()
     val bedienung = stringResource(if (onBlatt != null) Res.string.desk_place_person_hint_sheet else Res.string.desk_place_person_hint)
-    o.individuals.forEach { p ->
+    val bf = de.bgghome.webtrees.nativ.ui.treeColors
+    o.individuals.forEachIndexed { nummer, p ->
         val name = registerName(p.person(), stringResource(Res.string.person_private), stringResource(Res.string.person_no_name))
         // Beim Darueberfahren: Name, Lebensdaten, die Ereignisse hier und wie man die Person oeffnet
         val tipp = listOf(p.name.ifBlank { name }, p.lifespan, ereignisse(p.facts), bedienung).filter(String::isNotBlank).joinToString("\n")
         Tipp(tipp) {
-            Row(Modifier.fillMaxWidth().fokusRahmen()
+            Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
                 .combinedClickable(enabled = !p.isPrivate && viewModel != null,
                     onDoubleClick = { if (onBlatt != null) onBlatt(p.xref) else viewModel?.setRoot(p.xref) }) { viewModel?.select(p.xref) }
-                .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                .padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape)
+                    .border(1.dp, bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))
                 Text(name + jahre(p.person()).let { if (it.isNotEmpty()) "  $it" else "" },
                     Modifier.width(340.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(ereignisse(p.facts), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
             }
         }
     }
-    if (o.moreIndividuals > 0) Text(stringResource(Res.string.desk_source_more, o.moreIndividuals), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+    if (o.moreIndividuals > 0) Text(stringResource(Res.string.desk_source_more, o.moreIndividuals), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
     if (o.families.isNotEmpty()) {
-        Text(stringResource(Res.string.desk_place_families), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        HorizontalDivider(color = farben.outlineVariant)
+        de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_place_families), Modifier.padding(top = 10.dp, bottom = 4.dp))
     }
-    o.families.forEach { f ->
+    o.families.forEachIndexed { nummer, f ->
         // Klick waehlt den Ehemann (sonst die Ehefrau) - die Familie selbst hat keine eigene Ansicht
         val wer = f.husband ?: f.wife
-        Row(Modifier.fillMaxWidth().fokusRahmen().clickable(enabled = wer != null && viewModel != null) { wer?.let { viewModel?.select(it) } }.padding(vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
+            .clickable(enabled = wer != null && viewModel != null) { wer?.let { viewModel?.select(it) } }.padding(horizontal = 8.dp, vertical = 5.dp)) {
             Text(f.name, Modifier.width(340.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(ereignisse(f.facts), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         }
     }
-    if (o.moreFamilies > 0) Text(stringResource(Res.string.desk_source_more, o.moreFamilies), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+    if (o.moreFamilies > 0) Text(stringResource(Res.string.desk_source_more, o.moreFamilies), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
 }
 
 @Composable
@@ -953,14 +982,14 @@ private fun OrtNotizen(o: PlaceDetail, pflege: OrtPflege?) {
     OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 8,
         label = { Text(stringResource(Res.string.fact_note)) })
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = {
+        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_save), {
             speichert = true; fehler = null
             scope.launch {
                 runCatching { withContext(Dispatchers.IO) { pflege.viewModel.client.savePlace(pflege.tree, de.bgghome.webtrees.nativ.api.PlaceRequest(o.name, note = text.trim())) } }
                     .onSuccess { pflege.onGeaendert() }.onFailure { fehler = meldung(it) }
                 speichert = false
             }
-        }, enabled = text.trim() != alt.trim() && !speichert, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.action_save)) }
+        }, aktiv = text.trim() != alt.trim() && !speichert, symbol = Symbole.bild("speichern"))
         fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
     notizen.drop(1).forEach { SelectionContainer { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) } }
@@ -971,11 +1000,12 @@ private fun OrtNotizen(o: PlaceDetail, pflege: OrtPflege?) {
 private fun OrtQuellen(o: PlaceDetail, pflege: OrtPflege?, openWeb: ((String) -> Unit)? = null) {
     val q = o.location?.sources.orEmpty()
     if (q.isEmpty() && pflege == null) Leer()
-    q.forEach { s ->
+    val farben = MaterialTheme.colorScheme
+    q.forEachIndexed { nummer, s ->
         val titel = s.title ?: s.xref.orEmpty()
         // Eine Quelle als reiner Text kann eine Internetadresse sein (so schreiben es andere Programme) - dann anklickbar
         val adresse = titel.trim().takeIf { s.xref == null && (it.startsWith("http://") || it.startsWith("https://")) }
-        Row {
+        Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 8.dp, vertical = 5.dp)) {
             Text(titel, Modifier.width(360.dp).then(if (adresse != null && openWeb != null) Modifier.clickable { openWeb(adresse) } else Modifier),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                 color = if (adresse != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
@@ -985,9 +1015,8 @@ private fun OrtQuellen(o: PlaceDetail, pflege: OrtPflege?, openWeb: ((String) ->
     if (pflege == null) return
     var ziel by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    OutlinedButton(onClick = { scope.launch { runCatching { pflege.locXref(o) }.onSuccess { ziel = it } } }, shape = MaterialTheme.shapes.small) {
-        Text("+ " + stringResource(Res.string.desk_cite_add))
-    }
+    de.bgghome.webtrees.deskui.Knopf("+ " + stringResource(Res.string.desk_cite_add), { scope.launch { runCatching { pflege.locXref(o) }.onSuccess { ziel = it } } },
+        Modifier.padding(top = 8.dp), symbol = Symbole.bild("quellen"))
     ziel?.let { x -> ZitatDialog(ZitatZiel(x, null, null, null), pflege.tree, pflege.viewModel, onDismiss = { ziel = null; pflege.onGeaendert() }) }
 }
 
@@ -1046,11 +1075,9 @@ private fun OrtMedien(o: PlaceDetail, pflege: OrtPflege?, openWeb: (String) -> U
             onBearbeiten = if (pflege != null) ({ x -> bearbeiten = x }) else null)
         if (pflege != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, shape = MaterialTheme.shapes.small) {
-                    Text(stringResource(Res.string.desk_source_add_file))
-                }
-                OutlinedButton(onClick = { scope.launch { runCatching { pflege.locXref(o) }.onSuccess { waehlen = it }.onFailure { fehler = meldung(it) } } },
-                    shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_media_existing)) }
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, symbol = Symbole.bild("neu"))
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_media_existing),
+                    { scope.launch { runCatching { pflege.locXref(o) }.onSuccess { waehlen = it }.onFailure { fehler = meldung(it) } } }, symbol = Symbole.bild("fotos"))
             }
             Text(stringResource(Res.string.desk_media_drop_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

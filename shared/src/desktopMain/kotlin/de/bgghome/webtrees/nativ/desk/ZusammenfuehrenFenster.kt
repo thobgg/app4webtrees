@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +35,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -56,6 +62,8 @@ import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.UiState
 import de.bgghome.webtrees.nativ.ui.WtAlertDialog
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -107,13 +115,19 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
             }
         },
     ) {
-        Surface(Modifier.fillMaxSize(), color = farben.surface) {
+        // Grund cremefarben, die Listen auf einer weissen Karte mit Schatten unter den Reitern
+        val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+        Surface(Modifier.fillMaxSize(), color = de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background) {
             Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TabRow(selectedTabIndex = reiter) {
-                    Tab(selected = reiter == 0, onClick = { reiter = 0 }, text = { Text(stringResource(Res.string.desk_merge_pairs) + (paare?.let { " (${it.size})" } ?: "")) })
-                    Tab(selected = reiter == 1, onClick = { reiter = 1 }, text = { Text(stringResource(Res.string.desk_merge_log) + (protokoll?.getOrNull()?.let { " (${it.size})" } ?: "")) })
-                }
-                meldung?.let { Text(it, color = farben.primary, style = MaterialTheme.typography.bodyMedium) }
+                de.bgghome.webtrees.deskui.Reiter(
+                    listOf(
+                        stringResource(Res.string.desk_merge_pairs) + (paare?.let { " (${it.size})" } ?: ""),
+                        stringResource(Res.string.desk_merge_log) + (protokoll?.getOrNull()?.let { " (${it.size})" } ?: ""),
+                    ),
+                    reiter, { reiter = it }, Modifier.padding(start = 8.dp), bilder = listOf("verwandte", "verlauf").map(Symbole::bild),
+                )
+                Column(Modifier.weight(1f).fillMaxWidth().offset(y = (-9).dp).shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                meldung?.let { Text(it, Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp), color = farben.primary, style = MaterialTheme.typography.bodyMedium) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (reiter == 0) Paare(baum, paare, openSheet, onPaar = { paar = it })
                     else Protokoll(protokoll, onRueckgaengig = { e ->
@@ -127,11 +141,12 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
                         }
                     })
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Knopf(stringResource(Res.string.desk_merge_add), baum?.getOrNull() != null) { hinzufuegen = true }
-                    Knopf(stringResource(Res.string.desk_check_rerun), true) { neu++ }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_merge_add), { hinzufuegen = true }, aktiv = baum?.getOrNull() != null, symbol = Symbole.bild("neu"))
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ }, symbol = Symbole.bild("pruefung"))
                     Spacer(Modifier.weight(1f))
-                    Knopf(stringResource(Res.string.action_close), true, onClose)
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
             }
         }
@@ -153,15 +168,14 @@ private fun Paare(baum: Result<TreeExport>?, paare: List<Dublette>?, openSheet: 
     val b = baum?.getOrNull()
     when {
         baum == null || (b != null && paare == null) -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        b == null -> Text(meldung(baum.exceptionOrNull()), color = farben.error)
+        b == null -> Text(meldung(baum.exceptionOrNull()), Modifier.padding(12.dp), color = farben.error)
         else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(Res.string.desk_merge_hint), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-            if (paare.isNullOrEmpty()) Text(stringResource(Res.string.desk_merge_none), Modifier.padding(vertical = 20.dp), color = farben.onSurfaceVariant)
-            else Box(Modifier.fillMaxWidth().weight(1f).border(1.dp, farben.outlineVariant)) {
+            Text(stringResource(Res.string.desk_merge_hint), Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+            if (paare.isNullOrEmpty()) Text(stringResource(Res.string.desk_merge_none), Modifier.padding(horizontal = 12.dp, vertical = 20.dp), color = farben.onSurfaceVariant)
+            else Box(Modifier.fillMaxWidth().weight(1f)) {
                 LazyColumn {
-                    items(paare, key = { it.schluessel }) { p ->
-                        PaarZeile(p, b, openSheet, onPaar)
-                        HorizontalDivider(color = farben.outlineVariant)
+                    itemsIndexed(paare, key = { _, it -> it.schluessel }) { nummer, p ->
+                        PaarZeile(p, b, nummer, openSheet, onPaar)
                     }
                 }
             }
@@ -170,11 +184,12 @@ private fun Paare(baum: Result<TreeExport>?, paare: List<Dublette>?, openSheet: 
 }
 
 @Composable
-private fun PaarZeile(p: Dublette, b: TreeExport, openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit) {
+private fun PaarZeile(p: Dublette, b: TreeExport, nummer: Int, openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit) {
     val farben = MaterialTheme.colorScheme
     var richtung by remember(p.schluessel) { mutableStateOf(p) }
     val a = b.person(richtung.bleibt); val z = b.person(richtung.geht)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // gestreift wie die uebrigen Listen
+    Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(p.regel, Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
         Column(Modifier.weight(1f)) {
             PersonText(a, richtung.bleibt, true, openSheet)
@@ -192,6 +207,10 @@ private fun PersonText(p: Person?, xref: String, bleibt: Boolean, openSheet: (St
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(if (bleibt) stringResource(Res.string.desk_merge_keeps) else stringResource(Res.string.desk_merge_goes), Modifier.width(110.dp),
             style = MaterialTheme.typography.labelSmall, color = farben.onSurfaceVariant)
+        // Punkt in der Geschlechtsfarbe; ohne Datensatz bleibt der Platz frei
+        val bf = de.bgghome.webtrees.nativ.ui.treeColors
+        if (p != null) Box(Modifier.padding(end = 8.dp).size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), CircleShape).border(1.dp, bf.forSex(p.sex), CircleShape))
+        else Spacer(Modifier.padding(end = 8.dp).size(11.dp))
         Text((p?.name ?: xref) + "  (" + xref + ")" + (p?.lifespan?.takeIf { it.isNotBlank() }?.let { "  $it" } ?: ""),
             Modifier.clickable { openSheet(xref) }, style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (bleibt) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -204,12 +223,13 @@ private fun Protokoll(protokoll: Result<List<MergeEntry>>?, onRueckgaengig: (Mer
     val liste = protokoll?.getOrNull()
     when {
         protokoll == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        liste == null -> Text(meldung(protokoll.exceptionOrNull()), color = farben.error)
-        liste.isEmpty() -> Text(stringResource(Res.string.desk_merge_log_none), Modifier.padding(vertical = 20.dp), color = farben.onSurfaceVariant)
-        else -> Box(Modifier.fillMaxSize().border(1.dp, farben.outlineVariant)) {
+        liste == null -> Text(meldung(protokoll.exceptionOrNull()), Modifier.padding(12.dp), color = farben.error)
+        liste.isEmpty() -> Text(stringResource(Res.string.desk_merge_log_none), Modifier.padding(horizontal = 12.dp, vertical = 20.dp), color = farben.onSurfaceVariant)
+        else -> Box(Modifier.fillMaxSize()) {
             LazyColumn {
-                items(liste, key = { it.id }) { e ->
-                    Row(Modifier.fillMaxWidth().background(if (e.undone != null) farben.surfaceVariant.copy(alpha = 0.5f) else farben.surface).padding(horizontal = 10.dp, vertical = 6.dp),
+                itemsIndexed(liste, key = { _, it -> it.id }) { nummer, e ->
+                    // gestreift; Zurueckgenommenes bleibt grau abgesetzt
+                    Row(Modifier.fillMaxWidth().background(if (e.undone != null) farben.surfaceVariant.copy(alpha = 0.5f) else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(Res.string.desk_merge_log_entry, "${e.removedName} (${e.removed})", "${e.name} (${e.xref})"),
@@ -220,7 +240,6 @@ private fun Protokoll(protokoll: Result<List<MergeEntry>>?, onRueckgaengig: (Mer
                         }
                         OutlinedButton(onClick = { onRueckgaengig(e) }, enabled = e.undone == null, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_merge_undo)) }
                     }
-                    HorizontalDivider(color = farben.outlineVariant)
                 }
             }
         }
