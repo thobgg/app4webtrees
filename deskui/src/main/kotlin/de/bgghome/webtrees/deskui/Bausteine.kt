@@ -327,7 +327,7 @@ fun EinzelReiter(gewaehlt: Boolean, onWahl: () -> Unit, modifier: Modifier = Mod
                 if (gewaehlt) drawRect(f.akzent, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 2.dp.toPx(), 3.dp.toPx()))
             }
             .hoverable(quelle).clickable(quelle, indication = null, role = Role.Tab, onClick = onWahl)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) { inhalt() }
 }

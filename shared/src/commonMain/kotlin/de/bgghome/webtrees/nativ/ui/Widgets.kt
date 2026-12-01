@@ -1,5 +1,10 @@
 package de.bgghome.webtrees.nativ.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -134,6 +139,31 @@ fun PersonRow(
         else -> AnnotatedString(person.name)
     }
     val place = Ortsanzeige.kurz(person.birth?.place?.name, person.birth?.place?.short)
+
+    // Am PC eine dichte Zeile: Punkt in der Geschlechtsfarbe, Name, daneben Lebensjahre und Ort; Auswahl voll in Akzentfarbe
+    if (LocalDeskTeile.current != null) {
+        val colors = MaterialTheme.colorScheme
+        val baum = treeColors
+        val schrift = if (selected) colors.onPrimary else colors.onSurface
+        val zweit = if (selected) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().heightIn(min = 28.dp).background(if (selected) colors.primary else Color.Transparent)
+                .then(if (onClick != null && !person.isPrivate) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 10.dp, vertical = 3.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            androidx.compose.foundation.layout.Box(Modifier.size(11.dp).background(baum.fillForSex(person.sex) ?: baum.forSex(person.sex), androidx.compose.foundation.shape.CircleShape)
+                .border(1.dp, baum.forSex(person.sex), androidx.compose.foundation.shape.CircleShape))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                if (label != null) Text(label, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1)
+                Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!person.isPrivate) Text(listOf(person.lifespan, place).filter { it.isNotBlank() }.joinToString(" · "), Modifier.padding(start = 10.dp),
+                style = MaterialTheme.typography.bodyMedium, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (trailing != null) { androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp)); trailing() }
+        }
+        return
+    }
 
     ListItem(
         leadingContent = { Avatar(person, 44.dp) },
