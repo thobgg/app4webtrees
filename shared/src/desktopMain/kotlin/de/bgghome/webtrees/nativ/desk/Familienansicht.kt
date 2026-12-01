@@ -1,6 +1,10 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.meldung
@@ -21,7 +25,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -86,14 +89,14 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource as StringResourceRef
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Familienansicht: das Paar als grosse Karten in der Mitte, darueber die Vorfahren beider Partner in waehlbarer Tiefe
- * (2 bis 4 Generationen, oben die aeltesten als kleine Kaesten), darunter die Statuszeile der Partnerschaft (Heiraten,
- * Zahl der Kinder, Kind hinzufuegen) und die Kinder als Kaesten nebeneinander mit ihren Partnern und Enkeln. Hat der
- * Proband mehrere Ehen, steht jede auf einem eigenen Reiter. Ein Klick waehlt eine Person (Personentafel rechts), ein
+ * Familienansicht in drei festen Baendern, mittig im Fenster: oben die Vorfahren beider Partner (je Seite vier Grosseltern
+ * und zwei Eltern, Unbekannte als blasse Platzhalter), in der Mitte das Paar als zwei gleich grosse Karten mit dem
+ * Heiratszeichen dazwischen, unten die Kinder als nummerierte Kaesten fester Breite (hoechstens vier je Reihe) mit ihren
+ * Partnern und Enkeln. Die Heiraten und die Zahl der Kinder stehen im Kopfband. Hat der Proband mehrere Ehen, steht jede
+ * auf einem eigenen Reiter. Ein Klick waehlt eine Person (Personentafel rechts), ein
  * Doppelklick macht sie zum Probanden - so geht man durch die Familien nach oben und unten.
  * Die Daten kommen aus der Personenabfrage des Probanden und seines Partners, den Ahnentafeln beider (Vorfahren) und
  * der Nachfahrenabfrage des Probanden (Partner und Kinder der Kinder) - nicht aus dem Baum-Export.
@@ -124,15 +127,11 @@ private fun ereignisZeile(zeichen: String, e: EventJson?): String? {
     return if (datum.isBlank() && ort.isBlank()) null else "$zeichen " + listOf(datum, ort).filter(String::isNotBlank).joinToString(", ")
 }
 
-private const val GEN_MIN = 2
-private const val GEN_MAX = 4
-
 @Composable
 fun DeskFamilie(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)? = null, onSuche: (() -> Unit)? = null) {
     val root = state.root
     val tree = state.tree?.name
     var neu by remember { mutableIntStateOf(0) }
-    var generationen by remember { mutableIntStateOf((DeskLayout.prefs.getString("familie_gen", null)?.toIntOrNull() ?: 4).coerceIn(GEN_MIN, GEN_MAX)) }
     // Nach dem Speichern (Verwandte hinzufuegen, Ereignis) neu laden
     var warBeschaeftigt by remember { mutableStateOf(false) }
     LaunchedEffect(state.busy) { if (warBeschaeftigt && !state.busy) neu++; warBeschaeftigt = state.busy }
@@ -151,12 +150,12 @@ fun DeskFamilie(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         value = if (partnerXref == null || tree == null) null
         else withContext(Dispatchers.IO) { runCatching { viewModel.client.individual(tree, partnerXref) }.getOrNull() }
     }
-    // Vorfahren beider Partner ab der Grosselterngeneration (die Eltern stehen schon in der Personenabfrage)
-    val ahnen by produceState<Map<String, List<Ancestor>>>(emptyMap(), root, partnerXref, tree, neu, generationen) {
-        if (root == null || tree == null || generationen < 3) { value = emptyMap(); return@produceState }
+    // Grosseltern beider Partner (die Eltern stehen schon in der Personenabfrage)
+    val ahnen by produceState<Map<String, List<Ancestor>>>(emptyMap(), root, partnerXref, tree, neu) {
+        if (root == null || tree == null) { value = emptyMap(); return@produceState }
         value = withContext(Dispatchers.IO) {
             listOfNotNull(root, partnerXref).associateWith { x ->
-                runCatching { viewModel.client.pedigree(tree, x, generationen).ancestors.filter { it.n >= 4 } }.getOrNull().orEmpty()
+                runCatching { viewModel.client.pedigree(tree, x, 3).ancestors.filter { it.n in 4..7 } }.getOrNull().orEmpty()
             }
         }
     }
@@ -188,31 +187,54 @@ fun DeskFamilie(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
             fehler != null -> Text(meldung(fehler), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
             p == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
             else -> Familie(state, viewModel, openWeb, openSheet, onSuche, PaarDaten(p, partner?.takeIf { it.person.xref == partnerXref }, ahnen, nachfahren),
-                familien, familie, reiter, onReiter = { reiter = it }, generationen = generationen,
-                onGenerationen = { generationen = it.coerceIn(GEN_MIN, GEN_MAX); DeskLayout.prefs.putString("familie_gen", generationen.toString()) })
+                familien, familie, reiter, onReiter = { reiter = it })
         }
     }
 }
+
+/** Form aller Kaesten und Karten der Ansicht. */
+private val KASTEN = RoundedCornerShape(6.dp)
+/** Breite der drei Baender: hoechstens so breit, darunter mit dem Fenster schmaler, unter dem Mindestmass wird verkleinert. */
+private val INHALT_MAX = 1180.dp
+private val INHALT_MIN = 800.dp
+private val RAND = 24.dp
+private val AHN_ABSTAND = 8.dp
+private val GROSS_HOEHE = 68.dp
+private val ELTERN_HOEHE = 62.dp
+private val KIND_BREITE = 276.dp
+private val KIND_ABSTAND = 14.dp
+private val KIND_HOEHE = 88.dp
+/** Platz links neben dem Kinderblock fuer die Linie zu weiteren Reihen. */
+private val STAMM_RAND = 14.dp
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Familie(
     state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)?, onSuche: (() -> Unit)?, daten: PaarDaten,
-    familien: List<FamilyJson>, familie: FamilyJson?, reiter: Int, onReiter: (Int) -> Unit, generationen: Int, onGenerationen: (Int) -> Unit,
+    familien: List<FamilyJson>, familie: FamilyJson?, reiter: Int, onReiter: (Int) -> Unit,
 ) {
     val p = daten.proband.person
     val canEdit = state.tree?.canEdit == true
     // Mann links, Frau rechts; ohne Familie steht der Proband auf seiner Seite allein
     val mann = familie?.husband ?: p.takeIf { it.sex != "F" }
     val frau = familie?.wife ?: p.takeIf { it.sex == "F" }
-    fun elternVon(x: Person?): FamilyJson? = when (x?.xref) {
+    fun detailVon(x: Person?): IndividualDetail? = when (x?.xref) {
         null -> null
-        p.xref -> daten.proband.parentFamilies.firstOrNull()
-        daten.partner?.person?.xref -> daten.partner.parentFamilies.firstOrNull()
+        p.xref -> daten.proband
+        daten.partner?.person?.xref -> daten.partner
         else -> null
+    }
+    fun elternVon(x: Person?): FamilyJson? = detailVon(x)?.parentFamilies?.firstOrNull()
+    // Geschwister einer Person des Paars, Halbgeschwister mit Kennzeichen
+    fun geschwisterVon(x: Person): List<Pair<Person, Boolean>> {
+        val d = detailVon(x) ?: return emptyList()
+        val voll = d.parentFamilies.flatMap { it.children }.filter { it.xref != x.xref }.distinctBy { it.xref }
+        val halb = d.halfSiblings().map { it.person }.filter { h -> voll.none { it.xref == h.xref } }
+        return voll.map { it to false } + halb.map { it to true }
     }
     val karte = KartenAktionen(state, viewModel, openWeb, openSheet, canEdit)
     val scroll = rememberScrollState()
+    val quer = rememberScrollState()
     val farben = MaterialTheme.colorScheme
     val kinder = familie?.children.orEmpty()
 
@@ -220,7 +242,7 @@ private fun Familie(
     var zoomWahl by remember { mutableStateOf<Float?>(null) }
     val zoomAkt = remember { mutableStateOf(1f) }
     Column(Modifier.fillMaxSize()) {
-        // ── Kopfband: das Paar mit Namen und Kinderzahl ──
+        // ── Kopfband: links das Paar mit Namen, rechts die Heiraten und die Kinderzahl ──
         val kinderZahl = familie?.children?.size ?: 0
         val titel = listOfNotNull(mann?.let { if (it.isPrivate) stringResource(Res.string.person_private) else klarName(it) }, frau?.let { if (it.isPrivate) stringResource(Res.string.person_private) else klarName(it) })
             .joinToString(" & ").ifBlank { klarName(p) }
@@ -228,9 +250,30 @@ private fun Familie(
         Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(farben.primary, hellTitel, 0.82f), 1f to androidx.compose.ui.graphics.lerp(farben.primary, hellTitel, 0.62f)))
             .padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = farben.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (familie != null) Text(stringResource(Res.string.desk_family_children, kinderZahl), style = MaterialTheme.typography.bodyMedium, color = farben.onSurface)
+            Column(Modifier.weight(1.3f).padding(start = 16.dp), horizontalAlignment = Alignment.End) {
+                val stil = MaterialTheme.typography.bodyMedium
+                if (familie == null) Text(stringResource(Res.string.desk_family_no_partner), style = stil, color = farben.onSurface)
+                else {
+                    // Alle Heiraten der Familie (standesamtlich und kirchlich), nicht nur die erste; ohne MARR-Fakt die Kurzform
+                    val heiraten = familie.facts.filter { it.tag == "MARR" }
+                    if (heiraten.isEmpty()) {
+                        val datum = familie.marriage?.date?.text.orEmpty(); val ort = Ortsanzeige.text(familie.marriage?.place?.name)
+                        Text(if (datum.isBlank() && ort.isBlank()) stringResource(Res.string.desk_family_status_none)
+                            else stringResource(Res.string.desk_family_status_married) + ": " + listOf(datum, ort).filter(String::isNotBlank).joinToString(", "),
+                            style = stil, color = farben.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else heiraten.forEach { h ->
+                        val datum = h.date?.text.orEmpty(); val ort = Ortsanzeige.text(h.place?.name)
+                        Text(faktLabelMitArt(h) + ": " + listOf(datum, ort).filter(String::isNotBlank).joinToString(", ").ifBlank { "–" },
+                            style = stil, color = farben.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            if (familie != null) {
+                Text("  ·  ", style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
+                Text(stringResource(Res.string.desk_family_children, kinderZahl), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = farben.onSurface)
+            }
         }
-        // ── Zweite Leiste: Person hinzufuegen, Gehe zu, Generationen, Zoom ──
+        // ── Zweite Leiste: Person hinzufuegen, Gehe zu, Zoom ──
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (canEdit) {
                 var offen by remember { mutableStateOf(false) }
@@ -252,14 +295,7 @@ private fun Familie(
             onSuche?.let { de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_goto) + " …", it, symbol = Symbole.bild("suchen")) }
             Spacer(Modifier.weight(1f))
             Text("${(zoomAkt.value * 100).roundToInt()} %", Modifier.clickable { zoomWahl = null }, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
-            Spacer(Modifier.width(12.dp))
-            var genOffen by remember { mutableStateOf(false) }
-            Box {
-                de.bgghome.webtrees.deskui.Knopf(pluralStringResource(Res.plurals.tree_generations_n, generationen, generationen) + "  ▾", { genOffen = true })
-                androidx.compose.material3.DropdownMenu(expanded = genOffen, onDismissRequest = { genOffen = false }) {
-                    (GEN_MIN..GEN_MAX).forEach { g -> de.bgghome.webtrees.nativ.ui.DropdownMenuItem(text = { Text(pluralStringResource(Res.plurals.tree_generations_n, g, g)) }, onClick = { genOffen = false; onGenerationen(g) }) }
-                }
-            }
+            Spacer(Modifier.width(8.dp))
         }
         val zoomJetzt by androidx.compose.runtime.rememberUpdatedState(zoomAkt.value)
         Box(Modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll, PointerEventPass.Initial) { e ->
@@ -270,62 +306,21 @@ private fun Familie(
         }) {
           androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
           val fensterHoehe = maxHeight
-          Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
-          Eingepasst(zoomWahl, fensterHoehe, onZoom = { zoomAkt.value = it }) { gesamtBreite ->
-          Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
-          Column {
-
-            // ── Vorfahren ab den Grosseltern: oben die aelteste Generation, je Seite 2^(g-1) Plaetze ──
-            for (g in generationen downTo 3) {
-                val von = 1 shl (g - 1); val bis = (1 shl g) - 1
-                val zeile = listOf(mann, frau).map { s -> s?.let { daten.ahnen[it.xref] }.orEmpty().filter { it.n in von..bis } }
-                if (zeile.all { it.isEmpty() }) continue
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    zeile.forEach { seite ->
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                for (n in von..bis) {
-                                    val a = seite.firstOrNull { it.n == n }
-                                    Box(Modifier.weight(1f)) { if (a != null) AhnKarte(a.person, g, karte) else Spacer(Modifier.fillMaxWidth()) }
-                                }
-                            }
-                            // Jedes Elternpaar dieser Reihe laeuft in einer Linie zu seinem Kind in der Reihe darunter zusammen
-                            if (seite.isNotEmpty()) Verbindungen(bis - von + 1, seite.map { it.n - von }.toSet())
-                        }
-                    }
-                }
-            }
-
-            // ── Eltern beider Partner ──
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                listOf(mann, frau).forEach { kind ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (kind != null && !kind.isPrivate) {
-                            val eltern = elternVon(kind)
-                            Text(stringResource(Res.string.desk_family_parents_of, klarName(kind)), style = MaterialTheme.typography.labelMedium,
-                                color = farben.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(Modifier.weight(1f)) { PersonKarte(eltern?.husband, stringResource(Res.string.desk_unknown_father), karte, kind.xref, "father") }
-                                Box(Modifier.weight(1f)) { PersonKarte(eltern?.wife, stringResource(Res.string.desk_unknown_mother), karte, kind.xref, "mother") }
-                            }
-                            Verbindungen(2, setOfNotNull(eltern?.husband?.let { 0 }, eltern?.wife?.let { 1 }), hoehe = 22.dp)
-                        }
-                    }
-                }
-            }
-
-            // ── Geschwister des Probanden (Halbgeschwister mit ½) ──
-            val voll = daten.proband.parentFamilies.flatMap { it.children }.filter { it.xref != p.xref }.distinctBy { it.xref }
-            val halb = daten.proband.halfSiblings().map { it.person }.filter { h -> voll.none { it.xref == h.xref } }
-            if (voll.isNotEmpty() || halb.isNotEmpty()) {
-                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(Res.string.desk_family_siblings_of, klarName(p)), style = MaterialTheme.typography.labelMedium,
-                        color = farben.onSurfaceVariant, modifier = Modifier.padding(top = 5.dp, end = 4.dp))
-                    (voll.map { it to false } + halb.map { it to true }).forEach { (g, istHalb) -> GeschwisterChip(g, istHalb, karte) }
-                }
-            }
+          val fensterBreite = maxWidth
+          Box(Modifier.fillMaxSize().verticalScroll(scroll).horizontalScroll(quer)) {
+          Eingepasst(zoomWahl, fensterHoehe, fensterBreite, INHALT_MIN + RAND * 2, INHALT_MAX + RAND * 2, onZoom = { zoomAkt.value = it }) { gesamtBreite ->
+          // Die drei Baender stehen mittig; jede Seite des Paars ist gleich breit, dazwischen der Platz fuer das Heiratszeichen
+          val b = (gesamtBreite - RAND * 2).coerceIn(INHALT_MIN, INHALT_MAX)
+          val mitte = (b * 0.08f).coerceIn(56.dp, 96.dp)
+          val seite = (b - mitte) / 2
+          val linie = treeColors.connector
+          val hatKinder = familie != null && kinder.isNotEmpty()
+          // Die Linie vom Heiratszeichen zu den Kindern laeuft durch alles, was zwischen Paar und Kinderreihe steht
+          fun Modifier.mittelLinie(): Modifier = if (!hatKinder) this else drawBehind {
+              drawLine(linie, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.5.dp.toPx())
+          }
+          Box(Modifier.width(gesamtBreite).padding(vertical = 10.dp), contentAlignment = Alignment.TopCenter) {
+          Column(Modifier.width(b)) {
 
             // ── Reiter: eine Ehe je Reiter ──
             if (familien.size > 1) {
@@ -341,70 +336,86 @@ private fun Familie(
                 Spacer(Modifier.height(12.dp))
             }
 
-          }
-          Column {
-            // ── Das Paar als Karten ──
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Box(Modifier.weight(1f)) { PaarKarte(mann, unbekannterPartner("F"), karte, if (familie == null) p.xref else null) }
-                Box(Modifier.width(56.dp).heightIn(min = 170.dp), contentAlignment = Alignment.Center) {
-                    Text(if (familie != null) "⚭" else "", style = MaterialTheme.typography.headlineSmall, color = farben.onSurfaceVariant)
-                }
-                Box(Modifier.weight(1f)) { PaarKarte(frau, unbekannterPartner("M"), karte, if (familie == null) p.xref else null) }
-            }
-
-            // ── Statuszeile der Partnerschaft: Heiraten, Zahl der Kinder, Kind hinzufuegen ──
-            Spacer(Modifier.height(10.dp))
-            Row(
-                Modifier.fillMaxWidth().background(farben.surfaceVariant.copy(alpha = 0.5f), MaterialTheme.shapes.small).padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    if (familie == null) Text(stringResource(Res.string.desk_family_no_partner), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-                    else {
-                        // Alle Heiraten der Familie (standesamtlich und kirchlich), nicht nur die erste; ohne MARR-Fakt die Kurzform
-                        val heiraten = familie.facts.filter { it.tag == "MARR" }
-                        if (heiraten.isEmpty()) {
-                            val datum = familie.marriage?.date?.text.orEmpty(); val ort = Ortsanzeige.text(familie.marriage?.place?.name)
-                            Text(if (datum.isBlank() && ort.isBlank()) stringResource(Res.string.desk_family_status_none)
-                                else stringResource(Res.string.desk_family_status_married) + ": " + listOf(datum, ort).filter(String::isNotBlank).joinToString(", "),
-                                style = MaterialTheme.typography.bodySmall)
-                        } else heiraten.forEach { h ->
-                            val datum = h.date?.text.orEmpty(); val ort = Ortsanzeige.text(h.place?.name)
-                            Text(faktLabelMitArt(h) + ": " + listOf(datum, ort).filter(String::isNotBlank).joinToString(", ").ifBlank { "–" },
-                                style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // ── Band 1, Vorfahren: je Seite oben die vier Grosseltern, darunter die Eltern, Linien bis zur Person ──
+            Row(Modifier.fillMaxWidth()) {
+                listOf(mann, frau).forEachIndexed { i, kind ->
+                    if (i == 1) Spacer(Modifier.width(mitte))
+                    Column(Modifier.width(seite)) {
+                        if (kind != null && !kind.isPrivate) {
+                            val eltern = elternVon(kind)
+                            val gross = daten.ahnen[kind.xref].orEmpty()
+                            val grossBreite = (seite - AHN_ABSTAND * 3) / 4
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AHN_ABSTAND)) {
+                                for (n in 4..7) Box(Modifier.weight(1f)) {
+                                    val a = gross.firstOrNull { it.n == n }
+                                    if (a != null) Kasten(a.person, karte, GROSS_HOEHE, bild = if (grossBreite >= 112.dp) 24.dp else null, klein = true, dick = false)
+                                    else LeereKarte(GROSS_HOEHE, stringResource(Res.string.unknown_person), karte, null, null, klein = true)
+                                }
+                            }
+                            Verbindungen(4, AHN_ABSTAND)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AHN_ABSTAND)) {
+                                val elternBreite = (seite - AHN_ABSTAND) / 2
+                                Box(Modifier.weight(1f)) { PersonKarte(eltern?.husband, stringResource(Res.string.desk_unknown_father), karte, kind.xref, "father", elternBreite) }
+                                Box(Modifier.weight(1f)) { PersonKarte(eltern?.wife, stringResource(Res.string.desk_unknown_mother), karte, kind.xref, "mother", elternBreite) }
+                            }
+                            Verbindungen(2, AHN_ABSTAND, hoehe = 22.dp)
                         }
                     }
                 }
-                Text(stringResource(Res.string.desk_family_children, kinder.size), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            }
+
+            // ── Band 2, das Paar: zwei gleich grosse Karten, dazwischen das Heiratszeichen ──
+            PaarReihe(seite, mitte, mann, frau, unbekannterPartner("F"), unbekannterPartner("M"), karte, if (familie == null) p.xref else null, ::geschwisterVon) {
+                if (familie != null) {
+                    val rund = farben.primary; val flaeche = farben.surface
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val strich = 1.5.dp.toPx(); val r = 15.dp.toPx(); val m = Offset(size.width / 2, size.height / 2)
+                        drawLine(linie, Offset(0f, m.y), Offset(size.width, m.y), strich)
+                        if (hatKinder) drawLine(linie, m, Offset(m.x, size.height), strich)
+                        drawCircle(flaeche, r, m)
+                        drawCircle(rund, r, m, style = androidx.compose.ui.graphics.drawscope.Stroke(strich))
+                    }
+                    Text("⚭", Modifier.align(Alignment.Center), style = MaterialTheme.typography.titleMedium, color = farben.primary)
+                }
+            }
+
+            // ── Trauzeugen der Heiraten (ab API-Stufe 19), verlinkte anklickbar ──
+            val mitZeugen = familie?.facts?.filter { it.tag == "MARR" && it.hatPaten }.orEmpty()
+            if (mitZeugen.isNotEmpty()) Box(Modifier.fillMaxWidth().mittelLinie()) {
+                Column(Modifier.width(seite)) { mitZeugen.forEach { h -> PatenZeilen(h, onPerson = viewModel::select, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) } }
+            }
+
+            // ── Band 3, Kinder: links die Zahl, rechts Kind hinzufuegen, darunter die Kaesten in Reihen zu hoechstens vier ──
+            Row(Modifier.fillMaxWidth().mittelLinie().padding(top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.desk_family_children, kinder.size), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
                 if (canEdit) {
                     // + Sohn / + Tochter: Kind dieser Partnerschaft mit vorbelegtem Geschlecht
                     de.bgghome.webtrees.deskui.Knopf("+ " + stringResource(Res.string.rel_son), { Verwandtenwahl.vorwahl = "child"; Verwandtenwahl.familie = familie?.xref; Verwandtenwahl.geschlecht = "M"; viewModel.requestAddRelative(p.xref) })
                     de.bgghome.webtrees.deskui.Knopf("+ " + stringResource(Res.string.rel_daughter), { Verwandtenwahl.vorwahl = "child"; Verwandtenwahl.familie = familie?.xref; Verwandtenwahl.geschlecht = "F"; viewModel.requestAddRelative(p.xref) })
                 }
             }
-
-            // ── Trauzeugen der Heiraten (ab API-Stufe 19), verlinkte anklickbar ──
-            familie?.facts?.filter { it.tag == "MARR" && it.hatPaten }?.forEach { h ->
-                PatenZeilen(h, onPerson = viewModel::select, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            }
-
-          }
-          Column {
-            // ── Kinder mit ihren Partnern als Karten nebeneinander, darunter die Enkel als eigene Reihe ──
-            Spacer(Modifier.height(12.dp))
             if (kinder.isEmpty()) {
                 Text(stringResource(Res.string.desk_family_no_children), style = MaterialTheme.typography.bodyMedium,
                     color = farben.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
             } else {
-                val waagrecht = rememberScrollState()
-                // So breit, dass alle Kinder nebeneinander passen; unter 250 dp je Kind wird waagrecht gerollt
-                val breite = ((gesamtBreite - 48.dp - 14.dp * (kinder.size - 1)) / kinder.size).coerceAtLeast(250.dp)
-                Column(Modifier.fillMaxWidth().horizontalScroll(waagrecht)) {
-                    // Linie vom Paar herunter und ueber alle Kinder hinweg
-                    val gesamt = breite * kinder.size + 14.dp * (kinder.size - 1)
-                    KinderLinien(kinder.size, breite, 14.dp, mitte = minOf(gesamt / 2, (gesamtBreite - 48.dp) / 2))
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-                        kinder.forEach { k -> KindFamilie(k, daten.nachfahren[k.xref], karte, breite) }
+                val jeReihe = ((b - STAMM_RAND * 2 + KIND_ABSTAND) / (KIND_BREITE + KIND_ABSTAND)).toInt().coerceIn(1, 4)
+                val reihen = kinder.chunked(jeReihe)
+                // Eine einzige Reihe steht mittig unter dem Paar, mehrere Reihen beginnen buendig am selben linken Rand
+                val inErster = reihen.first().size
+                val links = (b - KIND_BREITE * inErster - KIND_ABSTAND * (inErster - 1)) / 2
+                val stamm = links - STAMM_RAND + 4.dp
+                reihen.forEachIndexed { r, reihe ->
+                    val weiter = r < reihen.lastIndex
+                    Column(Modifier.fillMaxWidth().drawBehind {
+                        // Linie am linken Rand hinunter zur naechsten Reihe
+                        if (weiter) drawLine(linie, Offset(stamm.toPx(), 10.dp.toPx()), Offset(stamm.toPx(), size.height), 1.5.dp.toPx())
+                    }) {
+                        KinderLinien(reihe.size, links, erste = r == 0, stamm = stamm.takeIf { weiter || r > 0 })
+                        Row(Modifier.padding(start = links), horizontalArrangement = Arrangement.spacedBy(KIND_ABSTAND), verticalAlignment = Alignment.Top) {
+                            reihe.forEachIndexed { i, k -> KindFamilie(k, r * jeReihe + i + 1, daten.nachfahren[k.xref], karte, KIND_BREITE) }
+                        }
+                        if (weiter) Spacer(Modifier.height(8.dp))
                     }
                 }
             }
@@ -424,57 +435,79 @@ private const val ZOOM_MAX = 1.8f
 /**
  * Misst den Inhalt in voller Breite und skaliert ihn, bis er die Fensterhoehe fuellt (hoechstens [ZOOM_MAX]), oder auf den
  * vom Benutzer gewaehlten Faktor. Der Inhalt bekommt die durch den Faktor geteilte Breite, damit er skaliert wieder die
- * ganze Breite einnimmt; Rollen passt sich der skalierten Hoehe an.
+ * ganze Breite einnimmt; Rollen passt sich der skalierten Hoehe an. Vergroessert wird beim Einpassen nur so weit, dass
+ * dem Inhalt die Breite [voll] bleibt (sonst wuerden die Kaesten schmaler). Ist das Fenster schmaler als [mindest], wird beim
+ * Einpassen verkleinert (bis [ZOOM_MIN]); reicht auch das nicht oder hat der Benutzer vergroessert, rollt der Inhalt waagrecht.
  */
 @Composable
-private fun Eingepasst(zoomWahl: Float?, fenster: Dp, onZoom: (Float) -> Unit, inhalt: @Composable (breite: Dp) -> Unit) {
-    androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
+private fun Eingepasst(zoomWahl: Float?, fenster: Dp, fensterBreite: Dp, mindest: Dp, voll: Dp, onZoom: (Float) -> Unit, inhalt: @Composable (breite: Dp) -> Unit) {
+    androidx.compose.ui.layout.SubcomposeLayout { _ ->
         val fensterHoehe = fenster.roundToPx().takeIf { it > 0 }
-        val breite = constraints.maxWidth
+        val breite = fensterBreite.roundToPx()
+        val minPx = mindest.roundToPx()
         // Erst messen, wie hoch der Inhalt ohne Zoom ist
-        val mess = subcompose("mess") { inhalt(breite.toDp()) }.first().measure(Constraints(minWidth = breite, maxWidth = breite))
-        val zoom = zoomWahl ?: if (fensterHoehe == null || mess.height == 0) 1f else (fensterHoehe.toFloat() / mess.height).coerceIn(1f, ZOOM_MAX)
+        val messBreite = maxOf(breite, minPx)
+        val mess = subcompose("mess") { inhalt(messBreite.toDp()) }.first().measure(Constraints.fixedWidth(messBreite))
+        val auto = if (breite < minPx) (breite.toFloat() / minPx).coerceIn(ZOOM_MIN, 1f)
+            else if (fensterHoehe == null || mess.height == 0) 1f
+            else (fensterHoehe.toFloat() / mess.height).coerceIn(1f, (breite.toFloat() / voll.roundToPx()).coerceIn(1f, ZOOM_MAX))
+        var zoom = zoomWahl ?: auto
+        val innen = maxOf((breite / zoom).roundToInt(), minPx)
+        var p = if (innen == messBreite) mess else subcompose("inhalt") { inhalt(innen.toDp()) }.first().measure(Constraints.fixedWidth(innen))
+        // Bricht der vergroesserte Inhalt anders um und passt deshalb nicht mehr in die Hoehe, wird einmal nachgeregelt
+        if (zoomWahl == null && zoom > 1f && fensterHoehe != null && p.height * zoom > fensterHoehe + 1) {
+            zoom = fensterHoehe.toFloat() / p.height
+            if (zoom <= 1.02f) { zoom = 1f; p = mess }
+            else p = subcompose("inhalt2") { inhalt((breite / zoom).roundToInt().toDp()) }.first().measure(Constraints.fixedWidth((breite / zoom).roundToInt()))
+        }
         onZoom(zoom)
-        val innen = (breite / zoom).roundToInt()
-        val p = subcompose("inhalt") { inhalt(innen.toDp()) }.first().measure(Constraints(minWidth = innen, maxWidth = innen))
-        layout(breite, (p.height * zoom).roundToInt()) {
+        val skaliert = (p.width * zoom).roundToInt()
+        layout(if (skaliert - breite <= 2) breite else skaliert, (p.height * zoom).roundToInt()) {
             p.placeWithLayer(0, 0) { scaleX = zoom; scaleY = zoom; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f) }
         }
     }
 }
 
 /**
- * Verbindungslinien unter einer Ahnenreihe mit [n] gleich breiten Plaetzen: Platz 2k und 2k+1 sind ein Elternpaar und
- * laufen zur Mitte zusammen, von dort geht es zum Kind in der Reihe darunter (dessen Platz liegt genau unter der Mitte).
+ * Verbindungslinien unter einer Ahnenreihe mit [n] gleich breiten Plaetzen im Abstand [abstand]: Platz 2k und 2k+1 sind ein
+ * Elternpaar und laufen zur Mitte zusammen, von dort geht es zum Kind in der Reihe darunter (dessen Platz liegt genau
+ * unter der Mitte, wenn die Reihe darunter denselben Abstand hat).
  */
 @Composable
-private fun Verbindungen(n: Int, vorhanden: Set<Int>, hoehe: Dp = 18.dp) {
+private fun Verbindungen(n: Int, abstand: Dp, hoehe: Dp = 18.dp) {
     val farbe = treeColors.connector
     androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(hoehe)) {
-        val w = size.width; val h = size.height; val strich = 1.5.dp.toPx()
+        val h = size.height; val strich = 1.5.dp.toPx(); val g = abstand.toPx()
+        val w = (size.width - g * (n - 1)) / n
+        fun x(i: Int) = i * (w + g) + w / 2
         for (k in 0 until n / 2) {
-            val a = 2 * k; val b = 2 * k + 1
-            if (a !in vorhanden && b !in vorhanden) continue
-            val xa = w * (a + 0.5f) / n; val xb = w * (b + 0.5f) / n; val xm = (xa + xb) / 2
-            if (a in vorhanden) drawLine(farbe, androidx.compose.ui.geometry.Offset(xa, 0f), androidx.compose.ui.geometry.Offset(xa, h / 2), strich)
-            if (b in vorhanden) drawLine(farbe, androidx.compose.ui.geometry.Offset(xb, 0f), androidx.compose.ui.geometry.Offset(xb, h / 2), strich)
-            drawLine(farbe, androidx.compose.ui.geometry.Offset(if (a in vorhanden) xa else xm, h / 2), androidx.compose.ui.geometry.Offset(if (b in vorhanden) xb else xm, h / 2), strich)
-            drawLine(farbe, androidx.compose.ui.geometry.Offset(xm, h / 2), androidx.compose.ui.geometry.Offset(xm, h), strich)
+            val xa = x(2 * k); val xb = x(2 * k + 1); val xm = (xa + xb) / 2
+            drawLine(farbe, Offset(xa, 0f), Offset(xa, h / 2), strich)
+            drawLine(farbe, Offset(xb, 0f), Offset(xb, h / 2), strich)
+            drawLine(farbe, Offset(xa, h / 2), Offset(xb, h / 2), strich)
+            drawLine(farbe, Offset(xm, h / 2), Offset(xm, h), strich)
         }
     }
 }
 
-/** Vom Paar eine Linie herunter, waagrecht ueber alle Kinder, je Kind ein Abzweig nach unten. */
+/**
+ * Linien ueber einer Kinderreihe mit [n] Kaesten ab dem linken Rand [links]: in der ersten Reihe kommt die Linie aus der
+ * Mitte (vom Paar), in weiteren Reihen vom [stamm] am linken Rand; je Kind ein Abzweig nach unten.
+ */
 @Composable
-private fun KinderLinien(n: Int, breite: Dp, abstand: Dp, mitte: Dp) {
+private fun KinderLinien(n: Int, links: Dp, erste: Boolean, stamm: Dp?) {
     val farbe = treeColors.connector
-    androidx.compose.foundation.Canvas(Modifier.width(breite * n + abstand * (n - 1)).height(20.dp)) {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(20.dp)) {
         val h = size.height; val strich = 1.5.dp.toPx()
-        val xs = (0 until n).map { i -> (breite * i + abstand * i + breite / 2).toPx() }
-        val xm = mitte.toPx()
-        drawLine(farbe, androidx.compose.ui.geometry.Offset(xm, 0f), androidx.compose.ui.geometry.Offset(xm, h / 2), strich)
-        drawLine(farbe, androidx.compose.ui.geometry.Offset(minOf(xs.first(), xm), h / 2), androidx.compose.ui.geometry.Offset(maxOf(xs.last(), xm), h / 2), strich)
-        xs.forEach { x -> drawLine(farbe, androidx.compose.ui.geometry.Offset(x, h / 2), androidx.compose.ui.geometry.Offset(x, h), strich) }
+        val xs = (0 until n).map { i -> (links + (KIND_BREITE + KIND_ABSTAND) * i + KIND_BREITE / 2).toPx() }
+        val xm = size.width / 2
+        val xt = stamm?.toPx()
+        if (erste) drawLine(farbe, Offset(xm, 0f), Offset(xm, h / 2), strich)
+        else if (xt != null) drawLine(farbe, Offset(xt, 0f), Offset(xt, h / 2), strich)
+        val von = listOfNotNull(xs.first(), xm.takeIf { erste }, xt).min()
+        val bis = listOfNotNull(xs.last(), xm.takeIf { erste }).max()
+        drawLine(farbe, Offset(von, h / 2), Offset(bis, h / 2), strich)
+        xs.forEach { x -> drawLine(farbe, Offset(x, h / 2), Offset(x, h), strich) }
     }
 }
 
@@ -508,185 +541,224 @@ private fun Anklickbar(person: Person, a: KartenAktionen, inhalt: @Composable (M
 /** Rahmen einer Personenkarte: Geschlechtsfarbe, Proband dicker, gewaehlte Person in der Hauptfarbe. */
 @Composable
 private fun Modifier.kartenRahmen(person: Person, a: KartenAktionen, shape: androidx.compose.ui.graphics.Shape, dick: Boolean = true): Modifier {
+    // Flaeche in heller Geschlechtsfarbe mit Verlauf und Schatten, wie die Kaesten im Navigator
+    return shadow(3.dp, shape).background(geschlechtsVerlauf(person.sex, 0.78f, 0.35f), shape).kartenRand(person, a, shape, dick)
+}
+
+/** Nur die Randlinie einer Karte: gewaehlt 3 dp in der Hauptfarbe, der Proband 2 dp, sonst 1 dp in der Geschlechtsfarbe. */
+@Composable
+private fun Modifier.kartenRand(person: Person, a: KartenAktionen, shape: androidx.compose.ui.graphics.Shape, dick: Boolean = true): Modifier {
     val proband = person.xref == a.state.root
     val gewaehlt = person.xref == a.state.selected
-    // Flaeche in heller Geschlechtsfarbe mit Verlauf und Schatten, wie die Kaesten im Navigator
+    return border(if (gewaehlt) 3.dp else if (proband && dick) 2.dp else 1.dp, if (gewaehlt) MaterialTheme.colorScheme.primary else treeColors.forSex(person.sex), shape)
+}
+
+/** Verlauf von oben nach unten in der Geschlechtsfarbe, um [oben] bzw. [unten] aufgehellt (im dunklen Schema kaum). */
+@Composable
+private fun geschlechtsVerlauf(sex: String, oben: Float, unten: Float): androidx.compose.ui.graphics.Brush {
     val ui = de.bgghome.webtrees.deskui.Ui.aktuell
-    val fuellung = treeColors.fillForSex(person.sex) ?: MaterialTheme.colorScheme.surface
+    val fuellung = treeColors.fillForSex(sex) ?: MaterialTheme.colorScheme.surface
     val hell = if (ui.dunkel) Color.Black else Color.White
-    return shadow(3.dp, shape)
-        .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0.15f else 0.78f), 1f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0f else 0.35f)), shape)
-        .border(if (gewaehlt) 3.dp else if (proband && dick) 2.dp else 1.dp, if (gewaehlt) MaterialTheme.colorScheme.primary else treeColors.forSex(person.sex), shape)
+    return androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0.15f else oben), 1f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0f else unten))
 }
 
-/** Ein Vorfahr ab der Grosselterngeneration: je hoeher, desto knapper (Urgrosseltern nur Name und Jahre). */
+/**
+ * Ein Kasten wie im Navigator: rundes Portraet ([bild] = Durchmesser, null = ohne), Name halbfett, Lebensjahre darunter.
+ * [klein] (Grosseltern, Enkel) setzt kleinere Schrift und erlaubt den Namen in bis zu drei Zeilen.
+ */
 @Composable
-private fun AhnKarte(person: Person, generation: Int, a: KartenAktionen) {
-    val shape = MaterialTheme.shapes.small
-    val knapp = generation >= 4
+private fun Kasten(person: Person, a: KartenAktionen, hoehe: Dp, bild: Dp?, klein: Boolean, dick: Boolean = true, zeilen: Int = if (klein) 3 else 1) {
     Anklickbar(person, a) { klick ->
-        Row(Modifier.fillMaxWidth().height(if (knapp) 40.dp else 52.dp).kartenRahmen(person, a, shape, dick = false).then(klick).padding(horizontal = 6.dp, vertical = 4.dp),
+        Row(Modifier.fillMaxWidth().height(hoehe).kartenRahmen(person, a, KASTEN, dick).then(klick).padding(horizontal = if (klein) 5.dp else 10.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            if (!knapp) { Avatar(person, 32.dp); Spacer(Modifier.width(6.dp)) }
+            if (bild != null) { Avatar(person, bild); Spacer(Modifier.width(if (klein) 5.dp else 10.dp)) }
             Column(Modifier.weight(1f)) {
-                Text(if (person.isPrivate) stringResource(Res.string.person_private) else klarName(person), style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!person.isPrivate && jahre(person).isNotEmpty()) Text(jahre(person), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(if (person.isPrivate) stringResource(Res.string.person_private) else if (klein) klarName(person) else person.name,
+                    style = if (klein) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold, maxLines = zeilen, overflow = TextOverflow.Ellipsis)
+                if (!person.isPrivate && jahre(person).isNotEmpty()) Text(jahre(person), style = if (klein) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }
 }
 
 /**
- * Ein Elternteil als kleine Karte. Fehlt er, steht dort [leer] ("Vater unbekannt") - mit Bearbeitungsrecht und
- * [ergaenzenFuer] als Knopf, der Verwandte hinzufuegen oeffnet.
+ * Ein Elternteil als Kasten. Fehlt er, steht dort [leer] ("Vater unbekannt") als blasser Platzhalter derselben Groesse -
+ * mit Bearbeitungsrecht und [ergaenzenFuer] samt Knopf, der Verwandte hinzufuegen oeffnet.
  */
 @Composable
-private fun PersonKarte(person: Person?, leer: String, a: KartenAktionen, ergaenzenFuer: String?, beziehung: String? = null) {
-    val shape = MaterialTheme.shapes.medium
-    val hoehe: Dp = 64.dp
-    if (person == null) {
-        LeereKarte(hoehe, leer, a, ergaenzenFuer, beziehung)
-        return
-    }
-    Anklickbar(person, a) { klick ->
-        Row(Modifier.fillMaxWidth().height(hoehe).kartenRahmen(person, a, shape).then(klick).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(person, 40.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(if (person.isPrivate) stringResource(Res.string.person_private) else person.name, style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!person.isPrivate && jahre(person).isNotEmpty()) Text(jahre(person), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-        }
-    }
+private fun PersonKarte(person: Person?, leer: String, a: KartenAktionen, ergaenzenFuer: String?, beziehung: String?, breite: Dp) {
+    if (person == null) LeereKarte(ELTERN_HOEHE, leer, a, ergaenzenFuer, beziehung)
+    else Kasten(person, a, ELTERN_HOEHE, bild = if (breite >= 190.dp) 40.dp else 32.dp, klein = false, zeilen = 2)
 }
 
+/** Blasser Platzhalter fuer eine unbekannte Person; ohne [hoehe] fuellt er den Platz, den er bekommt. */
 @Composable
-private fun LeereKarte(hoehe: Dp, leer: String, a: KartenAktionen, ergaenzenFuer: String?, beziehung: String?) {
-    Box(Modifier.fillMaxWidth().height(hoehe).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f), MaterialTheme.shapes.medium).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), MaterialTheme.shapes.medium), contentAlignment = Alignment.Center) {
+private fun LeereKarte(hoehe: Dp?, leer: String, a: KartenAktionen, ergaenzenFuer: String?, beziehung: String?, klein: Boolean = false) {
+    val farben = MaterialTheme.colorScheme
+    val knopf: (@Composable () -> Unit)? = if (a.canEdit && ergaenzenFuer != null) ({
+        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_family_add), { Verwandtenwahl.vorwahl = beziehung; a.viewModel.requestAddRelative(ergaenzenFuer) }, symbol = Symbole.bild("verwandte"))
+    }) else null
+    Box((if (hoehe != null) Modifier.fillMaxWidth().height(hoehe) else Modifier.fillMaxSize()).background(farben.surface.copy(alpha = 0.55f), KASTEN).border(1.dp, farben.outline.copy(alpha = 0.45f), KASTEN)
+        .padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(leer, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (a.canEdit && ergaenzenFuer != null) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_family_add), { Verwandtenwahl.vorwahl = beziehung; a.viewModel.requestAddRelative(ergaenzenFuer) }, symbol = Symbole.bild("verwandte"))
+            Text(leer, style = if (klein) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant.copy(alpha = if (klein) 0.75f else 1f),
+                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            knopf?.invoke()
         }
     }
 }
 
 /**
- * Ein Partner des Paars als grosse Karte: Portraet, Name, Zeilen Geboren / Gestorben / Beruf mit Beschriftung, darunter
- * die Knoepfe Personenblatt und Fotos. Fehlt er, der leere Kasten mit "hinzufuegen".
+ * Das Paar: zwei gleich breite und gleich hohe Karten mit dem Platz [mitte] dazwischen ([zeichen], das Heiratszeichen).
+ * Jede Karte liegt in Schichten uebereinander - Grund (Flaeche, Schatten, Klick und Kontextmenue der Person), Inhalt,
+ * Knoepfe am unteren Rand, Randlinie -, damit die anklickbaren Geschwister nicht im Kontextmenue der Person stecken und
+ * beide Karten die Hoehe der hoeheren bekommen.
  */
 @Composable
-private fun PaarKarte(person: Person?, leer: String, a: KartenAktionen, ergaenzenFuer: String?) {
-    val shape = MaterialTheme.shapes.medium
-    if (person == null) { LeereKarte(170.dp, leer, a, ergaenzenFuer, "spouse"); return }
+private fun PaarReihe(seite: Dp, mitte: Dp, links: Person?, rechts: Person?, leerLinks: String, leerRechts: String, a: KartenAktionen, ergaenzenFuer: String?,
+    geschwister: (Person) -> List<Pair<Person, Boolean>>, zeichen: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    val teile = listOf(links to leerLinks, rechts to leerRechts).flatMap { (person, leer) ->
+        listOf<@Composable () -> Unit>(
+            { Box(propagateMinConstraints = true) { if (person == null) LeereKarte(null, leer, a, ergaenzenFuer, "spouse") else PaarGrund(person, a) } },
+            { Box(propagateMinConstraints = true) { if (person != null) PaarInhalt(person, a, if (person.isPrivate) emptyList() else geschwister(person)) } },
+            { Box(propagateMinConstraints = true) { if (person != null && !person.isPrivate) PaarKnoepfe(person, a) } },
+            { Box(propagateMinConstraints = true) { if (person != null) Box(Modifier.fillMaxSize().kartenRand(person, a, KASTEN)) } },
+        )
+    } + listOf<@Composable () -> Unit>({ Box(Modifier.fillMaxSize()) { zeichen() } })
+    androidx.compose.ui.layout.Layout(contents = teile) { m, _ ->
+        val s = seite.roundToPx(); val mi = mitte.roundToPx()
+        val breit = Constraints(minWidth = s, maxWidth = s)
+        val inhalt = listOf(m[1][0], m[5][0]).map { it.measure(breit) }
+        val knoepfe = listOf(m[2][0], m[6][0]).map { it.measure(breit) }
+        val h = maxOf(inhalt[0].height + knoepfe[0].height, inhalt[1].height + knoepfe[1].height, 150.dp.roundToPx())
+        val fest = Constraints.fixed(s, h)
+        val grund = listOf(m[0][0], m[4][0]).map { it.measure(fest) }
+        val rand = listOf(m[3][0], m[7][0]).map { it.measure(fest) }
+        val z = m[8][0].measure(Constraints.fixed(mi, h))
+        layout(2 * s + mi, h) {
+            for (i in 0..1) {
+                val x = i * (s + mi)
+                grund[i].place(x, 0); inhalt[i].place(x, 0); knoepfe[i].place(x, h - knoepfe[i].height); rand[i].place(x, 0)
+            }
+            z.place(s, 0)
+        }
+    }
+}
+
+/** Unterste Schicht einer Paar-Karte: weisse Flaeche mit Schatten; nimmt Klick, Doppelklick und Kontextmenue der Person. */
+@Composable
+private fun PaarGrund(person: Person, a: KartenAktionen) {
+    Anklickbar(person, a) { klick -> Box(Modifier.fillMaxSize().shadow(3.dp, KASTEN).background(MaterialTheme.colorScheme.surface, KASTEN).then(klick)) }
+}
+
+/**
+ * Inhalt einer Paar-Karte: Kopfband in der Geschlechtsfarbe mit dem Namen, darunter links das Portraet und rechts die
+ * gestreifte Tabelle Geboren / Gestorben / Beruf / Geschwister.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun PaarInhalt(person: Person, a: KartenAktionen, geschwister: List<Pair<Person, Boolean>>) {
     val farben = MaterialTheme.colorScheme
     val proband = person.xref == a.state.root
-    Anklickbar(person, a) { klick ->
-        Column(Modifier.fillMaxWidth().heightIn(min = 170.dp).kartenRahmen(person, a, shape).then(klick).padding(10.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Avatar(person, 96.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(if (person.isPrivate) stringResource(Res.string.person_private) else person.name, style = MaterialTheme.typography.titleMedium,
-                        fontWeight = if (proband) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (!person.isPrivate) {
-                        Spacer(Modifier.height(4.dp))
-                        DatenZeile(stringResource(Res.string.desk_family_born), person.birth ?: person.chr)
-                        DatenZeile(stringResource(Res.string.desk_family_died), person.death ?: person.buri)
-                        person.occupation?.takeIf { it.isNotBlank() }?.let { DatenZeile(stringResource(Res.string.desk_list_fact_occupation), it) }
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(geschlechtsVerlauf(person.sex, 0.6f, 0.1f)).padding(horizontal = 14.dp, vertical = 7.dp)) {
+            Text(if (person.isPrivate) stringResource(Res.string.person_private) else person.name, style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (proband) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = treeColors.onFill.takeIf { it != Color.Unspecified } ?: farben.onSurface)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(treeColors.forSex(person.sex).copy(alpha = 0.55f)))
+        if (person.isPrivate) return@Column
+        fun text(e: EventJson?): String? = listOf(e?.date?.text.orEmpty(), Ortsanzeige.text(e?.place?.name)).filter(String::isNotBlank).joinToString(", ").ifBlank { null }
+        val zeilen = listOfNotNull(
+            text(person.birth ?: person.chr)?.let { stringResource(Res.string.desk_family_born) to it },
+            text(person.death ?: person.buri)?.let { stringResource(Res.string.desk_family_died) to it },
+            person.occupation?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.desk_list_fact_occupation) to it },
+        )
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.Top) {
+            Avatar(person, 72.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                zeilen.forEachIndexed { i, (wort, wert) ->
+                    TabellenZeile(i, wort) { Text(wert, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                }
+                if (geschwister.isNotEmpty()) TabellenZeile(zeilen.size, stringResource(Res.string.desk_siblings)) {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        geschwister.forEach { (g, halb) -> GeschwisterChip(g, halb, a) }
                     }
                 }
             }
-            if (!person.isPrivate) {
-                Spacer(Modifier.weight(1f))
-                HorizontalDivider(Modifier.padding(top = 6.dp), color = farben.outlineVariant)
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    a.openSheet?.let { s -> de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_sheet), { s(person.xref) }, symbol = Symbole.bild("blatt")) }
-                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.nav_photos), { a.viewModel.select(person.xref); a.viewModel.setSection(Section.Photos) }, symbol = Symbole.bild("fotos"))
-                    if (a.canEdit) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_add_relative), { a.viewModel.requestAddRelative(person.xref) }, symbol = Symbole.bild("verwandte"))
-                }
-            }
         }
     }
 }
 
+/** Eine Zeile der kleinen Tabelle: Wort links, Wert rechts, jede zweite Zeile getoent. */
 @Composable
-private fun DatenZeile(beschriftung: String, e: EventJson?) {
-    val datum = e?.date?.text.orEmpty(); val ort = Ortsanzeige.text(e?.place?.name)
-    if (datum.isBlank() && ort.isBlank()) return
-    DatenZeile(beschriftung, listOf(datum, ort).filter(String::isNotBlank).joinToString(", "))
-}
-
-@Composable
-private fun DatenZeile(beschriftung: String, wert: String) {
-    Row {
-        Text(beschriftung, Modifier.width(78.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(wert, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun TabellenZeile(nr: Int, wort: String, wert: @Composable () -> Unit) {
+    val farben = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().background(if (nr % 2 == 0) farben.surfaceVariant.copy(alpha = 0.55f) else Color.Transparent, RoundedCornerShape(2.dp)).padding(horizontal = 6.dp, vertical = 3.dp)) {
+        Text(wort, Modifier.width(82.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.weight(1f)) { wert() }
     }
 }
 
-/** Ein Geschwister als kleiner Reiter: Name und Jahre, Halbgeschwister mit ½. */
+/** Die Knoepfe unten in einer Paar-Karte: Personenblatt, Fotos, Verwandte hinzufuegen. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun PaarKnoepfe(person: Person, a: KartenAktionen) {
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            a.openSheet?.let { s -> de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_sheet), { s(person.xref) }, symbol = Symbole.bild("blatt")) }
+            de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.nav_photos), { a.viewModel.select(person.xref); a.viewModel.setSection(Section.Photos) }, symbol = Symbole.bild("fotos"))
+            if (a.canEdit) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_add_relative), { a.viewModel.requestAddRelative(person.xref) }, symbol = Symbole.bild("verwandte"))
+        }
+    }
+}
+
+/** Ein Geschwister als kleiner anklickbarer Name mit Jahren, Halbgeschwister mit ½. */
 @Composable
 private fun GeschwisterChip(g: Person, halb: Boolean, a: KartenAktionen) {
     val text = (if (g.isPrivate) stringResource(Res.string.person_private) else klarName(g)) + (if (halb) " ½" else "") + jahre(g).let { if (it.isNotEmpty()) "  $it" else "" }
     if (g.isPrivate) {
-        Text(text, Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small).padding(horizontal = 8.dp, vertical = 4.dp),
+        Text(text, Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small).padding(horizontal = 6.dp, vertical = 1.dp),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     Anklickbar(g, a) { klick ->
         Text(text, Modifier.background(androidx.compose.ui.graphics.lerp(treeColors.fillForSex(g.sex) ?: MaterialTheme.colorScheme.surface, if (de.bgghome.webtrees.deskui.Ui.aktuell.dunkel) Color.Black else Color.White, if (de.bgghome.webtrees.deskui.Ui.aktuell.dunkel) 0f else 0.5f), MaterialTheme.shapes.small)
             .border(1.dp, if (g.xref == a.state.selected) MaterialTheme.colorScheme.primary else treeColors.forSex(g.sex).copy(alpha = 0.6f), MaterialTheme.shapes.small)
-            .then(klick).padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
+            .then(klick).padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.bodySmall)
     }
 }
 
 /**
- * Ein Kind mit seiner Familie: das Kind und sein Partner als Karten nebeneinander (⚭ mit Jahr dazwischen), weitere
- * Partner als Zeilen, darunter die Enkel als kleine Kaesten. Ohne Nachfahrendaten nur die Ehen aus der Personenabfrage.
- * Doppelklick auf das Kind fuehrt in seine Familie.
+ * Ein Kind mit seiner Familie in fester Breite: oben der nummerierte Kasten des Kindes, darunter sein Partner (⚭ mit Jahr
+ * dazwischen), weitere Partner als Zeilen und die Enkel als kleine Kaesten. Ohne Nachfahrendaten nur die Ehen aus der
+ * Personenabfrage. Doppelklick auf das Kind fuehrt in seine Familie.
  */
 @Composable
-private fun KindFamilie(k: Person, node: DescendantNode?, a: KartenAktionen, breite: Dp) {
+private fun KindFamilie(k: Person, nummer: Int, node: DescendantNode?, a: KartenAktionen, breite: Dp) {
     val farben = MaterialTheme.colorScheme
     val familien = node?.families.orEmpty()
     val erste = familien.firstOrNull()
-    // Kind und Partner nebeneinander, wenn Platz ist, sonst untereinander (viele Kinder)
-    val nebeneinander = breite >= 460.dp
     Column(Modifier.width(breite), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        @Composable
-        fun partnerKarte(f: de.bgghome.webtrees.nativ.api.DescendantFamily) {
-            val sp = f.spouse
-            if (sp != null && !sp.isPrivate) KindKarte(sp, a)
-            else Box(Modifier.fillMaxWidth().height(88.dp).border(1.dp, farben.outlineVariant, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+        KindKarte(k, a, nummer)
+        if (erste != null) {
+            val jahr = erste.marriage?.date?.year?.takeIf { it > 0 }?.toString().orEmpty()
+            Text("⚭ $jahr".trim(), Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant, textAlign = TextAlign.Center)
+            val sp = erste.spouse
+            if (sp != null && !sp.isPrivate) KindKarte(sp, a, null)
+            else Box(Modifier.fillMaxWidth().height(KIND_HOEHE).background(farben.surface.copy(alpha = 0.55f), KASTEN).border(1.dp, farben.outline.copy(alpha = 0.45f), KASTEN), contentAlignment = Alignment.Center) {
                 Text(if (sp?.isPrivate == true) stringResource(Res.string.person_private) else unbekannterPartner(k.sex), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
             }
-        }
-        @Composable
-        fun ringe(f: de.bgghome.webtrees.nativ.api.DescendantFamily, senkrecht: Boolean) {
-            val jahr = f.marriage?.date?.year?.takeIf { it > 0 }?.toString().orEmpty()
-            if (senkrecht) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text("⚭ $jahr".trim(), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
-            } else Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("⚭", style = MaterialTheme.typography.titleMedium, color = farben.onSurfaceVariant)
-                if (jahr.isNotEmpty()) Text(jahr, style = MaterialTheme.typography.labelSmall, color = farben.onSurfaceVariant)
+        } else if (k.marriages.isNotEmpty()) {
+            // Nachfahrendaten fehlen (noch): die Ehen als Text
+            Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                k.marriages.forEach { m -> Text("⚭ " + m.spouse.ifBlank { "?" } + (m.date?.year?.takeIf { it > 0 }?.let { " ($it)" }.orEmpty()),
+                    style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { KindKarte(k, a) }
-            if (erste != null && nebeneinander) {
-                ringe(erste, false)
-                Box(Modifier.weight(1f)) { partnerKarte(erste) }
-            } else if (erste == null && k.marriages.isNotEmpty()) {
-                // Nachfahrendaten fehlen (noch): die Ehen als Text
-                Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                    k.marriages.forEach { m -> Text("⚭ " + m.spouse.ifBlank { "?" } + (m.date?.year?.takeIf { it > 0 }?.let { " ($it)" }.orEmpty()),
-                        style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-            }
-        }
-        if (erste != null && !nebeneinander) { ringe(erste, true); partnerKarte(erste) }
         // Weitere Partner als Zeilen
         familien.drop(1).forEach { f ->
             val sp = f.spouse
@@ -695,35 +767,36 @@ private fun KindFamilie(k: Person, node: DescendantNode?, a: KartenAktionen, bre
                 Text("⚭ " + klarName(sp) + jahr, Modifier.then(klick).padding(horizontal = 4.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else Text("⚭ " + (if (sp?.isPrivate == true) stringResource(Res.string.person_private) else "?") + jahr, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         }
-        // Enkel: eine Reihe kleiner Kaesten unter dem Paar
+        // Enkel: kleine Kaesten in zwei Spalten unter dem Paar
         val enkel = familien.flatMap { it.children }.map { it.person }.distinctBy { it.xref }
         if (enkel.isNotEmpty()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) { Linie() }
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            val spalten = if (nebeneinander) 3 else 2
-            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), maxItemsInEachRow = spalten) {
-                enkel.forEach { e -> Box(Modifier.width((breite - 6.dp * (spalten - 1)) / spalten)) { AhnKarte(e, 3, a) } }
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), maxItemsInEachRow = 2) {
+                enkel.forEach { e -> Box(Modifier.width((breite - 6.dp) / 2)) { Kasten(e, a, GROSS_HOEHE, bild = 24.dp, klein = true, dick = false) } }
             }
         }
     }
 }
 
-/** Ein Kind oder sein Partner als Karte: Bild, Name, Geburt und Tod. */
+/** Ein Kind (mit [nummer] in der Reihenfolge der Familie) oder sein Partner als Kasten fester Hoehe: Bild, Name, Geburt und Tod. */
 @Composable
-private fun KindKarte(k: Person, a: KartenAktionen) {
-    val shape = MaterialTheme.shapes.small
+private fun KindKarte(k: Person, a: KartenAktionen, nummer: Int?) {
     Anklickbar(k, a) { klick ->
-        Column(Modifier.fillMaxWidth().height(88.dp).kartenRahmen(k, a, shape, dick = false).then(klick).padding(8.dp)) {
+        Column(Modifier.fillMaxWidth().height(KIND_HOEHE).kartenRahmen(k, a, KASTEN, dick = false).then(klick).padding(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(k, 36.dp)
                 Spacer(Modifier.width(8.dp))
+                if (nummer != null) Text("$nummer", Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = treeColors.forSex(k.sex))
                 Text(if (k.isPrivate) stringResource(Res.string.person_private) else k.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!k.isPrivate) {
                 Spacer(Modifier.height(3.dp))
-                Text(ereignisZeile("*", k.birth ?: k.chr) ?: " ", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(ereignisZeile("†", k.death ?: k.buri) ?: " ", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val geburt = ereignisZeile("*", k.birth ?: k.chr); val tod = ereignisZeile("†", k.death ?: k.buri)
+                // Ohne Sterbeangabe darf die Geburt beide Zeilen nutzen
+                Text(geburt ?: " ", style = MaterialTheme.typography.bodySmall, maxLines = if (tod == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                if (tod != null) Text(tod, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
