@@ -69,11 +69,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -549,7 +546,7 @@ private fun NotizDialog(alt: String, onDismiss: () -> Unit, onSave: (String) -> 
     de.bgghome.webtrees.nativ.ui.WtAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (alt.isEmpty()) Res.string.desk_note_new else Res.string.desk_note_edit)) },
-        text = { androidx.compose.material3.OutlinedTextField(text, { text = it }, Modifier.width(560.dp), minLines = 8, label = { Text(stringResource(Res.string.fact_note)) }) },
+        text = { OutlinedTextField(text, { text = it }, Modifier.width(560.dp), minLines = 8, label = { Text(stringResource(Res.string.fact_note)) }) },
         confirmButton = { DialogKnopf(enabled = text.isNotBlank() && text.trim() != alt.trim(), onClick = { onSave(text.trim()) }, text = stringResource(Res.string.action_save), haupt = true) },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )

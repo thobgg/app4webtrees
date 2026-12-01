@@ -112,6 +112,20 @@ private fun KnopfGrund(
     ) { inhalt(a.inhalt) }
 }
 
+/** Art eines Knopfs für [KnopfMitInhalt]. */
+enum class KnopfArt { Normal, Haupt, Schlicht }
+
+/** Knopf des Bausatzes mit freiem Inhalt (Symbol und Text in eigener Anordnung); [innen] ersetzt den Innenabstand. */
+@Composable
+fun KnopfMitInhalt(
+    art: KnopfArt, onClick: () -> Unit, modifier: Modifier = Modifier, aktiv: Boolean = true,
+    innen: androidx.compose.foundation.layout.PaddingValues? = null, inhalt: @Composable (Color) -> Unit,
+) {
+    val ui = Ui.aktuell
+    val stil = when (art) { KnopfArt.Normal -> ui.knopf; KnopfArt.Haupt -> ui.hauptKnopf; KnopfArt.Schlicht -> ui.schlichtKnopf }
+    KnopfGrund(if (innen != null) stil.eng(innen) else stil, onClick, modifier, aktiv, null, false, inhalt)
+}
+
 /** Gewöhnlicher Knopf. */
 @Composable
 fun Knopf(
@@ -288,6 +302,34 @@ fun Reiter(
             }
         }
     }
+}
+
+/** Ein einzelner Karteireiter mit freiem Inhalt - für Leisten, die ihre Reiter selbst aufbauen; Aussehen wie [Reiter]. */
+@Composable
+fun EinzelReiter(gewaehlt: Boolean, onWahl: () -> Unit, modifier: Modifier = Modifier, inhalt: @Composable () -> Unit) {
+    val ui = Ui.aktuell
+    val f = ui.farben
+    val windows = ui.bausatz == Bausatz.Windows11
+    val ecke = if (windows) 4.dp else 3.dp
+    val hell = if (windows) f.feldGrundAktiv else f.flaeche
+    val abgesetzt = if (windows) f.fenster.schattiert(if (ui.dunkel) 1.25f else 0.93f) else f.fenster.schattiert(0.9f)
+    val quelle = remember { MutableInteractionSource() }
+    val maus by quelle.collectIsHoveredAsState()
+    val form = RoundedCornerShape(topStart = ecke, topEnd = ecke)
+    Row(
+        modifier.height(if (gewaehlt) 32.dp else 29.dp).clip(form)
+            .background(
+                if (gewaehlt) SolidColor(hell) else androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to mischen(abgesetzt, hell, if (maus) 0.85f else 0.6f), 1f to mischen(abgesetzt, hell, if (maus) 0.4f else 0f)), form)
+            .border(1.dp, f.flaecheRahmen.copy(alpha = maxOf(f.flaecheRahmen.alpha, 0.25f)), form)
+            .drawWithContent {
+                drawContent()
+                if (gewaehlt) drawRect(f.akzent, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 2.dp.toPx(), 3.dp.toPx()))
+            }
+            .hoverable(quelle).clickable(quelle, indication = null, role = Role.Tab, onClick = onWahl)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) { inhalt() }
 }
 
 /** Abschnittsüberschrift, kräftig hinterlegt. */

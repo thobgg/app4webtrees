@@ -39,7 +39,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -47,9 +46,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -644,7 +641,7 @@ private fun Koordinaten(o: PlaceDetail, openWeb: (String) -> Unit) {
             LaunchedEffect(o.name, w, h) { zustand.passeEin(listOf(GeoPunkt(lat, lng)), w, h, einzelZoom = 12, maxZoom = 15) }
             KachelKarte(zustand, KachelEbene.STANDARD, Modifier.fillMaxSize(), pins = listOf(KartenPin(lat, lng, farbe = farben.primary, radiusDp = 9f)))
             // Nach Verschieben und Zoomen: den Ort wieder in die Mitte
-            androidx.compose.material3.TextButton(onClick = { zustand.setze(lat, lng, 12) },
+            TextButton(onClick = { zustand.setze(lat, lng, 12) },
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(farben.surface.copy(alpha = 0.9f), MaterialTheme.shapes.small)) {
                 Text(stringResource(Res.string.desk_place_center), style = MaterialTheme.typography.labelMedium)
             }
@@ -779,7 +776,7 @@ private fun OrtsKarte(orte: List<de.bgghome.webtrees.nativ.api.PlaceSummary>, ge
                     Text("${o.events} " + stringResource(Res.string.desk_place_events) + " · ${o.individuals} " + stringResource(Res.string.desk_col_persons),
                         style = MaterialTheme.typography.labelSmall, color = farben.onSurfaceVariant)
                 }
-                androidx.compose.material3.TextButton(onClick = { onAnzeigen(o.name) }) { Text(stringResource(Res.string.desk_places_show)) }
+                TextButton(onClick = { onAnzeigen(o.name) }) { Text(stringResource(Res.string.desk_places_show)) }
             }
         }
     }

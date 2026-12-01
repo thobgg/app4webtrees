@@ -26,8 +26,6 @@ import androidx.compose.material3.DropdownMenu
 import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -488,7 +486,7 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                             }
                             if (ausgeblendet.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(Res.string.desk_chart_hidden, ausgeblendet.size), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                androidx.compose.material3.TextButton(onClick = { ausgeblendet = emptySet() }) { Text(stringResource(Res.string.desk_chart_hidden_clear)) }
+                                TextButton(onClick = { ausgeblendet = emptySet() }) { Text(stringResource(Res.string.desk_chart_hidden_clear)) }
                             }
                             if (art !in setOf(TafelArt.AhnenSeiten, TafelArt.StammSeiten, TafelArt.Stammlinie, TafelArt.Mutterstamm, TafelArt.Aeltester))
                                 Haken(stringResource(Res.string.desk_chart_more_hints), o.mehrHinweise, stringResource(Res.string.tipp_more_hints)) { o = o.copy(mehrHinweise = it) }
@@ -550,7 +548,7 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                         }
                         if (o.hintergrund == TafelHintergrund.Bild) Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(java.io.File(o.hintergrundBild).name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                            androidx.compose.material3.TextButton(onClick = { bildWaehlen()?.let { o = o.copy(hintergrundBild = it) } }) { Text(stringResource(Res.string.desk_chart_bg_choose)) }
+                            TextButton(onClick = { bildWaehlen()?.let { o = o.copy(hintergrundBild = it) } }) { Text(stringResource(Res.string.desk_chart_bg_choose)) }
                         }
                         Einstellung(stringResource(Res.string.desk_chart_frame)) {
                             val namen = listOf(Res.string.desk_chart_frame_none, Res.string.desk_chart_frame_double, Res.string.desk_chart_frame_corners,

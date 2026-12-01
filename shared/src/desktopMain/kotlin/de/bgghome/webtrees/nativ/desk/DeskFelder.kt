@@ -1,0 +1,119 @@
+package de.bgghome.webtrees.nativ.desk
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import de.bgghome.webtrees.deskui.Bausatz
+import de.bgghome.webtrees.deskui.EinzelReiter
+import de.bgghome.webtrees.deskui.Ui
+
+/*
+ * Eingabefelder und Reiter der PC-Fenster: gleiche Namen und Aufrufe wie bei Material, gezeichnet vom Bausatz.
+ * Fenster in diesem Paket bekommen sie ohne Import. Die Beschriftung ([label]) steht klein ueber dem Feld statt im
+ * Rahmen, der Hinweis ([supportingText]) klein darunter; [shape] und [colors] werden nicht gebraucht.
+ */
+
+@Composable
+fun OutlinedTextField(
+    value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, readOnly: Boolean = false,
+    textStyle: TextStyle? = null, label: (@Composable () -> Unit)? = null, placeholder: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null, trailingIcon: (@Composable () -> Unit)? = null,
+    supportingText: (@Composable () -> Unit)? = null, isError: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
+    singleLine: Boolean = false, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, minLines: Int = 1,
+    shape: Shape? = null, colors: TextFieldColors? = null,
+) {
+    val ui = Ui.aktuell
+    val f = ui.farben
+    val gnome = ui.bausatz == Bausatz.GnomeKlassisch
+    val quelle = remember { MutableInteractionSource() }
+    val fokus by quelle.collectIsFocusedAsState()
+    val form = RoundedCornerShape(ui.masse.eckeKlein)
+    val schrift = (textStyle ?: MaterialTheme.typography.bodyMedium).copy(color = if (enabled) f.text else f.textGesperrt)
+    val klein = MaterialTheme.typography.bodySmall
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (label != null) CompositionLocalProvider(LocalContentColor provides f.textZweit) { ProvideTextStyle(klein.copy(color = f.textZweit)) { label() } }
+        BasicTextField(
+            value = value, onValueChange = onValueChange, enabled = enabled, readOnly = readOnly, singleLine = singleLine,
+            maxLines = maxLines, minLines = minLines, textStyle = schrift, cursorBrush = SolidColor(f.text), interactionSource = quelle,
+            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, modifier = Modifier.fillMaxWidth(),
+            decorationBox = { feld ->
+                val rahmen = when { isError -> f.fehler; gnome && fokus -> f.akzent; else -> f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f)) }
+                Row(
+                    Modifier.fillMaxWidth().clip(form).background(if (fokus) f.feldGrundAktiv else f.feldGrund, form)
+                        .border(if (isError || (gnome && fokus)) 2.dp else 1.dp, rahmen, form)
+                        .drawWithContent {
+                            drawContent()
+                            if (!gnome) {
+                                val dicke = if (fokus) 2.dp.toPx() else 1.dp.toPx()
+                                drawRect(if (isError) f.fehler else if (fokus) f.akzent else f.feldUnterkante, Offset(0f, size.height - dicke), Size(size.width, dicke))
+                            }
+                        }
+                        .padding(horizontal = if (gnome) 7.dp else 11.dp, vertical = if (gnome) 5.dp else 6.dp),
+                    verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides f.textZweit) {
+                        leadingIcon?.invoke()
+                        Box(Modifier.weight(1f)) {
+                            if (value.isEmpty() && placeholder != null) ProvideTextStyle(schrift.copy(color = f.textZweit)) { placeholder() }
+                            feld()
+                        }
+                        trailingIcon?.invoke()
+                    }
+                }
+            },
+        )
+        if (supportingText != null) CompositionLocalProvider(LocalContentColor provides (if (isError) f.fehler else f.textZweit)) {
+            ProvideTextStyle(klein.copy(color = if (isError) f.fehler else f.textZweit)) { supportingText() }
+        }
+    }
+}
+
+/** Reiterleiste: Karteireiter des Bausatzes, links buendig, darunter die Trennlinie. */
+@Composable
+fun TabRow(selectedTabIndex: Int, modifier: Modifier = Modifier, containerColor: Color = Color.Unspecified, tabs: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 8.dp, top = 6.dp), verticalAlignment = Alignment.Bottom) { tabs() }
+        Box(Modifier.fillMaxWidth().padding(top = 0.dp).background(Ui.aktuell.farben.flaecheRahmen.copy(alpha = maxOf(Ui.aktuell.farben.flaecheRahmen.alpha, 0.25f))).padding(top = 1.dp))
+    }
+}
+
+@Composable
+fun Tab(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, text: @Composable () -> Unit) {
+    val f = Ui.aktuell.farben
+    EinzelReiter(selected, onClick, modifier) {
+        CompositionLocalProvider(LocalContentColor provides f.text) {
+            ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(color = f.text, fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else null)) { text() }
+        }
+    }
+}

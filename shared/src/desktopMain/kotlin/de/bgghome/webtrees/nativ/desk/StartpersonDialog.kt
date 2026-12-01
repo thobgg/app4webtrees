@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +58,7 @@ internal fun StartpersonFrage(state: UiState, viewModel: AppViewModel, onClose: 
         text = {
             Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.desk_start_ask_text), style = MaterialTheme.typography.bodyMedium)
-                androidx.compose.material3.OutlinedTextField(suche, { suche = it }, Modifier.width(560.dp), singleLine = true,
+                OutlinedTextField(suche, { suche = it }, Modifier.width(560.dp), singleLine = true,
                     label = { Text(stringResource(Res.string.desk_start_ask_search)) })
                 Column(Modifier.height(260.dp).verticalScroll(rememberScrollState())) {
                     treffer.forEach { p ->

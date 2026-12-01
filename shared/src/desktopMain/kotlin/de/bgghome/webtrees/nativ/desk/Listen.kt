@@ -466,7 +466,7 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
                         Auswahl(werte.first { it.first == o.fakt }.second, werte.map { it.second }) { w -> o = o.copy(fakt = werte.first { it.second == w }.first) }
                     }
                     if (art in setOf(ListenArt.Ereignisse, ListenArt.Orte, ListenArt.Familien, ListenArt.Taufpaten)) {
-                        androidx.compose.material3.OutlinedTextField(o.ortFilter, { o = o.copy(ortFilter = it) }, label = { Text(stringResource(Res.string.desk_list_place_filter)) },
+                        OutlinedTextField(o.ortFilter, { o = o.copy(ortFilter = it) }, label = { Text(stringResource(Res.string.desk_list_place_filter)) },
                             singleLine = true, modifier = Modifier.fillMaxWidth())
                     }
                     if (art !in setOf(ListenArt.Ahnenwertung, ListenArt.Nachfahrenzahl, ListenArt.Ereignisse, ListenArt.Personenblatt, ListenArt.Namen, ListenArt.Orte,
