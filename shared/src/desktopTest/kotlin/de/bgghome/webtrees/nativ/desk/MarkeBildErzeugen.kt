@@ -18,7 +18,7 @@ import kotlin.test.Test
  *
  *   WT_MARKEBILD=/pfad ./gradlew :shared:desktopTest --rerun --tests '*MarkeBildErzeugen*'
  *
- * WT_BILD="Breite:Hoehe:Dichte" (Vorgabe 1400:820:1.25).
+ * WT_BILD="Breite:Hoehe:Dichte" (Vorgabe 1400:820:1.25), WT_APPNAME (Vorgabe wtWin).
  */
 class MarkeBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -33,7 +33,7 @@ class MarkeBildErzeugen {
         val vm = AppViewModel(plat)
         val (bw, bh, dichte) = (System.getenv("WT_BILD") ?: "1400:820:1.25").split(':')
         ImageComposeScene(width = bw.toInt(), height = bh.toInt(), density = Density(dichte.toFloat())) {
-            CompositionLocalProvider(LocalAppName provides "wtWin") { DeskTheme { DeskStart(vm) } }
+            CompositionLocalProvider(LocalAppName provides (System.getenv("WT_APPNAME") ?: "wtWin")) { DeskTheme { DeskStart(vm) } }
         }.use { scene ->
             scene.render(); (1..30).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
             File(ziel, "start.png").writeBytes(scene.render(2_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)

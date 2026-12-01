@@ -42,7 +42,9 @@ import kotlin.test.Test
  *   WT_FENSTERBILD=/pfad WT_NAME=vorher WTAND_PHP=desktop/build/lokal/linux-x64/php/php \
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*FensterBildErzeugen*'
  *
- * WT_FENSTER="quellen orte" (Auswahl), WT_QUELLE (Vorgabe S1), WT_ORT (Vorgabe Celle), WT_BILD="Breite:Hoehe" (Vorgabe 1200:780), WT_BAUSATZ=gnome|windows11.
+ * WT_FENSTER="quellen orte" (Auswahl), WT_QUELLE (Vorgabe S1), WT_ORT (Vorgabe Celle), WT_BILD="Breite:Hoehe[:Dichte]" (Vorgabe 1200:780:1), WT_BAUSATZ=gnome|windows11,
+ * WT_TAFEL (Art der Tafel, etwa Kreis oder Stamm; Vorgabe Ahnen). Das Fenster "tabelle" (Personentabelle) entsteht nur auf ausdrueckliche Wahl.
+ * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath).
  */
 class FensterBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -59,7 +61,7 @@ class FensterBildErzeugen {
         System.setProperty("java.util.prefs.userRoot", File(basis, "prefs").absolutePath)
         // Archiv und DNA brauchen ihre Module: die ZIPs liegen neben dem von webtrees
         fun modul(anfang: String) = zip.parentFile.listFiles { f -> f.name.startsWith(anfang) && f.name.endsWith(".zip") }?.firstOrNull()
-        val (server, zugang) = LokaleEinrichtung(php, zip, api, modul("sammlungen"), modul("dna4webtrees")).einrichten("falkenrath", ged)
+        val (server, zugang) = LokaleEinrichtung(php, zip, api, modul("sammlungen"), modul("dna4webtrees")).einrichten(System.getenv("WT_TITEL") ?: "falkenrath", ged)
         try {
             val plat = DesktopPlattform().also { Desktop.plattform = it }
             plat.client.klartextUeberall = true
@@ -79,7 +81,9 @@ class FensterBildErzeugen {
             vm.setRoot(xref)
             when (System.getenv("WT_AUFBAU")) { "start" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Home); "fotos" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Photos) }
             Thread.sleep(5000)
-            val (bw, bh) = (System.getenv("WT_BILD") ?: "1200:780").split(':').map(String::toInt)
+            val masse = (System.getenv("WT_BILD") ?: "1200:780").split(':')
+            val bw = masse[0].toInt(); val bh = masse[1].toInt(); val dichte = masse.getOrNull(2)?.toFloat() ?: 1f
+            val tafelArt = TafelArt.entries.firstOrNull { it.name == System.getenv("WT_TAFEL") } ?: TafelArt.Ahnen
             // Jedes Fenster ohne Rahmen zeichnen; die Liste laesst sich mit WT_FENSTER="quellen orte" einschraenken
             val alle: List<Pair<String, @androidx.compose.runtime.Composable (de.bgghome.webtrees.nativ.ui.UiState) -> Unit>> = listOf(
                 "quellen" to { st -> QuellenFenster(st, vm, System.getenv("WT_QUELLE") ?: "S1", {}, {}) },
@@ -88,18 +92,19 @@ class FensterBildErzeugen {
                 "aufgaben" to { st -> AufgabenFenster(st, vm, {}, {}) },
                 "aenderungen" to { st -> AenderungenFenster(st, vm, {}, {}) },
                 "pruefung" to { st -> PruefFenster(st, vm, {}, {}) },
-                "tafel" to { st -> TafelFenster(st, vm, TafelArt.Ahnen, {}) },
+                "tafel" to { st -> TafelFenster(st, vm, tafelArt, {}) },
                 "liste" to { st -> ListenFenster(ListenArt.Ahnen, st, vm, {}) },
                 "buch" to { st -> BuchFenster(st, vm, {}) },
                 "zusammenfuehren" to { st -> ZusammenfuehrenFenster(st, vm, null, {}, {}) },
                 "dna" to { st -> DnaFenster(st, vm, {}, {}) },
+                "tabelle" to { st -> PersonenTabelleInhalt(st, vm, {}, {}) {} },
             )
             val wahl = System.getenv("WT_FENSTER")?.split(' ')?.filter(String::isNotBlank)
             System.setProperty("wtand.bausatz", System.getenv("WT_BAUSATZ") ?: "gnome")
             for ((name, inhalt) in alle) {
-                if (wahl != null && name !in wahl) continue
+                if (if (wahl != null) name !in wahl else name == "tabelle") continue
                 runCatching {
-                    ImageComposeScene(width = bw, height = bh, density = Density(1f)) {
+                    ImageComposeScene(width = bw, height = bh, density = Density(dichte)) {
                         val st by vm.state.collectAsState()
                         DeskTheme { androidx.compose.runtime.CompositionLocalProvider(LocalOhneFenster provides true) { inhalt(st) } }
                     }.use { scene ->

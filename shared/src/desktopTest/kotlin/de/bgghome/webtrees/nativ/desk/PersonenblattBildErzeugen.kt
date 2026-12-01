@@ -27,6 +27,7 @@ import kotlin.test.Test
  *
  * WT_XREF (Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1100:820), WT_REITER="0 1 2" (je Reiter ein Bild, Vorgabe 0),
  * WT_ZEILE (gewaehlte Tabellenzeile, Vorgabe keine), WT_EINFACH=1 (Reiter Daten als Formular).
+ * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath).
  */
 class PersonenblattBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -41,7 +42,7 @@ class PersonenblattBildErzeugen {
         val basis = createTempDirectory("wtblatt").toFile()
         System.setProperty("wtand.lokal", basis.absolutePath)
         System.setProperty("java.util.prefs.userRoot", File(basis, "prefs").absolutePath)
-        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("falkenrath", ged)
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten(System.getenv("WT_TITEL") ?: "falkenrath", ged)
         try {
             val plat = DesktopPlattform().also { Desktop.plattform = it }
             plat.client.klartextUeberall = true

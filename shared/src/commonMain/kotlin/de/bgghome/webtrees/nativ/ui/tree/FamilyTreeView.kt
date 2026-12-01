@@ -64,8 +64,10 @@ import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.ui.Avatar
 import de.bgghome.webtrees.nativ.ui.forSex
+import de.bgghome.webtrees.nativ.ui.LocalDeskTeile
 import de.bgghome.webtrees.nativ.ui.fillForSex
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import de.bgghome.webtrees.nativ.ui.treeColors
 import kotlinx.coroutines.launch
 
@@ -316,9 +318,17 @@ fun FamilyTreeView(
             }
         }
 
+        // Am PC eine Reglerleiste oben rechts mit beschrifteten Knoepfen, am Handy die schwebenden Knoepfe unten rechts
+        if (LocalDeskTeile.current != null) Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            ToolButton("−", stringResource(Res.string.tree_zoom_out)) { zoomBy(1 / 1.4f, Offset(viewW / 2, viewH / 2)) }
+            ToolButton("+", stringResource(Res.string.tree_zoom_in)) { zoomBy(1.4f, Offset(viewW / 2, viewH / 2)) }
+            ToolButton("▣", stringResource(Res.string.tree_fit), mitText = true) { fitAll() }
+            ToolButton("◎", stringResource(Res.string.tree_center), mitText = true) { centerOn(layout.focus) }
+            if (showFullscreen) ToolButton(if (fullscreen) "⤡" else "⤢", stringResource(Res.string.tree_fullscreen), mitText = true, onClick = onToggleFullscreen)
+        } else
         Column(Modifier.align(Alignment.BottomEnd).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // Auch am Handy anbieten: dort bringt das Vollbild den meisten Platz.
-            if (showFullscreen) ToolButton(if (fullscreen) "⤡" else "⤢", stringResource(Res.string.tree_fullscreen), onToggleFullscreen)
+            if (showFullscreen) ToolButton(if (fullscreen) "⤡" else "⤢", stringResource(Res.string.tree_fullscreen), onClick = onToggleFullscreen)
             ToolButton("◎", stringResource(Res.string.tree_center)) { centerOn(layout.focus) }
             ToolButton("▣", stringResource(Res.string.tree_fit)) { fitAll() }
             if (!compact) {
@@ -330,7 +340,16 @@ fun FamilyTreeView(
 }
 
 @Composable
-private fun ToolButton(glyph: String, description: String, onClick: () -> Unit) {
+private fun ToolButton(glyph: String, description: String, mitText: Boolean = false, onClick: () -> Unit) {
+    // Am PC ein Knopf des Bausatzes; Einpassen, Zentrieren und Vollbild mit ihrem Wort statt eines Zeichens
+    val teile = LocalDeskTeile.current
+    if (teile != null) {
+        teile.KnopfInhalt(0, onClick, Modifier.semantics { contentDescription = description }, true,
+            androidx.compose.foundation.layout.PaddingValues(horizontal = if (mitText) 10.dp else 4.dp, vertical = 3.dp)) {
+            Text(if (mitText) description else glyph, style = if (mitText) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+        }
+        return
+    }
     FilledTonalIconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = description }) {
         Text(glyph, style = MaterialTheme.typography.titleLarge)
     }
@@ -342,24 +361,27 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
     val person = box.person
     // Am PC: Karte ganz in der Geschlechtsfarbe, eckiger, mit leichtem Verlauf
     val fuellung = farben.fillForSex(person.sex)
-    val shape = RoundedCornerShape(if (fuellung != null) 3.dp else 8.dp)
+    val shape = RoundedCornerShape(if (fuellung != null) 6.dp else 8.dp)
     val base = Modifier.offset(box.x.dp, box.y.dp).size(TreeLayout.BOX_W.dp, TreeLayout.BOX_H.dp)
     val gender = farben.forSex(person.sex)
+    // Im dunklen Erscheinungsbild keinen hellen Glanz auf die Karte legen
+    val aufhellen = if ((farben.canvas ?: Color.White).luminance() < 0.5f) 0.15f else 1f
     val schrift = if (fuellung != null) farben.onFill else Color.Unspecified
     val schriftZweit = if (fuellung != null) farben.onFillSecond else MaterialTheme.colorScheme.onSurfaceVariant
     // Rahmen und Schrift wachsen mit der Stufe, damit sie auf dem Schirm gleich bleiben
     val borderWidth = (if (isSelected) 2.5f else 1.5f) * level.textScale
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else gender
+    // Am PC traegt auch die Mittelperson den Rahmen in Akzentfarbe, wie im Navigator
+    val borderColor = if (isSelected || (fuellung != null && box.isFocus)) MaterialTheme.colorScheme.primary else gender
 
     Box(base) {
         Box(
             Modifier
                 .fillMaxSize()
                 // Mittelperson: hebt sich mit Schatten ab. Gewaehlte Karte (Profil-Panel): kraeftiger Rahmen.
-                .then(if (box.isFocus && level != DetailLevel.Box) Modifier.shadow(10.dp, shape) else Modifier)
+                .then(if (box.isFocus && level != DetailLevel.Box) Modifier.shadow(10.dp, shape) else if (fuellung != null && level != DetailLevel.Box) Modifier.shadow(3.dp, shape) else Modifier)
                 // Stufe Kasten: ganz in der Geschlechtsfarbe, sonst verschwindet der duenne Rahmen beim Ueberblick
                 .then(
-                    if (fuellung != null) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(lerp(fuellung, Color.White, 0.28f), fuellung)), shape)
+                    if (fuellung != null) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to lerp(fuellung, Color.White, 0.75f * aufhellen), 0.08f to lerp(fuellung, Color.White, 0.5f * aufhellen), 1f to fuellung), shape)
                     else Modifier.background(if (level == DetailLevel.Box) gender else MaterialTheme.colorScheme.surface, shape),
                 )
                 .border(borderWidth.dp, borderColor, shape)

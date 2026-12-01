@@ -41,7 +41,9 @@ import kotlin.test.Test
  *   WT_HAUPTBILD=/pfad WT_NAME=vorher WTAND_PHP=desktop/build/lokal/linux-x64/php/php \
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*HauptfensterBildErzeugen*'
  *
- * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1400:860), WT_BAUSATZ="windows11 gnome", WT_AUFBAU=navigator|familie|ofb|start|fotos (sonst Baum in der Mitte).
+ * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe[:Dichte]" (Vorgabe 1400:860:1), WT_BAUSATZ="windows11 gnome",
+ * WT_AUFBAU=navigator|familie|ofb|start|fotos|vollbild (sonst Baum in der Mitte; vollbild = nur der Baum, ohne Liste und Personentafel).
+ * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath).
  */
 class HauptfensterBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -56,7 +58,7 @@ class HauptfensterBildErzeugen {
         val basis = createTempDirectory("wthaupt").toFile()
         System.setProperty("wtand.lokal", basis.absolutePath)
         System.setProperty("java.util.prefs.userRoot", File(basis, "prefs").absolutePath)
-        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("falkenrath", ged)
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten(System.getenv("WT_TITEL") ?: "falkenrath", ged)
         try {
             val plat = DesktopPlattform().also { Desktop.plattform = it }
             plat.client.klartextUeberall = true
@@ -76,11 +78,12 @@ class HauptfensterBildErzeugen {
             vm.setRoot(xref)
             when (System.getenv("WT_AUFBAU")) { "start" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Home); "fotos" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Photos) }
             Thread.sleep(5000)
-            val (bw, bh) = (System.getenv("WT_BILD") ?: "1400:860").split(':').map(String::toInt)
+            val masse = (System.getenv("WT_BILD") ?: "1400:860").split(':')
+            val bw = masse[0].toInt(); val bh = masse[1].toInt(); val dichte = masse.getOrNull(2)?.toFloat() ?: 1f
             val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
             for (b in bausaetze) {
                 if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
-                ImageComposeScene(width = bw, height = bh, density = Density(1f)) {
+                ImageComposeScene(width = bw, height = bh, density = Density(dichte)) {
                     val st by vm.state.collectAsState()
                     DeskTheme {
                         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -92,6 +95,7 @@ class HauptfensterBildErzeugen {
                             else if (System.getenv("WT_AUFBAU") == "ofb") Box(Modifier.weight(1f).fillMaxWidth()) { DeskOfb(st, vm, {}, {}) }
                             else if (System.getenv("WT_AUFBAU") == "start") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.HomeSection(st, vm, {}) }
                             else if (System.getenv("WT_AUFBAU") == "fotos") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.PhotosSection(st, vm, {}) }
+                            else if (System.getenv("WT_AUFBAU") == "vollbild") Box(Modifier.weight(1f).fillMaxWidth()) { DeskTree(st, vm, {}) }
                             else Row(Modifier.weight(1f).fillMaxWidth()) {
                                 PersonIndex(st, vm, {}, remember { FocusRequester() }, Modifier.width(280.dp).fillMaxHeight())
                                 Box(Modifier.weight(1f).fillMaxHeight()) { DeskTree(st, vm, {}) }
