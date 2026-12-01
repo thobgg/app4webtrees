@@ -947,7 +947,7 @@ private fun Hinweis(text: String) {
 /** Merkliste: die gemerkten Personen; Klick macht zur Zentralperson, Doppelklick oeffnet den Eingabedialog. */
 @Composable
 private fun MerklisteFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) -> Unit, onClose: () -> Unit) {
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_bookmarks),
         state = arbeitsfenster("fenster_merkliste", 420, 560),
         onPreviewKeyEvent = { e -> if (e.key == Key.Escape) { onClose(); true } else false },

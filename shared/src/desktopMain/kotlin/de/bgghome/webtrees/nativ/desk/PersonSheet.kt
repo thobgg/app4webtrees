@@ -146,7 +146,7 @@ fun PersonSheet(
     // Beim Schliessen: Gueltiges wird still gespeichert; nur ein ungueltiges Datum haelt auf
     val schliessen: () -> Unit = { if (Entwuerfe.abschliessen(viewModel)) schliessenFragen = true else onClose() }
 
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = schliessen,
         title = title,
         state = arbeitsfenster("fenster_personenblatt", 1100, 820),

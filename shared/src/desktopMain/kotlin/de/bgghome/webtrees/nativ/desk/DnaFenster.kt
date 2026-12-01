@@ -49,7 +49,7 @@ fun DnaFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Uni
     var stand by remember { mutableStateOf(0) }
     fun name(x: String) = state.detail?.takeIf { it.person.xref == x }?.person?.name ?: state.people.firstOrNull { it.xref == x }?.name ?: x
     val farben = MaterialTheme.colorScheme
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = onClose, title = stringResource(Res.string.dna_title) + " – " + state.tree.title.orEmpty(),
         state = arbeitsfenster("fenster_dna", 640, 780),
         onPreviewKeyEvent = { e ->

@@ -106,7 +106,7 @@ private val ErsetzFeld.titel: StringResource get() = when (this) {
 
 @Composable
 fun SuchFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) -> Unit, onTabelle: (Set<String>) -> Unit, onClose: () -> Unit) {
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_search_window) + " – " + state.tree?.title.orEmpty(),
         state = arbeitsfenster("fenster_suche", 980, 760),
         onPreviewKeyEvent = { e ->

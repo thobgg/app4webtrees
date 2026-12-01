@@ -180,7 +180,7 @@ fun PersonenTabelle(state: UiState, viewModel: AppViewModel, openSheet: (String)
     onZusammenfuehren: ((String) -> Unit)? = null, vorauswahl: Set<String>? = null) {
     // Die Tasten (Pfeile, Enter) gehoeren zum Fenster, ihr Ziel (die Zeilen) zum Inhalt: der Inhalt reicht seinen Handler herauf.
     val tasten = remember { mutableStateOf<(KeyEvent) -> Boolean>({ false }) }
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_table_window) + " – " + state.tree?.title.orEmpty(),
         state = arbeitsfenster("fenster_tabelle", 1280, 820),
         onPreviewKeyEvent = { e ->

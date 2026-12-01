@@ -104,7 +104,7 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
         value = withContext(Dispatchers.IO) { runCatching { viewModel.client.merges(tree).merges } }
     }
 
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_merge_window) + " – " + state.tree.title.orEmpty(),
         state = arbeitsfenster("fenster_zusammenfuehren", 980, 680),
         onPreviewKeyEvent = { e ->

@@ -34,7 +34,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Window
 import de.bgghome.webtrees.nativ.data.Kalender
 import de.bgghome.webtrees.nativ.data.Kirchenjahr
 import de.bgghome.webtrees.nativ.res.*

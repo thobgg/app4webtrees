@@ -118,7 +118,7 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
         if (tree != null && n != null) value = withContext(Dispatchers.IO) { runCatching { viewModel.client.place(tree, n) } }
     }
 
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_places_window) + " – " + state.tree?.title.orEmpty(),
         state = arbeitsfenster("fenster_orte", 1180, 800),
         onPreviewKeyEvent = { e ->

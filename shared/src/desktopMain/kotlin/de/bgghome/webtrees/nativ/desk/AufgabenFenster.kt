@@ -86,7 +86,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
         value = withContext(Dispatchers.IO) { runCatching { viewModel.client.tasks(tree, nurOffene).tasks } }
     }
 
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_tasks_window) + " – " + state.tree.title.orEmpty(),
         state = arbeitsfenster("fenster_aufgaben", 900, 600),
         onPreviewKeyEvent = { e ->

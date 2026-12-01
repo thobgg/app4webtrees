@@ -405,7 +405,7 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
         }
     }
 
-    androidx.compose.ui.window.Window(
+    Window(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_list_window),
         state = arbeitsfenster("fenster_listen", 1180, 860),
         onPreviewKeyEvent = { e -> when { e.key == Key.Escape -> { onClose(); true }; e.key == Key.F1 && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown -> { Hilfe.oeffnen("listen"); true }; else -> false } },

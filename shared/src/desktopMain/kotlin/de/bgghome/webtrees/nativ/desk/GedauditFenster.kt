@@ -164,7 +164,7 @@ internal fun gedcomDateiWaehlen(titel: String): File? {
 /** wtWin, Extras > GEDCOM-Datei pruefen: das Fenster von gedaudit fuer eine Datei, unabhaengig vom Stammbaum (auch GEDCOM 7). */
 @Composable
 fun GedcomPruefenFenster(onClose: () -> Unit) {
-    androidx.compose.ui.window.Window(onCloseRequest = onClose, title = stringResource(Res.string.desk_tool_gedcom_check).removeSuffix(" …"),
+    Window(onCloseRequest = onClose, title = stringResource(Res.string.desk_tool_gedcom_check).removeSuffix(" …"),
         state = arbeitsfenster("fenster_gedcom_pruefen", 1240, 860), onKeyEvent = ::gedauditKopierTaste) {
         DeskTheme { GedauditFenster(this, null, onQuit = onClose, inWtWin = true) }
     }
