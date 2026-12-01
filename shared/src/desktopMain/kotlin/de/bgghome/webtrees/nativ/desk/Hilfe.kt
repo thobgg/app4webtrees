@@ -1,5 +1,8 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -269,15 +272,16 @@ fun HilfeFenster() {
         LaunchedEffect(Hilfe.anfrage) { gehe(angefordert); window.toFront() }
         DeskTheme {
             val farben = MaterialTheme.colorScheme
-            Column(Modifier.fillMaxSize().background(farben.background)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(enabled = zurueck.isNotEmpty(), onClick = { vor.add(aktuell); aktuell = zurueck.removeAt(zurueck.lastIndex) }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.action_back))
-                    }
-                    IconButton(enabled = vor.isNotEmpty(), onClick = { zurueck.add(aktuell); aktuell = vor.removeAt(vor.lastIndex) }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, stringResource(Res.string.desk_forward))
-                    }
-                    Spacer(Modifier.width(8.dp))
+            // Cremefarbener Grund, Inhaltsverzeichnis als Karte, der Text als weisses Blatt
+            val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            Column(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_back), { vor.add(aktuell); aktuell = zurueck.removeAt(zurueck.lastIndex) },
+                        aktiv = zurueck.isNotEmpty(), symbol = Symbole.bild("zurueck"))
+                    Spacer(Modifier.width(6.dp))
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_forward), { zurueck.add(aktuell); aktuell = vor.removeAt(vor.lastIndex) },
+                        aktiv = vor.isNotEmpty(), symbol = Symbole.bild("vor"))
+                    Spacer(Modifier.width(12.dp))
                     OutlinedTextField(
                         suche, onValueChange = { suche = it }, singleLine = true, modifier = Modifier.weight(1f),
                         textStyle = MaterialTheme.typography.bodyMedium,
@@ -286,13 +290,13 @@ fun HilfeFenster() {
                         trailingIcon = { if (suche.isNotEmpty()) IconButton(onClick = { suche = "" }) { Icon(Icons.Default.Clear, stringResource(Res.string.search_clear)) } },
                     )
                 }
-                HorizontalDivider(color = farben.outlineVariant)
-                Row(Modifier.weight(1f).fillMaxWidth()) {
+                Row(Modifier.weight(1f).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
                     val hilfeBreite = rememberBreite("hilfe_inhalt", 260f)
-                    Inhalt(kapitel, aktuell, suche, Modifier.width(hilfeBreite.value.dp).fillMaxHeight(), onWahl = ::gehe)
+                    Inhalt(kapitel, aktuell, suche, Modifier.width(hilfeBreite.value.dp).fillMaxHeight()
+                        .shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte), onWahl = ::gehe)
                     Trenner(hilfeBreite, "hilfe_inhalt", 160f, 520f)
                     val k = kapitel.firstOrNull { it.id == aktuell } ?: kapitel.firstOrNull()
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                    Box(Modifier.weight(1f).fillMaxHeight().shadow(5.dp, karte).background(farben.surface, karte).border(1.dp, farben.outlineVariant, karte).clip(karte)) {
                         val rollen = rememberScrollState()
                         LaunchedEffect(aktuell) { rollen.scrollTo(0) }
                         Column(Modifier.fillMaxSize().verticalScroll(rollen).padding(start = 28.dp, end = 32.dp, top = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -301,12 +305,12 @@ fun HilfeFenster() {
                         SenkrechteLeiste(rollen)
                     }
                 }
-                HorizontalDivider(color = farben.outlineVariant)
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { openBrowser(if (de.bgghome.webtrees.nativ.Sprache.aktiv == "de") "https://wtwin.bgg-home.de/de/" else "https://wtwin.bgg-home.de/") }) { Text(stringResource(Res.string.desk_help_online)) }
-                    TextButton(onClick = { openBrowser("https://github.com/thobgg/app4webtrees/issues") }) { Text(stringResource(Res.string.desk_help_issues)) }
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_help_online), { openBrowser(if (de.bgghome.webtrees.nativ.Sprache.aktiv == "de") "https://wtwin.bgg-home.de/de/" else "https://wtwin.bgg-home.de/") }, symbol = Symbole.bild("webtrees"))
+                    Spacer(Modifier.width(6.dp))
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_help_issues), { openBrowser("https://github.com/thobgg/app4webtrees/issues") }, symbol = Symbole.bild("warnung"))
                     Spacer(Modifier.weight(1f))
-                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = ::schliessen) { Text(stringResource(Res.string.action_close)) }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), ::schliessen, symbol = Symbole.bild("abbrechen"))
                 }
             }
         }
@@ -317,29 +321,30 @@ fun HilfeFenster() {
 @Composable
 private fun Inhalt(kapitel: List<HilfeKapitel>, aktuell: String, suche: String, modifier: Modifier, onWahl: (String) -> Unit) {
     val farben = MaterialTheme.colorScheme
-    Column(modifier.background(farben.surface)) {
-        Text(stringResource(Res.string.desk_help_contents), Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp),
-            style = MaterialTheme.typography.labelLarge, color = farben.onSurfaceVariant)
+    Column(modifier) {
+        de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_help_contents), Modifier.padding(4.dp))
         val treffer = if (suche.isBlank()) emptyList() else kapitel.map { it to it.treffer(suche) }.filter { it.second > 0 }
         if (suche.isNotBlank() && treffer.isEmpty()) {
             Text(stringResource(Res.string.desk_help_none), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
             return@Column
         }
         LazyColumn(Modifier.fillMaxSize()) {
-            if (suche.isBlank()) items(kapitel, key = { it.id }) { k ->
+            // gestreift, das offene Kapitel voll in Akzentfarbe
+            if (suche.isBlank()) itemsIndexed(kapitel, key = { _, k -> k.id }) { nr, k ->
                 val gewaehlt = k.id == aktuell
                 Text(
                     k.titel, style = MaterialTheme.typography.bodyMedium, fontWeight = if (gewaehlt) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (gewaehlt) farben.onPrimaryContainer else farben.onSurface,
-                    modifier = Modifier.fillMaxWidth().zeile(gewaehlt) { onWahl(k.id) }.padding(horizontal = 16.dp, vertical = 7.dp),
+                    color = if (gewaehlt) farben.onPrimary else farben.onSurface,
+                    modifier = Modifier.fillMaxWidth().background(if (gewaehlt) farben.primary else if (nr % 2 == 1) farben.primary.copy(alpha = 0.06f) else Color.Transparent)
+                        .clickable { onWahl(k.id) }.padding(horizontal = 14.dp, vertical = 7.dp),
                 )
             } else items(treffer, key = { it.first.id }) { (k, n) ->
                 val gewaehlt = k.id == aktuell
-                Column(Modifier.fillMaxWidth().zeile(gewaehlt) { onWahl(k.id) }.padding(horizontal = 16.dp, vertical = 7.dp)) {
+                Column(Modifier.fillMaxWidth().background(if (gewaehlt) farben.primary else Color.Transparent).clickable { onWahl(k.id) }.padding(horizontal = 14.dp, vertical = 7.dp)) {
                     Text(k.titel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                        color = if (gewaehlt) farben.onPrimaryContainer else farben.onSurface)
+                        color = if (gewaehlt) farben.onPrimary else farben.onSurface)
                     Text(stringResource(Res.string.desk_help_hits, n) + " · " + k.ausschnitt(suche), style = MaterialTheme.typography.bodySmall,
-                        color = farben.onSurfaceVariant, maxLines = 2)
+                        color = if (gewaehlt) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant, maxLines = 2)
                 }
             }
         }
