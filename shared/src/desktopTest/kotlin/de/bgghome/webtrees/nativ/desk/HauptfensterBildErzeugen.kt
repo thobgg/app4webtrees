@@ -41,7 +41,7 @@ import kotlin.test.Test
  *   WT_HAUPTBILD=/pfad WT_NAME=vorher WTAND_PHP=desktop/build/lokal/linux-x64/php/php \
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*HauptfensterBildErzeugen*'
  *
- * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1400:860), WT_BAUSATZ="windows11 gnome", WT_AUFBAU=navigator|start|fotos (sonst Baum in der Mitte).
+ * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1400:860), WT_BAUSATZ="windows11 gnome", WT_AUFBAU=navigator|familie|ofb|start|fotos (sonst Baum in der Mitte).
  */
 class HauptfensterBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -88,6 +88,8 @@ class HauptfensterBildErzeugen {
                                 symboltexte = true, onMerkliste = {}, onListe = {}, onTabelle = {}, onTafel = {}, onPruefung = {},
                                 onQuellen = {}, onOrte = {}, layout = DeskLayout.TreeCentre, onAufgaben = {}, onAenderungen = {}, onArchiv = {})
                             if (System.getenv("WT_AUFBAU") == "navigator") Box(Modifier.weight(1f).fillMaxWidth()) { Navigator(st, vm, {}, {}) }
+                            else if (System.getenv("WT_AUFBAU") == "familie") Box(Modifier.weight(1f).fillMaxWidth()) { DeskFamilie(st, vm, {}, {}, onSuche = {}) }
+                            else if (System.getenv("WT_AUFBAU") == "ofb") Box(Modifier.weight(1f).fillMaxWidth()) { DeskOfb(st, vm, {}, {}) }
                             else if (System.getenv("WT_AUFBAU") == "start") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.HomeSection(st, vm, {}) }
                             else if (System.getenv("WT_AUFBAU") == "fotos") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.PhotosSection(st, vm, {}) }
                             else Row(Modifier.weight(1f).fillMaxWidth()) {

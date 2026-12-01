@@ -1,5 +1,8 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.ContextMenuArea
@@ -180,7 +183,7 @@ fun DeskFamilie(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(tasten)) {
+    Box(Modifier.fillMaxSize().background(treeColors.canvas ?: MaterialTheme.colorScheme.background).then(tasten)) {
         val fehler = proband?.exceptionOrNull()
         when {
             root == null -> {}
@@ -223,9 +226,11 @@ private fun Familie(
         val kinderZahl = familie?.children?.size ?: 0
         val titel = listOfNotNull(mann?.let { if (it.isPrivate) stringResource(Res.string.person_private) else klarName(it) }, frau?.let { if (it.isPrivate) stringResource(Res.string.person_private) else klarName(it) })
             .joinToString(" & ").ifBlank { klarName(p) }
-        Row(Modifier.fillMaxWidth().background(farben.primaryContainer).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = farben.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (familie != null) Text(stringResource(Res.string.desk_family_children, kinderZahl), style = MaterialTheme.typography.bodyMedium, color = farben.onPrimaryContainer)
+        val hellTitel = if (de.bgghome.webtrees.deskui.Ui.aktuell.dunkel) Color.Black else Color.White
+        Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(farben.primary, hellTitel, 0.82f), 1f to androidx.compose.ui.graphics.lerp(farben.primary, hellTitel, 0.62f)))
+            .padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = farben.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (familie != null) Text(stringResource(Res.string.desk_family_children, kinderZahl), style = MaterialTheme.typography.bodyMedium, color = farben.onSurface)
         }
         // ── Zweite Leiste: Person hinzufuegen, Gehe zu, Generationen, Zoom ──
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -233,7 +238,7 @@ private fun Familie(
                 var offen by remember { mutableStateOf(false) }
                 val eltern = daten.proband.parentFamilies.firstOrNull()
                 Box {
-                    TextButton(onClick = { offen = true }) { Text("+ " + stringResource(Res.string.desk_add_person) + " ▾") }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_add_person) + "  ▾", { offen = true }, symbol = Symbole.bild("verwandte"))
                     androidx.compose.material3.DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) {
                         @Composable fun eintrag(text: StringResourceRef, vorwahl: String, fam: String? = null) = de.bgghome.webtrees.nativ.ui.DropdownMenuItem(text = { Text(stringResource(text)) },
                             onClick = { offen = false; Verwandtenwahl.vorwahl = vorwahl; Verwandtenwahl.familie = fam; viewModel.requestAddRelative(p.xref) })
@@ -246,13 +251,13 @@ private fun Familie(
                     }
                 }
             }
-            onSuche?.let { TextButton(onClick = it) { Text(stringResource(Res.string.desk_goto) + " …") } }
+            onSuche?.let { de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_goto) + " …", it, symbol = Symbole.bild("suchen")) }
             Spacer(Modifier.weight(1f))
             Text("${(zoomAkt.value * 100).roundToInt()} %", Modifier.clickable { zoomWahl = null }, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
             Spacer(Modifier.width(12.dp))
             var genOffen by remember { mutableStateOf(false) }
             Box {
-                TextButton(onClick = { genOffen = true }) { Text(pluralStringResource(Res.plurals.tree_generations_n, generationen, generationen) + " ▾") }
+                de.bgghome.webtrees.deskui.Knopf(pluralStringResource(Res.plurals.tree_generations_n, generationen, generationen) + "  ▾", { genOffen = true })
                 androidx.compose.material3.DropdownMenu(expanded = genOffen, onDismissRequest = { genOffen = false }) {
                     (GEN_MIN..GEN_MAX).forEach { g -> de.bgghome.webtrees.nativ.ui.DropdownMenuItem(text = { Text(pluralStringResource(Res.plurals.tree_generations_n, g, g)) }, onClick = { genOffen = false; onGenerationen(g) }) }
                 }
@@ -375,12 +380,8 @@ private fun Familie(
                 Text(stringResource(Res.string.desk_family_children, kinder.size), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                 if (canEdit) {
                     // + Sohn / + Tochter: Kind dieser Partnerschaft mit vorbelegtem Geschlecht
-                    TextButton(onClick = { Verwandtenwahl.vorwahl = "child"; Verwandtenwahl.familie = familie?.xref; Verwandtenwahl.geschlecht = "M"; viewModel.requestAddRelative(p.xref) }, modifier = Modifier.height(30.dp)) {
-                        Text("+ " + stringResource(Res.string.rel_son), style = MaterialTheme.typography.labelMedium)
-                    }
-                    TextButton(onClick = { Verwandtenwahl.vorwahl = "child"; Verwandtenwahl.familie = familie?.xref; Verwandtenwahl.geschlecht = "F"; viewModel.requestAddRelative(p.xref) }, modifier = Modifier.height(30.dp)) {
-                        Text("+ " + stringResource(Res.string.rel_daughter), style = MaterialTheme.typography.labelMedium)
-                    }
+                    de.bgghome.webtrees.deskui.Knopf("+ " + stringResource(Res.string.rel_son), { Verwandtenwahl.vorwahl = "child"; Verwandtenwahl.familie = familie?.xref; Verwandtenwahl.geschlecht = "M"; viewModel.requestAddRelative(p.xref) })
+                    de.bgghome.webtrees.deskui.Knopf("+ " + stringResource(Res.string.rel_daughter), { Verwandtenwahl.vorwahl = "child"; Verwandtenwahl.familie = familie?.xref; Verwandtenwahl.geschlecht = "F"; viewModel.requestAddRelative(p.xref) })
                 }
             }
 
@@ -511,8 +512,13 @@ private fun Anklickbar(person: Person, a: KartenAktionen, inhalt: @Composable (M
 private fun Modifier.kartenRahmen(person: Person, a: KartenAktionen, shape: androidx.compose.ui.graphics.Shape, dick: Boolean = true): Modifier {
     val proband = person.xref == a.state.root
     val gewaehlt = person.xref == a.state.selected
-    return background(MaterialTheme.colorScheme.surface, shape)
-        .border(if (gewaehlt) 2.5.dp else if (proband && dick) 2.dp else 1.dp, if (gewaehlt) MaterialTheme.colorScheme.primary else treeColors.forSex(person.sex), shape)
+    // Flaeche in heller Geschlechtsfarbe mit Verlauf und Schatten, wie die Kaesten im Navigator
+    val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+    val fuellung = treeColors.fillForSex(person.sex) ?: MaterialTheme.colorScheme.surface
+    val hell = if (ui.dunkel) Color.Black else Color.White
+    return shadow(3.dp, shape)
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0.15f else 0.78f), 1f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0f else 0.35f)), shape)
+        .border(if (gewaehlt) 3.dp else if (proband && dick) 2.dp else 1.dp, if (gewaehlt) MaterialTheme.colorScheme.primary else treeColors.forSex(person.sex), shape)
 }
 
 /** Ein Vorfahr ab der Grosselterngeneration: je hoeher, desto knapper (Urgrosseltern nur Name und Jahre). */
@@ -560,12 +566,10 @@ private fun PersonKarte(person: Person?, leer: String, a: KartenAktionen, ergaen
 
 @Composable
 private fun LeereKarte(hoehe: Dp, leer: String, a: KartenAktionen, ergaenzenFuer: String?, beziehung: String?) {
-    Box(Modifier.fillMaxWidth().height(hoehe).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().height(hoehe).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f), MaterialTheme.shapes.medium).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), MaterialTheme.shapes.medium), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(leer, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (a.canEdit && ergaenzenFuer != null) TextButton(onClick = { Verwandtenwahl.vorwahl = beziehung; a.viewModel.requestAddRelative(ergaenzenFuer) }, modifier = Modifier.height(30.dp)) {
-                Text("+ " + stringResource(Res.string.desk_family_add), style = MaterialTheme.typography.labelMedium)
-            }
+            if (a.canEdit && ergaenzenFuer != null) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_family_add), { Verwandtenwahl.vorwahl = beziehung; a.viewModel.requestAddRelative(ergaenzenFuer) }, symbol = Symbole.bild("verwandte"))
         }
     }
 }
@@ -599,14 +603,10 @@ private fun PaarKarte(person: Person?, leer: String, a: KartenAktionen, ergaenze
             if (!person.isPrivate) {
                 Spacer(Modifier.weight(1f))
                 HorizontalDivider(Modifier.padding(top = 6.dp), color = farben.outlineVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    a.openSheet?.let { s -> TextButton(onClick = { s(person.xref) }, modifier = Modifier.height(30.dp)) { Text(stringResource(Res.string.desk_sheet), style = MaterialTheme.typography.labelMedium) } }
-                    TextButton(onClick = { a.viewModel.select(person.xref); a.viewModel.setSection(Section.Photos) }, modifier = Modifier.height(30.dp)) {
-                        Text(stringResource(Res.string.nav_photos), style = MaterialTheme.typography.labelMedium)
-                    }
-                    if (a.canEdit) TextButton(onClick = { a.viewModel.requestAddRelative(person.xref) }, modifier = Modifier.height(30.dp)) {
-                        Text(stringResource(Res.string.action_add_relative), style = MaterialTheme.typography.labelMedium)
-                    }
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    a.openSheet?.let { s -> de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_sheet), { s(person.xref) }, symbol = Symbole.bild("blatt")) }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.nav_photos), { a.viewModel.select(person.xref); a.viewModel.setSection(Section.Photos) }, symbol = Symbole.bild("fotos"))
+                    if (a.canEdit) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_add_relative), { a.viewModel.requestAddRelative(person.xref) }, symbol = Symbole.bild("verwandte"))
                 }
             }
         }
@@ -638,7 +638,7 @@ private fun GeschwisterChip(g: Person, halb: Boolean, a: KartenAktionen) {
         return
     }
     Anklickbar(g, a) { klick ->
-        Text(text, Modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
+        Text(text, Modifier.background(androidx.compose.ui.graphics.lerp(treeColors.fillForSex(g.sex) ?: MaterialTheme.colorScheme.surface, if (de.bgghome.webtrees.deskui.Ui.aktuell.dunkel) Color.Black else Color.White, if (de.bgghome.webtrees.deskui.Ui.aktuell.dunkel) 0f else 0.5f), MaterialTheme.shapes.small)
             .border(1.dp, if (g.xref == a.state.selected) MaterialTheme.colorScheme.primary else treeColors.forSex(g.sex).copy(alpha = 0.6f), MaterialTheme.shapes.small)
             .then(klick).padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
     }

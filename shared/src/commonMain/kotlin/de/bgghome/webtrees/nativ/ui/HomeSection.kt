@@ -348,9 +348,29 @@ private fun DeskStart(state: UiState, viewModel: AppViewModel, teile: DeskTeile,
                         }
                     }
                 }
-                DeskKarte(stringResource(Res.string.home_recent), "verlauf", teile) {
+                DeskKarte(stringResource(Res.string.home_recent), "uhr", teile) {
                     if (state.recent.isEmpty()) Text(stringResource(Res.string.home_recent_empty), Modifier.padding(12.dp), color = colors.onSurfaceVariant)
                     state.recent.forEachIndexed { index, person -> DeskPersonZeile(person, index) { viewModel.setRoot(person.xref) } }
+                }
+                // Faellige Aufgaben (ab API-Stufe 30): die naechsten zehn; ein Klick zeigt die Person
+                if (viewModel.tasksSupported && tree != null) {
+                    val aufgaben by androidx.compose.runtime.produceState<List<de.bgghome.webtrees.nativ.api.TaskJson>?>(null, tree.name) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { viewModel.client.tasks(tree.name, true).tasks }.getOrNull() }
+                    }
+                    aufgaben?.takeIf { it.isNotEmpty() }?.let { liste ->
+                        DeskKarte(stringResource(Res.string.desk_tasks_window) + " (${liste.size})", "aufgaben", teile) {
+                            liste.take(10).forEachIndexed { index, a ->
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 28.dp).background(if (index % 2 == 1) colors.primary.copy(alpha = 0.06f) else Color.Transparent)
+                                        .then(if (a.recordType == "INDI") Modifier.clickable { viewModel.setRoot(a.record) } else Modifier).padding(horizontal = 10.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(a.text.ifBlank { a.description.orEmpty() }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(listOf(a.name, a.date?.text.orEmpty()).filter(String::isNotBlank).joinToString(" · "), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             if (viewModel.anniversariesSupported) Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {

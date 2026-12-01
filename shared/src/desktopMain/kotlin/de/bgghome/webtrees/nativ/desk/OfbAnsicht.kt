@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.graphics.Color
 import de.bgghome.webtrees.nativ.api.hat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -153,7 +154,7 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
     val listeBreite = rememberBreite("ofb_liste", 300f)
     val hausBreite = rememberBreite("ofb_haeuser", 340f)
 
-    Row(Modifier.fillMaxSize().background(farben.background)) {
+    Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background)) {
         // ── Links: Ort, Sortierung, Familienliste ──
         Column(Modifier.width(listeBreite.value.dp).fillMaxHeight().background(farben.surface)) {
             // Der Filter folgt dem Tippen (kurze Pause), kein Enter, kein Knopf
@@ -187,7 +188,7 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
                                 i.gruppen[e.anker]?.takeIf { it != vorher }?.let { g ->
                                     Text(g, Modifier.fillMaxWidth().background(farben.surfaceVariant).padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
                                 }
-                                Row(Modifier.fillMaxWidth().background(if (gewaehlt == e.anker) farben.secondaryContainer else farben.surface)
+                                Row(Modifier.fillMaxWidth().background(if (gewaehlt == e.anker) farben.primary.copy(alpha = 0.22f) else farben.surface)
                                     .clickable { springe(e.anker) }.padding(horizontal = 12.dp, vertical = 4.dp)) {
                                     Text(e.marke, Modifier.width(40.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
                                     Text(e.titel, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
@@ -235,7 +236,7 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
 @Composable
 private fun OfbEintragAnsicht(e: OfbEintrag, hervorgehoben: Boolean, springe: (String) -> Unit, openSheet: (String) -> Unit) {
     val farben = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().background(if (hervorgehoben) farben.secondaryContainer.copy(alpha = 0.35f) else farben.background).padding(vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().background(if (hervorgehoben) farben.primary.copy(alpha = 0.14f) else Color.Transparent).padding(vertical = 6.dp)) {
         e.bloecke.forEach { b ->
             if (b !is Absatz) return@forEach
             Row(Modifier.fillMaxWidth().padding(start = (16 * b.einzug).dp, top = if (b.abstandVor) 4.dp else 1.dp)) {

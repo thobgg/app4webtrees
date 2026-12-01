@@ -6,4 +6,4 @@ Andreas Nilsson, Tuomas Kuosmanen, Garrett LeSage, Jakub Steiner; © 2025 Matteo
 Quelle: https://git.golem.linux.it/matteobin/tango-icon-theme
 Als PNG in 64 x 64 Pixel umgewandelt, sonst unveraendert.
 
-baum, tafel, pruefung: eigene Zeichnungen in der Tango-Farbpalette, GPL-3.0 wie das Programm.
+baum, tafel, pruefung, uhr: eigene Zeichnungen in der Tango-Farbpalette, GPL-3.0 wie das Programm.
