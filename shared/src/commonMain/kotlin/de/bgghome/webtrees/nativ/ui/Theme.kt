@@ -21,10 +21,10 @@ private val Light = lightColorScheme(
     secondaryContainer = Color(0xFFDCEBEC), onSecondaryContainer = Color(0xFF0F2C2F),
     tertiary = Color(0xFFB5562F), onTertiary = Color.White,
     tertiaryContainer = Color(0xFFFFDBCD), onTertiaryContainer = Color(0xFF3A1406),
-    background = Color(0xFFF1F3F3), onBackground = Color(0xFF24302F),
+    background = Color(0xFFFDF6E3), onBackground = Color(0xFF24302F),
     surface = Color.White, onSurface = Color(0xFF24302F),
     surfaceVariant = Color(0xFFE6EBEB), onSurfaceVariant = Color(0xFF5B6665),
-    surfaceContainerLowest = Color(0xFFF1F3F3), surfaceContainerLow = Color(0xFFF7F8F8),
+    surfaceContainerLowest = Color(0xFFFDF6E3), surfaceContainerLow = Color(0xFFFEFAEF),
     surfaceContainer = Color(0xFFFFFFFF), surfaceContainerHigh = Color(0xFFFFFFFF), surfaceContainerHighest = Color(0xFFEDF0F0),
     outline = Color(0xFF9AA5A4), outlineVariant = Color(0xFFE1E5E4),
     error = Color(0xFFB3261E),
@@ -73,10 +73,13 @@ private val DarkDeskTree = TreeColors(
     canvas = Color(0xFF2B2A28), onFill = Color(0xFFEEEEEC), onFillSecond = Color(0xFFD3D7CF),
 )
 
+private val DarkHandyTree = DarkDeskTree.copy(canvas = null)
+
 val treeColors: TreeColors
     @Composable @ReadOnlyComposable get() {
         val dunkel = MaterialTheme.colorScheme.background.luminance() < 0.5f
-        return if (LocalDeskMode.current) (if (dunkel) DarkDeskTree else LightDeskTree) else (if (dunkel) DarkTree else LightTree)
+        // Handy und PC dieselben Farben; am Handy im dunklen Modus bleibt der Grund der des Systems
+        return if (!dunkel) LightDeskTree else if (LocalDeskMode.current) DarkDeskTree else DarkHandyTree
     }
 
 fun TreeColors.forSex(sex: String): Color = when (sex) {

@@ -1,5 +1,7 @@
 package de.bgghome.webtrees.nativ.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,7 +65,10 @@ fun SearchSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                         // Kurz vor dem Ende die naechste Seite holen
                         if (index >= state.people.size - 10) LaunchedEffect(state.nextPage) { viewModel.loadMore() }
 
-                        PersonRow(person, selected = person.xref == state.root, onClick = { viewModel.setRoot(person.xref) }, nachnameZuerst = true)
+                        // gestreift, damit das Auge in langen Listen die Zeile haelt
+                        Box(Modifier.fillMaxWidth().background(if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent)) {
+                            PersonRow(person, selected = person.xref == state.root, onClick = { viewModel.setRoot(person.xref) }, nachnameZuerst = true)
+                        }
                     }
                     if (state.loadingPeople) {
                         item {

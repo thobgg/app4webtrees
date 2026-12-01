@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import androidx.compose.foundation.background
 import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.clickable
@@ -281,8 +282,12 @@ private fun ProfileHeader(
         else -> person.lifespan
     }
 
+    // Kopf in der Farbe des Geschlechts, nach unten auslaufend - wie die Kaesten im Baum
+    val kopfFarbe = treeColors.fillForSex(person.sex)
     Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth()
+            .then(if (kopfFarbe != null && !LocalDeskMode.current) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(kopfFarbe.copy(alpha = 0.75f), kopfFarbe.copy(alpha = 0f)))) else Modifier)
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Avatar(person, 96.dp, avatarTipp(48.dp, canUpload, onPickPhoto, onShowPhoto))
