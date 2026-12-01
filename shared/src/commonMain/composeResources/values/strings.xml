@@ -109,6 +109,11 @@
     <string name="date_as_text">As text</string>
     <string name="date_pick">Pick</string>
     <string name="date_incomplete">Something is missing: a year is always needed, a day only with its month.</string>
+    <string name="fact_group_remark">Remark</string>
+    <string name="fact_group_where">Where</string>
+    <string name="fact_group_when">When</string>
+    <string name="fact_type_label">Type</string>
+    <string name="date_precision">Precision</string>
     <string name="date_impossible">This day does not exist in the calendar – please check.</string>
     <string name="date_text_day">%1$d %2$s %3$s</string>
     <string name="date_text_month">%1$s %2$s</string>

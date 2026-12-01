@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -52,6 +54,21 @@ private const val PLACE_DEBOUNCE_MS = 300L
 /** Textfeld ueber die volle Breite - die Formulare hier bestehen fast nur daraus. */
 @Composable
 internal fun Field(value: String, onChange: (String) -> Unit, label: StringResource, hint: StringResource? = null, minLines: Int = 1) {
+    // Am PC: Beschriftung links, eckiges Feld rechts (in engen Formularen klein darueber), Hinweis klein darunter
+    val teile = LocalDeskTeile.current
+    if (teile != null) {
+        val feld = @Composable {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                teile.Feld(value, onChange, Modifier.fillMaxWidth(), minLines)
+                hint?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+        if (LocalFeldBeschriftungOben.current) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            feld()
+        } else DeskZeile(stringResource(label), oben = minLines > 1 || hint != null) { feld() }
+        return
+    }
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(stringResource(label)) },
         supportingText = hint?.let { { Text(stringResource(it)) } },
@@ -190,6 +207,8 @@ internal fun rememberDateInput(gedcom: String = "", displayText: String = ""): D
 /** Datumsfeld wie in gaengigen Stammbaum-Apps: Genauigkeit oben rechts, darunter Tag · Monat · Jahr, bei "zwischen" zweimal. */
 @Composable
 internal fun DateInput(state: DateInputState, label: StringResource) {
+    val teile = LocalDeskTeile.current
+    if (teile != null && !LocalFeldBeschriftungOben.current) { DeskDatum(state, label, teile); return }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
@@ -330,5 +349,79 @@ private fun describe(part: DatePart): String {
         month.isEmpty() -> year
         part.day.isBlank() -> stringResource(Res.string.date_text_month, month, year)
         else -> stringResource(Res.string.date_text_day, part.day.trim().toInt(), month, year)
+    }
+}
+
+
+// ─── PC: Beschriftung links, Feld rechts ──────────────────────────────
+
+/** Eine Zeile im Dialog am PC: links die Beschriftung mit Doppelpunkt in fester Spalte, rechts das Feld. */
+@Composable
+internal fun DeskZeile(label: String, oben: Boolean = false, inhalt: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = if (oben) Alignment.Top else Alignment.CenterVertically) {
+        Text(label.trimEnd(':') + ":", Modifier.width(DESK_FELD_BESCHRIFTUNG.dp).padding(end = 8.dp, top = if (oben) 5.dp else 0.dp),
+            style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+        Box(Modifier.weight(1f)) { inhalt() }
+    }
+}
+
+/** Ueberschrift einer Feldgruppe in grossen Dialogen (Ereignis, Wann, Wo ...). */
+@Composable
+internal fun DeskGruppe(titel: String) {
+    if (LocalDeskTeile.current == null) return
+    Text(titel, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+}
+
+/** Datum am PC: Genauigkeit als Auswahl, darunter Tag, Monat, Jahr in einer Zeile und daneben, was gespeichert wird. */
+@Composable
+private fun DeskDatum(state: DateInputState, label: StringResource, teile: DeskTeile) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (state.textMode) {
+            DeskZeile(stringResource(label), oben = true) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    teile.Feld(state.text, { state.text = it }, Modifier.fillMaxWidth(), 1)
+                    Text(stringResource(Res.string.date_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            DeskZeile(stringResource(Res.string.date_precision)) {
+                var open by remember { mutableStateOf(false) }
+                Box {
+                    teile.Auswahl(qualifierLabel(state.form.qualifier), { open = true }, Modifier.width(170.dp))
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        DateQualifier.entries.forEach { q -> DropdownMenuItem(text = { Text(qualifierLabel(q)) }, onClick = { state.form = state.form.copy(qualifier = q); open = false }) }
+                    }
+                }
+            }
+            DeskZeile(stringResource(label)) { DeskDatumTeil(state.form.first, teile) { state.form = state.form.copy(first = it) } }
+            if (state.form.qualifier == DateQualifier.BETWEEN)
+                DeskZeile(stringResource(Res.string.date_and)) { DeskDatumTeil(state.form.second, teile) { state.form = state.form.copy(second = it) } }
+        }
+        Row(Modifier.fillMaxWidth().padding(start = DESK_FELD_BESCHRIFTUNG.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                if (!state.textMode) DateSummary(state.form)
+                if (state.unmoeglich) Text(stringResource(Res.string.date_impossible), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            if (!state.textMode) teile.SchlichtKnopf(stringResource(Res.string.date_as_text), state::type, true)
+            else if (state.canPick) teile.SchlichtKnopf(stringResource(Res.string.date_pick), state::pick, true)
+        }
+    }
+}
+
+/** Tag · Monat · Jahr am PC: schmale Felder, der Monat als Auswahl. */
+@Composable
+private fun DeskDatumTeil(part: DatePart, teile: DeskTeile, onChange: (DatePart) -> Unit) {
+    val names = stringArrayResource(Res.array.date_months)
+    var open by remember { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        teile.Feld(part.day, { onChange(part.copy(day = it.filter(Char::isDigit).take(2))) }, Modifier.width(52.dp), 1)
+        Box {
+            teile.Auswahl(if (part.month in 1..12) names[part.month - 1] else stringResource(Res.string.date_month), { open = true }, Modifier.width(150.dp))
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text(stringResource(Res.string.date_month_unknown)) }, onClick = { onChange(part.copy(month = 0)); open = false })
+                names.forEachIndexed { index, name -> DropdownMenuItem(text = { Text(name) }, onClick = { onChange(part.copy(month = index + 1)); open = false }) }
+            }
+        }
+        teile.Feld(part.year, { onChange(part.copy(year = it.filter(Char::isDigit).take(4))) }, Modifier.width(72.dp), 1)
     }
 }

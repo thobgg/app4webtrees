@@ -41,15 +41,31 @@ val LocalDeskMode = staticCompositionLocalOf { false }
 interface DeskTeile {
     @androidx.compose.runtime.Composable
     fun Reiter(titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: androidx.compose.ui.Modifier)
+    /** [symbol]: Name eines farbigen Symbols (speichern, abbrechen, loeschen ...) oder null. */
     @androidx.compose.runtime.Composable
-    fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean)
+    fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean, symbol: String? = null)
     @androidx.compose.runtime.Composable
-    fun HauptKnopf(text: String, onClick: () -> Unit, aktiv: Boolean)
+    fun HauptKnopf(text: String, onClick: () -> Unit, aktiv: Boolean, symbol: String? = null)
+    /** Eingabefeld ohne eigene Beschriftung; [zeilen] > 1 = mehrzeilig. */
+    @androidx.compose.runtime.Composable
+    fun Feld(wert: String, onWert: (String) -> Unit, modifier: androidx.compose.ui.Modifier, zeilen: Int)
+    /** Auswahlfeld mit Pfeil; die Liste oeffnet der Aufrufer. */
+    @androidx.compose.runtime.Composable
+    fun Auswahl(text: String, onClick: () -> Unit, modifier: androidx.compose.ui.Modifier)
+    /** Farbiges Symbol in [groesse] dp, wenn es eines mit diesem Namen gibt. */
+    @androidx.compose.runtime.Composable
+    fun Symbol(name: String, groesse: Int)
     @androidx.compose.runtime.Composable
     fun SchlichtKnopf(text: String, onClick: () -> Unit, aktiv: Boolean)
 }
 
 val LocalDeskTeile = staticCompositionLocalOf<DeskTeile?> { null }
+
+/** Am PC: Beschriftung eines Feldes links daneben (Dialoge) oder klein darueber (enge Formulare). */
+val LocalFeldBeschriftungOben = staticCompositionLocalOf { false }
+
+/** Breite der Beschriftungsspalte in den Dialogen am PC. */
+val DESK_FELD_BESCHRIFTUNG = 132
 
 /**
  * Ein Foto, das hochgeladen werden soll - unabhaengig davon, woher es kommt (Android: content://-Adresse aus

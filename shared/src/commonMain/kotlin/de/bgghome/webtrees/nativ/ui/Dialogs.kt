@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import androidx.compose.foundation.layout.width
 import de.bgghome.webtrees.nativ.data.Namensteile
 import de.bgghome.webtrees.nativ.data.notizenOhnePaten
 import androidx.compose.foundation.layout.Arrangement
@@ -135,8 +136,11 @@ fun FactDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (fact == null) {
-                    Box {
-                        OutlinedButton(onClick = { tagMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                    val teile = LocalDeskTeile.current
+                    if (teile != null) DeskGruppe(stringResource(Res.string.desk_col_event))
+                    @Composable fun wahl() = Box {
+                        if (teile != null) teile.Auswahl(tag?.label ?: stringResource(Res.string.fact_choose_type), { tagMenu = true }, Modifier.width(300.dp))
+                        else OutlinedButton(onClick = { tagMenu = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(tag?.label ?: stringResource(Res.string.fact_choose_type))
                         }
                         DropdownMenu(expanded = tagMenu, onDismissRequest = { tagMenu = false }) {
@@ -145,6 +149,7 @@ fun FactDialog(
                             }
                         }
                     }
+                    if (teile != null) DeskZeile(stringResource(Res.string.fact_type_label)) { wahl() } else wahl()
                 }
                 val isNote = fact?.tag == "NOTE" || (fact == null && tag?.tag == "NOTE")
                 if (fact?.tag == "NAME") {
@@ -175,7 +180,9 @@ fun FactDialog(
                     Field(value, { value = it }, if (isNameOrNote) Res.string.fact_text else Res.string.fact_value_hint, minLines = if (isNote) 3 else 1)
                 }
                 if (!isNameOrNote) {
+                    DeskGruppe(stringResource(Res.string.fact_group_when))
                     DateInput(date, Res.string.fact_date)
+                    DeskGruppe(stringResource(Res.string.fact_group_where))
                     PlaceField(place, { place = it }, Res.string.fact_place, suggestPlaces, hint = Res.string.fact_place_hint)
                     if (typErlaubt && (fact?.tag ?: tag?.tag) == "MARR") {
                         Text(stringResource(Res.string.desk_detail_type), style = MaterialTheme.typography.labelMedium)
@@ -183,6 +190,7 @@ fun FactDialog(
                             de.bgghome.webtrees.nativ.data.Heiratsart.entries.map { it.name to heiratsartText(it) }
                         ChipRow(arten, typ?.name.orEmpty()) { key -> typ = de.bgghome.webtrees.nativ.data.Heiratsart.entries.firstOrNull { it.name == key } }
                     }
+                    DeskGruppe(stringResource(Res.string.fact_group_remark))
                     Field(note, { note = it }, Res.string.fact_note, minLines = 2)
                     if (quellen != null && onSaveMitZitat != null) {
                         TextButton(onClick = { zitieren = !zitieren }) {
@@ -194,7 +202,8 @@ fun FactDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogKnopf(
+                haupt = true, text = stringResource(Res.string.action_save),
                 enabled = (fact != null || tag != null) && date.result != null && (!zitieren || quelleGewaehlt),
                 onClick = {
                     val zitat = if (zitieren && quelleGewaehlt) CitationRequest(source = if (textQuelle) freitext.trim() else quelle, page = seite.trim().ifEmpty { null }) else null
@@ -222,7 +231,7 @@ fun FactDialog(
                         }
                     )
                 },
-            ) { Text(stringResource(Res.string.action_save)) }
+            )
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
@@ -451,10 +460,17 @@ fun relationLabel(relation: String): String = stringResource(
 @Composable
 fun DialogKnopf(onClick: () -> Unit, text: String, enabled: Boolean = true, haupt: Boolean = false) {
     val teile = LocalDeskTeile.current
+    // Symbol nach der Bedeutung des Knopfs (Speichern, Abbrechen, Loeschen), sonst keines
+    val symbol = when (text) {
+        stringResource(Res.string.action_save) -> "speichern"
+        stringResource(Res.string.action_cancel) -> "abbrechen"
+        stringResource(Res.string.action_delete) -> "loeschen"
+        else -> null
+    }
     when {
         teile == null -> TextButton(onClick = onClick, enabled = enabled) { Text(text) }
-        haupt -> teile.HauptKnopf(text, onClick, enabled)
-        else -> teile.Knopf(text, onClick, enabled)
+        haupt -> teile.HauptKnopf(text, onClick, enabled, symbol)
+        else -> teile.Knopf(text, onClick, enabled, symbol)
     }
 }
 
@@ -476,7 +492,33 @@ internal fun WtAlertDialog(
     /** Am Desktop breiter als die 560 dp des Material-Dialogs - fuer zweispaltige Dialoge, die sonst rollen muessten. */
     breite: androidx.compose.ui.unit.Dp? = null,
 ) {
-    if (LocalDeskMode.current && breite != null) {
+    if (LocalDeskMode.current && LocalDeskTeile.current != null) {
+        // PC: Rahmen des Bausatzes - Titelleiste in Akzentfarbe, Inhalt, darunter abgesetzt die Knopfleiste
+        val colors = MaterialTheme.colorScheme
+        androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest,
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            androidx.compose.material3.Surface(
+                shape = MaterialTheme.shapes.medium, color = colors.background, shadowElevation = 12.dp,
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.outline),
+                modifier = Modifier.padding(16.dp).widthIn(min = 420.dp, max = breite ?: 620.dp),
+            ) {
+                Column {
+                    title?.let {
+                        Row(Modifier.fillMaxWidth().background(colors.primary).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colors.onPrimary) {
+                                androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { it() }
+                            }
+                        }
+                    }
+                    text?.let { Box(Modifier.weight(1f, fill = false).padding(horizontal = 16.dp, vertical = 12.dp)) { it() } }
+                    androidx.compose.material3.HorizontalDivider(color = colors.outlineVariant)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
+                        if (LocalHauptKnopfRechts.current) { dismissButton?.invoke(); confirmButton() } else { confirmButton(); dismissButton?.invoke() }
+                    }
+                }
+            }
+        }
+    } else if (LocalDeskMode.current && breite != null) {
         androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest,
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
             androidx.compose.material3.Surface(

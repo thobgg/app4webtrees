@@ -150,6 +150,8 @@ fun SchlichtKnopf(
 fun Feld(
     wert: String, onWert: (String) -> Unit, modifier: Modifier = Modifier, beschriftung: String? = null,
     hilfe: String? = null, aktiv: Boolean = true, zeigeFokus: Boolean = false,
+    /** Mehr als 1: mehrzeiliges Feld mit dieser Mindesthöhe in Zeilen. */
+    zeilen: Int = 1,
 ) {
     val ui = Ui.aktuell
     val f = ui.farben
@@ -161,7 +163,7 @@ fun Feld(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (gnome) 4.dp else 6.dp)) {
         if (beschriftung != null) UiText(beschriftung, farbe = if (aktiv) f.text else f.textGesperrt)
         BasicTextField(
-            value = wert, onValueChange = onWert, enabled = aktiv, singleLine = true,
+            value = wert, onValueChange = onWert, enabled = aktiv, singleLine = zeilen <= 1, minLines = zeilen,
             textStyle = ui.schrift.text.copy(color = if (aktiv) f.text else f.textGesperrt),
             cursorBrush = SolidColor(f.text), interactionSource = quelle,
             decorationBox = { feld ->
@@ -182,6 +184,25 @@ fun Feld(
             },
         )
         if (hilfe != null) UiText(hilfe, stil = ui.schrift.klein, farbe = f.textZweit)
+    }
+}
+
+/** Auswahlfeld: zeigt den gewählten Wert, rechts der Pfeilknopf; [onClick] öffnet die Liste des Aufrufers. */
+@Composable
+fun Auswahl(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktiv: Boolean = true) {
+    val ui = Ui.aktuell
+    val f = ui.farben
+    val gnome = ui.bausatz == Bausatz.GnomeKlassisch
+    val form = RoundedCornerShape(ui.masse.eckeKlein)
+    Row(
+        modifier.height(if (gnome) 29.dp else 32.dp).clip(form).background(f.feldGrund, form).border(1.dp, f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f)), form)
+            .clickable(enabled = aktiv, role = Role.DropdownList, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        UiText(text, Modifier.weight(1f).padding(horizontal = if (gnome) 6.dp else 11.dp), farbe = if (aktiv) f.text else f.textGesperrt, zeilen = 1)
+        Box(Modifier.width(26.dp).fillMaxHeight().background(ui.knopf.fuer(if (aktiv) Zustand.Normal else Zustand.Gesperrt).grund)
+            .drawWithContent { drawContent(); drawRect(f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f)), Offset(0f, 0f), Size(1f, size.height)) },
+            contentAlignment = Alignment.Center) { UiText("▾", farbe = if (aktiv) f.text else f.textGesperrt) }
     }
 }
 

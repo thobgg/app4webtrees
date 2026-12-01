@@ -1,5 +1,8 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.platform.SystemFont
 import androidx.compose.ui.text.font.FontWeight
@@ -114,9 +117,26 @@ private object BausatzTeile : de.bgghome.webtrees.nativ.ui.DeskTeile {
     override fun Reiter(titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: androidx.compose.ui.Modifier) =
         de.bgghome.webtrees.deskui.Reiter(titel, gewaehlt, onWahl, modifier)
     @Composable
-    override fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean) = de.bgghome.webtrees.deskui.Knopf(text, onClick, aktiv = aktiv)
+    override fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean, symbol: String?) =
+        de.bgghome.webtrees.deskui.Knopf(text, onClick, aktiv = aktiv, symbol = symbol?.let(Symbole::bild))
+    // Der bestaetigende Knopf: mit Symbol wie ein gewoehnlicher Knopf mit Akzentrahmen (GNOME-Art), sonst der Hauptknopf des Bausatzes
     @Composable
-    override fun HauptKnopf(text: String, onClick: () -> Unit, aktiv: Boolean) = de.bgghome.webtrees.deskui.HauptKnopf(text, onClick, aktiv = aktiv)
+    override fun HauptKnopf(text: String, onClick: () -> Unit, aktiv: Boolean, symbol: String?) {
+        val bild = symbol?.let(Symbole::bild)
+        if (bild != null && de.bgghome.webtrees.deskui.Ui.aktuell.bausatz == de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch) {
+            val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+            de.bgghome.webtrees.deskui.Knopf(text, onClick, androidx.compose.ui.Modifier.border(2.dp, ui.farben.akzent.copy(alpha = if (aktiv) 1f else 0.3f), RoundedCornerShape(ui.masse.eckeKlein + 1.dp)).padding(1.dp), aktiv = aktiv, symbol = bild)
+        } else de.bgghome.webtrees.deskui.HauptKnopf(text, onClick, aktiv = aktiv)
+    }
+    @Composable
+    override fun Feld(wert: String, onWert: (String) -> Unit, modifier: androidx.compose.ui.Modifier, zeilen: Int) =
+        de.bgghome.webtrees.deskui.Feld(wert, onWert, modifier, zeilen = zeilen)
+    @Composable
+    override fun Auswahl(text: String, onClick: () -> Unit, modifier: androidx.compose.ui.Modifier) = de.bgghome.webtrees.deskui.Auswahl(text, onClick, modifier)
+    @Composable
+    override fun Symbol(name: String, groesse: Int) {
+        Symbole.bild(name)?.let { androidx.compose.foundation.Image(it, null, androidx.compose.ui.Modifier.size(groesse.dp)) }
+    }
     @Composable
     override fun SchlichtKnopf(text: String, onClick: () -> Unit, aktiv: Boolean) = de.bgghome.webtrees.deskui.SchlichtKnopf(text, onClick, aktiv = aktiv)
 }

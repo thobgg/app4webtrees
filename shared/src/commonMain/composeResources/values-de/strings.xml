@@ -104,6 +104,11 @@
     <string name="date_as_text">Als Text</string>
     <string name="date_pick">Auswählen</string>
     <string name="date_incomplete">Es fehlt noch etwas: ein Jahr gehört immer dazu, ein Tag nur mit Monat.</string>
+    <string name="fact_group_remark">Anmerkung</string>
+    <string name="fact_group_where">Wo</string>
+    <string name="fact_group_when">Wann</string>
+    <string name="fact_type_label">Art</string>
+    <string name="date_precision">Genauigkeit</string>
     <string name="date_impossible">Diesen Tag gibt es im Kalender nicht – bitte prüfen.</string>
     <string name="date_text_day">%1$d. %2$s %3$s</string>
     <string name="date_text_month">%1$s %2$s</string>

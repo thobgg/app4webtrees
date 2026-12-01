@@ -103,6 +103,11 @@
     <string name="date_as_text">Als tekst</string>
     <string name="date_pick">Kiezen</string>
     <string name="date_incomplete">Er ontbreekt nog iets: een jaar hoort er altijd bij, een dag alleen samen met een maand.</string>
+    <string name="fact_group_remark">Opmerking</string>
+    <string name="fact_group_where">Waar</string>
+    <string name="fact_group_when">Wanneer</string>
+    <string name="fact_type_label">Soort</string>
+    <string name="date_precision">Nauwkeurigheid</string>
     <string name="date_impossible">Deze dag bestaat niet in de kalender – controleer dit a.u.b.</string>
     <string name="date_text_day">%1$d %2$s %3$s</string>
     <string name="date_text_month">%1$s %2$s</string>

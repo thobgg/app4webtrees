@@ -284,6 +284,8 @@ private fun titel(tag: String): StringResource = when (tag) {
 fun EinfachDaten(formular: EinfachFormular, canEdit: Boolean, viewModel: AppViewModel) {
     val scroll = rememberScrollState()
     val vorschlaege = viewModel.placeSuggestions()
+    // Enges Formular: die Beschriftung der Felder steht klein darueber, nicht links
+    androidx.compose.runtime.CompositionLocalProvider(de.bgghome.webtrees.nativ.ui.LocalFeldBeschriftungOben provides true) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -343,5 +345,6 @@ fun EinfachDaten(formular: EinfachFormular, canEdit: Boolean, viewModel: AppView
                 }
             }
         }
+    }
     }
 }
