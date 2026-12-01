@@ -275,11 +275,6 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                 RadioButtonItem(stringResource(Res.string.ga_menu_system), selected = Sprache.wahl.value == null, onClick = { Sprache.setzen(null) })
                 Sprache.ALLE.forEach { (code, name) -> RadioButtonItem(name, selected = Sprache.wahl.value == code, onClick = { Sprache.setzen(code) }) }
             }
-            if (!inWtWin) Menu(stringResource(Res.string.desk_appearance)) {
-                RadioButtonItem(stringResource(Res.string.ga_appearance_light), selected = DeskErscheinung.wahl.value == DeskErscheinung.Wahl.Hell, onClick = { DeskErscheinung.setzen(DeskErscheinung.Wahl.Hell) })
-                RadioButtonItem(stringResource(Res.string.ga_appearance_dark), selected = DeskErscheinung.wahl.value == DeskErscheinung.Wahl.Dunkel, onClick = { DeskErscheinung.setzen(DeskErscheinung.Wahl.Dunkel) })
-                RadioButtonItem(stringResource(Res.string.ga_menu_system), selected = DeskErscheinung.wahl.value == DeskErscheinung.Wahl.System, onClick = { DeskErscheinung.setzen(DeskErscheinung.Wahl.System) })
-            }
         }
         Menu(stringResource(Res.string.desk_menu_help)) {
             Item(stringResource(Res.string.desk_help), shortcut = KeyShortcut(Key.F1), onClick = { Hilfe.oeffnen(if (inWtWin) "pruefung" else "gedaudit") })

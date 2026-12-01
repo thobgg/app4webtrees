@@ -87,8 +87,6 @@ class HauptfensterBildErzeugen {
             Thread.sleep(5000)
             val masse = (System.getenv("WT_BILD") ?: "1400:860").split(':')
             val bw = masse[0].toInt(); val bh = masse[1].toInt(); val dichte = masse.getOrNull(2)?.toFloat() ?: 1f
-            // WT_DUNKEL=1: das dunkle Erscheinungsbild
-            if (System.getenv("WT_DUNKEL") == "1") DeskErscheinung.wahl.value = DeskErscheinung.Wahl.Dunkel
             val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
             for (b in bausaetze) {
                 if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")

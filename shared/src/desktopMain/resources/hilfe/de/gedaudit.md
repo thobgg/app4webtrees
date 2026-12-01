@@ -36,7 +36,7 @@ Treffer, die du geprüft hast und die so bleiben, hakst du ab; sie verschwinden 
 
 ## Sprache und Aussehen
 
-**Ansicht › Sprache** schaltet die Oberfläche um (Deutsch, Englisch, Französisch, Niederländisch, Spanisch), **Ansicht › Erscheinungsbild** zwischen hell und dunkel.
+**Ansicht › Sprache** schaltet die Oberfläche um (Deutsch, Englisch, Französisch, Niederländisch, Spanisch).
 
 ## GEDCOM-L
 

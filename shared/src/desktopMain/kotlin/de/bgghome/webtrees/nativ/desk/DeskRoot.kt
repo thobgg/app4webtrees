@@ -595,12 +595,6 @@ private fun FrameWindowScope.DeskMenuBar(
                 }
             }
             Menu(stringResource(Res.string.desk_menu_view), enabled = main) {
-                Menu(stringResource(Res.string.desk_appearance)) {
-                    val w = DeskErscheinung.wahl.value
-                    RadioButtonItem(stringResource(Res.string.desk_light), selected = w == DeskErscheinung.Wahl.Hell, onClick = { DeskErscheinung.setzen(DeskErscheinung.Wahl.Hell) })
-                    RadioButtonItem(stringResource(Res.string.desk_dark), selected = w == DeskErscheinung.Wahl.Dunkel, onClick = { DeskErscheinung.setzen(DeskErscheinung.Wahl.Dunkel) })
-                    RadioButtonItem(stringResource(Res.string.desk_system), selected = w == DeskErscheinung.Wahl.System, onClick = { DeskErscheinung.setzen(DeskErscheinung.Wahl.System) })
-                }
                 Menu(stringResource(Res.string.desk_menu_controls)) {
                     val b = DeskBausatz.wahl.value
                     RadioButtonItem(stringResource(Res.string.desk_controls_system), selected = b == DeskBausatz.Wahl.System, onClick = { DeskBausatz.setzen(DeskBausatz.Wahl.System) })

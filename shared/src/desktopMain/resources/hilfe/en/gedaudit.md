@@ -36,7 +36,7 @@ Findings you have checked and that stay as they are can be ticked off; they disa
 
 ## Language and appearance
 
-**View › Language** switches the interface (German, English, French, Dutch, Spanish), **View › Appearance** between light and dark.
+**View › Language** switches the interface (German, English, French, Dutch, Spanish).
 
 ## GEDCOM-L
 

@@ -26,18 +26,10 @@ import de.bgghome.webtrees.nativ.ui.WtTheme
 /**
  * Das Aussehen am Schreibtisch: dieselben Farben wie wtAnd, aber eckiger - kaum Rundungen, keine 48-dp-Tippflaechen. So wirkt das Fenster wie ein Arbeitsprogramm, nicht wie ein Handy.
  */
-/** Hell, dunkel oder wie das System - gilt fuer alle Fenster; Voreinstellung hell wie bei Arbeitsprogrammen ueblich. */
-object DeskErscheinung {
-    enum class Wahl { Hell, Dunkel, System }
-    private val prefs = de.bgghome.webtrees.nativ.data.DesktopAblage("desk")
-    val wahl = mutableStateOf(Wahl.entries.firstOrNull { it.name == prefs.getString("erscheinung", null) } ?: Wahl.Hell)
-    fun setzen(w: Wahl) { wahl.value = w; prefs.putString("erscheinung", w.name) }
-    val dunkel: Boolean? get() = when (wahl.value) { Wahl.Hell -> false; Wahl.Dunkel -> true; Wahl.System -> null }
-}
-
 @Composable
 fun DeskTheme(content: @Composable () -> Unit) {
-    val dunkel = DeskErscheinung.dunkel ?: androidx.compose.foundation.isSystemInDarkTheme()
+    // Am PC immer hell: Karten, Kaesten und Symbole sind fuer helle Flaechen entworfen
+    val dunkel = false
     val bausatz = DeskBausatz.aktiv
     val ui = androidx.compose.runtime.remember(bausatz, dunkel) { de.bgghome.webtrees.deskui.DeskUi.von(bausatz, dunkel) }
     WtTheme(dark = dunkel) {

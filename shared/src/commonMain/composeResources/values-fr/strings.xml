@@ -640,14 +640,10 @@
     <string name="desk_help_none">Aucun résultat.</string>
     <string name="desk_help_online">Manuel dans le navigateur</string>
     <string name="desk_help_issues">Signaler une question ou une erreur</string>
-    <string name="desk_appearance">Apparence</string>
     <string name="desk_menu_controls">Éléments de commande</string>
     <string name="desk_controls_system">Comme le système</string>
     <string name="desk_controls_gnome">GNOME classique</string>
     <string name="desk_controls_windows">Windows 11</string>
-    <string name="desk_light">Clair</string>
-    <string name="desk_dark">Sombre</string>
-    <string name="desk_system">Comme le système</string>
     <string name="desk_bookmarks">Favoris</string>
     <string name="desk_bookmark_add">Ajouter aux favoris</string>
     <string name="desk_bookmark_remove">Retirer des favoris</string>
@@ -1841,8 +1837,6 @@
     <string name="ga_drop_hint">Ouvrir un fichier GEDCOM pour commencer la vérification.</string>
     <string name="ga_menu_language">Langue</string>
     <string name="ga_menu_system">Comme le système</string>
-    <string name="ga_appearance_light">Clair</string>
-    <string name="ga_appearance_dark">Sombre</string>
     <string name="ga_hint">Vérifie tout le fichier. Les erreurs sont des contradictions dans les données, les avertissements sont inhabituels mais possibles. Un clic affiche la personne en bas, la coche marque un résultat comme vérifié – il ne revient que si les données changent.</string>
     <!-- Regelgruppe Form und Aufbau der Datei (gedaudit, 13.10.2026) -->
     <string name="desk_check_group_form">Forme</string>

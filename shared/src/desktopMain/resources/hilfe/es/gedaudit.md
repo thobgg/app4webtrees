@@ -36,7 +36,7 @@ Los hallazgos que ha revisado y que se quedan así se marcan; desaparecen de la 
 
 ## Idioma y apariencia
 
-**Ver › Idioma** cambia la interfaz (alemán, inglés, francés, neerlandés, español), **Ver › Apariencia** alterna entre claro y oscuro.
+**Ver › Idioma** cambia la interfaz (alemán, inglés, francés, neerlandés, español).
 
 ## GEDCOM-L
 

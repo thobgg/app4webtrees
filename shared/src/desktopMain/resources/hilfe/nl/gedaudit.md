@@ -36,7 +36,7 @@ Bevindingen die u bekeken hebt en die zo blijven, vinkt u af; ze verdwijnen uit 
 
 ## Taal en weergave
 
-**Beeld › Taal** schakelt de interface om (Duits, Engels, Frans, Nederlands, Spaans), **Beeld › Weergave** tussen licht en donker.
+**Beeld › Taal** schakelt de interface om (Duits, Engels, Frans, Nederlands, Spaans).
 
 ## GEDCOM-L
 

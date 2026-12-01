@@ -36,7 +36,7 @@ Les résultats que vous avez examinés et qui restent tels quels se pointent ; i
 
 ## Langue et apparence
 
-**Affichage › Langue** change l’interface (allemand, anglais, français, néerlandais, espagnol), **Affichage › Apparence** passe du clair au sombre.
+**Affichage › Langue** change l’interface (allemand, anglais, français, néerlandais, espagnol).
 
 ## GEDCOM-L
 
