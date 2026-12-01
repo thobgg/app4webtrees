@@ -214,6 +214,7 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
         // Neue Nachrichten und wartende Freigaben als Zahl am Reiter Start - sonst uebersieht man sie im Baum
         val offen = viewModel.unreadMessages().size + state.pending.size
 
+        androidx.compose.runtime.CompositionLocalProvider(LocalFlach provides flach) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             containerColor = MaterialTheme.colorScheme.background,
@@ -277,6 +278,7 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
                     }
                 }
             }
+        }
         }
     }
 

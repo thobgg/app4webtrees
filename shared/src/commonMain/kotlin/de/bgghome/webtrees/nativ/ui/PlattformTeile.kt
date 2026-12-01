@@ -34,6 +34,9 @@ expect fun zwischenablageLeeren()
 /** Desktop-Aufbau aktiv: Handy-Bedienelemente (Titelleiste mit Drei-Punkte-Menue) bleiben weg. */
 val LocalDeskMode = staticCompositionLocalOf { false }
 
+/** Wenig Hoehe (Handy im Querformat): Leisten flach halten. */
+val LocalFlach = staticCompositionLocalOf { false }
+
 /**
  * Bedienelemente der Desktop-Oberflaeche (Bausatz Windows 11 / GNOME klassisch) fuer gemeinsamen Code: der Desktop
  * setzt sie in [LocalDeskTeile], am Handy ist dort null und es bleibt bei Material.

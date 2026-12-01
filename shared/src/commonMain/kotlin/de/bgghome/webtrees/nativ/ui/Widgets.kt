@@ -55,10 +55,11 @@ fun TreeTitleBar(state: UiState, viewModel: AppViewModel, openWeb: (String) -> U
     val canSwitch = trees.size > 1
     // Baumwechsel als Aufklappliste direkt unter dem Namen - keine eigene Seite, kein Weg, der nicht zurueckfuehrt
     var pickerOpen by remember { mutableStateOf(false) }
+    val flach = LocalFlach.current
 
     Surface(color = MaterialTheme.colorScheme.surface) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = if (flach) 0.dp else 6.dp, bottom = if (flach) 0.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
@@ -66,11 +67,16 @@ fun TreeTitleBar(state: UiState, viewModel: AppViewModel, openWeb: (String) -> U
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             tree?.title.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                         )
                         if (canSwitch) Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(Res.string.menu_switch_tree))
+                        // Wenig Hoehe: die Personenzahl kleiner rechts neben dem Namen statt in einer zweiten Zeile
+                        if (flach && (tree?.individuals ?: 0) > 0) Text(
+                            stringResource(Res.string.tree_people_count, tree!!.individuals), Modifier.padding(start = 10.dp),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false,
+                        )
                     }
-                    if ((tree?.individuals ?: 0) > 0) {
+                    if (!flach && (tree?.individuals ?: 0) > 0) {
                         Text(
                             stringResource(Res.string.tree_people_count, tree!!.individuals),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
