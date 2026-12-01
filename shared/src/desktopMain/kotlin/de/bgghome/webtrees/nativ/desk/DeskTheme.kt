@@ -114,8 +114,8 @@ private fun Typography.dichter(f: FontFamily?) = Typography(
 /** Bausteine des Bausatzes fuer gemeinsamen Code (Personentafel, Dialoge). */
 private object BausatzTeile : de.bgghome.webtrees.nativ.ui.DeskTeile {
     @Composable
-    override fun Reiter(titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: androidx.compose.ui.Modifier) =
-        de.bgghome.webtrees.deskui.Reiter(titel, gewaehlt, onWahl, modifier)
+    override fun Reiter(titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: androidx.compose.ui.Modifier, symbole: List<String>) =
+        de.bgghome.webtrees.deskui.Reiter(titel, gewaehlt, onWahl, modifier, bilder = symbole.map(Symbole::bild))
     @Composable
     override fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean, symbol: String?) =
         de.bgghome.webtrees.deskui.Knopf(text, onClick, aktiv = aktiv, symbol = symbol?.let(Symbole::bild))

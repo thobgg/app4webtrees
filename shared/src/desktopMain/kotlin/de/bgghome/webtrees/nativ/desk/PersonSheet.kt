@@ -786,6 +786,7 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
             listOf(stringResource(Res.string.desk_detail_data), stringResource(Res.string.desk_tab_notes) + (f?.notizenOhnePaten()?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: ""),
                 stringResource(Res.string.desk_tab_sources) + (f?.sources?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: "")),
             reiter, { reiter = it }, Modifier.padding(horizontal = 8.dp),
+            bilder = listOf("daten", "notiz", "quellen").map(Symbole::bild),
         )
         val scroll = rememberScrollState()
         Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {

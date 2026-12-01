@@ -40,7 +40,7 @@ val LocalDeskMode = staticCompositionLocalOf { false }
  */
 interface DeskTeile {
     @androidx.compose.runtime.Composable
-    fun Reiter(titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: androidx.compose.ui.Modifier)
+    fun Reiter(titel: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: androidx.compose.ui.Modifier, symbole: List<String> = emptyList())
     /** [symbol]: Name eines farbigen Symbols (speichern, abbrechen, loeschen ...) oder null. */
     @androidx.compose.runtime.Composable
     fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean, symbol: String? = null)

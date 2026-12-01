@@ -193,7 +193,7 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
                         val label = stringResource(title)
                         if (index == 1 && detail.media.isNotEmpty()) stringResource(Res.string.tab_with_count, label, detail.media.size) else label
                     }
-                    teile.Reiter(titel, tab, { viewModel.setDetailTab(it) }, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp))
+                    teile.Reiter(titel, tab, { viewModel.setDetailTab(it) }, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp), listOf("daten", "fotos", "startperson", "orte"))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 } else
                 // Verschiebbar: vier Reiter passen in das schmale Tablet-Panel sonst nur mit Zeilenumbruch.

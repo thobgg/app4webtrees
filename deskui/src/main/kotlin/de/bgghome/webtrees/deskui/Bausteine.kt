@@ -265,7 +265,10 @@ fun Reiter(
             Row(
                 Modifier.height(if (an) 32.dp else 29.dp)
                     .clip(form)
-                    .background(if (an) hell else if (maus) mischen(abgesetzt, hell, 0.5f) else abgesetzt, form)
+                    // gewaehlt: hell; die uebrigen plastisch wie Knoepfe (Verlauf), beim Ueberfahren heller
+                    .background(
+                        if (an) SolidColor(hell) else androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to mischen(abgesetzt, hell, if (maus) 0.85f else 0.6f), 1f to mischen(abgesetzt, hell, if (maus) 0.4f else 0f)), form)
                     .border(1.dp, f.flaecheRahmen.copy(alpha = maxOf(f.flaecheRahmen.alpha, 0.25f)), form)
                     .drawWithContent {
                         drawContent()
