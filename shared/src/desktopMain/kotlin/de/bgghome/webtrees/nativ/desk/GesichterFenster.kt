@@ -282,8 +282,7 @@ fun GesichterInhalt(
 
         // ── Liste und Knoepfe ──
         Column(Modifier.width(320.dp).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (bereiche.isEmpty()) stringResource(Res.string.desk_faces_none) else stringResource(Res.string.desk_faces_count, bereiche.size),
-                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            de.bgghome.webtrees.deskui.Abschnitt(if (bereiche.isEmpty()) stringResource(Res.string.desk_faces_none) else stringResource(Res.string.desk_faces_count, bereiche.size))
             if (bearbeiten) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = z.markieren, onCheckedChange = { z.markieren = it })
                 Text(stringResource(Res.string.desk_faces_mark), style = MaterialTheme.typography.bodyMedium)
@@ -313,15 +312,14 @@ fun GesichterInhalt(
                 }
             }
             if (bearbeiten && z.gewaehlt != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { z.zuordnen = z.gewaehlt }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_faces_assign)) }
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_faces_assign), { z.zuordnen = z.gewaehlt }, symbol = Symbole.bild("verwandte"))
                 de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_faces_delete), { z.gewaehlt?.let(z::entfernen) }, symbol = Symbole.bild("loeschen"))
             }
             if (bearbeiten) Text(stringResource(Res.string.desk_faces_note), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
             z.fehler?.let { Text(it, color = farben.error, style = MaterialTheme.typography.bodySmall) }
-            HorizontalDivider(color = farben.outlineVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onSchliessen) { Text(stringResource(Res.string.action_close)) }
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onSchliessen, symbol = Symbole.bild("abbrechen"))
                 if (bearbeiten) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_save), aktiv = z.geaendert && !z.speichert, symbol = Symbole.bild("speichern"), onClick = {
                     z.speichert = true; z.fehler = null
                     scope.launch {
