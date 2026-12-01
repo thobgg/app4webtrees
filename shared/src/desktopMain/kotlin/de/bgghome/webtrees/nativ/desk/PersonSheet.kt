@@ -1,5 +1,9 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.ui.draw.clip
@@ -183,10 +187,11 @@ internal fun PersonSheetInhalt(
 ) {
     val detail = state.detail
     androidx.compose.runtime.CompositionLocalProvider(LocalQuelleOeffnen provides onQuelle, LocalOpenWeb provides openWeb) {
-        Column(Modifier.fillMaxSize().background(Ui.aktuell.farben.fenster)) {
+        Column(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: Ui.aktuell.farben.fenster)) {
             Box(Modifier.fillMaxWidth()) { if (state.loadingDetail) LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (detail == null) return@Column
             SheetHeader(detail)
+            Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
                 SheetTabs(state, detail, viewModel, openWeb, Modifier.weight(1f).fillMaxHeight(), einfach, onEinfach)
                 val verwandteBreite = rememberBreite("blatt_verwandte", 230f)
@@ -208,8 +213,19 @@ private fun SheetHeader(detail: IndividualDetail) {
     val endYear = if (person.isDead) person.death?.date?.year?.takeIf { it > 0 } else LocalDate.now().year
     val age = if (birthYear != null && endYear != null && endYear >= birthYear) endYear - birthYear else null
     val ui = Ui.aktuell
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Portrait(person, Modifier.size(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeGross)))
+    // Kopf in der Geschlechtsfarbe, wie die Personenkarte und der Kasten im Baum
+    val baum = de.bgghome.webtrees.nativ.ui.treeColors
+    val fuellung = baum.fillForSex(person.sex) ?: ui.farben.fenster
+    val rand = baum.forSex(person.sex)
+    val hell = if (ui.dunkel) Color.Black else Color.White
+    Row(
+        Modifier.fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0.1f else 0.6f), 1f to fuellung))
+            .drawBehind { drawRect(rand, androidx.compose.ui.geometry.Offset(0f, size.height - 1.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Portrait(person, Modifier.size(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeGross)).border(1.dp, rand, androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeGross)))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             UiText(person.name, stil = ui.schrift.titel, zeilen = 1)
@@ -218,15 +234,15 @@ private fun SheetHeader(detail: IndividualDetail) {
                 person.birth?.let { e -> listOf("*", e.date?.text, e.place?.name?.let(Ortsanzeige::text)).filter { !it.isNullOrBlank() }.joinToString(" ").takeIf { it.length > 1 } },
                 person.death?.takeIf { person.isDead }?.let { e -> listOf("†", e.date?.text, e.place?.name?.let(Ortsanzeige::text)).filter { !it.isNullOrBlank() }.joinToString(" ").takeIf { it.length > 1 } },
             ).joinToString("  ·  ")
-            if (leben.isNotEmpty()) UiText(leben, stil = ui.schrift.klein, farbe = ui.farben.textZweit, zeilen = 1)
+            if (leben.isNotEmpty()) UiText(leben, stil = ui.schrift.klein, farbe = ui.farben.text, zeilen = 1)
         }
         // Kennung des Datensatzes (Issue 13): klein, markierbar zum Kopieren; die eindeutige Kennung (GEDCOM-L _UID) als Tooltip
         Tipp(detail.uids.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.desk_gl_uid) + ": " + it.joinToString(", ") }) {
             androidx.compose.foundation.text.selection.SelectionContainer {
-                UiText(person.xref, Modifier.padding(horizontal = 12.dp), stil = ui.schrift.klein, farbe = ui.farben.textZweit)
+                UiText(person.xref, Modifier.padding(horizontal = 12.dp), stil = ui.schrift.klein, farbe = ui.farben.text)
             }
         }
-        age?.let { UiText(stringResource(Res.string.desk_age, it), farbe = ui.farben.textZweit) }
+        age?.let { UiText(stringResource(Res.string.desk_age, it), farbe = ui.farben.text) }
     }
 }
 
@@ -739,9 +755,9 @@ private fun EreignisTabelle(
         EreignisDetail(rows.getOrNull(selected), geburtJd, Modifier.fillMaxWidth().heightIn(max = detailHoehe.value.dp), canEdit, detail, viewModel)
         if (canEdit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
-                Knopf("+ " + stringResource(Res.string.action_add_event), onNew)
-                Knopf(stringResource(Res.string.action_edit), { rows.getOrNull(selected)?.let(onEdit) }, aktiv = selected >= 0)
-                Knopf(stringResource(Res.string.action_delete), { rows.getOrNull(selected)?.let(onDelete) }, aktiv = selected >= 0 && rows.getOrNull(selected)?.fact?.tag != "NAME")
+                Knopf(stringResource(Res.string.action_add_event), onNew, symbol = Symbole.bild("ereignis"))
+                Knopf(stringResource(Res.string.action_edit), { rows.getOrNull(selected)?.let(onEdit) }, aktiv = selected >= 0, symbol = Symbole.bild("blatt"))
+                Knopf(stringResource(Res.string.action_delete), { rows.getOrNull(selected)?.let(onDelete) }, aktiv = selected >= 0 && rows.getOrNull(selected)?.fact?.tag != "NAME", symbol = Symbole.bild("loeschen"))
             }
         }
     }
@@ -904,7 +920,7 @@ private fun RelativesColumn(detail: IndividualDetail, viewModel: AppViewModel, m
         ListenLeiste(list)
         }
         if (detail.canEdit) {
-            SchlichtKnopf("+ " + stringResource(Res.string.action_add_relative) + " …", { Verwandtenwahl.imBlatt = true; viewModel.requestAddRelative(self) }, Modifier.padding(4.dp))
+            Knopf(stringResource(Res.string.action_add_relative), { Verwandtenwahl.imBlatt = true; viewModel.requestAddRelative(self) }, Modifier.padding(4.dp), symbol = Symbole.bild("verwandte"))
         }
     }
 }
@@ -920,13 +936,20 @@ private fun Group(title: String, people: List<Person>, viewModel: AppViewModel, 
 @Composable
 private fun VerwandtenZeile(p: Person, viewModel: AppViewModel) {
     val ui = Ui.aktuell
+    // Kleiner Kasten in der Geschlechtsfarbe, wie im Baum
+    val baum = de.bgghome.webtrees.nativ.ui.treeColors
+    val fuellung = baum.fillForSex(p.sex) ?: ui.farben.flaeche
+    val hell = if (ui.dunkel) Color.Black else Color.White
+    val form = androidx.compose.foundation.shape.RoundedCornerShape(5.dp)
     Row(
-        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeKlein))
-            .clickable(enabled = !p.isPrivate) { viewModel.select(p.xref) }.padding(horizontal = 10.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp).clip(form)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0.1f else 0.6f), 1f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0f else 0.15f)), form)
+            .border(1.dp, baum.forSex(p.sex).copy(alpha = 0.7f), form)
+            .clickable(enabled = !p.isPrivate) { viewModel.select(p.xref) }.padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         UiText(registerName(p, stringResource(Res.string.person_private), stringResource(Res.string.person_no_name)), Modifier.weight(1f), zeilen = 1)
-        jahre(p).takeIf { it.isNotEmpty() }?.let { UiText(it, Modifier.padding(start = 8.dp), farbe = ui.farben.textZweit, zeilen = 1) }
+        jahre(p).takeIf { it.isNotEmpty() }?.let { UiText(it, Modifier.padding(start = 8.dp), farbe = ui.farben.text, zeilen = 1) }
     }
 }
 
@@ -945,14 +968,18 @@ private fun SheetFooter(
         abbrechen = stringResource(Res.string.action_close), onAbbrechen = onClose,
         rand = 12.dp,
     ) {
-        if (detail.canEdit) SchlichtKnopf(stringResource(Res.string.action_delete_person), { confirmDelete = true })
-        SchlichtKnopf(stringResource(Res.string.desk_print) + " …", { drucken(listenPdf(personenblattZeilen(detail), appName, baum), titel) })
-        SchlichtKnopf("PDF …", { alsPdf(listenPdf(personenblattZeilen(detail), appName, baum), titel) })
-        Spacer(Modifier.width(24.dp))
-        SymbolKnopf("⇤", onFirst, aktiv = canPrev) { UiText("⇤", farbe = it) }
-        SymbolKnopf("←", { onStep(-1) }, aktiv = canPrev) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, Modifier.size(16.dp), tint = it) }
-        SymbolKnopf("→", { onStep(1) }, aktiv = canNext) { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, Modifier.size(16.dp), tint = it) }
-        SymbolKnopf("⇥", onLast, aktiv = canNext) { UiText("⇥", farbe = it) }
+        if (detail.canEdit) Knopf(stringResource(Res.string.action_delete_person), { confirmDelete = true }, symbol = Symbole.bild("loeschen"))
+        Knopf(stringResource(Res.string.desk_print) + " …", { drucken(listenPdf(personenblattZeilen(detail), appName, baum), titel) }, symbol = Symbole.bild("drucken"))
+        Knopf("PDF …", { alsPdf(listenPdf(personenblattZeilen(detail), appName, baum), titel) }, symbol = Symbole.bild("liste"))
+        Spacer(Modifier.width(16.dp))
+        // Blaettern durch die Personenliste: farbige Pfeile wie in der Werkzeugleiste
+        @Composable fun pfeil(name: String, symbol: String, aktiv: Boolean, onClick: () -> Unit) = SymbolKnopf(name, onClick, aktiv = aktiv, innen = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
+            Symbole.bild(symbol)?.let { b -> androidx.compose.foundation.Image(b, null, Modifier.size(24.dp), alpha = if (aktiv) 1f else 0.3f) }
+        }
+        pfeil("⇤", "erste", canPrev, onFirst)
+        pfeil("←", "zurueck", canPrev) { onStep(-1) }
+        pfeil("→", "vor", canNext) { onStep(1) }
+        pfeil("⇥", "letzte", canNext, onLast)
     }
     if (confirmDelete) {
         ConfirmDialog(

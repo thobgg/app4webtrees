@@ -273,7 +273,7 @@ fun Reiter(
                     }
                     .hoverable(quelle)
                     .clickable(quelle, indication = null, role = Role.Tab) { onWahl(i) }
-                    .padding(horizontal = 7.dp),
+                    .padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 val bild = bilder.getOrNull(i)
@@ -292,7 +292,9 @@ fun Reiter(
 fun Abschnitt(text: String, modifier: Modifier = Modifier) {
     val ui = Ui.aktuell
     Box(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(ui.masse.eckeKlein)).background(ui.farben.akzent)
+        // leichter Verlauf statt einer flachen dunklen Fläche - passt zu den plastischen Kästen
+        modifier.fillMaxWidth().clip(RoundedCornerShape(ui.masse.eckeKlein + 2.dp))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to mischen(ui.farben.akzent, if (ui.dunkel) Color.Black else Color.White, 0.28f), 1f to ui.farben.akzent))
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) { UiText(text, stil = ui.schrift.betont, farbe = ui.farben.aufAkzent) }
 }
