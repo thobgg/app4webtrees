@@ -134,8 +134,10 @@ fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: 
     val form = RoundedCornerShape(if (gnome) 2.dp else 4.dp)
     val voll = checked && !gnome
     val blass = if (enabled) 1f else 0.4f
+    // Aeussere Box nimmt die vom Aufrufer gewuenschte Groesse an, das Kaestchen selbst bleibt 16 dp
+    Box(modifier.padding(4.dp), contentAlignment = Alignment.Center) {
     Box(
-        modifier.padding(4.dp).size(16.dp).clip(form)
+        Modifier.size(16.dp).clip(form)
             .background(if (voll) f.akzent.copy(alpha = blass) else f.feldGrundAktiv, form)
             .border(1.dp, if (voll) Color.Transparent else f.hakenRahmen.copy(alpha = 0.8f * blass), form)
             .then(if (onCheckedChange != null) Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) } else Modifier),
@@ -146,6 +148,7 @@ fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: 
             drawPath(weg, if (voll) f.aufAkzent else f.akzent.copy(alpha = blass), style = Stroke(width = 2.2.dp.toPx()))
         }
     }
+    }
 }
 
 /** Auswahlpunkt des Bausatzes. */
@@ -153,10 +156,12 @@ fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: 
 fun RadioButton(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val f = Ui.aktuell.farben
     val blass = if (enabled) 1f else 0.4f
-    Box(
-        modifier.padding(4.dp).size(16.dp).clip(CircleShape).background(f.feldGrundAktiv, CircleShape)
-            .border(1.dp, (if (selected) f.akzent else f.hakenRahmen).copy(alpha = 0.9f * blass), CircleShape)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) { if (selected) Box(Modifier.size(8.dp).background(f.akzent.copy(alpha = blass), CircleShape)) }
+    Box(modifier.padding(4.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(16.dp).clip(CircleShape).background(f.feldGrundAktiv, CircleShape)
+                .border(1.dp, (if (selected) f.akzent else f.hakenRahmen).copy(alpha = 0.9f * blass), CircleShape)
+                .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) { if (selected) Box(Modifier.size(8.dp).background(f.akzent.copy(alpha = blass), CircleShape)) }
+    }
 }

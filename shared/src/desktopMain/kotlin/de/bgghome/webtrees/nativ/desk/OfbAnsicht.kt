@@ -170,10 +170,9 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
                 Haken(stringResource(Res.string.desk_col_godparents), paten) { paten = it; prefs.putBoolean("ofb_paten", it) }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { chrono = !chrono; prefs.putBoolean("ofb_chrono", chrono) }) {
-                    Text(stringResource(if (chrono) Res.string.desk_book_sort_chrono else Res.string.desk_book_sort_alpha), style = MaterialTheme.typography.labelMedium)
-                }
+                // Sortierung als Umschalter mit beiden Moeglichkeiten statt eines unscheinbaren Textes
+                de.bgghome.webtrees.deskui.Umschalter(listOf(stringResource(Res.string.desk_book_sort_alpha), stringResource(Res.string.desk_book_sort_chrono)),
+                    if (chrono) 1 else 0, { chrono = it == 1; prefs.putBoolean("ofb_chrono", chrono) }, Modifier.padding(vertical = 4.dp))
             }
             when {
                 inhalt == null -> Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
