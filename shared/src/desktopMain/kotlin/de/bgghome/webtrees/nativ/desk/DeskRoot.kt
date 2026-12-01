@@ -2,6 +2,7 @@
 
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.clip
 import de.bgghome.webtrees.deskui.KopfZelle
 import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.forSex
@@ -71,7 +72,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -1084,10 +1085,16 @@ private fun TreePicker(state: UiState, viewModel: AppViewModel) {
     val trees = state.info?.trees.orEmpty()
     var open by remember { mutableStateOf(false) }
     Box {
+        // Baumwahl: Symbol und, wenn es mehrere Baeume gibt, ein Rahmen mit Pfeil - man sieht, dass man hier waehlen kann
+        val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+        val form = androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeKlein + 1.dp)
         Row(
-            Modifier.clickable(enabled = trees.size > 1) { open = true }.padding(horizontal = 8.dp, vertical = 4.dp),
+            Modifier.padding(horizontal = 4.dp)
+                .then(if (trees.size > 1) Modifier.clip(form).background(ui.knopf.fuer(de.bgghome.webtrees.deskui.Zustand.Normal).grund, form).border(1.dp, ui.farben.hakenRahmen.copy(alpha = 0.5f), form) else Modifier)
+                .clickable(enabled = trees.size > 1) { open = true }.padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Symbole.bild("baum")?.let { androidx.compose.foundation.Image(it, null, Modifier.padding(end = 8.dp).size(30.dp)) }
             Column {
                 Text(state.tree?.title.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 if ((state.tree?.individuals ?: 0) > 0) {

@@ -182,7 +182,7 @@ internal fun PersonSuche(gewaehlt: de.bgghome.webtrees.nativ.api.Person?, onWahl
             modifier = Modifier.fillMaxWidth())
         DropdownMenu(expanded = treffer.isNotEmpty(), onDismissRequest = { treffer = emptyList() }) {
             treffer.forEach { p ->
-                androidx.compose.material3.DropdownMenuItem(text = { Text(p.name + p.lifespan.takeIf(String::isNotBlank)?.let { " ($it)" }.orEmpty()) },
+                de.bgghome.webtrees.nativ.ui.DropdownMenuItem(text = { Text(p.name + p.lifespan.takeIf(String::isNotBlank)?.let { " ($it)" }.orEmpty()) },
                     onClick = { treffer = emptyList(); text = p.name; onWahl(p) })
             }
         }

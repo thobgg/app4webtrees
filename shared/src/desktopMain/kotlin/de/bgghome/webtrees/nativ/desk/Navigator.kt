@@ -49,7 +49,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -147,7 +147,8 @@ data class NavStil(val kante: Boolean = false, val medaillon: Boolean = false, v
         DeskLayout.prefs.putBoolean("nav_kante", kante); DeskLayout.prefs.putBoolean("nav_medaillon", medaillon); DeskLayout.prefs.putBoolean("nav_weich", weich)
     }
     companion object {
-        fun laden() = NavStil(DeskLayout.prefs.getBoolean("nav_kante", false), DeskLayout.prefs.getBoolean("nav_medaillon", false), DeskLayout.prefs.getBoolean("nav_weich", false))
+        // Kante und Medaillon gehoerten zu den frueheren flachen Kaesten; die Kaesten des Bausatzes ersetzen beides
+        fun laden() = NavStil(kante = false, medaillon = false, weich = DeskLayout.prefs.getBoolean("nav_weich", false))
     }
 }
 val LocalNavStil = staticCompositionLocalOf { NavStil() }
@@ -363,8 +364,6 @@ private fun TafelRegler(generationen: Int, onGenerationen: (Int) -> Unit, zoom: 
         Box {
             TextKnopf(stringResource(Res.string.desk_nav_style) + "  ▾", "", breit = true) { stilOffen = true }
             DropdownMenu(expanded = stilOffen, onDismissRequest = { stilOffen = false }) {
-                StilEintrag(stringResource(Res.string.desk_nav_style_edge), stil.kante) { onStil(stil.copy(kante = it)) }
-                StilEintrag(stringResource(Res.string.desk_nav_style_medallion), stil.medaillon) { onStil(stil.copy(medaillon = it)) }
                 StilEintrag(stringResource(Res.string.desk_nav_style_soft), stil.weich) { onStil(stil.copy(weich = it)) }
             }
         }

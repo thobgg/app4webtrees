@@ -235,14 +235,14 @@ private fun Familie(
                 Box {
                     TextButton(onClick = { offen = true }) { Text("+ " + stringResource(Res.string.desk_add_person) + " ▾") }
                     androidx.compose.material3.DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) {
-                        @Composable fun eintrag(text: StringResourceRef, vorwahl: String, fam: String? = null) = androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(text)) },
+                        @Composable fun eintrag(text: StringResourceRef, vorwahl: String, fam: String? = null) = de.bgghome.webtrees.nativ.ui.DropdownMenuItem(text = { Text(stringResource(text)) },
                             onClick = { offen = false; Verwandtenwahl.vorwahl = vorwahl; Verwandtenwahl.familie = fam; viewModel.requestAddRelative(p.xref) })
                         if (eltern?.husband == null) eintrag(Res.string.rel_father, "father")
                         if (eltern?.wife == null) eintrag(Res.string.rel_mother, "mother")
                         eintrag(Res.string.rel_partner, "spouse")
                         eintrag(Res.string.rel_child, "child", familie?.xref)
                         HorizontalDivider()
-                        androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(Res.string.desk_link_existing)) }, onClick = { offen = false; Anfuegewahl.person = p })
+                        de.bgghome.webtrees.nativ.ui.DropdownMenuItem(text = { Text(stringResource(Res.string.desk_link_existing)) }, onClick = { offen = false; Anfuegewahl.person = p })
                     }
                 }
             }
@@ -254,7 +254,7 @@ private fun Familie(
             Box {
                 TextButton(onClick = { genOffen = true }) { Text(pluralStringResource(Res.plurals.tree_generations_n, generationen, generationen) + " ▾") }
                 androidx.compose.material3.DropdownMenu(expanded = genOffen, onDismissRequest = { genOffen = false }) {
-                    (GEN_MIN..GEN_MAX).forEach { g -> androidx.compose.material3.DropdownMenuItem(text = { Text(pluralStringResource(Res.plurals.tree_generations_n, g, g)) }, onClick = { genOffen = false; onGenerationen(g) }) }
+                    (GEN_MIN..GEN_MAX).forEach { g -> de.bgghome.webtrees.nativ.ui.DropdownMenuItem(text = { Text(pluralStringResource(Res.plurals.tree_generations_n, g, g)) }, onClick = { genOffen = false; onGenerationen(g) }) }
                 }
             }
         }
