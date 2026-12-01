@@ -45,19 +45,51 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF7D8887), outlineVariant = Color(0xFF333B3B),
 )
 
-/** Farben, die Material nicht kennt: Geschlecht (duenner Kartenrahmen), Verbindungslinien, Silhouetten. */
-data class TreeColors(val male: Color, val female: Color, val unknown: Color, val connector: Color, val silhouetteBackground: Color, val silhouette: Color)
+/**
+ * Farben, die Material nicht kennt: Geschlecht (duenner Kartenrahmen), Verbindungslinien, Silhouetten.
+ * Am PC zusaetzlich [maleFill] usw.: die Karten sind dort ganz in der Geschlechtsfarbe gefuellt und stehen auf
+ * [canvas] - wie bei Stammbaum-Programmen am PC ueblich; am Handy bleiben sie null (weisse Karte, farbiger Rahmen).
+ */
+data class TreeColors(
+    val male: Color, val female: Color, val unknown: Color, val connector: Color, val silhouetteBackground: Color, val silhouette: Color,
+    val maleFill: Color? = null, val femaleFill: Color? = null, val unknownFill: Color? = null,
+    val canvas: Color? = null, val onFill: Color = Color.Unspecified, val onFillSecond: Color = Color.Unspecified,
+)
 
 private val LightTree = TreeColors(Color(0xFF4FA9C4), Color(0xFFE58A86), Color(0xFFA3ACAB), Color(0xFFA0A8A7), Color(0xFFE3E8E8), Color(0xFFB4BDBC))
 private val DarkTree = TreeColors(Color(0xFF5FB6CF), Color(0xFFE39892), Color(0xFF7D8887), Color(0xFF6A7473), Color(0xFF2A3131), Color(0xFF4A5453))
 
+// PC: Farben aus der Tango-Palette (Sky Blue, Scarlet Red aufgehellt, Aluminium), Grund in warmem Creme
+private val LightDeskTree = TreeColors(
+    male = Color(0xFF204A87), female = Color(0xFFA40000), unknown = Color(0xFF555753), connector = Color(0xFF6B6F6A),
+    silhouetteBackground = Color(0xFFFBFAF8), silhouette = Color(0xFF888A85),
+    maleFill = Color(0xFF9DBDE0), femaleFill = Color(0xFFF4B8B0), unknownFill = Color(0xFFD3D7CF),
+    canvas = Color(0xFFFDF6E3), onFill = Color(0xFF2E3436), onFillSecond = Color(0xFF3B4245),
+)
+private val DarkDeskTree = TreeColors(
+    male = Color(0xFF729FCF), female = Color(0xFFEF8F8F), unknown = Color(0xFF888A85), connector = Color(0xFF9A9D98),
+    silhouetteBackground = Color(0xFF2E3436), silhouette = Color(0xFF888A85),
+    maleFill = Color(0xFF2F4F7A), femaleFill = Color(0xFF7A3636), unknownFill = Color(0xFF555753),
+    canvas = Color(0xFF2B2A28), onFill = Color(0xFFEEEEEC), onFillSecond = Color(0xFFD3D7CF),
+)
+
 val treeColors: TreeColors
-    @Composable @ReadOnlyComposable get() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DarkTree else LightTree
+    @Composable @ReadOnlyComposable get() {
+        val dunkel = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        return if (LocalDeskMode.current) (if (dunkel) DarkDeskTree else LightDeskTree) else (if (dunkel) DarkTree else LightTree)
+    }
 
 fun TreeColors.forSex(sex: String): Color = when (sex) {
     "M" -> male
     "F" -> female
     else -> unknown
+}
+
+/** Fuellfarbe der Karte am PC; null am Handy. */
+fun TreeColors.fillForSex(sex: String): Color? = when (sex) {
+    "M" -> maleFill
+    "F" -> femaleFill
+    else -> unknownFill
 }
 
 /** [dark] = null folgt dem System; der Desktop waehlt selbst (Ansicht -> Erscheinungsbild, Voreinstellung hell). */

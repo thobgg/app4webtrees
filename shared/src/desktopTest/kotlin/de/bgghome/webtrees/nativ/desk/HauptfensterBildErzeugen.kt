@@ -27,6 +27,7 @@ import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.Screen
 import de.bgghome.webtrees.nativ.ui.login
 import de.bgghome.webtrees.nativ.ui.select
+import de.bgghome.webtrees.nativ.ui.setRoot
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -71,7 +72,8 @@ class HauptfensterBildErzeugen {
             w = 0
             while ((vm.state.value.detail?.person?.xref != xref || vm.state.value.loadingDetail) && w++ < 200) Thread.sleep(100)
             check(vm.state.value.detail?.person?.xref == xref) { "Person $xref nicht geladen: ${vm.state.value.error}" }
-            Thread.sleep(1000)
+            vm.setRoot(xref)
+            Thread.sleep(4000)
             val (bw, bh) = (System.getenv("WT_BILD") ?: "1400:860").split(':').map(String::toInt)
             val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
             for (b in bausaetze) {
@@ -85,7 +87,7 @@ class HauptfensterBildErzeugen {
                                 onQuellen = {}, onOrte = {}, layout = DeskLayout.TreeCentre, onAufgaben = {}, onAenderungen = {}, onArchiv = {})
                             Row(Modifier.weight(1f).fillMaxWidth()) {
                                 PersonIndex(st, vm, {}, remember { FocusRequester() }, Modifier.width(280.dp).fillMaxHeight())
-                                Box(Modifier.weight(1f).fillMaxHeight())
+                                Box(Modifier.weight(1f).fillMaxHeight()) { DeskTree(st, vm, {}) }
                                 Box(Modifier.width(400.dp).fillMaxHeight()) { st.detail?.let { ProfilePanel(st, it, vm, {}, onClose = null) } }
                             }
                             StatusBar(st, "1.67", "wtTux")

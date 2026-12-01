@@ -64,6 +64,8 @@ import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.ui.Avatar
 import de.bgghome.webtrees.nativ.ui.forSex
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import androidx.compose.ui.graphics.lerp
 import de.bgghome.webtrees.nativ.ui.treeColors
 import kotlinx.coroutines.launch
 
@@ -130,7 +132,7 @@ fun FamilyTreeView(
     ansicht: BaumAnsicht? = null,
 ) {
     if (layout == null) {
-        Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(modifier.fillMaxSize().background(treeColors.canvas ?: MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
 
@@ -139,7 +141,7 @@ fun FamilyTreeView(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
 
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().background(MaterialTheme.colorScheme.background)) {
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().background(treeColors.canvas ?: MaterialTheme.colorScheme.background)) {
         val viewW = constraints.maxWidth.toFloat()
         val viewH = constraints.maxHeight.toFloat()
 
@@ -275,7 +277,7 @@ fun FamilyTreeView(
             ) {
                 val bandColor = MaterialTheme.colorScheme.outlineVariant
                 val ringColor = MaterialTheme.colorScheme.onSurfaceVariant
-                val ringFill = MaterialTheme.colorScheme.background
+                val ringFill = treeColors.canvas ?: MaterialTheme.colorScheme.background
 
                 Canvas(Modifier.fillMaxSize()) {
                     // Linien werden beim Herauszoomen nicht duenner als ein Pixel - sonst verschwindet der Baum vor den Karten.
@@ -336,10 +338,15 @@ private fun ToolButton(glyph: String, description: String, onClick: () -> Unit) 
 
 @Composable
 private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, showPlus: Boolean, expandDownDx: Float = 0f) {
-    val shape = RoundedCornerShape(8.dp)
-    val base = Modifier.offset(box.x.dp, box.y.dp).size(TreeLayout.BOX_W.dp, TreeLayout.BOX_H.dp)
+    val farben = treeColors
     val person = box.person
-    val gender = treeColors.forSex(person.sex)
+    // Am PC: Karte ganz in der Geschlechtsfarbe, eckiger, mit leichtem Verlauf
+    val fuellung = farben.fillForSex(person.sex)
+    val shape = RoundedCornerShape(if (fuellung != null) 3.dp else 8.dp)
+    val base = Modifier.offset(box.x.dp, box.y.dp).size(TreeLayout.BOX_W.dp, TreeLayout.BOX_H.dp)
+    val gender = farben.forSex(person.sex)
+    val schrift = if (fuellung != null) farben.onFill else Color.Unspecified
+    val schriftZweit = if (fuellung != null) farben.onFillSecond else MaterialTheme.colorScheme.onSurfaceVariant
     // Rahmen und Schrift wachsen mit der Stufe, damit sie auf dem Schirm gleich bleiben
     val borderWidth = (if (isSelected) 2.5f else 1.5f) * level.textScale
     val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else gender
@@ -351,7 +358,10 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
                 // Mittelperson: hebt sich mit Schatten ab. Gewaehlte Karte (Profil-Panel): kraeftiger Rahmen.
                 .then(if (box.isFocus && level != DetailLevel.Box) Modifier.shadow(10.dp, shape) else Modifier)
                 // Stufe Kasten: ganz in der Geschlechtsfarbe, sonst verschwindet der duenne Rahmen beim Ueberblick
-                .background(if (level == DetailLevel.Box) gender else MaterialTheme.colorScheme.surface, shape)
+                .then(
+                    if (fuellung != null) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(lerp(fuellung, Color.White, 0.28f), fuellung)), shape)
+                    else Modifier.background(if (level == DetailLevel.Box) gender else MaterialTheme.colorScheme.surface, shape),
+                )
                 .border(borderWidth.dp, borderColor, shape)
                 .clip(shape),
         ) {
@@ -365,11 +375,11 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
                         Text(
                             if (person.isPrivate) stringResource(Res.string.person_private) else person.name,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = schrift,
                             lineHeight = MaterialTheme.typography.labelSmall.lineHeight,
                         )
                         if (person.lifespan.isNotBlank() && !person.isPrivate) {
-                            Text(person.lifespan, maxLines = 1, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(person.lifespan, maxLines = 1, style = MaterialTheme.typography.labelSmall, color = schriftZweit)
                         }
                     }
                 }
@@ -380,7 +390,7 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
                         maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                         fontSize = MaterialTheme.typography.labelMedium.fontSize * level.textScale,
                         lineHeight = MaterialTheme.typography.labelMedium.fontSize * level.textScale * 1.15f,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold, color = schrift,
                     )
                 }
                 // Nur der Rufname, eine Zeile
@@ -389,7 +399,7 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
                         if (person.isPrivate) "" else givenName(person.name),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                         fontSize = MaterialTheme.typography.labelMedium.fontSize * level.textScale,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold, color = schrift,
                     )
                 }
                 DetailLevel.Box -> Unit

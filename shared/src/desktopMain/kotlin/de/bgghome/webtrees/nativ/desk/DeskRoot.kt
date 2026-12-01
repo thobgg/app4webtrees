@@ -2,6 +2,9 @@
 
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.deskui.KopfZelle
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import kotlinx.coroutines.launch
@@ -341,7 +344,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                         val vollbild = (layout == DeskLayout.TreeCentre && state.treeFullscreen && state.section != Section.Home && state.section != Section.Photos) ||
                             state.section == Section.Photos
                         // Breite der Seitenleisten: am Griff ziehbar, bleibt gespeichert
-                        var linksBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_links", null)?.toFloatOrNull() ?: 280f) }
+                        var linksBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_links", null)?.toFloatOrNull() ?: 330f) }
                         var rechtsBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_rechts", null)?.toFloatOrNull() ?: 400f) }
                         val dichte = LocalDensity.current.density
                         // Im OFB-Aufbau ist die Familienliste die Navigation, die Personenliste bleibt weg
@@ -764,13 +767,16 @@ enum class DeskLayout {
 private sealed interface LeistenEintrag
 private object Trenner : LeistenEintrag
 private class Knopf(
-    val icon: ImageVector, val label: String, val enabled: Boolean = true, val active: Boolean = false,
+    val icon: ImageVector, val label: String,
+    /** Farbiges Symbol aus resources/symbole (ohne .png); null: das einfarbige [icon]. */
+    val symbol: String? = null,
+    val enabled: Boolean = true, val active: Boolean = false,
     val menu: (@Composable (close: () -> Unit) -> Unit)? = null, val onClick: () -> Unit = {},
 ) : LeistenEintrag
 
 // Breiten in dp, wie ToolItem und ToolSeparator sie zeichnen - die Leiste rechnet damit vor dem Zeichnen.
 private const val KNOPF_TEXT = 62f
-private const val KNOPF_SYMBOL = 36f
+private const val KNOPF_SYMBOL = 42f
 private const val TRENNER = 9f
 
 /*
@@ -795,21 +801,21 @@ internal fun ClassicToolbar(
     val t = state.tree?.name.orEmpty()
     fun web(route: String) = runCatching { viewModel.client.url(route, emptyMap()).toString() }.getOrNull()?.let(openWeb)
     val eintraege: List<LeistenEintrag> = buildList {
-        add(Knopf(Icons.Default.Search, stringResource(Res.string.desk_search_window), onClick = onGoTo))
-        add(Knopf(Icons.Default.Edit, stringResource(Res.string.desk_sheet), enabled = state.root != null, onClick = onSheet))
-        add(Knopf(Icons.Default.Add, stringResource(Res.string.desk_tb_add_relative), enabled = canEdit && state.root != null) { state.root?.let(viewModel::requestAddRelative) })
-        if (viewModel.bookmarksSupported) add(Knopf(Icons.Default.Star, stringResource(Res.string.desk_bookmarks), onClick = onMerkliste))
+        add(Knopf(Icons.Default.Search, stringResource(Res.string.desk_search_window), "suchen", onClick = onGoTo))
+        add(Knopf(Icons.Default.Edit, stringResource(Res.string.desk_sheet), "blatt", enabled = state.root != null, onClick = onSheet))
+        add(Knopf(Icons.Default.Add, stringResource(Res.string.desk_tb_add_relative), "verwandte", enabled = canEdit && state.root != null) { state.root?.let(viewModel::requestAddRelative) })
+        if (viewModel.bookmarksSupported) add(Knopf(Icons.Default.Star, stringResource(Res.string.desk_bookmarks), "merkliste", onClick = onMerkliste))
         add(Trenner)
-        add(Knopf(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.action_back), enabled = nav.kannZurueck, onClick = nav.zurueck))
-        add(Knopf(Icons.AutoMirrored.Filled.ArrowForward, stringResource(Res.string.desk_forward), enabled = nav.kannVor, onClick = nav.vor))
-        add(Knopf(Icons.Default.DateRange, stringResource(Res.string.desk_history), enabled = state.recent.isNotEmpty(), menu = { close ->
+        add(Knopf(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.action_back), "zurueck", enabled = nav.kannZurueck, onClick = nav.zurueck))
+        add(Knopf(Icons.AutoMirrored.Filled.ArrowForward, stringResource(Res.string.desk_forward), "vor", enabled = nav.kannVor, onClick = nav.vor))
+        add(Knopf(Icons.Default.DateRange, stringResource(Res.string.desk_history), "verlauf", enabled = state.recent.isNotEmpty(), menu = { close ->
             state.recent.forEach { p ->
                 DropdownMenuItem(text = { Text(p.name + if (p.lifespan.isNotBlank()) "  (${p.lifespan})" else "") }, onClick = { close(); viewModel.setRoot(p.xref) })
             }
         }))
-        add(Knopf(Icons.Default.Person, stringResource(Res.string.home_start_person), enabled = state.home != null) { state.home?.let(viewModel::setRoot) })
+        add(Knopf(Icons.Default.Person, stringResource(Res.string.home_start_person), "startperson", enabled = state.home != null) { state.home?.let(viewModel::setRoot) })
         add(Trenner)
-        add(Knopf(Icons.AutoMirrored.Filled.List, stringResource(Res.string.desk_list), enabled = state.root != null, menu = { close ->
+        add(Knopf(Icons.AutoMirrored.Filled.List, stringResource(Res.string.desk_list), "liste", enabled = state.root != null, menu = { close ->
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_table_window)) }, onClick = { close(); onTabelle() })
             HorizontalDivider()
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_ancestors)) }, onClick = { close(); onListe(ListenArt.Ahnen) })
@@ -817,25 +823,25 @@ internal fun ClassicToolbar(
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_events)) }, onClick = { close(); onListe(ListenArt.Ereignisse) })
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_title_sheet, state.detail?.person?.name ?: "…")) }, onClick = { close(); onListe(ListenArt.Personenblatt) })
         }))
-        add(Knopf(TreeIcon, stringResource(Res.string.desk_chart), enabled = state.root != null, menu = { close ->
+        add(Knopf(TreeIcon, stringResource(Res.string.desk_chart), "tafel", enabled = state.root != null, menu = { close ->
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_chart_ancestors_open)) }, onClick = { close(); onTafel(TafelArt.Ahnen) })
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_chart_open)) }, onClick = { close(); onTafel(TafelArt.Stamm) })
         }))
-        add(Knopf(DruckerIcon, stringResource(Res.string.desk_print), enabled = state.root != null, onClick = drucke::personenblatt))
+        add(Knopf(DruckerIcon, stringResource(Res.string.desk_print), "drucken", enabled = state.root != null, onClick = drucke::personenblatt))
         add(Trenner)
-        add(Knopf(Icons.Default.Home, stringResource(Res.string.nav_home), active = state.section == Section.Home) { viewModel.setSection(Section.Home) })
-        add(Knopf(TreeIcon, stringResource(when (layout) { DeskLayout.Family -> Res.string.nav_family; DeskLayout.Ofb -> Res.string.desk_layout_ofb; DeskLayout.Navigator -> Res.string.desk_layout_navigator; else -> Res.string.nav_tree }),
+        add(Knopf(Icons.Default.Home, stringResource(Res.string.nav_home), "start", active = state.section == Section.Home) { viewModel.setSection(Section.Home) })
+        add(Knopf(TreeIcon, stringResource(when (layout) { DeskLayout.Family -> Res.string.nav_family; DeskLayout.Ofb -> Res.string.desk_layout_ofb; DeskLayout.Navigator -> Res.string.desk_layout_navigator; else -> Res.string.nav_tree }), "baum",
             active = state.section == Section.Tree || state.section == Section.Search) { viewModel.setSection(Section.Tree) })
-        add(Knopf(PhotoIcon, stringResource(Res.string.nav_photos), active = state.section == Section.Photos) { viewModel.setSection(Section.Photos) })
-        if (onArchiv != null) add(Knopf(de.bgghome.webtrees.nativ.ui.ArchiveIcon, stringResource(Res.string.desk_archive_window), onClick = onArchiv))
+        add(Knopf(PhotoIcon, stringResource(Res.string.nav_photos), "fotos", active = state.section == Section.Photos) { viewModel.setSection(Section.Photos) })
+        if (onArchiv != null) add(Knopf(de.bgghome.webtrees.nativ.ui.ArchiveIcon, stringResource(Res.string.desk_archive_window), "archiv", onClick = onArchiv))
         add(Trenner)
         // Die Plausibilitaetspruefung des Programms; "Stammbaum pruefen" von webtrees bleibt im Menue webtrees.
-        add(Knopf(Icons.Default.Check, stringResource(Res.string.desk_check), enabled = state.tree != null, onClick = onPruefung))
-        add(Knopf(Icons.Default.Place, stringResource(Res.string.desk_web_places), enabled = state.tree != null) { onOrte?.invoke() ?: web("/tree/$t/place-list") })
-        add(Knopf(SourceIcon, stringResource(Res.string.desk_web_sources), enabled = state.tree != null) { onQuellen?.invoke() ?: web("/tree/$t/source-list") })
-        if (onAufgaben != null) add(Knopf(de.bgghome.webtrees.nativ.ui.TaskIcon, stringResource(Res.string.desk_tasks_window), enabled = state.tree != null, onClick = onAufgaben))
-        if (onAenderungen != null) add(Knopf(de.bgghome.webtrees.nativ.ui.HistoryIcon, stringResource(Res.string.desk_tb_changes), enabled = state.tree != null, onClick = onAenderungen))
-        add(Knopf(Icons.AutoMirrored.Filled.ExitToApp, "webtrees") { openWeb(state.detail?.person?.url ?: state.baseUrl) })
+        add(Knopf(Icons.Default.Check, stringResource(Res.string.desk_check), "pruefung", enabled = state.tree != null, onClick = onPruefung))
+        add(Knopf(Icons.Default.Place, stringResource(Res.string.desk_web_places), "orte", enabled = state.tree != null) { onOrte?.invoke() ?: web("/tree/$t/place-list") })
+        add(Knopf(SourceIcon, stringResource(Res.string.desk_web_sources), "quellen", enabled = state.tree != null) { onQuellen?.invoke() ?: web("/tree/$t/source-list") })
+        if (onAufgaben != null) add(Knopf(de.bgghome.webtrees.nativ.ui.TaskIcon, stringResource(Res.string.desk_tasks_window), "aufgaben", enabled = state.tree != null, onClick = onAufgaben))
+        if (onAenderungen != null) add(Knopf(de.bgghome.webtrees.nativ.ui.HistoryIcon, stringResource(Res.string.desk_tb_changes), "aenderungen", enabled = state.tree != null, onClick = onAenderungen))
+        add(Knopf(Icons.AutoMirrored.Filled.ExitToApp, "webtrees", "webtrees") { openWeb(state.detail?.person?.url ?: state.baseUrl) })
     }
     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -897,7 +903,7 @@ private fun LeistenKnopf(k: Knopf, mitText: Boolean, breite: Dp) {
     var open by remember { mutableStateOf(false) }
     val knopf = @Composable {
         Box {
-            ToolItem(k.icon, k.label, enabled = k.enabled, active = k.active, mitText = mitText, breite = breite) { if (k.menu != null) open = true else k.onClick() }
+            ToolItem(k.icon, k.label, enabled = k.enabled, active = k.active, mitText = mitText, breite = breite, symbol = k.symbol) { if (k.menu != null) open = true else k.onClick() }
             k.menu?.let { inhalt -> DropdownMenu(expanded = open, onDismissRequest = { open = false }) { inhalt { open = false } } }
         }
     }
@@ -921,7 +927,7 @@ private fun MehrKnopf(rest: List<Knopf>) {
                 else rest.forEach { k ->
                     DropdownMenuItem(
                         text = { Text(if (k.menu != null) "${k.label}  ▸" else k.label) },
-                        leadingIcon = { Icon(k.icon, contentDescription = null, Modifier.size(18.dp)) },
+                        leadingIcon = { k.symbol?.let { Symbole.bild(it) }?.let { androidx.compose.foundation.Image(it, null, Modifier.size(20.dp)) } ?: Icon(k.icon, contentDescription = null, Modifier.size(18.dp)) },
                         enabled = k.enabled,
                         onClick = { if (k.menu != null) unter = k else { schliessen(); k.onClick() } },
                     )
@@ -991,7 +997,7 @@ private fun MerklisteFenster(state: UiState, viewModel: AppViewModel, openSheet:
 }
 
 @Composable
-private fun ToolItem(icon: ImageVector, label: String, enabled: Boolean = true, active: Boolean = false, mitText: Boolean = true, breite: Dp = 54.dp, onClick: () -> Unit) {
+private fun ToolItem(icon: ImageVector, label: String, enabled: Boolean = true, active: Boolean = false, mitText: Boolean = true, breite: Dp = 54.dp, symbol: String? = null, onClick: () -> Unit) {
     // Knopf der Werkzeugleiste aus dem Bausatz: flach, beim Ueberfahren erhaben (GNOME) bzw. hinterlegt (Windows);
     // der aktive Bereich (Startseite, Baum, Fotos) bleibt sichtbar hinterlegt
     val ui = de.bgghome.webtrees.deskui.Ui.aktuell
@@ -1002,8 +1008,11 @@ private fun ToolItem(icon: ImageVector, label: String, enabled: Boolean = true, 
         aktiv = enabled, innen = androidx.compose.foundation.layout.PaddingValues(4.dp),
     ) { farbe ->
         val tint = if (active && enabled) ui.farben.akzent else farbe
-        Column(Modifier.width(if (mitText) breite else 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, Modifier.size(22.dp), tint = tint)
+        Column(Modifier.width(if (mitText) breite else 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val bild = symbol?.let { Symbole.bild(it) }
+            if (bild != null) androidx.compose.foundation.Image(bild, contentDescription = null, Modifier.size(32.dp), alpha = if (enabled) 1f else 0.35f,
+                colorFilter = if (enabled) null else androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }))
+            else Icon(icon, contentDescription = null, Modifier.size(22.dp), tint = tint)
             if (mitText) Text(label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -1114,12 +1123,18 @@ internal fun PersonIndex(state: UiState, viewModel: AppViewModel, openWeb: (Stri
                     Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            // Spaltenkoepfe wie in allen Tabellen des Bausatzes
+            de.bgghome.webtrees.deskui.TabellenKopf {
+                KopfZelle(stringResource(Res.string.desk_table_col_name), 1f)
+                KopfZelle(stringResource(Res.string.desk_table_col_birth), breite = INDEX_JAHR + 1.dp)
+                KopfZelle(stringResource(Res.string.desk_table_col_death), breite = INDEX_JAHR + 1.dp)
+            }
             val list = rememberLazyListState()
             Box(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), state = list) {
                 itemsIndexed(state.people, key = { _, p -> p.xref }) { index, person ->
                     if (index >= state.people.size - 10) LaunchedEffect(state.nextPage) { viewModel.loadMore() }
-                    IndexRow(person, selected = person.xref == state.selected, root = person.xref == state.root, viewModel, openWeb)
+                    IndexRow(person, index, selected = person.xref == state.selected, root = person.xref == state.root, viewModel, openWeb)
                 }
                 if (state.loadingPeople) {
                     item { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) } }
@@ -1162,8 +1177,11 @@ private fun SearchField(query: String, onChange: (String) -> Unit, focus: FocusR
     }
 }
 
+private val INDEX_ZEILE = 26.dp
+private val INDEX_JAHR = 66.dp
+
 @Composable
-private fun IndexRow(person: Person, selected: Boolean, root: Boolean, viewModel: AppViewModel, openWeb: (String) -> Unit) {
+private fun IndexRow(person: Person, nummer: Int, selected: Boolean, root: Boolean, viewModel: AppViewModel, openWeb: (String) -> Unit) {
     // Die Liste ist nach Nachnamen sortiert: "Nachname, Vorname", Nachname fett
     val name = when {
         person.isPrivate -> androidx.compose.ui.text.AnnotatedString(stringResource(Res.string.person_private))
@@ -1190,26 +1208,28 @@ private fun IndexRow(person: Person, selected: Boolean, root: Boolean, viewModel
     }) {
       // Beim Darueberfahren: Bild und Lebensdaten
       TooltipArea(tooltip = { if (!person.isPrivate) PersonKurzinfo(person) }, delayMillis = 600) {
-        // Auswahl wie in allen Tabellen des Bausatzes: voll in Akzentfarbe, Schrift hell
+        // Tabellenzeile: Punkt in Geschlechtsfarbe, Name, Geburts- und Sterbejahr; gestreift, Auswahl voll in Akzentfarbe
         val ui = de.bgghome.webtrees.deskui.Ui.aktuell
         val schrift = if (selected) ui.farben.aufAkzent else MaterialTheme.colorScheme.onSurface
-        val zweit = if (selected) ui.farben.aufAkzent.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+        val baum = de.bgghome.webtrees.nativ.ui.treeColors
+        val (geb, gest) = person.lifespan.split('–', '-', limit = 2).let { it.getOrElse(0) { "" }.trim() to it.getOrElse(1) { "" }.trim() }
+        val linie = if (selected) ui.farben.aufAkzent.copy(alpha = 0.3f) else ui.farben.text.copy(alpha = 0.12f)
         Row(
             Modifier
-                .fillMaxWidth()
-                .background(if (selected) ui.farben.akzent else MaterialTheme.colorScheme.surface)
+                .fillMaxWidth().height(INDEX_ZEILE)
+                .background(if (selected) ui.farben.akzent else if (nummer % 2 == 1) ui.farben.akzent.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surface)
                 .fokusRahmen()
                 .clickable(enabled = !person.isPrivate) { viewModel.setRoot(person.xref) }
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .padding(start = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Avatar(person, 28.dp)
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.bodyMedium, color = schrift, fontWeight = if (root) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (person.lifespan.isNotBlank()) {
-                    Text(person.lifespan, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1)
-                }
+            Box(Modifier.size(10.dp).background(baum.fillForSex(person.sex) ?: baum.forSex(person.sex), androidx.compose.foundation.shape.CircleShape)
+                .border(1.dp, baum.forSex(person.sex), androidx.compose.foundation.shape.CircleShape))
+            Spacer(Modifier.width(7.dp))
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = schrift, fontWeight = if (root) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            listOf(geb, gest).forEach { jahr ->
+                Box(Modifier.width(1.dp).fillMaxHeight().background(linie))
+                Text(jahr, Modifier.width(INDEX_JAHR).padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = schrift, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -1239,7 +1259,7 @@ internal fun PersonKurzinfo(person: Person) {
 // ── Baum in der Mitte ────────────────────────────────────────────────
 
 @Composable
-private fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit) {
+internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit) {
     val pedigree = state.pedigree
     val descendants = state.descendants
     val canEdit = state.tree?.canEdit == true

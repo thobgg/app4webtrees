@@ -1,0 +1,9 @@
+Symbole der Werkzeugleiste
+
+Aus dem Tango-Symbolsatz (Tango Icon Theme 0.9.0), freigegeben unter CC0 1.0 (gemeinfrei),
+© 2005-2009 Ulisse Perusin, Steven Garrity, Lapo Calamandrei, Ryan Collier, Rodney Dawes,
+Andreas Nilsson, Tuomas Kuosmanen, Garrett LeSage, Jakub Steiner; © 2025 Matteo Bini, Elena Mosca.
+Quelle: https://git.golem.linux.it/matteobin/tango-icon-theme
+Als PNG in 64 x 64 Pixel umgewandelt, sonst unveraendert.
+
+baum, tafel, pruefung: eigene Zeichnungen in der Tango-Farbpalette, GPL-3.0 wie das Programm.
