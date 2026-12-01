@@ -123,9 +123,9 @@ enum class Spalte(val titel: StringResource, val breite: Float) {
     Id(Res.string.desk_table_col_id, 0.7f),
     Name(Res.string.desk_table_col_name, 2.4f),
     Geschlecht(Res.string.desk_table_col_sex, 0.45f),
-    Geburt(Res.string.desk_table_col_birth, 1.1f),
+    Geburt(Res.string.desk_table_col_birth, 1.35f),
     Geburtsort(Res.string.desk_table_col_birthplace, 1.8f),
-    Tod(Res.string.desk_table_col_death, 1.1f),
+    Tod(Res.string.desk_table_col_death, 1.35f),
     Sterbeort(Res.string.desk_table_col_deathplace, 1.6f),
     Beruf(Res.string.desk_table_col_occupation, 1.5f);
 

@@ -58,6 +58,7 @@ fun OutlinedTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, minLines: Int = 1,
     shape: Shape? = null, colors: TextFieldColors? = null,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
 ) {
     val ui = Ui.aktuell
     val f = ui.farben
@@ -72,7 +73,7 @@ fun OutlinedTextField(
         BasicTextField(
             value = value, onValueChange = onValueChange, enabled = enabled, readOnly = readOnly, singleLine = singleLine,
             maxLines = maxLines, minLines = minLines, textStyle = schrift, cursorBrush = SolidColor(f.text), interactionSource = quelle,
-            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, modifier = Modifier.fillMaxWidth(), visualTransformation = visualTransformation,
             decorationBox = { feld ->
                 val rahmen = when { isError -> f.fehler; gnome && fokus -> f.akzent; else -> f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f)) }
                 Row(

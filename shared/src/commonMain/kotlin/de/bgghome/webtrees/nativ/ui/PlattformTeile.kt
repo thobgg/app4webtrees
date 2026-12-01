@@ -50,6 +50,17 @@ interface DeskTeile {
     @androidx.compose.runtime.Composable
     fun KnopfInhalt(art: Int, onClick: () -> Unit, modifier: androidx.compose.ui.Modifier, aktiv: Boolean,
         innen: androidx.compose.foundation.layout.PaddingValues?, inhalt: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit)
+    /** Eingabefeld mit den Angaben des Material-Feldes (Beschriftung klein darueber, Hinweis darunter). */
+    @androidx.compose.runtime.Composable
+    fun Textfeld(
+        value: String, onValueChange: (String) -> Unit, modifier: androidx.compose.ui.Modifier, enabled: Boolean, readOnly: Boolean,
+        label: (@androidx.compose.runtime.Composable () -> Unit)?, placeholder: (@androidx.compose.runtime.Composable () -> Unit)?,
+        leadingIcon: (@androidx.compose.runtime.Composable () -> Unit)?, trailingIcon: (@androidx.compose.runtime.Composable () -> Unit)?,
+        supportingText: (@androidx.compose.runtime.Composable () -> Unit)?, isError: Boolean,
+        visualTransformation: androidx.compose.ui.text.input.VisualTransformation,
+        keyboardOptions: androidx.compose.foundation.text.KeyboardOptions, keyboardActions: androidx.compose.foundation.text.KeyboardActions,
+        singleLine: Boolean, maxLines: Int, minLines: Int,
+    )
     /** Eingabefeld ohne eigene Beschriftung; [zeilen] > 1 = mehrzeilig. */
     @androidx.compose.runtime.Composable
     fun Feld(wert: String, onWert: (String) -> Unit, modifier: androidx.compose.ui.Modifier, zeilen: Int)

@@ -74,3 +74,25 @@ fun FilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> 
         contentAlignment = Alignment.Center,
     ) { CompositionLocalProvider(LocalContentColor provides farbe) { ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(color = farbe)) { label() } } }
 }
+
+/** Eingabefeld: am PC eckig mit der Beschriftung klein darueber, am Handy das Feld von Material. */
+@Composable
+fun OutlinedTextField(
+    value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, readOnly: Boolean = false,
+    label: (@Composable () -> Unit)? = null, placeholder: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null, trailingIcon: (@Composable () -> Unit)? = null,
+    supportingText: (@Composable () -> Unit)? = null, isError: Boolean = false,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
+    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default,
+    keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
+    singleLine: Boolean = false, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, minLines: Int = 1,
+    shape: androidx.compose.ui.graphics.Shape? = null,
+) {
+    val teile = LocalDeskTeile.current
+    if (teile != null) teile.Textfeld(value, onValueChange, modifier, enabled, readOnly, label, placeholder, leadingIcon, trailingIcon, supportingText, isError,
+        visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines)
+    else androidx.compose.material3.OutlinedTextField(value, onValueChange, modifier, enabled, readOnly, label = label, placeholder = placeholder,
+        leadingIcon = leadingIcon, trailingIcon = trailingIcon, supportingText = supportingText, isError = isError, visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+        shape = shape ?: androidx.compose.material3.OutlinedTextFieldDefaults.shape)
+}

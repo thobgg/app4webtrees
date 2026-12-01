@@ -149,6 +149,16 @@ private object BausatzTeile : de.bgghome.webtrees.nativ.ui.DeskTeile {
         else -> OutlinedButton(onClick, modifier, aktiv, contentPadding = innen, content = inhalt)
     }
     @Composable
+    override fun Textfeld(
+        value: String, onValueChange: (String) -> Unit, modifier: androidx.compose.ui.Modifier, enabled: Boolean, readOnly: Boolean,
+        label: (@Composable () -> Unit)?, placeholder: (@Composable () -> Unit)?, leadingIcon: (@Composable () -> Unit)?, trailingIcon: (@Composable () -> Unit)?,
+        supportingText: (@Composable () -> Unit)?, isError: Boolean, visualTransformation: androidx.compose.ui.text.input.VisualTransformation,
+        keyboardOptions: androidx.compose.foundation.text.KeyboardOptions, keyboardActions: androidx.compose.foundation.text.KeyboardActions,
+        singleLine: Boolean, maxLines: Int, minLines: Int,
+    ) = OutlinedTextField(value, onValueChange, modifier, enabled, readOnly, label = label, placeholder = placeholder, leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon, supportingText = supportingText, isError = isError, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
+        singleLine = singleLine, maxLines = maxLines, minLines = minLines, visualTransformation = visualTransformation)
+    @Composable
     override fun Feld(wert: String, onWert: (String) -> Unit, modifier: androidx.compose.ui.Modifier, zeilen: Int) =
         de.bgghome.webtrees.deskui.Feld(wert, onWert, modifier, zeilen = zeilen)
     @Composable
