@@ -299,7 +299,7 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
             val linkEvents = unverknuepft > 0 && verknuepfen
             val geaendert = linkEvents || govTyp != altGovTyp || gov != altGov || notiz.trim() != altNotiz.trim() || koordGeaendert || art.trim() != loc?.type.orEmpty() ||
                 kurz.trim() != loc?.shortName.orEmpty() || plz.trim() != loc?.postalCode.orEmpty() || region.trim() != loc?.region.orEmpty() || land.trim() != loc?.country.orEmpty()
-            TextButton(enabled = geaendert && koordOk && !speichert, onClick = {
+            DialogKnopf(enabled = geaendert && koordOk && !speichert, onClick = {
                 speichert = true; fehler = null
                 val anfrage = PlaceRequest(
                     name = ort.name,
@@ -320,7 +320,7 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                         .onSuccess { onSaved(it); onDismiss() }
                         .onFailure { fehler = meldung(it); speichert = false }
                 }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )

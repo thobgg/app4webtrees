@@ -51,9 +51,7 @@ fun StartpersonDialog(state: UiState, viewModel: AppViewModel, onClose: () -> Un
             }
         },
         confirmButton = {
-            TextButton(onClick = { laeuft = true; viewModel.setStartPerson(xref, fuerAlle, onDone = onClose) }, enabled = !laeuft) {
-                Text(stringResource(Res.string.desk_start_person_set))
-            }
+            DialogKnopf(onClick = { laeuft = true; viewModel.setStartPerson(xref, fuerAlle, onDone = onClose) }, enabled = !laeuft, text = stringResource(Res.string.desk_start_person_set), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_cancel)) },
     )

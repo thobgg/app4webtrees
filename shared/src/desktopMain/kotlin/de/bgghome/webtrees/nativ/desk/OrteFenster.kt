@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.ui.details
 
@@ -1094,11 +1095,11 @@ internal fun MediumDialog(m: de.bgghome.webtrees.nativ.api.MediaJson, onDismiss:
             }
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(enabled = titel.trim() != m.title || art != m.type.orEmpty(), onClick = {
+            DialogKnopf(enabled = titel.trim() != m.title || art != m.type.orEmpty(), onClick = {
                 onSave(titel.trim().takeIf { it != m.title }, art.takeIf { it != m.type.orEmpty() })
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
 }
 
@@ -1139,13 +1140,13 @@ private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (Strin
         breite = 1000.dp,
         confirmButton = {
             Row {
-                androidx.compose.material3.TextButton(onClick = { weiter(-1) }, enabled = bilder.size > 1) { Text("‹") }
-                androidx.compose.material3.TextButton(onClick = { weiter(1) }, enabled = bilder.size > 1) { Text("›") }
-                if (uebernehmen != null) androidx.compose.material3.TextButton(enabled = !laeuft, onClick = {
+                DialogKnopf(onClick = { weiter(-1) }, enabled = bilder.size > 1, text = "‹")
+                DialogKnopf(onClick = { weiter(1) }, enabled = bilder.size > 1, text = "›")
+                if (uebernehmen != null) DialogKnopf(enabled = !laeuft, onClick = {
                     laeuft = true; fehler = null
                     scope.launch { runCatching { uebernehmen(b) }.onSuccess { onClose() }.onFailure { fehler = meldung(it) }; laeuft = false }
-                }) { Text(stringResource(Res.string.desk_place_image_take)) }
-                androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) }
+                }, text = stringResource(Res.string.desk_place_image_take))
+                DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true)
             }
         },
     )

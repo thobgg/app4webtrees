@@ -137,14 +137,14 @@ internal fun AufgabeDialogHandy(ziel: AufgabeFuer, viewModel: AppViewModel, tree
             }
         },
         confirmButton = {
-            TextButton(enabled = text.isNotBlank() && !laeuft && datum.result != null, onClick = {
+            DialogKnopf(enabled = text.isNotBlank() && !laeuft && datum.result != null, onClick = {
                 laeuft = true
                 scope.launch {
                     withContext(Dispatchers.Default) {
                         runCatching { viewModel.client.saveTask(tree, ziel.xref, TaskRequest(v?.factId, text.trim(), datum.result?.ifBlank { null }, v?.user?.ifBlank { null }, notiz.trim())) }
                     }.onSuccess { onClose(true) }.onFailure { e -> laeuft = false; (e as? Exception)?.let(viewModel::fail) }
                 }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = { onClose(false) }, text = stringResource(Res.string.action_cancel)) },
     )

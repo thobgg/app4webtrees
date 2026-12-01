@@ -136,7 +136,7 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
         },
         breite = 1040.dp,
         confirmButton = {
-            TextButton(enabled = titel.isNotBlank() && !speichert && (archiv != NEUES_ARCHIV || neuesArchiv.isNotBlank()), onClick = {
+            DialogKnopf(enabled = titel.isNotBlank() && !speichert && (archiv != NEUES_ARCHIV || neuesArchiv.isNotBlank()), onClick = {
                 speichert = true; fehler = null
                 scope.launch {
                     runCatching {
@@ -145,7 +145,7 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
                     }.onSuccess { onSaved(it); onDismiss() }
                         .onFailure { fehler = meldung(it); speichert = false }
                 }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )
@@ -176,14 +176,14 @@ fun UnbenutzteDialog(tree: String, quellen: List<SourceSummary>, viewModel: AppV
             }
         },
         confirmButton = {
-            TextButton(enabled = gewaehlt.isNotEmpty() && !laeuft, onClick = {
+            DialogKnopf(enabled = gewaehlt.isNotEmpty() && !laeuft, onClick = {
                 laeuft = true
                 scope.launch {
                     runCatching { for (x in gewaehlt) viewModel.client.deleteRecord(tree, x) }
                         .onSuccess { onFertig(); onDismiss() }
                         .onFailure { fehler = meldung(it); laeuft = false; onFertig() }
                 }
-            }) { Text(stringResource(Res.string.desk_sources_unused_delete, gewaehlt.size)) }
+            }, text = stringResource(Res.string.desk_sources_unused_delete, gewaehlt.size), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !laeuft, text = stringResource(Res.string.action_cancel)) },
     )

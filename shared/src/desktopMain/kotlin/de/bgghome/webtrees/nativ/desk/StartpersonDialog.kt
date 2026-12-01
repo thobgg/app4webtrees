@@ -72,7 +72,7 @@ internal fun StartpersonFrage(state: UiState, viewModel: AppViewModel, onClose: 
             }
         },
         confirmButton = {
-            aktuell?.let { p -> TextButton(onClick = { nehmen(p.xref) }) { Text(stringResource(Res.string.desk_start_ask_current, registerName(p, "", p.xref))) } }
+            aktuell?.let { p -> DialogKnopf(onClick = { nehmen(p.xref) }, text = stringResource(Res.string.desk_start_ask_current, registerName(p, "", p.xref)), haupt = true) }
         },
         dismissButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.desk_start_ask_later)) },
     )

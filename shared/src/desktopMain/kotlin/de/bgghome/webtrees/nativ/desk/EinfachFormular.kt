@@ -262,7 +262,7 @@ fun UngespeichertDialog(viewModel: AppViewModel, onWeiter: () -> Unit, onAbbrech
             }
         },
         confirmButton = {
-            TextButton(onClick = { Entwuerfe.alleVerwerfen(); onWeiter() }, enabled = !speichert) { Text(stringResource(Res.string.desk_unsaved_discard)) }
+            DialogKnopf(onClick = { Entwuerfe.alleVerwerfen(); onWeiter() }, enabled = !speichert, text = stringResource(Res.string.desk_unsaved_discard), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onAbbrechen, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )

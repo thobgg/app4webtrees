@@ -104,9 +104,7 @@ internal fun AdressenDialog(vorschlaege: List<HausVorschlag>, fortschritt: Strin
         },
         breite = 960.dp,
         confirmButton = {
-            TextButton(onClick = { onAusfuehren(vorschlaege.filter { it.schluessel in gewaehlt }, typ.ifBlank { typVorgabe }) }, enabled = !laeuft && gewaehlt.isNotEmpty()) {
-                Text(stringResource(Res.string.desk_places_addresses_run, gewaehlt.size))
-            }
+            DialogKnopf(onClick = { onAusfuehren(vorschlaege.filter { it.schluessel in gewaehlt }, typ.ifBlank { typVorgabe }) }, enabled = !laeuft && gewaehlt.isNotEmpty(), text = stringResource(Res.string.desk_places_addresses_run, gewaehlt.size), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !laeuft, text = stringResource(Res.string.action_cancel)) },
     )

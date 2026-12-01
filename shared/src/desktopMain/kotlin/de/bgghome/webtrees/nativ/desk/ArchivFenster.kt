@@ -809,8 +809,8 @@ private fun HochladenDialog(
             }
         },
         confirmButton = {
-            if (ende) TextButton(onClick = { onClose(abgelegt > 0) }) { Text(stringResource(Res.string.action_close)) }
-            else TextButton(enabled = !laeuft && datumOk, onClick = {
+            if (ende) DialogKnopf(onClick = { onClose(abgelegt > 0) }, text = stringResource(Res.string.action_close))
+            else DialogKnopf(enabled = !laeuft && datumOk, onClick = {
                 laeuft = true
                 val anfrage = ArchiveUploadRequest(
                     ordner = zielOrdner, beschreibung = beschreibung.trim(), datum = datum.trim(),
@@ -834,7 +834,7 @@ private fun HochladenDialog(
                     laeuft = false; ende = true
                     if (hinweise.isEmpty()) onClose(abgelegt > 0)
                 }
-            }) { Text(stringResource(Res.string.desk_archive_upload_start)) }
+            }, text = stringResource(Res.string.desk_archive_upload_start), haupt = true)
         },
         dismissButton = { if (!ende) DialogKnopf(enabled = !laeuft, onClick = { onClose(abgelegt > 0) }, text = stringResource(Res.string.action_cancel)) },
     )

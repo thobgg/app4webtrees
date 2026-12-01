@@ -203,10 +203,8 @@ internal fun NachrichtDialog(state: UiState, viewModel: AppViewModel, entwurf: N
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = to.isNotEmpty() && body.isNotBlank() && !state.busy,
-                onClick = { viewModel.sendMessage(listOf(to), subject, nachrichtText(body, entwurf.url), entwurf.url) { ok -> if (ok) { onDismiss(); viewModel.loadMessages() } } },
-            ) { Text(stringResource(Res.string.messages_send)) }
+            DialogKnopf(enabled = to.isNotEmpty() && body.isNotBlank() && !state.busy,
+                onClick = { viewModel.sendMessage(listOf(to), subject, nachrichtText(body, entwurf.url), entwurf.url) { ok -> if (ok) { onDismiss(); viewModel.loadMessages() } } }, text = stringResource(Res.string.messages_send), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )

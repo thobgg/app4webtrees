@@ -112,7 +112,7 @@ fun DnaEintragenDialog(art: DnaFormular, client: WtClient, tree: String, xref: S
             }
         },
         confirmButton = {
-            TextButton(enabled = bereit, onClick = {
+            DialogKnopf(enabled = bereit, onClick = {
                 laeuft = true; fehler = null
                 scope.launch {
                     withContext(Dispatchers.IO) {
@@ -123,7 +123,7 @@ fun DnaEintragenDialog(art: DnaFormular, client: WtClient, tree: String, xref: S
                     }.onSuccess { onClose(true) }.onFailure { fehler = meldung(it) }
                     laeuft = false
                 }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = { onClose(false) }, text = stringResource(Res.string.action_cancel)) },
     )

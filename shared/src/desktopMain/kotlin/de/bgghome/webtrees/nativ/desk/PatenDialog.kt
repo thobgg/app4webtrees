@@ -251,10 +251,10 @@ internal fun PatenDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = gueltig, onClick = {
+            DialogKnopf(enabled = gueltig, onClick = {
                 val a = anfrage()
                 if (a == null) onDismiss() else onSpeichern(a) { ok -> if (ok) onDismiss() }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )

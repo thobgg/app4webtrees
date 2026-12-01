@@ -128,6 +128,7 @@
     <string name="fact_choose_type">Art wählen</string>
     <string name="fact_text">Text</string>
     <string name="fact_value_hint">Angabe (z. B. Beruf) – bei Geburt, Tod … leer lassen</string>
+    <string name="fact_value_short">Angabe</string>
     <string name="fact_date">Datum</string>
     <string name="fact_place">Ort</string>
     <string name="fact_place_hint">Ort, Kreis, Land</string>

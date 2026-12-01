@@ -128,6 +128,7 @@
     <string name="fact_choose_type">Choisir le type</string>
     <string name="fact_text">Texte</string>
     <string name="fact_value_hint">Valeur (p. ex. profession) – laisser vide pour naissance, décès …</string>
+    <string name="fact_value_short">Indication</string>
     <string name="fact_date">Date</string>
     <string name="fact_place">Lieu</string>
     <string name="fact_place_hint">Commune, département, pays</string>

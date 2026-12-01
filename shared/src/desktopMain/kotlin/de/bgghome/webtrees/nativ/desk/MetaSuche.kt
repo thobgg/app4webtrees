@@ -130,7 +130,7 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche) {
             }
         },
         confirmButton = {
-            if (name != null) TextButton(onClick = { openBrowser(metaSucheUrl(name!!, ort)); schliessen() }) { Text(stringResource(Res.string.desk_meta_search)) }
+            if (name != null) DialogKnopf(onClick = { openBrowser(metaSucheUrl(name!!, ort)); schliessen() }, text = stringResource(Res.string.desk_meta_search), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = schliessen, text = stringResource(Res.string.action_cancel)) },
     )

@@ -68,12 +68,12 @@ fun AnfuegenDialog(ziel: Person, viewModel: AppViewModel, tree: String, onClose:
             }
         },
         confirmButton = {
-            TextButton(enabled = gewaehlt != null, onClick = {
-                val p = gewaehlt ?: return@TextButton
+            DialogKnopf(enabled = gewaehlt != null, onClick = {
+                val p = gewaehlt ?: return@DialogKnopf
                 viewModel.select(ziel.xref)
                 viewModel.linkRelative(LinkRequest(p.xref, beziehung, ziel.xref, (familie ?: familien.firstOrNull()?.xref).takeIf { beziehung == "child" }))
                 onClose()
-            }) { Text(stringResource(Res.string.desk_link_do)) }
+            }, text = stringResource(Res.string.desk_link_do), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_cancel)) },
     )

@@ -167,8 +167,7 @@ private fun ArchiveUploadDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = form.dateOk,
+            DialogKnopf(enabled = form.dateOk,
                 onClick = {
                     val exif = form.request()
                     onSave(
@@ -177,8 +176,7 @@ private fun ArchiveUploadDialog(
                             keywords = exif.keywords, sammlung = collection,
                         )
                     )
-                },
-            ) { Text(stringResource(Res.string.action_save)) }
+                }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )

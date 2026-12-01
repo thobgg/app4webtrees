@@ -228,7 +228,7 @@ fun AufgabeDialog(ziel: AufgabeZiel, viewModel: AppViewModel, tree: String, onCl
             }
         },
         confirmButton = {
-            TextButton(enabled = text.isNotBlank() && !laeuft, onClick = {
+            DialogKnopf(enabled = text.isNotBlank() && !laeuft, onClick = {
                 laeuft = true; fehler = null
                 scope.launch {
                     withContext(Dispatchers.IO) {
@@ -244,7 +244,7 @@ fun AufgabeDialog(ziel: AufgabeZiel, viewModel: AppViewModel, tree: String, onCl
                     }.onSuccess { onClose(true) }.onFailure { fehler = meldung(it) }
                     laeuft = false
                 }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = { onClose(false) }, text = stringResource(Res.string.action_cancel)) },
     )

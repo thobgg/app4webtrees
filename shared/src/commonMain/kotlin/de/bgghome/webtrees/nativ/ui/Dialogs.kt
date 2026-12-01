@@ -177,7 +177,9 @@ fun FactDialog(
                         Text(stringResource(Res.string.name_parts_warning, liste), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     }
                 } else {
-                    Field(value, { value = it }, if (isNameOrNote) Res.string.fact_text else Res.string.fact_value_hint, minLines = if (isNote) 3 else 1)
+                    // Am PC steht links nur das Wort, die Erlaeuterung klein unter dem Feld
+                    if (LocalDeskTeile.current != null && !isNameOrNote) Field(value, { value = it }, Res.string.fact_value_short, hint = Res.string.fact_value_hint)
+                    else Field(value, { value = it }, if (isNameOrNote) Res.string.fact_text else Res.string.fact_value_hint, minLines = if (isNote) 3 else 1)
                 }
                 if (!isNameOrNote) {
                     DeskGruppe(stringResource(Res.string.fact_group_when))
@@ -414,8 +416,7 @@ fun RelativeDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = (given.isNotBlank() || surname.isNotBlank()) && birthDate.result != null &&
+            DialogKnopf(enabled = (given.isNotBlank() || surname.isNotBlank()) && birthDate.result != null &&
                     (!dead || deathDate.result != null) && (relation != "spouse" || marriageDate.result != null),
                 onClick = {
                     onSave(
@@ -435,8 +436,7 @@ fun RelativeDialog(
                             marriagePlace = marriagePlace.trim().takeIf { relation == "spouse" }?.ifEmpty { null },
                         )
                     )
-                },
-            ) { Text(stringResource(Res.string.action_create)) }
+                }, text = stringResource(Res.string.action_create), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )

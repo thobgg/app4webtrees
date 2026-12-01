@@ -256,7 +256,7 @@ private fun PaarWaehlen(erste: Person?, suche: suspend (String) -> List<Person>,
             }
         },
         confirmButton = {
-            TextButton(enabled = a != null && b != null && a?.xref != b?.xref, onClick = { onWahl(a!!, b!!) }) { Text(stringResource(Res.string.desk_merge_do)) }
+            DialogKnopf(enabled = a != null && b != null && a?.xref != b?.xref, onClick = { onWahl(a!!, b!!) }, text = stringResource(Res.string.desk_merge_do), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )

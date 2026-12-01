@@ -58,13 +58,11 @@ fun MeldungDialog(message: String, details: String?, onClose: () -> Unit) {
         confirmButton = { DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true) },
         dismissButton = {
             Row {
-                TextButton(onClick = {
+                DialogKnopf(onClick = {
                     ablage.setText(AnnotatedString(if (details != null) message + "\n\n" + details else message))
                     kopiert = true
-                }) { Text(stringResource(Res.string.action_copy)) }
-                if (details != null) TextButton(onClick = { offen = !offen }) {
-                    Text(stringResource(if (offen) Res.string.action_details_hide else Res.string.action_details))
-                }
+                }, text = stringResource(Res.string.action_copy))
+                if (details != null) DialogKnopf(onClick = { offen = !offen }, text = stringResource(if (offen) Res.string.action_details_hide else Res.string.action_details))
             }
         },
     )

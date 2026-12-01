@@ -120,7 +120,7 @@ fun SammlungDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank() && farbeOk && !speichert, onClick = {
+            DialogKnopf(enabled = name.isNotBlank() && farbeOk && !speichert, onClick = {
                 speichert = true; fehler = null
                 val daten = (alt ?: SammlungDaten()).copy(
                     name = name.trim(), beschreibung = beschreibung.trim(), symbol = symbol, farbe = farbe.trim().ifBlank { null },
@@ -131,7 +131,7 @@ fun SammlungDialog(
                         .onSuccess { r -> onGespeichert(r.sammlung?.slug ?: daten.slug) }
                         .onFailure { fehler = fehlerText(it); speichert = false }
                 }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(enabled = !speichert, onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
@@ -160,14 +160,14 @@ fun UmbenennenDialog(tree: String, client: WtClient, e: ArchiveEntry, onDismiss:
             }
         },
         confirmButton = {
-            TextButton(enabled = !laeuft && name.isNotBlank() && name.trim() != alt, onClick = {
+            DialogKnopf(enabled = !laeuft && name.isNotBlank() && name.trim() != alt, onClick = {
                 laeuft = true; fehler = null
                 scope.launch {
                     runCatching { withContext(Dispatchers.IO) { client.archiveRename(tree, e.pfad.orEmpty(), name.trim()) } }
                         .onSuccess { onFertig(it.eintrag) }
                         .onFailure { fehler = fehlerText(it); laeuft = false }
                 }
-            }) { Text(stringResource(Res.string.desk_archive_rename).removeSuffix(" …")) }
+            }, text = stringResource(Res.string.desk_archive_rename).removeSuffix(" …"), haupt = true)
         },
         dismissButton = { DialogKnopf(enabled = !laeuft, onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
@@ -247,14 +247,14 @@ fun PostkarteDialog(e: ArchiveEntry, onDismiss: () -> Unit, onSave: (PostkartenA
             }
         },
         confirmButton = {
-            TextButton(enabled = datumOk, onClick = {
+            DialogKnopf(enabled = datumOk, onClick = {
                 // nur Geaendertes senden - was fehlt, laesst das Modul in der Datei
                 onSave(PostkartenAnfrage(
                     motiv = motiv.takeIf { it != e.motiv }, transkription = transkription.takeIf { it != e.transkription },
                     notiz = notiz.takeIf { it != e.notiz }, datum = datum.trim().takeIf { it != e.datumIso.ifEmpty { e.datum } },
                     datumUnsicher = unsicher.takeIf { it != e.datumUnsicher },
                 ))
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
@@ -296,12 +296,12 @@ fun ArchivEinstellungenDialog(tree: String, client: WtClient, onDismiss: () -> U
             }
         },
         confirmButton = {
-            TextButton(enabled = daten != null, onClick = {
+            DialogKnopf(enabled = daten != null, onClick = {
                 scope.launch {
                     runCatching { withContext(Dispatchers.IO) { client.archiveSaveSettings(tree, ttl.toIntOrNull() ?: 0, seite.toIntOrNull() ?: 0) } }
                         .onSuccess { onDismiss() }.onFailure { fehler = fehlerText(it) }
                 }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )

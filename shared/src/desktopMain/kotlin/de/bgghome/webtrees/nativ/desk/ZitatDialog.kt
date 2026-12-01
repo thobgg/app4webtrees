@@ -200,10 +200,10 @@ fun ZitatDialog(ziel: ZitatZiel, tree: String, viewModel: AppViewModel, onDismis
         },
         breite = 1060.dp,
         confirmButton = {
-            TextButton(enabled = quelleGewaehlt && datumOk && !speichert, onClick = {
+            DialogKnopf(enabled = quelleGewaehlt && datumOk && !speichert, onClick = {
                 speichert = true
                 viewModel.saveCitations(listOf(ziel.record to anfrage())) { onDismiss() }
-            }) { Text(stringResource(Res.string.action_save)) }
+            }, text = stringResource(Res.string.action_save), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )
@@ -259,14 +259,14 @@ fun ZitatKopierenDialog(q: SourceRef, detail: IndividualDetail, eigenesFact: Str
             }
         },
         confirmButton = {
-            TextButton(enabled = ziele.value.isNotEmpty() && !speichert, onClick = {
+            DialogKnopf(enabled = ziele.value.isNotEmpty() && !speichert, onClick = {
                 speichert = true
                 val auftraege = ziele.value.map { k ->
                     val teile = k.split(":", limit = 3)
                     if (teile[0] == "fact") teile[1] to vorlage.copy(factId = teile[2]) else teile[1] to vorlage
                 }
                 viewModel.saveCitations(auftraege) { onDismiss() }
-            }) { Text(stringResource(Res.string.desk_cite_copy_action, ziele.value.size)) }
+            }, text = stringResource(Res.string.desk_cite_copy_action, ziele.value.size), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )

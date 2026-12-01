@@ -124,11 +124,9 @@ internal fun ZusammenfuehrenDialogInhalt(start: Dublette, zugriff: Zusammenfuehr
             },
             confirmButton = {
                 if (warteschlange.isNotEmpty() && (rueckgaengig == null || rueckgaengig?.ok == false)) {
-                    TextButton(onClick = { paar = warteschlange.first(); warteschlange = warteschlange.drop(1); ergebnis = null; rueckgaengig = null; fehler = null }) {
-                        Text(stringResource(Res.string.desk_merge_next))
-                    }
+                    DialogKnopf(onClick = { paar = warteschlange.first(); warteschlange = warteschlange.drop(1); ergebnis = null; rueckgaengig = null; fehler = null }, text = stringResource(Res.string.desk_merge_next))
                 }
-                TextButton(onClick = { onClose(geaendert) }) { Text(stringResource(Res.string.action_close)) }
+                DialogKnopf(onClick = { onClose(geaendert) }, text = stringResource(Res.string.action_close), haupt = true)
             },
             dismissButton = {
                 if (rueckgaengig == null) OutlinedButton(enabled = !laeuft, shape = MaterialTheme.shapes.small, onClick = {
@@ -165,8 +163,8 @@ internal fun ZusammenfuehrenDialogInhalt(start: Dublette, zugriff: Zusammenfuehr
         },
         breite = 900.dp,
         confirmButton = {
-            TextButton(enabled = v != null && !laeuft, onClick = {
-                val p = v ?: return@TextButton
+            DialogKnopf(enabled = v != null && !laeuft, onClick = {
+                val p = v ?: return@DialogKnopf
                 laeuft = true; fehler = null
                 scope.launch {
                     withContext(Dispatchers.IO) { runCatching { zugriff.zusammenfuehren(paar.bleibt, paar.geht, keep1.toList(), keep2.toList()) } }
@@ -178,7 +176,7 @@ internal fun ZusammenfuehrenDialogInhalt(start: Dublette, zugriff: Zusammenfuehr
                         .onFailure { fehler = meldung(it) }
                     laeuft = false
                 }
-            }) { Text(stringResource(Res.string.desk_merge_confirm)) }
+            }, text = stringResource(Res.string.desk_merge_confirm), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = { onClose(geaendert) }, text = stringResource(Res.string.action_cancel)) },
     )
