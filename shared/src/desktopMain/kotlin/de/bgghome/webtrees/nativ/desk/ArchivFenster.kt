@@ -305,7 +305,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 onLoeschen = if (darfVerwalten) ({ slug -> sammlungLoeschen = daten(slug) }) else null,
                             ) { wahl = it }
                         }
-                        if (darfVerwalten || (stufe6 && archive.darfEinstellungen)) Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (darfVerwalten || (stufe6 && archive.darfEinstellungen)) Column(Modifier.padding(horizontal = 8.dp)) {
                             if (darfVerwalten) TextButton(onClick = { sammlungNeu = true }) { Text(stringResource(Res.string.desk_archive_new_collection)) }
                             if (stufe6 && archive.darfEinstellungen) TextButton(onClick = { einstellungen = true }) { Text(stringResource(Res.string.desk_archive_settings)) }
                         }

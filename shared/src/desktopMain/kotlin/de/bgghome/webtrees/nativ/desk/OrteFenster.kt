@@ -327,7 +327,7 @@ internal fun OrteInhalt(
         Ziehgriff(onZiehen = { listeBreite = (listeBreite + it / dichte).coerceIn(220f, 720f) }) { DeskLayout.prefs.putString("orte_liste", listeBreite.toString()) }
 
         // ── Der gewaehlte Ort oder die Karte ──
-        Box(Modifier.weight(1f).fillMaxHeight().then(if (karte && liste?.getOrNull()?.places != null)
+        Box(Modifier.weight(1f).fillMaxHeight().then(if ((karte && liste?.getOrNull()?.places != null) || gewaehlt == null)
             Modifier.shadow(3.dp, kartenform).background(farben.surface, kartenform).border(1.dp, farben.primary.copy(alpha = 0.45f), kartenform).clip(kartenform) else Modifier)) {
             val alleOrte = liste?.getOrNull()?.places
             when {

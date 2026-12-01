@@ -42,7 +42,7 @@ import kotlin.test.Test
  *   WT_FENSTERBILD=/pfad WT_NAME=vorher WTAND_PHP=desktop/build/lokal/linux-x64/php/php \
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*FensterBildErzeugen*'
  *
- * WT_FENSTER="quellen orte" (Auswahl), WT_BILD="Breite:Hoehe" (Vorgabe 1200:780), WT_BAUSATZ=gnome|windows11.
+ * WT_FENSTER="quellen orte" (Auswahl), WT_QUELLE (Vorgabe S1), WT_ORT (Vorgabe Celle), WT_BILD="Breite:Hoehe" (Vorgabe 1200:780), WT_BAUSATZ=gnome|windows11.
  */
 class FensterBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -57,7 +57,9 @@ class FensterBildErzeugen {
         val basis = createTempDirectory("wtfenster").toFile()
         System.setProperty("wtand.lokal", basis.absolutePath)
         System.setProperty("java.util.prefs.userRoot", File(basis, "prefs").absolutePath)
-        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("falkenrath", ged)
+        // Archiv und DNA brauchen ihre Module: die ZIPs liegen neben dem von webtrees
+        fun modul(anfang: String) = zip.parentFile.listFiles { f -> f.name.startsWith(anfang) && f.name.endsWith(".zip") }?.firstOrNull()
+        val (server, zugang) = LokaleEinrichtung(php, zip, api, modul("sammlungen"), modul("dna4webtrees")).einrichten("falkenrath", ged)
         try {
             val plat = DesktopPlattform().also { Desktop.plattform = it }
             plat.client.klartextUeberall = true
@@ -80,8 +82,8 @@ class FensterBildErzeugen {
             val (bw, bh) = (System.getenv("WT_BILD") ?: "1200:780").split(':').map(String::toInt)
             // Jedes Fenster ohne Rahmen zeichnen; die Liste laesst sich mit WT_FENSTER="quellen orte" einschraenken
             val alle: List<Pair<String, @androidx.compose.runtime.Composable (de.bgghome.webtrees.nativ.ui.UiState) -> Unit>> = listOf(
-                "quellen" to { st -> QuellenFenster(st, vm, "", {}, {}) },
-                "orte" to { st -> OrteFenster(st, vm, "", {}, {}) },
+                "quellen" to { st -> QuellenFenster(st, vm, System.getenv("WT_QUELLE") ?: "S1", {}, {}) },
+                "orte" to { st -> OrteFenster(st, vm, System.getenv("WT_ORT") ?: "Celle, Niedersachsen, Deutschland", {}, {}) },
                 "archiv" to { st -> ArchivFenster(st, vm, {}, {}) },
                 "aufgaben" to { st -> AufgabenFenster(st, vm, {}, {}) },
                 "aenderungen" to { st -> AenderungenFenster(st, vm, {}, {}) },

@@ -133,6 +133,13 @@ private object BausatzTeile : de.bgghome.webtrees.nativ.ui.DeskTeile {
         } else de.bgghome.webtrees.deskui.HauptKnopf(text, onClick, aktiv = aktiv)
     }
     @Composable
+    override fun KnopfInhalt(art: Int, onClick: () -> Unit, modifier: androidx.compose.ui.Modifier, aktiv: Boolean,
+        innen: androidx.compose.foundation.layout.PaddingValues?, inhalt: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) = when (art) {
+        1 -> Button(onClick, modifier, aktiv, contentPadding = innen, content = inhalt)
+        2 -> TextButton(onClick, modifier, aktiv, contentPadding = innen, content = inhalt)
+        else -> OutlinedButton(onClick, modifier, aktiv, contentPadding = innen, content = inhalt)
+    }
+    @Composable
     override fun Feld(wert: String, onWert: (String) -> Unit, modifier: androidx.compose.ui.Modifier, zeilen: Int) =
         de.bgghome.webtrees.deskui.Feld(wert, onWert, modifier, zeilen = zeilen)
     @Composable

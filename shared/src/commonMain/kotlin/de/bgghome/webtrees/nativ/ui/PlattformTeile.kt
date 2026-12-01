@@ -46,6 +46,10 @@ interface DeskTeile {
     fun Knopf(text: String, onClick: () -> Unit, aktiv: Boolean, symbol: String? = null)
     @androidx.compose.runtime.Composable
     fun HauptKnopf(text: String, onClick: () -> Unit, aktiv: Boolean, symbol: String? = null)
+    /** Knopf mit freiem Inhalt; [art]: 0 gewoehnlich, 1 bestaetigend, 2 flach. */
+    @androidx.compose.runtime.Composable
+    fun KnopfInhalt(art: Int, onClick: () -> Unit, modifier: androidx.compose.ui.Modifier, aktiv: Boolean,
+        innen: androidx.compose.foundation.layout.PaddingValues?, inhalt: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit)
     /** Eingabefeld ohne eigene Beschriftung; [zeilen] > 1 = mehrzeilig. */
     @androidx.compose.runtime.Composable
     fun Feld(wert: String, onWert: (String) -> Unit, modifier: androidx.compose.ui.Modifier, zeilen: Int)

@@ -141,7 +141,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                         if (canEdit && alle.any { it.uses == 0 }) TextButton(onClick = { dialog = QuellenDialog.Unbenutzte }) { Text(stringResource(Res.string.desk_sources_unused), style = MaterialTheme.typography.labelMedium) }
                     }
                     if (canEdit) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        de.bgghome.webtrees.deskui.Knopf("+ " + stringResource(Res.string.desk_source_new), { dialog = QuellenDialog.Neu }, symbol = Symbole.bild("neu"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_new), { dialog = QuellenDialog.Neu }, symbol = Symbole.bild("neu"))
                     }
                     HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Box(Modifier.weight(1f)) {
@@ -252,8 +252,10 @@ internal fun QuelleDetail(
     val farben = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(q.title.ifBlank { q.xref }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            // Titel in eigener Zeile: neben den Knoepfen bliebe ihm bei schmalem Fenster kaum Platz
+            Text(q.title.ifBlank { q.xref }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (canEdit && q.canEdit) {
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_edit), { onBearbeiten(q) }, symbol = Symbole.bild("blatt"))
                     Tipp(stringResource(Res.string.tipp_source_from_file)) { OutlinedButton(onClick = { onDatei(q) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_source_add_file)) } }
