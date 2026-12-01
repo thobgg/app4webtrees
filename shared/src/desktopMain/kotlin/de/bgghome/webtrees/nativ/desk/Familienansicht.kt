@@ -123,7 +123,8 @@ private class PaarDaten(
 )
 
 private fun ereignisZeile(zeichen: String, e: EventJson?): String? {
-    val datum = e?.date?.text.orEmpty(); val ort = Ortsanzeige.text(e?.place?.name)
+    // Im Kinderkasten genuegen die ersten beiden Teile des Ortes - der volle Name steht im Personenblatt
+    val datum = e?.date?.text.orEmpty(); val ort = Ortsanzeige.text(e?.place?.name).split(",").map(String::trim).filter(String::isNotEmpty).take(2).joinToString(", ")
     return if (datum.isBlank() && ort.isBlank()) null else "$zeichen " + listOf(datum, ort).filter(String::isNotBlank).joinToString(", ")
 }
 
@@ -595,10 +596,10 @@ private fun PersonKarte(person: Person?, leer: String, a: KartenAktionen, ergaen
 
 /** Blasser Platzhalter fuer eine unbekannte Person; ohne [hoehe] fuellt er den Platz, den er bekommt. */
 @Composable
-private fun LeereKarte(hoehe: Dp?, leer: String, a: KartenAktionen, ergaenzenFuer: String?, beziehung: String?, klein: Boolean = false) {
+private fun LeereKarte(hoehe: Dp?, leer: String, a: KartenAktionen, ergaenzenFuer: String?, beziehung: String?, klein: Boolean = false, knopfText: String? = null) {
     val farben = MaterialTheme.colorScheme
     val knopf: (@Composable () -> Unit)? = if (a.canEdit && ergaenzenFuer != null) ({
-        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_family_add), { Verwandtenwahl.vorwahl = beziehung; a.viewModel.requestAddRelative(ergaenzenFuer) }, symbol = Symbole.bild("verwandte"))
+        de.bgghome.webtrees.deskui.Knopf(knopfText ?: stringResource(Res.string.desk_family_add), { Verwandtenwahl.vorwahl = beziehung; a.viewModel.requestAddRelative(ergaenzenFuer) }, symbol = Symbole.bild("verwandte"))
     }) else null
     Box((if (hoehe != null) Modifier.fillMaxWidth().height(hoehe) else Modifier.fillMaxSize()).background(farben.surface.copy(alpha = 0.55f), KASTEN).border(1.dp, farben.outline.copy(alpha = 0.45f), KASTEN)
         .padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
@@ -621,7 +622,12 @@ private fun PaarReihe(seite: Dp, mitte: Dp, links: Person?, rechts: Person?, lee
     geschwister: (Person) -> List<Pair<Person, Boolean>>, zeichen: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val teile = listOf(links to leerLinks, rechts to leerRechts).flatMap { (person, leer) ->
         listOf<@Composable () -> Unit>(
-            { Box(propagateMinConstraints = true) { if (person == null) LeereKarte(null, leer, a, ergaenzenFuer, "spouse") else PaarGrund(person, a) } },
+            { Box(propagateMinConstraints = true) {
+                // Ohne Partnerschaft: ein kleiner Platzhalter oben statt einer leeren Karte in voller Groesse
+                if (person == null && ergaenzenFuer != null) Box(contentAlignment = Alignment.TopStart) {
+                    LeereKarte(96.dp, stringResource(Res.string.desk_partner_none), a, ergaenzenFuer, "spouse", knopfText = stringResource(Res.string.desk_partner_add))
+                } else if (person == null) LeereKarte(null, leer, a, ergaenzenFuer, "spouse") else PaarGrund(person, a)
+            } },
             { Box(propagateMinConstraints = true) { if (person != null) PaarInhalt(person, a, if (person.isPrivate) emptyList() else geschwister(person)) } },
             { Box(propagateMinConstraints = true) { if (person != null && !person.isPrivate) PaarKnoepfe(person, a) } },
             { Box(propagateMinConstraints = true) { if (person != null) Box(Modifier.fillMaxSize().kartenRand(person, a, KASTEN)) } },
