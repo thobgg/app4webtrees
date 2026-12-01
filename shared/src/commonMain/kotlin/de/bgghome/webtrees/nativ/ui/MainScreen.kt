@@ -1,5 +1,18 @@
 package de.bgghome.webtrees.nativ.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -192,8 +205,8 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= WIDE_MIN_WIDTH
-        // Handy im Querformat: die Hoehe ist knapp, darum die Leiste an die Seite - das Profil bleibt dort eine eigene Seite
-        val schiene = wide || (maxHeight < 480.dp && maxWidth >= 600.dp)
+        // Handy im Querformat: die Hoehe ist knapp, darum die untere Leiste flach (Symbol und Wort nebeneinander)
+        val flach = !wide && maxHeight < 480.dp
         LaunchedEffect(wide) { viewModel.setWide(wide) }
 
         // Vollbild-Baum und (am Handy) die Profilseite bekommen den ganzen Bildschirm.
@@ -205,7 +218,30 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
             snackbarHost = { SnackbarHost(snackbar) },
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                if (!schiene && chrome) {
+                if (!wide && chrome && flach) {
+                    Surface(color = MaterialTheme.colorScheme.surface) {
+                        Column {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(Modifier.fillMaxWidth().height(44.dp).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
+                                NAV.forEach { item ->
+                                    val an = state.section == item.section
+                                    Row(
+                                        Modifier.weight(1f).fillMaxHeight().clickable { viewModel.setSection(item.section) },
+                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                                    ) {
+                                        Row(
+                                            Modifier.clip(RoundedCornerShape(16.dp)).background(if (an) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent).padding(horizontal = 14.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            NavSymbol(item, offen)
+                                            Text(stringResource(item.label), style = MaterialTheme.typography.labelLarge, fontWeight = if (an) FontWeight.SemiBold else FontWeight.Normal)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (!wide && chrome) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         NAV.forEach { item ->
                             NavigationBarItem(
@@ -218,7 +254,7 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
             },
         ) { padding ->
             Row(Modifier.padding(padding).fillMaxSize()) {
-                if (schiene && chrome) {
+                if (wide && chrome) {
                     NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                         NAV.forEach { item ->
                             NavigationRailItem(
