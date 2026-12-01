@@ -317,9 +317,9 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                     // ── Raster ──
                     Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 12.dp)) {
                         val s = seite
-                        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column(Modifier.weight(1f)) {
+                        // Ueberschrift in eigener Zeile, darunter die Knoepfe - so bleibt der Name der Sammlung auch neben der Vorschau lesbar
+                        Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp)) {
+                            Column(Modifier.fillMaxWidth()) {
                                 Text(s?.name.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val zeile = listOfNotNull(
                                     s?.let { stringResource(Res.string.desk_archive_count, maxOf(it.anzahl, eintraege.size)) },
@@ -328,6 +328,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 ).joinToString(" · ")
                                 Text(zeile, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
+                            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Tipp(stringResource(Res.string.desk_archive_size)) {
                                 Row(Modifier.border(1.dp, farben.outlineVariant, MaterialTheme.shapes.small)) {
                                     listOf(Res.string.desk_archive_size_small, Res.string.desk_archive_size_medium, Res.string.desk_archive_size_large).forEachIndexed { i, t ->
@@ -338,7 +339,8 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 }
                             }
                             if (darfHochladen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), { dateienWaehlen()?.let { hochladen = it } }, symbol = Symbole.bild("neu"))
-                            if (archive.galerie.isNotBlank()) TextButton(onClick = { openWeb(archive.galerie) }) { Text(stringResource(Res.string.viewer_open_web)) }
+                            if (archive.galerie.isNotBlank()) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.viewer_open_web), { openWeb(archive.galerie) }, symbol = Symbole.bild("webtrees"))
+                            }
                         }
                         BoxWithConstraints(
                             (if (darfHochladen) Modifier.dragAndDropTarget(shouldStartDragAndDrop = { true }, target = ablage) else Modifier)
