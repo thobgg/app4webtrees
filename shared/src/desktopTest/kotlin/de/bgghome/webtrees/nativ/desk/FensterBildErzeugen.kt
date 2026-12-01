@@ -75,6 +75,8 @@ class FensterBildErzeugen {
             // Anmeldung gleichzeitig ohne Sitzung los, Cookie und Formular-Token stammen dann aus zwei Sitzungen.
             kotlinx.coroutines.runBlocking { plat.client.login(zugang.benutzer, zugang.passwort) }
             plat.settings.userName = zugang.benutzer
+            // Bilder des Servers laden wie das Programm selbst (mit der angemeldeten Sitzung)
+            coil3.SingletonImageLoader.setSafe { context -> de.bgghome.webtrees.nativ.ui.wtImageLoader(context, plat.client) }
             val vm = AppViewModel(plat)
             var w = 0
             while ((vm.state.value.screen != Screen.Main || vm.state.value.busy) && w++ < 300) Thread.sleep(100)
@@ -96,6 +98,7 @@ class FensterBildErzeugen {
             val baumName = vm.state.value.tree?.name.orEmpty()
             val ortListe = runCatching { kotlinx.coroutines.runBlocking { plat.client.placeList(baumName) } }
             val ortDetail = runCatching { kotlinx.coroutines.runBlocking { plat.client.place(baumName, ortName) } }
+            val gesichtBild = System.getenv("WT_BILDDATEI")?.let { datei -> kotlinx.coroutines.runBlocking { plat.client.archiveEntry(baumName, datei) }.eintrag }
             // Jedes Fenster ohne Rahmen zeichnen; die Liste laesst sich mit WT_FENSTER="quellen orte" einschraenken
             val alle: List<Pair<String, @androidx.compose.runtime.Composable (de.bgghome.webtrees.nativ.ui.UiState) -> Unit>> = listOf(
                 "quellen" to { st -> QuellenFenster(st, vm, System.getenv("WT_QUELLE") ?: "S1", {}, {}) },
@@ -114,6 +117,8 @@ class FensterBildErzeugen {
                 "ort" to { _ -> OrteInhalt(ortListe, ortDetail, ortName, {}, "", {}, null, {}, reiterStart = ortReiter, onClose = {}) },
                 "karte" to { _ -> OrteInhalt(ortListe, ortDetail, ortName, {}, System.getenv("WT_ORTSUCHE").orEmpty(), {}, null, {}, onClose = {}, karteStart = true) },
                 "hilfe" to { _ -> HilfeFenster() },
+                // Gesichter auf einem Bild aus dem Medienordner (WT_BILDDATEI), braucht WT_MEDIEN
+                "gesichter" to { _ -> gesichtBild?.let { GesichterFenster(it, baumName, vm, false, {}, {}) } },
             )
             val wahl = System.getenv("WT_FENSTER")?.split(' ')?.filter(String::isNotBlank)
             Hilfe.oeffnen(System.getenv("WT_KAPITEL") ?: HilfeTexte.START)
@@ -125,8 +130,17 @@ class FensterBildErzeugen {
                         val st by vm.state.collectAsState()
                         DeskTheme { androidx.compose.runtime.CompositionLocalProvider(LocalOhneFenster provides true) { inhalt(st) } }
                     }.use { scene ->
-                        scene.render(); (1..120).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
-                        File(ziel, "fenster-$name.png").writeBytes(scene.render(6_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                        // WT_WARTEN: zusaetzliche Sekunden, bis grosse Bilder geladen sind
+                        val runden = 120 + (System.getenv("WT_WARTEN")?.toIntOrNull() ?: 0) * 10
+                        scene.render(); (1..runden).forEach { scene.render(minOf(it, 120) * 50_000_000L); Thread.sleep(if (it > 120) 100 else 50) }
+                        // WT_ZEIGER=x:y (in dp): den Mauszeiger dorthin setzen und warten, bis die Erklaerung erscheint
+                        System.getenv("WT_ZEIGER")?.split(':')?.let { (x, y) ->
+                            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(x.toFloat() * dichte - 3f, y.toFloat() * dichte))
+                            scene.render(6_010_000_000L)
+                            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(x.toFloat() * dichte, y.toFloat() * dichte))
+                            (1..40).forEach { scene.render(6_010_000_000L + it * 50_000_000L); Thread.sleep(50) }
+                        }
+                        File(ziel, "fenster-$name.png").writeBytes(scene.render(8_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
                     }
                 }.onFailure { File(ziel, "fenster-$name.txt").writeText(it.stackTraceToString().take(1500)) }
             }
