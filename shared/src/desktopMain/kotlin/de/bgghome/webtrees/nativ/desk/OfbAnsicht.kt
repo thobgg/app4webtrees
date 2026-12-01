@@ -1,5 +1,9 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.Color
 import de.bgghome.webtrees.nativ.api.hat
 import androidx.compose.foundation.background
@@ -152,9 +156,11 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
     val listeBreite = rememberBreite("ofb_liste", 300f)
     val hausBreite = rememberBreite("ofb_haeuser", 340f)
 
-    Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background)) {
+    // Grund cremefarben; Familienliste, Buch und Haeuser je auf einer weissen Flaeche mit Schatten - das Buch als Blatt in der Mitte
+    val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background).padding(12.dp)) {
         // ── Links: Ort, Sortierung, Familienliste ──
-        Column(Modifier.width(listeBreite.value.dp).fillMaxHeight().background(farben.surface)) {
+        Column(Modifier.width(listeBreite.value.dp).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
             // Der Filter folgt dem Tippen (kurze Pause), kein Enter, kein Knopf
             LaunchedEffect(eingabe) { kotlinx.coroutines.delay(400); val neuOrt = eingabe.trim(); if (neuOrt != ort) { ort = neuOrt; prefs.putString("ofb_ort_$tree", ort) } }
             OutlinedTextField(eingabe, { eingabe = it }, label = { Text(stringResource(Res.string.desk_book_place_filter)) }, singleLine = true,
@@ -169,27 +175,29 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
                     Text(stringResource(if (chrono) Res.string.desk_book_sort_chrono else Res.string.desk_book_sort_alpha), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            HorizontalDivider(color = farben.outlineVariant)
             when {
                 inhalt == null -> Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(); Text(fortschritt, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant) }
                 i == null -> Text((inhalt?.exceptionOrNull() as? Exception)?.let { de.bgghome.webtrees.nativ.ui.explain(it) } ?: "?", Modifier.padding(12.dp), color = farben.error)
                 i.familien.isEmpty() -> Text(stringResource(Res.string.desk_ofb_empty), Modifier.padding(12.dp), color = farben.onSurfaceVariant)
                 else -> {
-                    Text(stringResource(Res.string.desk_book_families) + " (${i.familien.size})", Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+                    de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_book_families) + " (${i.familien.size})", Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
                     val ls = rememberLazyListState()
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         LazyColumn(state = ls) {
                             itemsIndexed(i.familien, key = { _, e -> e.anker }) { idx, e ->
                                 val vorher = i.familien.getOrNull(idx - 1)?.let { i.gruppen[it.anker] }
                                 i.gruppen[e.anker]?.takeIf { it != vorher }?.let { g ->
-                                    Text(g, Modifier.fillMaxWidth().background(farben.surfaceVariant).padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+                                    // Buchstabe bzw. Zeitabschnitt als ruhige Zwischenzeile
+                                    Text(g, Modifier.fillMaxWidth().background(farben.primary.copy(alpha = 0.16f)).padding(horizontal = 12.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                                 }
-                                Row(Modifier.fillMaxWidth().background(if (gewaehlt == e.anker) farben.primary.copy(alpha = 0.22f) else farben.surface)
+                                // gestreift, die gewaehlte Familie voll in Akzentfarbe
+                                val an = gewaehlt == e.anker
+                                Row(Modifier.fillMaxWidth().background(if (an) farben.primary else if (idx % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
                                     .clickable { springe(e.anker) }.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                                    Text(e.marke, Modifier.width(40.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
-                                    Text(e.titel, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                    Text(e.marke, Modifier.width(40.dp), style = MaterialTheme.typography.bodyMedium, color = if (an) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant)
+                                    Text(e.titel, style = MaterialTheme.typography.bodyMedium, maxLines = 1, color = if (an) farben.onPrimary else farben.onSurface)
                                 }
                             }
                         }
@@ -199,10 +207,10 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
             }
         }
         Trenner(listeBreite, "ofb_liste", 200f, 520f)
-        // ── Mitte: das Buch ──
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            if (i != null) {
-                LazyColumn(state = mitte, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 12.dp)) {
+        // ── Mitte: das Buch als Blatt (begrenzte Zeilenlaenge, mittig) ──
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+            if (i != null) Box(Modifier.widthIn(max = 980.dp).fillMaxWidth().fillMaxHeight().shadow(5.dp, karte).background(farben.surface, karte).border(1.dp, farben.outlineVariant, karte).clip(karte)) {
+                LazyColumn(state = mitte, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 36.dp, vertical = 20.dp)) {
                     itemsIndexed(i.familien, key = { _, e -> e.anker }) { idx, e ->
                         val vorher = i.familien.getOrNull(idx - 1)?.let { i.gruppen[it.anker] }
                         i.gruppen[e.anker]?.takeIf { it != vorher }?.let { g -> Text(g, Modifier.padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
@@ -215,10 +223,8 @@ fun DeskOfb(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, 
         // ── Rechts: Haeuser des Orts ──
         if (i != null && i.haeuser.isNotEmpty()) {
             Trenner(hausBreite, "ofb_haeuser", 240f, 600f, rechts = true)
-            Column(Modifier.width(hausBreite.value.dp).fillMaxHeight().background(farben.surface)) {
-                Text(stringResource(Res.string.desk_book_houses) + " (${i.haeuser.size})", Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                HorizontalDivider(color = farben.outlineVariant)
+            Column(Modifier.width(hausBreite.value.dp).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_book_houses) + " (${i.haeuser.size})", Modifier.padding(4.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(state = rechts, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
                         itemsIndexed(i.haeuser, key = { _, e -> e.anker }) { _, e -> OfbEintragAnsicht(e, hausGewaehlt == e.anker, ::springe, personWaehlen) }
