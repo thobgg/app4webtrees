@@ -128,7 +128,7 @@ private fun windows11(dunkel: Boolean, akzentHell: Color): DeskUi {
         streifen = Color(0x06000000),            // SubtleFillColorTertiary
         feldGrund = Color(0xB3FFFFFF),           // ControlFillColorDefault
         feldGrundAktiv = Color.White,            // ControlFillColorInputActive
-        feldRahmen = Color(0x0F000000),          // ControlStrokeColorDefault
+        feldRahmen = Color(0x80000000),          // viel kraeftiger als ControlStrokeColorDefault (0F): Felder muessen auf Weiss und Creme erkennbar sein
         feldUnterkante = Color(0x72000000),      // ControlStrongStrokeColorDefault
         hakenGrund = Color(0x06000000),          // ControlAltFillColorSecondary
         hakenRahmen = Color(0x72000000),         // ControlStrongStrokeColorDefault
@@ -156,11 +156,13 @@ private fun windows11(dunkel: Boolean, akzentHell: Color): DeskUi {
         schlichtMaus = Color(0x0FFFFFFF),
     )
     // ControlFillColorDefault / Secondary / Tertiary / Disabled für normal / Maus / gedrückt / gesperrt
-    val knopfGrund = if (!dunkel) listOf(Color(0xB3FFFFFF), Color(0x80F9F9F9), Color(0x4DF9F9F9), Color(0x4DF9F9F9))
+    // Hell: deckend weiss statt halb durchsichtig, damit der Knopf auch auf cremefarbenem Grund als Flaeche steht
+    val knopfGrund = if (!dunkel) listOf(Color(0xFFFFFFFF), Color(0xFFF3F6F6), Color(0xFFE9EEEE), Color(0x4DF9F9F9))
     else listOf(Color(0x0FFFFFFF), Color(0x15FFFFFF), Color(0x08FFFFFF), Color(0x0BFFFFFF))
     // ControlElevationBorderBrush: unten etwas kräftiger (angenähert als Verlauf)
-    val rahmenOben = if (!dunkel) Color(0x0F000000) else Color(0x18FFFFFF)
-    val rahmenUnten = if (!dunkel) Color(0x29000000) else Color(0x12FFFFFF)
+    // Hell deutlich kraeftiger als die Vorgabe (0F/29): ein Knopf muss als Knopf zu erkennen sein
+    val rahmenOben = if (!dunkel) Color(0x80000000) else Color(0x18FFFFFF)
+    val rahmenUnten = if (!dunkel) Color(0xA6000000) else Color(0x12FFFFFF)
     val erhaben = Brush.verticalGradient(0f to rahmenOben, 0.9f to rahmenOben, 1f to rahmenUnten)
     val masse = KnopfMasse(4.dp, PaddingValues(11.dp, 5.dp, 11.dp, 6.dp), 96.dp, 32.dp, 1.dp) // ButtonPadding 11,5,11,6
     val knopf = KnopfStil(
