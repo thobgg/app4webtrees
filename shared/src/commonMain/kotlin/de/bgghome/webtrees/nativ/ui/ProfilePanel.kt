@@ -123,7 +123,9 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
     }
 
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
-        Box {
+        androidx.compose.foundation.layout.BoxWithConstraints {
+            // Wenig Hoehe (Handy quer): flacher Kopf, damit die Ereignisse nicht erst am unteren Rand beginnen
+            val flach = maxHeight < 480.dp
             Column(Modifier.fillMaxSize()) {
                 if (state.loadingDetail || state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 
@@ -146,6 +148,7 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
                         detail, isRoot = state.root == person.xref, canUpload = canUpload,
                         onMakeRoot = { viewModel.setRoot(person.xref) }, onOpenWeb = person.url.takeIf { it.isNotBlank() }?.let { u -> { openWeb(u) } }, onPickPhoto = photos.pick, onShowPhoto = onShowPhoto,
                         onStartperson = if (viewModel.startPersonSupported && !person.isPrivate) ({ startperson = true }) else null,
+                        flach = flach,
                     )
                     if (startperson) StartpersonDialog(state, viewModel, onClose = { startperson = false }, xref = person.xref)
 
@@ -273,6 +276,8 @@ private fun ProfileHeader(
     /** Bild gross zeigen; null, wenn die Person kein Bild hat. */
     onShowPhoto: (() -> Unit)? = null,
     onStartperson: (() -> Unit)? = null,
+    /** Bild klein links, Name daneben, Knoepfe in einer Zeile - fuer wenig Hoehe. */
+    flach: Boolean = false,
 ) {
     val person = detail.person
     val relationship = detail.relationship.replaceFirstChar { it.uppercase() }
@@ -284,6 +289,29 @@ private fun ProfileHeader(
 
     // Kopf in der Farbe des Geschlechts, nach unten auslaufend - wie die Kaesten im Baum
     val kopfFarbe = treeColors.fillForSex(person.sex)
+    if (flach) {
+        Column(
+            Modifier.fillMaxWidth()
+                .then(if (kopfFarbe != null && !LocalDeskMode.current) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(kopfFarbe.copy(alpha = 0.75f), kopfFarbe.copy(alpha = 0f)))) else Modifier)
+                .padding(top = 6.dp, bottom = 2.dp),
+        ) {
+            // links und rechts Platz fuer Menue, Teilen und Schliessen, die ueber dem Kopf liegen
+            Row(Modifier.padding(start = 96.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(person, 48.dp, avatarTipp(24.dp, canUpload, onPickPhoto, onShowPhoto))
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text(person.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!isRoot) TextButton(onClick = onMakeRoot) { Text(stringResource(Res.string.action_make_root), maxLines = 1, softWrap = false) }
+                onOpenWeb?.let { TextButton(onClick = it) { Text(stringResource(Res.string.chip_open_web), maxLines = 1, softWrap = false) } }
+                onStartperson?.let { TextButton(onClick = it) { Text(stringResource(Res.string.desk_set_start_person), maxLines = 1, softWrap = false) } }
+            }
+        }
+        return
+    }
     Column(
         Modifier.fillMaxWidth()
             .then(if (kopfFarbe != null && !LocalDeskMode.current) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(kopfFarbe.copy(alpha = 0.75f), kopfFarbe.copy(alpha = 0f)))) else Modifier)

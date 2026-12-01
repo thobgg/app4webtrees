@@ -119,7 +119,7 @@ fun TreeSection(state: UiState, viewModel: AppViewModel, wide: Boolean, openWeb:
             }
 
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                TreeCanvas(state, viewModel, wide, ansicht)
+                TreeCanvas(state, viewModel, wide, ansicht, niedrig)
             }
         }
     }
@@ -143,7 +143,7 @@ private fun FindPersonField(onClick: () -> Unit) {
 }
 
 @Composable
-private fun TreeCanvas(state: UiState, viewModel: AppViewModel, wide: Boolean, ansicht: de.bgghome.webtrees.nativ.ui.tree.BaumAnsicht) {
+private fun TreeCanvas(state: UiState, viewModel: AppViewModel, wide: Boolean, ansicht: de.bgghome.webtrees.nativ.ui.tree.BaumAnsicht, niedrig: Boolean = false) {
     val pedigree = state.pedigree
     val descendants = state.descendants
     val canEdit = state.tree?.canEdit == true
@@ -165,7 +165,8 @@ private fun TreeCanvas(state: UiState, viewModel: AppViewModel, wide: Boolean, a
         selected = state.selected,
         fullscreen = state.treeFullscreen,
         initialScale = if (wide) 1f else 0.8f,
-        compact = !wide,
+        // Plus/Minus nur, wo Platz ist und eher mit Maus oder Stift gearbeitet wird - am Handy quer zoomen zwei Finger
+        compact = !wide || niedrig,
         onToggleFullscreen = { viewModel.setTreeFullscreen(!state.treeFullscreen) },
         onPerson = { viewModel.openPerson(it.xref, wide) },
         onPlus = { viewModel.requestAddRelative(it.xref) },
