@@ -278,7 +278,7 @@ fun GesichterInhalt(
             Text(if (bereiche.isEmpty()) stringResource(Res.string.desk_faces_none) else stringResource(Res.string.desk_faces_count, bereiche.size),
                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             if (bearbeiten) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Checkbox(checked = z.markieren, onCheckedChange = { z.markieren = it })
+                Checkbox(checked = z.markieren, onCheckedChange = { z.markieren = it })
                 Text(stringResource(Res.string.desk_faces_mark), style = MaterialTheme.typography.bodyMedium)
             }
             Text(stringResource(if (bearbeiten && z.markieren) Res.string.desk_faces_mark_hint else Res.string.desk_faces_hover_hint),
@@ -383,7 +383,7 @@ private fun ZuordnenDialog(
                 OutlinedTextField(text, { text = it }, label = { Text(stringResource(Res.string.desk_faces_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (anhaengenMoeglich) Tipp(stringResource(Res.string.tipp_faces_attach)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Checkbox(checked = haengen, onCheckedChange = { haengen = it })
+                        Checkbox(checked = haengen, onCheckedChange = { haengen = it })
                         Text(stringResource(Res.string.desk_faces_attach), style = MaterialTheme.typography.bodyMedium)
                     }
                 }

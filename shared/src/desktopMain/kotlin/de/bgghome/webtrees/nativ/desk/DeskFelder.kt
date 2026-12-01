@@ -1,6 +1,12 @@
 package de.bgghome.webtrees.nativ.desk
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -116,4 +122,40 @@ fun Tab(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, e
             ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(color = f.text, fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else null)) { text() }
         }
     }
+}
+
+/** Kontrollkaestchen des Bausatzes: weisses Feld mit Rahmen, gesetzt mit Haken in Akzentfarbe (Windows: gefuellt). */
+@Composable
+fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val ui = Ui.aktuell
+    val f = ui.farben
+    val gnome = ui.bausatz == Bausatz.GnomeKlassisch
+    val form = RoundedCornerShape(if (gnome) 2.dp else 4.dp)
+    val voll = checked && !gnome
+    val blass = if (enabled) 1f else 0.4f
+    Box(
+        modifier.padding(4.dp).size(16.dp).clip(form)
+            .background(if (voll) f.akzent.copy(alpha = blass) else f.feldGrundAktiv, form)
+            .border(1.dp, if (voll) Color.Transparent else f.hakenRahmen.copy(alpha = 0.8f * blass), form)
+            .then(if (onCheckedChange != null) Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) Canvas(Modifier.size(11.dp)) {
+            val weg = Path().apply { moveTo(size.width * 0.05f, size.height * 0.55f); lineTo(size.width * 0.4f, size.height * 0.9f); lineTo(size.width * 0.97f, size.height * 0.12f) }
+            drawPath(weg, if (voll) f.aufAkzent else f.akzent.copy(alpha = blass), style = Stroke(width = 2.2.dp.toPx()))
+        }
+    }
+}
+
+/** Auswahlpunkt des Bausatzes. */
+@Composable
+fun RadioButton(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val f = Ui.aktuell.farben
+    val blass = if (enabled) 1f else 0.4f
+    Box(
+        modifier.padding(4.dp).size(16.dp).clip(CircleShape).background(f.feldGrundAktiv, CircleShape)
+            .border(1.dp, (if (selected) f.akzent else f.hakenRahmen).copy(alpha = 0.9f * blass), CircleShape)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) { if (selected) Box(Modifier.size(8.dp).background(f.akzent.copy(alpha = blass), CircleShape)) }
 }

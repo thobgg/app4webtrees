@@ -1,5 +1,11 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -24,11 +30,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -206,20 +210,21 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
         }
     }
 
-    Surface(Modifier.fillMaxSize(), color = farben.surface) {
+    // Grund cremefarben wie die Gesamtansicht; Suchangaben und Treffer auf weissen Karten mit Schatten
+    val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    Surface(Modifier.fillMaxSize(), color = de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background) {
         Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TabRow(selectedTabIndex = reiter.ordinal, containerColor = farben.surface) {
-                Reiter.entries.forEach { r -> Tab(selected = reiter == r, onClick = { reiter = r }, text = { Text(stringResource(r.titel)) }) }
-            }
+            de.bgghome.webtrees.deskui.Reiter(Reiter.entries.map { stringResource(it.titel) }, reiter.ordinal, { reiter = Reiter.entries[it] },
+                Modifier.padding(start = 8.dp), bilder = listOf("suchen", "liste", "blatt", "merkliste").map(Symbole::bild))
             // ── Reiter ──
-            Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().offset(y = (-9).dp).shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 when (reiter) {
                     Reiter.Suchen -> {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(Res.string.desk_search_for), Modifier.width(120.dp))
                             OutlinedTextField(text, { text = it }, Modifier.weight(1f).focusRequester(fokus), singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { suchen() }))
-                            Button(onClick = ::suchen, enabled = baum?.isSuccess == true && text.isNotBlank()) { Text(stringResource(Res.string.desk_search_run)) }
+                            de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_search_run), ::suchen, aktiv = baum?.isSuccess == true && text.isNotBlank(), symbol = Symbole.bild("suchen"))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SuchWahl(stringResource(Res.string.desk_search_exact), art == SuchArt.Genau) { art = SuchArt.Genau }
@@ -296,7 +301,6 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
                     }
                 }
             }
-            HorizontalDivider(color = farben.outlineVariant)
             // ── Treffer ──
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SuchHaken(stringResource(Res.string.desk_search_within), nurTreffer, !treffer.isNullOrEmpty()) { nurTreffer = it }
@@ -306,7 +310,7 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
                 Text(zahl, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
             }
             meldung?.let { Text(it, color = farben.error, style = MaterialTheme.typography.bodySmall) }
-            Box(Modifier.weight(1f).fillMaxWidth().border(1.dp, farben.outlineVariant)) {
+            Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                 val b = baum; val v = vorschau; val t = treffer; val s = schreibt
                 when {
                     b == null -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -359,28 +363,33 @@ private fun SuchHaken(text: String, an: Boolean, enabled: Boolean = true, onWech
 private fun TrefferListe(treffer: List<SuchTreffer>, aktiv: String?, onKlick: (String) -> Unit, onDoppel: (String) -> Unit) {
     val farben = MaterialTheme.colorScheme
     val liste = rememberLazyListState()
+    val baumFarben = de.bgghome.webtrees.nativ.ui.treeColors
     LazyColumn(Modifier.fillMaxSize(), state = liste) {
-        items(treffer, key = { it.person.xref }) { t ->
+        itemsIndexed(treffer, key = { _, it -> it.person.xref }) { nummer, t ->
             val p = t.person
+            val gewaehlt = p.xref == aktiv
+            val schrift = if (gewaehlt) farben.onPrimary else farben.onSurface
+            val zweit = if (gewaehlt) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
             // Wie im Register "Familienname, Vornamen" - so ist die Liste auch sortiert
             val name = registerName(p, stringResource(Res.string.person_private), stringResource(Res.string.person_no_name))
             Row(
-                Modifier.fillMaxWidth().background(if (p.xref == aktiv) farben.primary.copy(alpha = 0.12f) else farben.surface)
-                    .combinedClickable(onClick = { onKlick(p.xref) }, onDoubleClick = { onDoppel(p.xref) }).padding(horizontal = 10.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                // gestreift, Auswahl voll in Akzentfarbe, Punkt in der Geschlechtsfarbe - wie die Personenliste
+                Modifier.fillMaxWidth().background(if (gewaehlt) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
+                    .combinedClickable(onClick = { onKlick(p.xref) }, onDoubleClick = { onDoppel(p.xref) }).padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(Modifier.width(300.dp)) {
-                    Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(listOf(p.xref, p.lifespan).filter(String::isNotBlank).joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant, maxLines = 1)
+                Box(Modifier.size(11.dp).background(baumFarben.fillForSex(p.sex) ?: baumFarben.forSex(p.sex), androidx.compose.foundation.shape.CircleShape).border(1.dp, baumFarben.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))
+                Column(Modifier.width(290.dp)) {
+                    Text(name, fontWeight = FontWeight.SemiBold, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOf(p.lifespan, p.xref).filter(String::isNotBlank).joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1)
                 }
                 Column(Modifier.weight(1f)) {
                     t.fundstellen.take(2).forEach { f ->
-                        Text(stringResource(f.feld.titel) + ": " + f.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(f.feld.titel) + ": " + f.text, style = MaterialTheme.typography.bodyMedium, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (t.fundstellen.size > 2) Text("+ ${t.fundstellen.size - 2}", style = MaterialTheme.typography.labelSmall, color = farben.onSurfaceVariant)
+                    if (t.fundstellen.size > 2) Text("+ ${t.fundstellen.size - 2}", style = MaterialTheme.typography.labelSmall, color = zweit)
                 }
             }
-            HorizontalDivider(color = farben.outlineVariant.copy(alpha = 0.5f))
         }
     }
     Box(Modifier.fillMaxSize()) { ListenLeiste(liste) }
