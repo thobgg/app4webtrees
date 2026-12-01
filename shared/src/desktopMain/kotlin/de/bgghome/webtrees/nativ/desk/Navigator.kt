@@ -132,7 +132,7 @@ private const val ZOOM_MIN = 0.6f
 private const val ZOOM_MAX = 3f
 /** Dichte ausserhalb der eingepassten Tafel - der Infokasten wird damit gezeichnet und zoomt nicht mit. */
 private val LocalBasisDichte = staticCompositionLocalOf<Density?> { null }
-private val ICON_ROW = 32.dp
+private val ICON_ROW = 36.dp
 
 /** Farbkodierung nach Mary Hill: xref -> Farbe des Streifens am rechten Kastenrand (leer = aus). */
 val LocalFarben = staticCompositionLocalOf { emptyMap<String, Color>() }
@@ -618,8 +618,8 @@ private fun Chart(
         // Zentralperson mit Stift und Verwandte-hinzufuegen
         if (canEdit) {
             Row(Modifier.offset(xZentral, centerY - BOX_H / 2 - ICON_ROW + 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                KleinKnopf(Icons.Default.Edit, stringResource(Res.string.desk_sheet)) { onOpenSheet(zentral.xref) }
-                KleinKnopf(Icons.Default.Add, stringResource(Res.string.action_add_relative)) { viewModel.requestAddRelative(zentral.xref) }
+                KleinKnopf(Icons.Default.Edit, stringResource(Res.string.desk_sheet), "blatt") { onOpenSheet(zentral.xref) }
+                KleinKnopf(Icons.Default.Add, stringResource(Res.string.action_add_relative), "verwandte") { viewModel.requestAddRelative(zentral.xref) }
             }
         }
         PersonBox(zentral, Art.Zentral, viewModel, onOpenSheet, openWeb, Modifier.offset(xZentral, centerY - BOX_H / 2), breite = bw)
@@ -671,7 +671,8 @@ private fun InfoBox(
     val ui = de.bgghome.webtrees.deskui.Ui.aktuell
     val c = boxColors(p.sex)
     fun datum(f: FactJson?) = f?.date?.text.orEmpty()
-    fun wo(f: FactJson?) = Ortsanzeige.kurz(f?.place?.name, f?.place?.short)
+    // In der Karte genuegen die ersten beiden Teile des Ortes ("Hannover, Niedersachsen") - der volle Name steht im Personenblatt
+    fun wo(f: FactJson?) = Ortsanzeige.kurz(f?.place?.name, f?.place?.short).split(",").map(String::trim).filter(String::isNotEmpty).take(2).joinToString(", ")
     fun fakt(vararg tags: String) = tags.firstNotNullOfOrNull { tag -> detail.facts.firstOrNull { it.tag == tag } }
     val weitere = infoWeitere(detail)
     val beruf = listOfNotNull(detail.facts.firstOrNull { it.tag == "TITL" }?.value, detail.facts.firstOrNull { it.tag == "OCCU" }?.value).filter(String::isNotBlank).joinToString(" · ")
@@ -855,8 +856,13 @@ private fun LeerBox(sex: String, modifier: Modifier, onClick: (() -> Unit)?, tex
 }
 
 @Composable
-private fun KleinKnopf(icon: androidx.compose.ui.graphics.vector.ImageVector, beschreibung: String, onClick: () -> Unit) {
-    Box(Modifier.size(26.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraSmall).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = beschreibung, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
+private fun KleinKnopf(icon: androidx.compose.ui.graphics.vector.ImageVector, beschreibung: String, symbol: String? = null, onClick: () -> Unit) {
+    // Kleiner Knopf des Bausatzes mit farbigem Symbol; der Name erscheint beim Ueberfahren
+    Tipp(beschreibung) {
+        de.bgghome.webtrees.deskui.SymbolKnopf(beschreibung, onClick, Modifier.size(30.dp), rahmen = true, innen = androidx.compose.foundation.layout.PaddingValues(0.dp)) { farbe ->
+            val bild = symbol?.let(Symbole::bild)
+            if (bild != null) androidx.compose.foundation.Image(bild, null, Modifier.size(22.dp))
+            else Icon(icon, contentDescription = null, Modifier.size(16.dp), tint = farbe)
+        }
     }
 }
