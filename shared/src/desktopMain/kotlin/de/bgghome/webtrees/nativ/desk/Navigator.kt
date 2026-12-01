@@ -104,7 +104,27 @@ private val GAP = 10.dp
  *  laeuft hinter dem Kasten des Kindes bei zwei Dritteln seiner Breite. */
 private val COL = 245.dp
 private val LINE_X = 222.dp
-private val INFO_H = 276.dp
+/** Hoehe des Infokastens: richtet sich nach der Zahl der Angaben - gerollt wird erst, wenn es sehr viele sind. */
+private val infoHoehe = androidx.compose.runtime.mutableStateOf(276.dp)
+private val INFO_H: Dp get() = infoHoehe.value
+private val INFO_ZEILE = 25.dp
+/** Kopf, Raender, Knopfleiste und der Abstand zur Tafel. */
+private val INFO_RAHMEN = 118.dp
+private const val INFO_ZEILEN_MIN = 4
+private const val INFO_ZEILEN_MAX = 14
+
+/** Fakten, die der Infokasten als eigene Zeile zeigt (ohne die festen: Geburt, Taufe, Tod, Begraebnis). */
+private val INFO_LEBENSWEG = setOf("BIRT", "CHR", "BAPM", "DEAT", "BURI", "CREM", "OCCU", "TITL", "NAME", "SEX", "FAMS", "FAMC", "CHAN", "NOTE", "SOUR", "OBJE", "RESN", "_UID")
+private fun infoWeitere(detail: IndividualDetail) =
+    detail.facts.filter { it.known && it.tag !in INFO_LEBENSWEG && it.label.isNotBlank() && (it.date?.text?.isNotBlank() == true || it.place?.name?.isNotBlank() == true) }
+
+/** Zahl der Zeilen, die der Infokasten fuer diese Person braucht. */
+private fun infoZeilen(detail: IndividualDetail): Int {
+    fun hat(vararg tags: String) = if (detail.facts.any { it.tag in tags }) 1 else 0
+    val geschwister = detail.parentFamilies.flatMap { it.children }.count { it.xref != detail.person.xref } + detail.halfSiblings().size
+    return hat("TITL", "OCCU") + hat("BIRT") + hat("CHR", "BAPM") + infoWeitere(detail).size + detail.spouseFamilies.size + hat("DEAT") + hat("BURI", "CREM") +
+        (if (detail.spouseFamilies.any { it.children.isNotEmpty() }) 1 else 0) + (if (geschwister == 0) 0 else 1 + (geschwister - 1) / 3)
+}
 /** Breite des Infokastens - schmal genug, dass die Grosseltern-Spalte nicht unter ihn ausweichen muss. */
 private val INFO_W = 620.dp
 /** Zoom gegenueber dem Einpassen: bis 300 Prozent, damit auch die kleinen aeusseren Generationen lesbar werden. */
@@ -200,6 +220,8 @@ fun Navigator(
     var rootDetail by remember { mutableStateOf<IndividualDetail?>(null) }
     LaunchedEffect(state.detail) { state.detail?.takeIf { it.person.xref == state.root }?.let { rootDetail = it } }
     val detail = rootDetail?.takeIf { it.person.xref == state.root }
+    // Der Infokasten ist so hoch wie seine Angaben (zwischen 4 und 14 Zeilen); die Tafel richtet sich danach
+    (INFO_RAHMEN + INFO_ZEILE * (detail?.let(::infoZeilen) ?: INFO_ZEILEN_MIN).coerceIn(INFO_ZEILEN_MIN, INFO_ZEILEN_MAX)).let { if (infoHoehe.value != it) infoHoehe.value = it }
     val ahnen = state.pedigree?.ancestors?.associateBy { it.n }.orEmpty()
     val zentral = ahnen[1]?.person ?: detail?.person ?: return
     val canEdit = state.tree?.canEdit == true
@@ -658,8 +680,7 @@ private fun InfoBox(
     fun datum(f: FactJson?) = f?.date?.text.orEmpty()
     fun wo(f: FactJson?) = Ortsanzeige.kurz(f?.place?.name, f?.place?.short)
     fun fakt(vararg tags: String) = tags.firstNotNullOfOrNull { tag -> detail.facts.firstOrNull { it.tag == tag } }
-    val lebensweg = setOf("BIRT", "CHR", "BAPM", "DEAT", "BURI", "CREM", "OCCU", "TITL", "NAME", "SEX", "FAMS", "FAMC", "CHAN", "NOTE", "SOUR", "OBJE", "RESN", "_UID")
-    val weitere = detail.facts.filter { it.known && it.tag !in lebensweg && it.label.isNotBlank() && (it.date?.text?.isNotBlank() == true || it.place?.name?.isNotBlank() == true) }
+    val weitere = infoWeitere(detail)
     val beruf = listOfNotNull(detail.facts.firstOrNull { it.tag == "TITL" }?.value, detail.facts.firstOrNull { it.tag == "OCCU" }?.value).filter(String::isNotBlank).joinToString(" · ")
     val roemisch = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII")
     val priv = stringResource(Res.string.person_private); val none = stringResource(Res.string.person_no_name)
@@ -706,12 +727,12 @@ private fun InfoBox(
             }
             Column(Modifier.padding(start = 10.dp).weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 zeilen.forEachIndexed { i, z ->
-                    Row(Modifier.fillMaxWidth().background(if (i % 2 == 0) ui.farben.akzent.copy(alpha = 0.06f) else Color.Transparent).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                        Text(z.wort, Modifier.width(92.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(Modifier.fillMaxWidth().height(INFO_ZEILE).background(if (i % 2 == 0) ui.farben.akzent.copy(alpha = 0.06f) else Color.Transparent).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(z.wort, Modifier.width(98.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         // Eine Zeile je Angabe, damit moeglichst viele sichtbar sind; ohne Datum bekommt der Text die ganze Breite
                         if (z.rest.isBlank()) Text(z.datum, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         else {
-                            if (z.datum.isNotBlank()) Text(z.datum, Modifier.width(122.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (z.datum.isNotBlank()) Text(z.datum, Modifier.width(150.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(z.rest, Modifier.weight(1f), fontSize = 14.sp, fontWeight = if (z.fett) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -722,7 +743,7 @@ private fun InfoBox(
                 if (voll.isNotEmpty() || halb.isNotEmpty()) {
                     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(Res.string.desk_siblings), Modifier.width(92.dp - 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant)
+                        Text(stringResource(Res.string.desk_siblings), Modifier.width(98.dp - 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
                         (voll.map { it to false } + halb.map { it to true }).forEach { (g, istHalb) ->
                             val text = (if (g.isPrivate) priv else klarName(g)) + (if (istHalb) " ½" else "") + jahre(g).let { if (it.isNotEmpty()) " ($it)" else "" }
                             Text(text, fontSize = 14.sp, color = if (g.isPrivate) colors.onSurfaceVariant else colors.primary,
