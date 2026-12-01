@@ -1,5 +1,9 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.ContextMenuArea
@@ -252,9 +256,11 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
     }
     run {
         run {
-            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // Grund cremefarben, die Tabelle auf einer weissen Karte mit Schatten - wie die uebrigen Fenster
+            val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            Column(Modifier.fillMaxSize().background(treeColors.canvas ?: MaterialTheme.colorScheme.background).padding(start = 12.dp, end = 12.dp, bottom = 4.dp)) {
                 // ── Kopf: Anzahl, Filter leeren, CSV ──
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val alle = baum?.getOrNull()?.size ?: 0
                     Text(stringResource(Res.string.desk_table_count, zeilen.size, alle), Modifier.weight(1f),
@@ -269,10 +275,11 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                         dialog.file?.let { name -> runCatching { File(dialog.directory, if (name.endsWith(".csv", true)) name else "$name.csv").writeText(csv(zeilen, titel)) } }
                     }, enabled = zeilen.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_table_csv)) }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
+                Column(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte)
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                val kopfGrund = de.bgghome.webtrees.deskui.Ui.aktuell.knopf.fuer(de.bgghome.webtrees.deskui.Zustand.Normal).grund
                 // ── Spaltenkoepfe (Klick sortiert, zweiter Klick dreht um) und Filterzeile ──
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 8.dp, end = 20.dp)) {
+                Row(Modifier.fillMaxWidth().background(kopfGrund).padding(start = 8.dp, end = 20.dp)) {
                     Spalte.entries.forEachIndexed { i, s ->
                         val aktiv = s == sortierung
                         Text(titel[i] + if (aktiv) (if (absteigend) " ▼" else " ▲") else "",
@@ -281,7 +288,7 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                             style = MaterialTheme.typography.labelLarge, fontWeight = if (aktiv) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
                     }
                 }
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 8.dp, end = 20.dp, bottom = 6.dp)) {
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 4.dp)) {
                     Spalte.entries.forEach { s ->
                         FilterFeld(filter[s].orEmpty(), Modifier.weight(s.breite)) { filter = filter + (s to it) }
                     }
@@ -315,12 +322,12 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                                     }) {
                                         Row(
                                             Modifier.fillMaxWidth()
-                                                .background(when { aktiv -> mittel.secondaryContainer; i % 2 == 1 -> mittel.surfaceVariant.copy(alpha = 0.35f); else -> Color.Transparent })
+                                                .background(when { aktiv -> mittel.primary; i % 2 == 1 -> mittel.primary.copy(alpha = 0.06f); else -> Color.Transparent })
                                                 .combinedClickable(onDoubleClick = { viewModel.setRoot(z.xref) }) { gewaehlt = z.xref; viewModel.select(z.xref) }
                                                 .padding(start = 8.dp, end = 20.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Spalte.entries.forEach { s -> Zelle(s, z, z.xref == state.root) }
+                                            Spalte.entries.forEach { s -> Zelle(s, z, z.xref == state.root, aktiv) }
                                         }
                                     }
                                 }
@@ -329,8 +336,8 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                         }
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text(stringResource(Res.string.desk_table_hint), Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                }
+                Text(stringResource(Res.string.desk_table_hint), Modifier.padding(vertical = 6.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -341,17 +348,17 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
 }
 
 @Composable
-private fun RowScope.Zelle(s: Spalte, z: TabellenZeile, mittelperson: Boolean) {
+private fun RowScope.Zelle(s: Spalte, z: TabellenZeile, mittelperson: Boolean, gewaehlt: Boolean = false) {
     val m = Modifier.weight(s.breite).padding(horizontal = 6.dp, vertical = 5.dp)
     if (s == Spalte.Geschlecht) {
-        Box(m) { Box(Modifier.size(10.dp).background(treeColors.forSex(z.sex), CircleShape)) }
+        Box(m) { Box(Modifier.size(11.dp).background(treeColors.fillForSex(z.sex) ?: treeColors.forSex(z.sex), CircleShape).border(1.dp, treeColors.forSex(z.sex), CircleShape)) }
         return
     }
     val text = s.text(z)
     Text(text, m, maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = if (s == Spalte.Name && mittelperson) FontWeight.Bold else FontWeight.Normal,
-        color = if (s == Spalte.Id) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+        color = if (gewaehlt) MaterialTheme.colorScheme.onPrimary else if (s == Spalte.Id) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable

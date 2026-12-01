@@ -1,5 +1,9 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.layout.Arrangement
@@ -46,16 +50,19 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun DeskStart(viewModel: AppViewModel) {
-    Surface(Modifier.fillMaxSize()) {
+    // Grund cremefarben, die beiden Wege je auf einer weissen Karte mit Schatten
+    val karte = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+    val farben = MaterialTheme.colorScheme
+    val kartenform = Modifier.shadow(4.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)
+    Surface(Modifier.fillMaxSize(), color = de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background) {
         Column(Modifier.fillMaxSize()) {
             // Marke oben ueber beiden Wegen; links ersetzt eine Ueberschrift den Programmnamen (der steht schon in der Marke)
-            Box(Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 8.dp), contentAlignment = Alignment.Center) { Markenkopf() }
-            Row(Modifier.fillMaxWidth().weight(1f)) {
+            Box(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 8.dp), contentAlignment = Alignment.Center) { Markenkopf() }
+            Row(Modifier.fillMaxWidth().weight(1f).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 CompositionLocalProvider(LocalStartKopf provides { Text(stringResource(Res.string.desk_connect_heading), style = MaterialTheme.typography.headlineMedium) }) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) { AppRoot(viewModel) }
+                    Box(Modifier.weight(1f).fillMaxHeight().then(kartenform)) { AppRoot(viewModel) }
                 }
-                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Box(Modifier.weight(1f).fillMaxHeight()) { LokalAnlegen(viewModel) }
+                Box(Modifier.weight(1f).fillMaxHeight().then(kartenform)) { LokalAnlegen(viewModel) }
             }
         }
     }
@@ -127,16 +134,10 @@ internal fun LokalAnlegenFeld(viewModel: AppViewModel, neu: Boolean = false, oef
             value = titel, onValueChange = { titel = it }, singleLine = true, enabled = schritt == null,
             label = { Text(stringResource(Res.string.lokal_title_label)) }, modifier = Modifier.fillMaxWidth(),
         )
-        Button(
-            onClick = { anlegen(null) },
-            enabled = schritt == null && (oeffnen || titel.isNotBlank()),
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(if (oeffnen) Res.string.lokal_trees_open else Res.string.lokal_create)) }
-        OutlinedButton(
-            onClick = { gedcomWaehlen(dialogTitel)?.let(::anlegen) },
-            enabled = schritt == null,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(Res.string.lokal_gedcom)) }
+        de.bgghome.webtrees.deskui.Knopf(stringResource(if (oeffnen) Res.string.lokal_trees_open else Res.string.lokal_create), { anlegen(null) },
+            Modifier.fillMaxWidth(), aktiv = schritt == null && (oeffnen || titel.isNotBlank()), symbol = Symbole.bild("baum"))
+        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.lokal_gedcom), { gedcomWaehlen(dialogTitel)?.let(::anlegen) },
+            Modifier.fillMaxWidth(), aktiv = schritt == null, symbol = Symbole.bild("liste"))
         Text(
             stringResource(Res.string.lokal_gedcom_hint),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
