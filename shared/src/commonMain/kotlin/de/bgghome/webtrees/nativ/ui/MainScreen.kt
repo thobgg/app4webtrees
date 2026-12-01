@@ -192,6 +192,8 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= WIDE_MIN_WIDTH
+        // Handy im Querformat: die Hoehe ist knapp, darum die Leiste an die Seite - das Profil bleibt dort eine eigene Seite
+        val schiene = wide || (maxHeight < 480.dp && maxWidth >= 600.dp)
         LaunchedEffect(wide) { viewModel.setWide(wide) }
 
         // Vollbild-Baum und (am Handy) die Profilseite bekommen den ganzen Bildschirm.
@@ -203,7 +205,7 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
             snackbarHost = { SnackbarHost(snackbar) },
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                if (!wide && chrome) {
+                if (!schiene && chrome) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         NAV.forEach { item ->
                             NavigationBarItem(
@@ -216,7 +218,7 @@ private fun MainScreen(state: UiState, viewModel: AppViewModel, openWeb: (String
             },
         ) { padding ->
             Row(Modifier.padding(padding).fillMaxSize()) {
-                if (wide && chrome) {
+                if (schiene && chrome) {
                     NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                         NAV.forEach { item ->
                             NavigationRailItem(
