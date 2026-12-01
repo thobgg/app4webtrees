@@ -641,6 +641,10 @@
     <string name="desk_help_online">Anleitung im Browser</string>
     <string name="desk_help_issues">Fragen und Fehler melden</string>
     <string name="desk_appearance">Erscheinungsbild</string>
+    <string name="desk_menu_controls">Bedienelemente</string>
+    <string name="desk_controls_system">Wie das System</string>
+    <string name="desk_controls_gnome">GNOME klassisch</string>
+    <string name="desk_controls_windows">Windows 11</string>
     <string name="desk_light">Hell</string>
     <string name="desk_dark">Dunkel</string>
     <string name="desk_system">Wie Windows</string>

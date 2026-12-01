@@ -646,6 +646,10 @@
     <string name="desk_help_online">Manual in browser</string>
     <string name="desk_help_issues">Report questions and errors</string>
     <string name="desk_appearance">Appearance</string>
+    <string name="desk_menu_controls">Controls</string>
+    <string name="desk_controls_system">Like the system</string>
+    <string name="desk_controls_gnome">GNOME classic</string>
+    <string name="desk_controls_windows">Windows 11</string>
     <string name="desk_light">Light</string>
     <string name="desk_dark">Dark</string>
     <string name="desk_system">Like the system</string>

@@ -390,6 +390,19 @@ internal fun ProfileDialogs(
     val quellen: (suspend () -> List<de.bgghome.webtrees.nativ.api.SourceSummary>)? =
         if (baum != null && detail.canEdit && viewModel.quellenNachschlagbar) ({ viewModel.client.sources(baum).sources }) else null
 
+    // Titelleiste am PC: Symbol nach der Art des Dialogs und der Name der Person, zu der eingegeben wird.
+    val titelSymbol: String? = when (dialog) {
+        ProfileDialog.NewFact, is ProfileDialog.NewFamilyFact, is ProfileDialog.EditFact -> "ereignis"
+        ProfileDialog.DeletePerson, is ProfileDialog.DeleteFact -> "loeschen"
+        ProfileDialog.NewTask -> "aufgaben"
+        else -> null
+    }
+    // Kein Name bei privater Person und dort, wo der Titel ihn schon nennt (Person loeschen, Aufgabe).
+    val titelPerson: String? = person.name.takeIf {
+        it.isNotBlank() && !person.isPrivate && dialog != ProfileDialog.DeletePerson && dialog != ProfileDialog.NewTask
+    }
+
+    androidx.compose.runtime.CompositionLocalProvider(LocalDialogPerson provides titelPerson, LocalDialogSymbol provides titelSymbol) {
     when (dialog) {
         null -> Unit
 
@@ -457,6 +470,7 @@ internal fun ProfileDialogs(
             onDismiss = onDismiss,
             onConfirm = { onDismiss(); viewModel.deleteFact(dialog.fact.id, dialog.record) },
         )
+    }
     }
 }
 

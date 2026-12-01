@@ -601,6 +601,12 @@ private fun FrameWindowScope.DeskMenuBar(
                     RadioButtonItem(stringResource(Res.string.desk_dark), selected = w == DeskErscheinung.Wahl.Dunkel, onClick = { DeskErscheinung.setzen(DeskErscheinung.Wahl.Dunkel) })
                     RadioButtonItem(stringResource(Res.string.desk_system), selected = w == DeskErscheinung.Wahl.System, onClick = { DeskErscheinung.setzen(DeskErscheinung.Wahl.System) })
                 }
+                Menu(stringResource(Res.string.desk_menu_controls)) {
+                    val b = DeskBausatz.wahl.value
+                    RadioButtonItem(stringResource(Res.string.desk_controls_system), selected = b == DeskBausatz.Wahl.System, onClick = { DeskBausatz.setzen(DeskBausatz.Wahl.System) })
+                    RadioButtonItem(stringResource(Res.string.desk_controls_gnome), selected = b == DeskBausatz.Wahl.Gnome, onClick = { DeskBausatz.setzen(DeskBausatz.Wahl.Gnome) })
+                    RadioButtonItem(stringResource(Res.string.desk_controls_windows), selected = b == DeskBausatz.Wahl.Windows, onClick = { DeskBausatz.setzen(DeskBausatz.Wahl.Windows) })
+                }
                 Menu(stringResource(Res.string.menu_language)) {
                     // Wirkt sofort; Beschriftungen vom Server (Ereignisarten, Orte) kommen mit dem Neuladen nach.
                     val gewaehlt = Sprache.wahl.value

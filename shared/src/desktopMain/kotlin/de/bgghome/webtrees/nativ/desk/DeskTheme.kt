@@ -75,14 +75,23 @@ fun DeskTheme(content: @Composable () -> Unit) {
 
 /**
  * Welcher Bausatz: unter Linux (wtTux, deb) GNOME klassisch, sonst (wtWin exe, wtMac) Windows 11.
- * Zum Vergleichen und fuer Bildwerkzeuge: -Dwtand.bausatz=windows11|gnome.
+ * Im Menue Ansicht umschaltbar; die Wahl wird gemerkt und gilt fuer alle Fenster.
+ * Zum Vergleichen und fuer Bildwerkzeuge: -Dwtand.bausatz=windows11|gnome - das geht der gemerkten Wahl vor.
  */
 object DeskBausatz {
+    enum class Wahl { System, Gnome, Windows }
+    private val prefs = de.bgghome.webtrees.nativ.data.DesktopAblage("desk")
+    val wahl = mutableStateOf(Wahl.entries.firstOrNull { it.name == prefs.getString("bausatz", null) } ?: Wahl.System)
+    fun setzen(w: Wahl) { wahl.value = w; prefs.putString("bausatz", w.name) }
     val aktiv: de.bgghome.webtrees.deskui.Bausatz get() = when (System.getProperty("wtand.bausatz")?.lowercase()) {
         "windows11", "windows" -> de.bgghome.webtrees.deskui.Bausatz.Windows11
         "gnome" -> de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch
-        else -> if (System.getProperty("os.name").orEmpty().startsWith("Linux")) de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch
-        else de.bgghome.webtrees.deskui.Bausatz.Windows11
+        else -> when (wahl.value) {
+            Wahl.Gnome -> de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch
+            Wahl.Windows -> de.bgghome.webtrees.deskui.Bausatz.Windows11
+            Wahl.System -> if (System.getProperty("os.name").orEmpty().startsWith("Linux")) de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch
+            else de.bgghome.webtrees.deskui.Bausatz.Windows11
+        }
     }
 }
 

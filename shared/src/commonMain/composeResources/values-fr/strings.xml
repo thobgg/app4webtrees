@@ -641,6 +641,10 @@
     <string name="desk_help_online">Manuel dans le navigateur</string>
     <string name="desk_help_issues">Signaler une question ou une erreur</string>
     <string name="desk_appearance">Apparence</string>
+    <string name="desk_menu_controls">Éléments de commande</string>
+    <string name="desk_controls_system">Comme le système</string>
+    <string name="desk_controls_gnome">GNOME classique</string>
+    <string name="desk_controls_windows">Windows 11</string>
     <string name="desk_light">Clair</string>
     <string name="desk_dark">Sombre</string>
     <string name="desk_system">Comme le système</string>

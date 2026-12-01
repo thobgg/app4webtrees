@@ -1,16 +1,21 @@
 package de.bgghome.webtrees.nativ.ui
 
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -23,6 +28,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -33,6 +39,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.api.DateJson
@@ -80,6 +87,17 @@ fun Timeline(
     onPerson: (String) -> Unit,
 ) {
     val rows = buildTimeline(detail, canEdit)
+
+    if (LocalDeskTeile.current != null) {
+        // PC: dichte, gestreifte Zeilen ohne Trennlinien
+        val streifen = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
+            itemsIndexed(rows) { index, row ->
+                DeskTimelineItem(row, if (index % 2 == 1) streifen else Color.Transparent, onEdit, onDelete, onPerson)
+            }
+        }
+        return
+    }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
         // Kein key: Fakten-IDs sind Inhalts-Hashes, zwei gleichlautende Ereignisse haetten denselben.
@@ -266,6 +284,109 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
                 }
             }
         }
+    }
+}
+
+/** PC-Fassung von [TimelineItem]: derselbe Inhalt, dicht gesetzt - Jahr schmal links, Titel, Wert, Datum und Ort in einem Text. */
+@Composable
+private fun DeskTimelineItem(
+    row: TimelineRow, grund: Color,
+    onEdit: (FactJson, String?) -> Unit, onDelete: (FactJson, String?) -> Unit, onPerson: (String) -> Unit,
+) {
+    val fact = row.fact
+    val child = row.child
+    val klein = MaterialTheme.typography.bodySmall
+    val gedaempft = MaterialTheme.colorScheme.onSurfaceVariant
+    val linkFarbe = MaterialTheme.colorScheme.primary
+
+    Row(
+        Modifier.fillMaxWidth()
+            .background(grund)
+            .then(if (child != null && !child.isPrivate) Modifier.clickable { onPerson(child.xref) } else if (row.link != null) Modifier.clickable { onPerson(row.link) } else Modifier)
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        // Jahr in schmaler Spalte, beim Tod das Alter darunter
+        Column(Modifier.width(44.dp)) {
+            Text(
+                row.year?.toString().orEmpty(),
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = linkFarbe, maxLines = 1,
+            )
+            row.age?.let { Text(it, style = klein, color = gedaempft) }
+        }
+        Column(Modifier.weight(1f)) {
+            val wert = when (fact.tag) {
+                "NAME" -> de.bgghome.webtrees.nativ.data.GedcomName.aus(fact.value).anzeige()
+                "SEX" -> sexText(fact.value)
+                else -> fact.value
+            }
+            val ortOeffnen = LocalPlaceOpener.current
+            val ort = fact.place?.name?.takeIf(String::isNotBlank)
+            val datumText = fact.date?.let { datumMitKalender(it) }
+            val ortText = Ortsanzeige.text(fact.place?.name).takeIf(String::isNotBlank)
+            // Titel, Wert, Datum und Ort als EIN Text, der bei Bedarf umbricht; der Ort oeffnet die Ortsverwaltung.
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(row.label) }
+                    if (wert.isNotEmpty()) { append("  "); append(wert) }
+                    if (datumText != null || ortText != null) {
+                        append("   ")
+                        withStyle(SpanStyle(color = gedaempft)) {
+                            datumText?.let { append(it) }
+                            if (ortText != null) {
+                                if (datumText != null) append(" · ")
+                                if (ortOeffnen != null && ort != null) {
+                                    withLink(LinkAnnotation.Clickable("ort", TextLinkStyles(SpanStyle(color = linkFarbe))) { ortOeffnen(ort) }) { append(ortText) }
+                                } else append(ortText)
+                            }
+                        }
+                    }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            fact.notizenOhnePaten().forEach { Text(it, style = klein, color = gedaempft) }
+            // Paten und Trauzeugen: verlinkte anklickbar, freie als Text
+            PatenZeilen(fact, onPerson)
+            namensteilZeilen(fact).forEach { (l, w) -> Text("$l: $w", style = klein, color = gedaempft) }
+            fact.details.forEach { Text("   ".repeat(it.level) + it.text, style = klein, color = gedaempft) }
+            // Je Verweis eine Zeile; der Titel oeffnet die Quelle, eine Adresse in der Seitenangabe den Browser.
+            val oeffnen = LocalSourceOpener.current
+            val (vorText, nachText) = stringResource(Res.string.fact_sources, "\u0000").split('\u0000').let { it.first() to it.getOrElse(1) { "" } }
+            fact.sources.forEach { q ->
+                val titel = q.title.ifBlank { q.xref }
+                val seite = q.page.replace('\n', ' ').trim()
+                Text(
+                    buildAnnotatedString {
+                        append(vorText)
+                        if (oeffnen != null && !q.istText) {
+                            withLink(LinkAnnotation.Clickable("quelle", TextLinkStyles(SpanStyle(color = linkFarbe))) { oeffnen(q.xref) }) { append(titel) }
+                        } else mitAdressen(titel, linkFarbe)
+                        if (seite.isNotEmpty()) { append(", "); mitAdressen(seite, linkFarbe) }
+                        append(nachText)
+                    },
+                    style = klein, color = gedaempft,
+                )
+            }
+        }
+        if (row.editable) {
+            DeskZeilenAktion(Icons.Default.Edit, stringResource(Res.string.action_edit)) { onEdit(fact, row.record) }
+            // Namen und Geschlecht kann man aendern, aber nicht loeschen - ohne Namen gibt es die Person in webtrees nicht.
+            if (fact.tag != "NAME" && fact.tag != "SEX") {
+                DeskZeilenAktion(Icons.Default.Delete, stringResource(Res.string.action_delete)) { onDelete(fact, row.record) }
+            }
+        }
+    }
+}
+
+/** Kleines Symbol als Schaltflaeche einer PC-Zeile (ohne das grosse Tippfeld des Handys). */
+@Composable
+private fun DeskZeilenAktion(bild: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
+    Box(
+        Modifier.padding(start = 2.dp).size(24.dp).clip(RoundedCornerShape(4.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(bild, contentDescription = text, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }
 

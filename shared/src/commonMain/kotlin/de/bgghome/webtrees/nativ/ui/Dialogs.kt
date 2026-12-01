@@ -353,6 +353,8 @@ fun RelativeDialog(
     val marriageDate = rememberDateInput()
     var marriagePlace by remember { mutableStateOf("") }
 
+    // Titelleiste am PC: Symbol der Verwandten; der Name steht schon im Titel und wird nicht noch einmal angehaengt.
+    androidx.compose.runtime.CompositionLocalProvider(LocalDialogSymbol provides "verwandte", LocalDialogPerson provides null) {
     WtAlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -437,6 +439,7 @@ fun RelativeDialog(
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )
+    }
 }
 
 /** Beschriftung einer Beziehung (child | spouse | father | mother) - auch fuer die "+"-Kaestchen im Baum. */
@@ -471,6 +474,12 @@ fun DialogKnopf(onClick: () -> Unit, text: String, enabled: Boolean = true, haup
     }
 }
 
+/** Name der Person, zu der die geoeffneten Dialoge gehoeren; am PC steht er hinter dem Titel. null = kein Zusatz. */
+val LocalDialogPerson = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
+/** Name des farbigen Symbols in der Titelleiste der Dialoge am PC; null = das allgemeine Blatt. */
+val LocalDialogSymbol = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
 /** Reihenfolge der Dialogknoepfe am PC: true = bestaetigender Knopf ganz rechts (GNOME), false = links davon Abbrechen (Windows). */
 val LocalHauptKnopfRechts = androidx.compose.runtime.staticCompositionLocalOf { false }
 
@@ -502,8 +511,16 @@ internal fun WtAlertDialog(
                 Column {
                     title?.let {
                         Row(Modifier.fillMaxWidth().background(colors.primary).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // Symbol, Titel und dahinter die Person; der Titel hat beim Platz Vorrang, der Name wird gekuerzt
+                            LocalDeskTeile.current?.Symbol(LocalDialogSymbol.current ?: "blatt", 22)
+                            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                            val zuPerson = LocalDialogPerson.current
                             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colors.onPrimary) {
                                 androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { it() }
+                                if (!zuPerson.isNullOrBlank()) Text(
+                                    " – $zuPerson", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                                )
                             }
                         }
                     }

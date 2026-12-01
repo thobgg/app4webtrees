@@ -633,6 +633,10 @@
     <string name="desk_help_online">Handleiding in de browser</string>
     <string name="desk_help_issues">Vragen en fouten melden</string>
     <string name="desk_appearance">Uiterlijk</string>
+    <string name="desk_menu_controls">Bedieningselementen</string>
+    <string name="desk_controls_system">Zoals het systeem</string>
+    <string name="desk_controls_gnome">GNOME klassiek</string>
+    <string name="desk_controls_windows">Windows 11</string>
     <string name="desk_light">Licht</string>
     <string name="desk_dark">Donker</string>
     <string name="desk_system">Zoals het systeem</string>
