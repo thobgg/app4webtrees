@@ -58,7 +58,7 @@ class DateFormTest {
     @Test
     fun otherDateFormsAreLeftToTheTextField() {
         listOf(
-            "CAL 1850", "EST 1850", "FROM 1950", "TO 1960", "FROM 1950 TO 1960",
+            "TO 1960",
             "INT 1850 (laut Kirchenbuch)", "(unbekannt)", "@#DJULIAN@ 1 JAN 1700", "@#DHEBREW@ 1 TSH 5600",
             "1750/51", "32 JAN 1900", "31 APR 1900", "0 JAN 1900", "12 1900", "MAR", "0",
         ).forEach { gedcom ->
@@ -104,5 +104,18 @@ class DateFormTest {
         // Wer von "zwischen" auf "um" wechselt, laesst das zweite Datum stehen - es darf nicht mitgesendet werden.
         val form = DateForm(DateQualifier.ABOUT, DatePart(year = "1850"), DatePart(year = "1860"))
         assertEquals("ABT 1850", form.toGedcom())
+    }
+
+    @Test fun berechnetGeschaetztVonBis() {
+        assertEquals(DateForm(DateQualifier.CALCULATED, DatePart(year = "1850")), DateForm.fromGedcom("CAL 1850"))
+        assertEquals(DateForm(DateQualifier.ESTIMATED, DatePart("3", 5, "1850")), DateForm.fromGedcom("EST 3 MAY 1850"))
+        assertEquals("CAL 1850", DateForm(DateQualifier.CALCULATED, DatePart(year = "1850")).toGedcom())
+        assertEquals("EST MAY 1850", DateForm(DateQualifier.ESTIMATED, DatePart(month = 5, year = "1850")).toGedcom())
+        assertEquals(DateForm(DateQualifier.FROM_TO, DatePart(year = "1915"), DatePart(year = "1918")), DateForm.fromGedcom("FROM 1915 TO 1918"))
+        assertEquals("FROM 1915 TO 1918", DateForm(DateQualifier.FROM_TO, DatePart(year = "1915"), DatePart(year = "1918")).toGedcom())
+        assertEquals("FROM 1950", DateForm(DateQualifier.FROM_TO, DatePart(year = "1950")).toGedcom())
+        assertEquals(DateForm(DateQualifier.FROM_TO, DatePart(year = "1950")), DateForm.fromGedcom("FROM 1950"))
+        // "TO 1950" allein bleibt Text
+        assertNull(DateForm.fromGedcom("TO 1950"))
     }
 }

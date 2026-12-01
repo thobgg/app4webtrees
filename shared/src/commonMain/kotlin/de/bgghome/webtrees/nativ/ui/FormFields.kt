@@ -219,8 +219,8 @@ internal fun DateInput(state: DateInputState, label: StringResource) {
             Field(state.text, { state.text = it }, Res.string.fact_date, hint = Res.string.date_hint)
         } else {
             DatePartRow(state.form.first) { state.form = state.form.copy(first = it) }
-            if (state.form.qualifier == DateQualifier.BETWEEN) {
-                Text(stringResource(Res.string.date_and), style = MaterialTheme.typography.labelMedium)
+            if (state.form.qualifier.zweiDaten) {
+                Text(stringResource(if (state.form.qualifier == DateQualifier.FROM_TO) Res.string.date_to else Res.string.date_and), style = MaterialTheme.typography.labelMedium)
                 DatePartRow(state.form.second) { state.form = state.form.copy(second = it) }
             }
         }
@@ -262,6 +262,9 @@ private fun qualifierLabel(q: DateQualifier): String = stringResource(
     when (q) {
         DateQualifier.EXACT -> Res.string.date_exact
         DateQualifier.ABOUT -> Res.string.date_about
+        DateQualifier.CALCULATED -> Res.string.date_calculated
+        DateQualifier.ESTIMATED -> Res.string.date_estimated
+        DateQualifier.FROM_TO -> Res.string.date_from_to
         DateQualifier.BEFORE -> Res.string.date_before
         DateQualifier.AFTER -> Res.string.date_after
         DateQualifier.BETWEEN -> Res.string.date_between
@@ -331,6 +334,9 @@ private fun DateSummary(form: DateForm) {
             val text = when (form.qualifier) {
                 DateQualifier.EXACT -> first
                 DateQualifier.ABOUT -> stringResource(Res.string.date_text_about, first)
+                DateQualifier.CALCULATED -> stringResource(Res.string.date_text_calculated, first)
+                DateQualifier.ESTIMATED -> stringResource(Res.string.date_text_estimated, first)
+                DateQualifier.FROM_TO -> if (form.second.isEmpty) stringResource(Res.string.date_text_from, first) else stringResource(Res.string.date_text_from_to, first, describe(form.second))
                 DateQualifier.BEFORE -> stringResource(Res.string.date_text_before, first)
                 DateQualifier.AFTER -> stringResource(Res.string.date_text_after, first)
                 DateQualifier.BETWEEN -> stringResource(Res.string.date_text_between, first, describe(form.second))
@@ -394,8 +400,8 @@ private fun DeskDatum(state: DateInputState, label: StringResource, teile: DeskT
                 }
             }
             DeskZeile(stringResource(label)) { DeskDatumTeil(state.form.first, teile) { state.form = state.form.copy(first = it) } }
-            if (state.form.qualifier == DateQualifier.BETWEEN)
-                DeskZeile(stringResource(Res.string.date_and)) { DeskDatumTeil(state.form.second, teile) { state.form = state.form.copy(second = it) } }
+            if (state.form.qualifier.zweiDaten)
+                DeskZeile(stringResource(if (state.form.qualifier == DateQualifier.FROM_TO) Res.string.date_to else Res.string.date_and)) { DeskDatumTeil(state.form.second, teile) { state.form = state.form.copy(second = it) } }
         }
         Row(Modifier.fillMaxWidth().padding(start = DESK_FELD_BESCHRIFTUNG.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

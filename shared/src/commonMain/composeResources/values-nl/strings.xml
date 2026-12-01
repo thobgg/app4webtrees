@@ -95,6 +95,10 @@
     <string name="date_before">voor</string>
     <string name="date_after">na</string>
     <string name="date_between">tussen</string>
+    <string name="date_to">tot</string>
+    <string name="date_from_to">van – tot</string>
+    <string name="date_estimated">geschat</string>
+    <string name="date_calculated">berekend</string>
     <string name="date_and">en</string>
     <string name="date_day">Dag</string>
     <string name="date_month">Maand</string>

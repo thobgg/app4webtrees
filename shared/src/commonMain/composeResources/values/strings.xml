@@ -101,6 +101,10 @@
     <string name="date_before">before</string>
     <string name="date_after">after</string>
     <string name="date_between">between</string>
+    <string name="date_to">to</string>
+    <string name="date_from_to">from – to</string>
+    <string name="date_estimated">estimated</string>
+    <string name="date_calculated">calculated</string>
     <string name="date_and">and</string>
     <string name="date_day">Day</string>
     <string name="date_month">Month</string>

@@ -96,6 +96,10 @@
     <string name="date_before">vor</string>
     <string name="date_after">nach</string>
     <string name="date_between">zwischen</string>
+    <string name="date_to">bis</string>
+    <string name="date_from_to">von – bis</string>
+    <string name="date_estimated">geschätzt</string>
+    <string name="date_calculated">berechnet</string>
     <string name="date_and">und</string>
     <string name="date_day">Tag</string>
     <string name="date_month">Monat</string>

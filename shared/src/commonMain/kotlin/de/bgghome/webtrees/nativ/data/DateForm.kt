@@ -4,17 +4,18 @@ package de.bgghome.webtrees.nativ.data
  * Ein GEDCOM-Datum als Formular: Genauigkeit plus Tag, Monat, Jahr - so waehlt man es in der App aus.
  *
  * Abgebildet wird nur, was sich mit diesen Feldern eindeutig hin- und zurueckrechnen laesst:
- *   "12 MAR 1890", "MAR 1890", "1890", "ABT 1850", "BEF 1900", "AFT 1 MAY 1900", "BET 1900 AND 1910".
- * Alles andere (CAL, EST, FROM/TO, INT mit Freitext, andere Kalender, Doppeljahre "1750/51") liefert
+ *   "12 MAR 1890", "MAR 1890", "1890", "ABT 1850", "CAL 1850", "EST 1850", "BEF 1900", "AFT 1 MAY 1900",
+ *   "BET 1900 AND 1910", "FROM 1915 TO 1918", "FROM 1950".
+ * Alles andere ("TO 1950" allein, INT mit Freitext, andere Kalender, Doppeljahre "1750/51") liefert
  * fromGedcom() als null - dann bearbeitet die App das Datum als Text, damit nichts verloren geht.
  */
 data class DateForm(
     val qualifier: DateQualifier = DateQualifier.EXACT,
     val first: DatePart = DatePart(),
-    /** Nur bei BETWEEN: das spaetere Ende der Spanne. */
+    /** Nur bei BETWEEN und FROM_TO: das spaetere Ende der Spanne. */
     val second: DatePart = DatePart(),
 ) {
-    val isEmpty: Boolean get() = first.isEmpty && (qualifier != DateQualifier.BETWEEN || second.isEmpty)
+    val isEmpty: Boolean get() = first.isEmpty && (!qualifier.zweiDaten || second.isEmpty)
 
     /** Das Datum im GEDCOM-Format; "" = kein Datum, null = so nicht speicherbar (z. B. Tag ohne Monat). */
     fun toGedcom(): String? {
@@ -28,13 +29,19 @@ data class DateForm(
                 val end = second.toGedcom()?.takeIf { it.isNotEmpty() } ?: return null
                 "BET $start AND $end"
             }
+            // Zeitraum: das Ende darf fehlen ("FROM 1950" = seit 1950)
+            DateQualifier.FROM_TO -> {
+                val end = second.toGedcom() ?: return null
+                if (end.isEmpty()) "FROM $start" else "FROM $start TO $end"
+            }
             else -> "${qualifier.keyword} $start"
         }
     }
 
     companion object {
         private val between = Regex("^BET (.+) AND (.+)$")
-        private val qualified = Regex("^(ABT|BEF|AFT) (.+)$")
+        private val qualified = Regex("^(ABT|CAL|EST|BEF|AFT) (.+)$")
+        private val fromTo = Regex("^FROM (.+?)(?: TO (.+))?$")
 
         fun fromGedcom(gedcom: String): DateForm? {
             val text = gedcom.trim().uppercase().replace(Regex("\\s+"), " ")
@@ -46,6 +53,11 @@ data class DateForm(
                 val end = DatePart.fromGedcom(m.groupValues[2]) ?: return null
                 return DateForm(DateQualifier.BETWEEN, start, end)
             }
+            fromTo.find(text)?.let { m ->
+                val start = DatePart.fromGedcom(m.groupValues[1]) ?: return null
+                val end = if (m.groupValues[2].isEmpty()) DatePart() else DatePart.fromGedcom(m.groupValues[2]) ?: return null
+                return DateForm(DateQualifier.FROM_TO, start, end)
+            }
             qualified.find(text)?.let { m ->
                 val qualifier = DateQualifier.entries.first { it.keyword == m.groupValues[1] }
                 return DatePart.fromGedcom(m.groupValues[2])?.let { DateForm(qualifier, it) }
@@ -56,9 +68,15 @@ data class DateForm(
     }
 }
 
-/** Die fuenf Genauigkeiten, die die App zur Wahl stellt (Reihenfolge = Reihenfolge der Chips). */
+/**
+ * Die Genauigkeiten, die die App zur Wahl stellt (Reihenfolge = Reihenfolge in der Auswahl): genau; um (ABT), berechnet
+ * (CAL, etwa aus Sterbedatum und Alter), geschaetzt (EST); vor, nach; zwischen (Zeitpunkt in einer Spanne), von-bis (Zeitraum).
+ */
 enum class DateQualifier(val keyword: String) {
-    EXACT(""), ABOUT("ABT"), BEFORE("BEF"), AFTER("AFT"), BETWEEN("BET")
+    EXACT(""), ABOUT("ABT"), CALCULATED("CAL"), ESTIMATED("EST"), BEFORE("BEF"), AFTER("AFT"), BETWEEN("BET"), FROM_TO("FROM");
+
+    /** Braucht ein zweites Datum (bei FROM_TO darf es fehlen). */
+    val zweiDaten: Boolean get() = this == BETWEEN || this == FROM_TO
 }
 
 /**
