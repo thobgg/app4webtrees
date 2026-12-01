@@ -306,11 +306,11 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                             ) { wahl = it }
                         }
                         if (darfVerwalten || (stufe6 && archive.darfEinstellungen)) Column(Modifier.padding(horizontal = 8.dp)) {
-                            if (darfVerwalten) TextButton(onClick = { sammlungNeu = true }) { Text(stringResource(Res.string.desk_archive_new_collection)) }
-                            if (stufe6 && archive.darfEinstellungen) TextButton(onClick = { einstellungen = true }) { Text(stringResource(Res.string.desk_archive_settings)) }
+                            if (darfVerwalten) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_new_collection).removePrefix("+ "), { sammlungNeu = true }, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), symbol = Symbole.bild("neu"))
+                            if (stufe6 && archive.darfEinstellungen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_settings), { einstellungen = true }, Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                         }
                         HorizontalDivider(color = farben.outlineVariant)
-                        TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End).padding(4.dp)) { Text(stringResource(Res.string.action_close)) }
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.End).padding(6.dp), symbol = Symbole.bild("abbrechen"))
                     }
                     Trenner(links, "archiv_liste", 200f, 480f)
 

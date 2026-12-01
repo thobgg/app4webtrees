@@ -177,10 +177,13 @@ fun DnaLinienInhalt(
                 if (linie == DnaLinie.Y && start?.sex == "F") item("frau") { Hinweis(stringResource(Res.string.dna_y_woman), Modifier.padding(horizontal = 12.dp)) }
                 liste.forEach { g ->
                     item("g${g.generation}") {
-                        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
+                        // Am PC die Generation als getoentes Band ueber die ganze Breite, am Handy als schlichte Ueberschrift
+                        val pc = LocalDeskMode.current
+                        Column(if (pc) Modifier.fillMaxWidth().padding(top = 6.dp).background(farben.primary.copy(alpha = 0.16f)).padding(horizontal = 12.dp, vertical = 3.dp)
+                            else Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
                             Text(
                                 if (g.generation == 0) stringResource(Res.string.dna_start) else stringResource(Res.string.dna_generation, g.generation),
-                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleSmall, fontWeight = if (pc) FontWeight.Bold else FontWeight.SemiBold,
                             )
                             if (g.generation > 0 && linie == DnaLinie.X) {
                                 Text(stringResource(Res.string.dna_x_count, g.people.size, g.possible), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)

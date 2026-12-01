@@ -153,7 +153,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End).padding(4.dp)) { Text(stringResource(Res.string.action_close)) }
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.End).padding(6.dp), symbol = Symbole.bild("abbrechen"))
                 }
                 Ziehgriff(onZiehen = { listeBreite = (listeBreite + it / dichte).coerceIn(220f, 720f) }) { DeskLayout.prefs.putString("quellen_liste", listeBreite.toString()) }
 
@@ -258,7 +258,7 @@ internal fun QuelleDetail(
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (canEdit && q.canEdit) {
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_edit), { onBearbeiten(q) }, symbol = Symbole.bild("blatt"))
-                    Tipp(stringResource(Res.string.tipp_source_from_file)) { OutlinedButton(onClick = { onDatei(q) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_source_add_file)) } }
+                    Tipp(stringResource(Res.string.tipp_source_from_file)) { de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_add_file), { onDatei(q) }, symbol = Symbole.bild("neu")) }
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_delete), { onLoeschen(q) }, symbol = Symbole.bild("loeschen"))
                 }
                 de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.chip_open_web), { openWeb(q.url) }, symbol = Symbole.bild("webtrees"))
@@ -279,7 +279,7 @@ internal fun QuelleDetail(
             if (q.media.isNotEmpty() || (canEdit && q.canEdit)) {
                 Abschnitt(Res.string.tab_media)
                 if (q.media.isNotEmpty()) MedienReihe(q.media, openWeb, onLoesen = if (canEdit && q.canEdit) ({ m -> onMediumLoesen(q, m) }) else null)
-                if (canEdit && q.canEdit) TextButton(onClick = { onVorhanden(q) }) { Text(stringResource(Res.string.desk_media_existing)) }
+                if (canEdit && q.canEdit) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_media_existing), { onVorhanden(q) }, symbol = Symbole.bild("fotos"))
             }
 
             Abschnitt(Res.string.desk_source_cited_by)

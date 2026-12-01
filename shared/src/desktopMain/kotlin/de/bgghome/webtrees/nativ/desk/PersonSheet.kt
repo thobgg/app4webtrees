@@ -525,8 +525,8 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
             ListenLeiste(list)
         }
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
-            if (darfSchreiben) Knopf("+ " + stringResource(Res.string.desk_note_new), { neu = true })
-            if (detail.person.url.isNotBlank()) SchlichtKnopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) })
+            if (darfSchreiben) Knopf(stringResource(Res.string.desk_note_new), { neu = true }, symbol = Symbole.bild("notiz"))
+            if (detail.person.url.isNotBlank()) Knopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) }, symbol = Symbole.bild("webtrees"))
         }
     }
     if (viewModel != null && (neu || bearbeiten != null)) {
@@ -602,7 +602,7 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
                 })
             if (darfSchreiben) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
-                    Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } })
+                    Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, symbol = Symbole.bild("neu"))
                     Knopf(stringResource(Res.string.desk_media_existing), { waehlen = true })
                 }
                 UiText(stringResource(Res.string.desk_media_drop_hint), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)

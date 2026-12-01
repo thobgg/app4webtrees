@@ -747,7 +747,7 @@ private fun OrtsKarte(orte: List<de.bgghome.webtrees.nativ.api.PlaceSummary>, ge
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
         // Alle (gefundenen) Orte ins Bild - neu, wenn die Suche die Auswahl aendert
-        LaunchedEffect(mit, w, h) { zustand.passeEin(mit.map { GeoPunkt(it.lat!!, it.lng!!) }, w, h, randPx = 40, einzelZoom = 10, maxZoom = 12) }
+        LaunchedEffect(mit, w, h) { zustand.passeEin(mit.map { GeoPunkt(it.lat!!, it.lng!!) }, w, h, randPx = 40, einzelZoom = 10, maxZoom = 16) }
         // Erst spaeter in der Liste gewaehlt: in die Mitte holen (beim Oeffnen bleiben alle Orte im Bild)
         var vorher by remember { mutableStateOf(gewaehlt) }
         LaunchedEffect(gewaehlt) {
