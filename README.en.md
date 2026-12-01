@@ -130,7 +130,7 @@
 <p align="center"><b>Books for members or visitors</b> (from 1.54) – in the book dialog under <b>Visibility</b>: everything (manager view), what members may see, or what visitors may see. The book then leaves out what webtrees hides from that reader; the website is always for visitors.</p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-hilfe.jpg" alt="wtTux: help window with table of contents, search for “Plotter” and highlighted hits in the Charts chapter" width="100%">
+  <img src="docs/screenshots/desktop-hilfe.jpg" alt="wtTux: help window with table of contents, search field and the Charts chapter" width="100%">
   <br><b>Help inside the program</b> (from 1.27) – F1 opens twelve chapters with search, in every window the matching one; technical terms in the settings explain themselves on mouse-over:
 </p>
 

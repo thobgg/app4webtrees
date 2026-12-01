@@ -54,7 +54,8 @@ class FensterBildErzeugen {
         val php = File(System.getenv("WTAND_PHP") ?: return)
         val zip = File(System.getenv("WTAND_WEBTREES_ZIP") ?: return)
         val api = System.getenv("WTAND_API_ZIP")?.let(::File)
-        val ged = File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
+        // WT_GED: eine andere GEDCOM-Datei (etwa der Demo-Baum mit Hoefen), WT_MEDIEN: Ordner mit deren Bildern
+        val ged = System.getenv("WT_GED")?.let(::File) ?: File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
         ziel.mkdirs()
         val basis = createTempDirectory("wtfenster").toFile()
         System.setProperty("wtand.lokal", basis.absolutePath)
@@ -62,13 +63,19 @@ class FensterBildErzeugen {
         // Archiv und DNA brauchen ihre Module: die ZIPs liegen neben dem von webtrees
         fun modul(anfang: String) = zip.parentFile.listFiles { f -> f.name.startsWith(anfang) && f.name.endsWith(".zip") }?.firstOrNull()
         val (server, zugang) = LokaleEinrichtung(php, zip, api, modul("sammlungen"), modul("dna4webtrees")).einrichten(System.getenv("WT_TITEL") ?: "falkenrath", ged)
+        System.getenv("WT_MEDIEN")?.let(::File)?.let { quelle ->
+            basis.walkTopDown().firstOrNull { it.name == "config.ini.php" }?.parentFile?.let { daten -> quelle.copyRecursively(File(daten, "media").apply { mkdirs() }, overwrite = true) }
+        }
         try {
             val plat = DesktopPlattform().also { Desktop.plattform = it }
             plat.client.klartextUeberall = true
             plat.settings.baseUrl = server.adresse
             plat.client.baseUrl = server.adresse
+            // Erst anmelden, dann das ViewModel anlegen - wie beim Programmstart. Andernfalls laufen dessen erste Abfrage und die
+            // Anmeldung gleichzeitig ohne Sitzung los, Cookie und Formular-Token stammen dann aus zwei Sitzungen.
+            kotlinx.coroutines.runBlocking { plat.client.login(zugang.benutzer, zugang.passwort) }
+            plat.settings.userName = zugang.benutzer
             val vm = AppViewModel(plat)
-            vm.login(zugang.benutzer, zugang.passwort)
             var w = 0
             while ((vm.state.value.screen != Screen.Main || vm.state.value.busy) && w++ < 300) Thread.sleep(100)
             check(vm.state.value.screen == Screen.Main) { "Anmeldung fehlgeschlagen: ${vm.state.value.error}" }
@@ -84,6 +91,11 @@ class FensterBildErzeugen {
             val masse = (System.getenv("WT_BILD") ?: "1200:780").split(':')
             val bw = masse[0].toInt(); val bh = masse[1].toInt(); val dichte = masse.getOrNull(2)?.toFloat() ?: 1f
             val tafelArt = TafelArt.entries.firstOrNull { it.name == System.getenv("WT_TAFEL") } ?: TafelArt.Ahnen
+            val ortName = System.getenv("WT_ORT") ?: "Celle, Niedersachsen, Deutschland"
+            val ortReiter = OrtReiter.entries.indexOfFirst { it.name == (System.getenv("WT_ORTREITER") ?: "Daten") }.coerceAtLeast(0)
+            val baumName = vm.state.value.tree?.name.orEmpty()
+            val ortListe = runCatching { kotlinx.coroutines.runBlocking { plat.client.placeList(baumName) } }
+            val ortDetail = runCatching { kotlinx.coroutines.runBlocking { plat.client.place(baumName, ortName) } }
             // Jedes Fenster ohne Rahmen zeichnen; die Liste laesst sich mit WT_FENSTER="quellen orte" einschraenken
             val alle: List<Pair<String, @androidx.compose.runtime.Composable (de.bgghome.webtrees.nativ.ui.UiState) -> Unit>> = listOf(
                 "quellen" to { st -> QuellenFenster(st, vm, System.getenv("WT_QUELLE") ?: "S1", {}, {}) },
@@ -98,8 +110,13 @@ class FensterBildErzeugen {
                 "zusammenfuehren" to { st -> ZusammenfuehrenFenster(st, vm, null, {}, {}) },
                 "dna" to { st -> DnaFenster(st, vm, {}, {}) },
                 "tabelle" to { st -> PersonenTabelleInhalt(st, vm, {}, {}) {} },
+                // Ein Ort mit vorgewaehltem Reiter (WT_ORTREITER, Name aus OrtReiter) bzw. mit offener Karte
+                "ort" to { _ -> OrteInhalt(ortListe, ortDetail, ortName, {}, "", {}, null, {}, reiterStart = ortReiter, onClose = {}) },
+                "karte" to { _ -> OrteInhalt(ortListe, ortDetail, ortName, {}, System.getenv("WT_ORTSUCHE").orEmpty(), {}, null, {}, onClose = {}, karteStart = true) },
+                "hilfe" to { _ -> HilfeFenster() },
             )
             val wahl = System.getenv("WT_FENSTER")?.split(' ')?.filter(String::isNotBlank)
+            Hilfe.oeffnen(System.getenv("WT_KAPITEL") ?: HilfeTexte.START)
             System.setProperty("wtand.bausatz", System.getenv("WT_BAUSATZ") ?: "gnome")
             for ((name, inhalt) in alle) {
                 if (if (wahl != null) name !in wahl else name == "tabelle") continue

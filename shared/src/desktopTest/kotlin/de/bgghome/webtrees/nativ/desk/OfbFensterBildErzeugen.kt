@@ -50,8 +50,9 @@ class OfbFensterBildErzeugen {
         val plat = DesktopPlattform().also { Desktop.plattform = it }
         plat.client.klartextUeberall = true
         plat.settings.baseUrl = url; plat.client.baseUrl = url
+        // Erst anmelden, dann das ViewModel anlegen (sonst laufen dessen erste Abfrage und die Anmeldung gleichzeitig ohne Sitzung los)
+        kotlinx.coroutines.runBlocking { plat.client.login(System.getenv("WT_USER") ?: "admin", System.getenv("WT_PASS").orEmpty()) }
         val vm = AppViewModel(plat)
-        vm.login(System.getenv("WT_USER") ?: "admin", System.getenv("WT_PASS").orEmpty())
         val baum = System.getenv("WT_BAUM") ?: "falkenrath14"
         var warten = 0
         while (vm.state.value.screen != Screen.Main && warten++ < 300) {

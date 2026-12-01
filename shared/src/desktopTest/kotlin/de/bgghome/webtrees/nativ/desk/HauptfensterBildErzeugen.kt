@@ -53,19 +53,26 @@ class HauptfensterBildErzeugen {
         val php = File(System.getenv("WTAND_PHP") ?: return)
         val zip = File(System.getenv("WTAND_WEBTREES_ZIP") ?: return)
         val api = System.getenv("WTAND_API_ZIP")?.let(::File)
-        val ged = File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
+        // WT_GED: eine andere GEDCOM-Datei (etwa der Demo-Baum mit Hoefen), WT_MEDIEN: Ordner mit deren Bildern
+        val ged = System.getenv("WT_GED")?.let(::File) ?: File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
         ziel.mkdirs()
         val basis = createTempDirectory("wthaupt").toFile()
         System.setProperty("wtand.lokal", basis.absolutePath)
         System.setProperty("java.util.prefs.userRoot", File(basis, "prefs").absolutePath)
         val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten(System.getenv("WT_TITEL") ?: "falkenrath", ged)
+        System.getenv("WT_MEDIEN")?.let(::File)?.let { quelle ->
+            basis.walkTopDown().firstOrNull { it.name == "config.ini.php" }?.parentFile?.let { daten -> quelle.copyRecursively(File(daten, "media").apply { mkdirs() }, overwrite = true) }
+        }
         try {
             val plat = DesktopPlattform().also { Desktop.plattform = it }
             plat.client.klartextUeberall = true
             plat.settings.baseUrl = server.adresse
             plat.client.baseUrl = server.adresse
+            // Erst anmelden, dann das ViewModel anlegen - wie beim Programmstart. Andernfalls laufen dessen erste Abfrage und die
+            // Anmeldung gleichzeitig ohne Sitzung los, Cookie und Formular-Token stammen dann aus zwei Sitzungen.
+            kotlinx.coroutines.runBlocking { plat.client.login(zugang.benutzer, zugang.passwort) }
+            plat.settings.userName = zugang.benutzer
             val vm = AppViewModel(plat)
-            vm.login(zugang.benutzer, zugang.passwort)
             var w = 0
             while ((vm.state.value.screen != Screen.Main || vm.state.value.busy) && w++ < 300) Thread.sleep(100)
             check(vm.state.value.screen == Screen.Main) { "Anmeldung fehlgeschlagen: ${vm.state.value.error}" }

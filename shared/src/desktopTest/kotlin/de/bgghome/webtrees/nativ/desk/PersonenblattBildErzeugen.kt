@@ -48,8 +48,11 @@ class PersonenblattBildErzeugen {
             plat.client.klartextUeberall = true
             plat.settings.baseUrl = server.adresse
             plat.client.baseUrl = server.adresse
+            // Erst anmelden, dann das ViewModel anlegen - wie beim Programmstart. Andernfalls laufen dessen erste Abfrage und die
+            // Anmeldung gleichzeitig ohne Sitzung los, Cookie und Formular-Token stammen dann aus zwei Sitzungen.
+            kotlinx.coroutines.runBlocking { plat.client.login(zugang.benutzer, zugang.passwort) }
+            plat.settings.userName = zugang.benutzer
             val vm = AppViewModel(plat)
-            vm.login(zugang.benutzer, zugang.passwort)
             var w = 0
             while ((vm.state.value.screen != Screen.Main || vm.state.value.busy) && w++ < 300) Thread.sleep(100)
             check(vm.state.value.screen == Screen.Main) { "Anmeldung fehlgeschlagen: ${vm.state.value.error}" }
