@@ -104,7 +104,7 @@ private val GAP = 10.dp
  *  laeuft hinter dem Kasten des Kindes bei zwei Dritteln seiner Breite. */
 private val COL = 245.dp
 private val LINE_X = 222.dp
-private val INFO_H = 256.dp
+private val INFO_H = 276.dp
 /** Breite des Infokastens - schmal genug, dass die Grosseltern-Spalte nicht unter ihn ausweichen muss. */
 private val INFO_W = 620.dp
 /** Zoom gegenueber dem Einpassen: bis 300 Prozent, damit auch die kleinen aeusseren Generationen lesbar werden. */
@@ -569,8 +569,13 @@ private fun Chart(
         // Infokasten oben links
         // ... in normaler Groesse, wie weit die Tafel auch eingepasst oder gezoomt ist
         if (detail != null) CompositionLocalProvider(LocalDensity provides (LocalBasisDichte.current ?: LocalDensity.current)) {
+            val appName = LocalAppName.current
             InfoBox(detail, fIndex, Modifier.offset(0.dp, 0.dp).size(INFO_W, INFO_H - 12.dp), onOpen = { onOpenSheet(zentral.xref) },
-                onPerson = { viewModel.setRoot(it) })
+                onPerson = { viewModel.setRoot(it) },
+                onVerwandte = if (canEdit && !zentral.isPrivate) ({ viewModel.requestAddRelative(zentral.xref) }) else null,
+                gemerkt = viewModel.isBookmarked(zentral.xref),
+                onMerken = if (viewModel.bookmarksSupported && !zentral.isPrivate) ({ viewModel.toggleBookmark(zentral.xref) }) else null,
+                onDrucken = { DeskDruck(viewModel.uiState.value, viewModel, appName).personenblatt() })
         }
 
         // Kinder in eigenem Rollbereich: viele Kinder rollen, statt die Tafel zu verkleinern
@@ -636,70 +641,104 @@ private fun Chart(
     }
 }
 
-/** Infokasten: Portraet (ohne Bild nur eine kleine Silhouette), Name in Registerform, Beruf, alle datierten Ereignisse in der
- *  Reihenfolge des Lebens, Ehen (roemische Nummer nur bei mehreren), Geschwister. */
+/**
+ * Personenkarte der Zentralperson: Kopf in Geschlechtsfarbe mit Name, Alter und Kennung; Portraet; die Lebensdaten als
+ * kleine Tabelle (Wort, Datum, Ort und Beteiligte) in der Reihenfolge des Lebens; Geschwister; unten die haeufigsten
+ * Handgriffe als Knoepfe.
+ */
 @Composable
-private fun InfoBox(detail: IndividualDetail, gewaehlt: Int, modifier: Modifier, onOpen: () -> Unit, onPerson: (String) -> Unit) {
+private fun InfoBox(
+    detail: IndividualDetail, gewaehlt: Int, modifier: Modifier, onOpen: () -> Unit, onPerson: (String) -> Unit,
+    onVerwandte: (() -> Unit)? = null, gemerkt: Boolean = false, onMerken: (() -> Unit)? = null, onDrucken: (() -> Unit)? = null,
+) {
     val p = detail.person
     val colors = MaterialTheme.colorScheme
-    fun ort(f: FactJson?) = f?.let { listOfNotNull(it.date?.text?.takeIf(String::isNotBlank), Ortsanzeige.kurz(it.place?.name, it.place?.short).takeIf(String::isNotBlank)).joinToString(" ") }.orEmpty()
+    val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+    val c = boxColors(p.sex)
+    fun datum(f: FactJson?) = f?.date?.text.orEmpty()
+    fun wo(f: FactJson?) = Ortsanzeige.kurz(f?.place?.name, f?.place?.short)
     fun fakt(vararg tags: String) = tags.firstNotNullOfOrNull { tag -> detail.facts.firstOrNull { it.tag == tag } }
-    val geburt = ort(fakt("BIRT"))
-    val taufe = fakt("CHR", "BAPM")?.let { f ->
-        // Taufpaten in Klammern, wie auf einem Personenblatt
-        val paten = f.associates.mapNotNull { a -> if (a.isPrivate) null else a.name?.takeIf(String::isNotBlank) }
-        ort(f) + if (paten.isNotEmpty()) "  (${paten.joinToString(", ")})" else ""
-    }.orEmpty()
-    val tod = ort(fakt("DEAT"))
-    val grab = ort(fakt("BURI", "CREM"))
-    // Weitere datierte Ereignisse (Bildung, Wohnort, Religion ...) mit dem Namen, den der Server in der Sprache der Oberflaeche liefert
     val lebensweg = setOf("BIRT", "CHR", "BAPM", "DEAT", "BURI", "CREM", "OCCU", "TITL", "NAME", "SEX", "FAMS", "FAMC", "CHAN", "NOTE", "SOUR", "OBJE", "RESN", "_UID")
     val weitere = detail.facts.filter { it.known && it.tag !in lebensweg && it.label.isNotBlank() && (it.date?.text?.isNotBlank() == true || it.place?.name?.isNotBlank() == true) }
     val beruf = listOfNotNull(detail.facts.firstOrNull { it.tag == "TITL" }?.value, detail.facts.firstOrNull { it.tag == "OCCU" }?.value).filter(String::isNotBlank).joinToString(" · ")
     val roemisch = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII")
     val priv = stringResource(Res.string.person_private); val none = stringResource(Res.string.person_no_name)
-    Row(modifier.background(colors.surface).border(1.dp, colors.outline).combinedClickable(onClick = onOpen).padding(8.dp)) {
-        // Ohne Bild bleibt die Flaeche klein: eine Silhouette im Daumennagelformat statt eines grossen Platzhalters
-        val mitBild = p.thumb != null
-        Box(Modifier.width(if (mitBild) 160.dp else 96.dp).fillMaxHeight().background(colors.surfaceVariant.copy(alpha = 0.35f)).border(1.dp, colors.outlineVariant), contentAlignment = Alignment.Center) {
-            if (mitBild) Portrait(p, Modifier.fillMaxSize()) else Portrait(p, Modifier.size(64.dp).clip(CircleShape))
+    val mit = stringResource(Res.string.desk_card_with)
+    // Zeilen: Wort, Datum (fett), Rest
+    data class Zeile(val wort: String, val datum: String, val rest: String, val fett: Boolean = false)
+    val zeilen = buildList {
+        if (beruf.isNotBlank()) add(Zeile(stringResource(Res.string.desk_ev_occupation), beruf, ""))
+        fakt("BIRT")?.let { add(Zeile(stringResource(Res.string.desk_ev_birth), datum(it), wo(it))) }
+        fakt("CHR", "BAPM")?.let { f ->
+            val paten = f.associates.mapNotNull { a -> if (a.isPrivate) null else a.name?.takeIf(String::isNotBlank) }
+            add(Zeile(stringResource(Res.string.desk_ev_baptism), datum(f), listOf(wo(f), paten.joinToString(", ")).filter(String::isNotBlank).joinToString(" · ")))
         }
-        Column(Modifier.padding(start = 12.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(registerName(p, priv, none), fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
-            if (beruf.isNotBlank()) Text(beruf, fontSize = 14.sp, color = colors.onSurfaceVariant)
-            if (geburt.isNotBlank()) Text("*  $geburt", fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (taufe.isNotBlank()) Text("~  $taufe", fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            weitere.forEach { f -> Text(f.label + ": " + listOf(f.value, ort(f)).filter(String::isNotBlank).joinToString(", "), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            val mehrere = detail.spouseFamilies.size > 1
-            detail.spouseFamilies.forEachIndexed { i, fam ->
-                val wann = ort(fam.facts.hauptHeirat())
-                val sp = fam.spouse
-                val nummer = if (mehrere) "⚭ ${roemisch.getOrElse(i) { "${i + 1}." }}  " else "⚭  "
-                val zusatz = if (wann.isNotBlank()) "  ($wann)" else ""
-                val gewicht = if (mehrere && i == gewaehlt) FontWeight.SemiBold else FontWeight.Normal
-                if (sp != null) Text(nummer + klarName(sp) + zusatz, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = gewicht)
-                else Text(androidx.compose.ui.text.buildAnnotatedString {
-                    append(nummer)
-                    pushStyle(androidx.compose.ui.text.SpanStyle(color = colors.onSurfaceVariant, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic))
-                    append(unbekannterPartner(p.sex)); pop(); append(zusatz)
-                }, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = gewicht)
+        weitere.forEach { f -> add(Zeile(f.label, datum(f), listOf(f.value, wo(f)).filter(String::isNotBlank).joinToString(", "))) }
+        val mehrere = detail.spouseFamilies.size > 1
+        detail.spouseFamilies.forEachIndexed { i, fam ->
+            val h = fam.facts.hauptHeirat()
+            val partner = fam.spouse?.let { klarName(it) } ?: unbekannterPartner(p.sex)
+            val wort = stringResource(Res.string.desk_ev_marriage) + if (mehrere) " " + roemisch.getOrElse(i) { "${i + 1}." } else ""
+            add(Zeile(wort, datum(h), listOf(wo(h), "$mit $partner").filter(String::isNotBlank).joinToString(" · "), fett = mehrere && i == gewaehlt))
+        }
+        fakt("DEAT")?.let { add(Zeile(stringResource(Res.string.desk_ev_death), datum(it), wo(it))) }
+        fakt("BURI", "CREM")?.let { add(Zeile(stringResource(Res.string.desk_ev_burial), datum(it), wo(it))) }
+        val kinder = detail.spouseFamilies.flatMap { it.children }.distinctBy { it.xref }
+        if (kinder.isNotEmpty()) add(Zeile(stringResource(Res.string.desk_children), kinder.size.toString(),
+            kinder.joinToString(", ") { k -> (if (k.isPrivate) priv else k.given.ifBlank { klarName(k) }.substringBefore(' ')) + jahre(k).substringBefore('–').let { if (it.isNotBlank()) " ($it)" else "" } }))
+    }
+    val form = kastenForm()
+    val birthYear = p.birth?.date?.year?.takeIf { it > 0 }
+    val endYear = if (p.isDead) p.death?.date?.year?.takeIf { it > 0 } else java.time.LocalDate.now().year
+    val alter = if (birthYear != null && endYear != null && endYear >= birthYear) endYear - birthYear else null
+    Column(modifier.shadow(5.dp, form).background(colors.surface, form).border(1.dp, c.border, form).clip(form)) {
+        // Kopf in Geschlechtsfarbe - gehoert sichtbar zum Kasten der Zentralperson
+        Row(Modifier.fillMaxWidth().height(38.dp).background(kastenGrund(c.fill, false)).combinedClickable(onClick = onOpen).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (p.isPrivate) priv else klarName(p).ifBlank { none }, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
+            Text(listOfNotNull(alter?.let { stringResource(Res.string.desk_age, it) }, p.xref).joinToString("  ·  "), fontSize = 13.sp, color = colors.onSurface.copy(alpha = 0.8f), maxLines = 1)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+        Row(Modifier.weight(1f).fillMaxWidth().padding(8.dp)) {
+            // Ohne Bild bleibt die Flaeche schmal
+            val mitBild = p.thumb != null
+            Box(Modifier.width(if (mitBild) 120.dp else 84.dp).fillMaxHeight().background(c.fill.copy(alpha = 0.25f)).border(1.dp, c.border.copy(alpha = 0.6f)).combinedClickable(onClick = onOpen), contentAlignment = Alignment.Center) {
+                if (mitBild) Portrait(p, Modifier.fillMaxSize()) else Portrait(p, Modifier.size(60.dp).clip(CircleShape))
             }
-            if (tod.isNotBlank()) Text("†  $tod", fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (grab.isNotBlank()) Text("▭  $grab", fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            // Geschwister (Halbgeschwister mit ½): ein Klick macht sie zur Zentralperson
-            val voll = detail.parentFamilies.flatMap { it.children }.filter { it.xref != p.xref }.distinctBy { it.xref }
-            val halb = detail.halfSiblings().map { it.person }.filter { h -> voll.none { it.xref == h.xref } }
-            if (voll.isNotEmpty() || halb.isNotEmpty()) {
-                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.desk_siblings) + ":", fontSize = 13.sp, color = colors.onSurfaceVariant)
-                    (voll.map { it to false } + halb.map { it to true }).forEach { (g, istHalb) ->
-                        val text = (if (g.isPrivate) priv else klarName(g)) + (if (istHalb) " ½" else "") + jahre(g).let { if (it.isNotEmpty()) " ($it)" else "" }
-                        Text(text, fontSize = 13.sp, color = if (g.isPrivate) colors.onSurfaceVariant else colors.primary,
-                            modifier = if (g.isPrivate) Modifier else Modifier.clickable { onPerson(g.xref) })
+            Column(Modifier.padding(start = 10.dp).weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                zeilen.forEachIndexed { i, z ->
+                    Row(Modifier.fillMaxWidth().background(if (i % 2 == 0) ui.farben.akzent.copy(alpha = 0.06f) else Color.Transparent).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                        Text(z.wort, Modifier.width(92.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // Eine Zeile je Angabe, damit moeglichst viele sichtbar sind; ohne Datum bekommt der Text die ganze Breite
+                        if (z.rest.isBlank()) Text(z.datum, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        else {
+                            if (z.datum.isNotBlank()) Text(z.datum, Modifier.width(122.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(z.rest, Modifier.weight(1f), fontSize = 14.sp, fontWeight = if (z.fett) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                // Geschwister (Halbgeschwister mit ½): ein Klick macht sie zur Zentralperson
+                val voll = detail.parentFamilies.flatMap { it.children }.filter { it.xref != p.xref }.distinctBy { it.xref }
+                val halb = detail.halfSiblings().map { it.person }.filter { h -> voll.none { it.xref == h.xref } }
+                if (voll.isNotEmpty() || halb.isNotEmpty()) {
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(Res.string.desk_siblings), Modifier.width(92.dp - 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant)
+                        (voll.map { it to false } + halb.map { it to true }).forEach { (g, istHalb) ->
+                            val text = (if (g.isPrivate) priv else klarName(g)) + (if (istHalb) " ½" else "") + jahre(g).let { if (it.isNotEmpty()) " ($it)" else "" }
+                            Text(text, fontSize = 14.sp, color = if (g.isPrivate) colors.onSurfaceVariant else colors.primary,
+                                modifier = if (g.isPrivate) Modifier else Modifier.clickable { onPerson(g.xref) })
+                        }
                     }
                 }
             }
+        }
+        // Die haeufigsten Handgriffe an der Person
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(ui.masse.knopfAbstand)) {
+            de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_sheet), onOpen, symbol = Symbole.bild("blatt"))
+            if (onVerwandte != null) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_add_relative), onVerwandte, symbol = Symbole.bild("verwandte"))
+            if (onMerken != null) de.bgghome.webtrees.deskui.Knopf(stringResource(if (gemerkt) Res.string.desk_bookmark_remove else Res.string.desk_bookmark_add), onMerken, symbol = Symbole.bild("merkliste"))
+            if (onDrucken != null) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), onDrucken, symbol = Symbole.bild("drucken"))
         }
     }
 }

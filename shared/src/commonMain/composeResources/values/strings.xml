@@ -395,6 +395,7 @@
     <string name="desk_layout_navigator">Navigator</string>
     <string name="desk_layout_tree">Tree in the centre</string>
     <string name="desk_sheet">Person sheet</string>
+    <string name="desk_card_with">with</string>
     <string name="desk_as_centre">Show as central person</string>
     <string name="desk_people_count">%1$d people</string>
     <string name="desk_partners">Partners and children</string>

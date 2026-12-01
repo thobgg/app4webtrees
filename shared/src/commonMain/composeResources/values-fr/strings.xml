@@ -390,6 +390,7 @@
     <string name="desk_layout_navigator">Navigateur</string>
     <string name="desk_layout_tree">Arbre au centre</string>
     <string name="desk_sheet">Fiche individuelle</string>
+    <string name="desk_card_with">avec</string>
     <string name="desk_as_centre">Afficher comme personne centrale</string>
     <string name="desk_people_count">%1$d personnes</string>
     <string name="desk_partners">Conjoints et enfants</string>

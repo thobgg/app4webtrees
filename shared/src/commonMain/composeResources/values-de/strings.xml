@@ -390,6 +390,7 @@
     <string name="desk_layout_navigator">Navigator</string>
     <string name="desk_layout_tree">Baum im Mittelpunkt</string>
     <string name="desk_sheet">Personenblatt</string>
+    <string name="desk_card_with">mit</string>
     <string name="desk_as_centre">Als Proband zeigen</string>
     <string name="desk_people_count">%1$d Personen</string>
     <string name="desk_partners">Partner und Kinder</string>

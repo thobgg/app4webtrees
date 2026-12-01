@@ -382,6 +382,7 @@
     <string name="desk_layout_navigator">Navigator</string>
     <string name="desk_layout_tree">Boom centraal</string>
     <string name="desk_sheet">Persoonsblad</string>
+    <string name="desk_card_with">met</string>
     <string name="desk_as_centre">Als proband tonen</string>
     <string name="desk_people_count">%1$d personen</string>
     <string name="desk_partners">Partners en kinderen</string>
