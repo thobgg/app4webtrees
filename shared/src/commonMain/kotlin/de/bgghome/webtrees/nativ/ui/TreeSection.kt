@@ -76,9 +76,15 @@ fun TreeSection(state: UiState, viewModel: AppViewModel, wide: Boolean, openWeb:
         return
     }
 
+    // Handy im Querformat: wenig Hoehe - dann keine eigene Zeile fuer "Person finden", stattdessen eine Lupe in der Kopfzeile
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val niedrig = maxHeight < 480.dp
     Column(Modifier.fillMaxSize()) {
         if (!state.treeFullscreen) {
             TreeTitleBar(state, viewModel, openWeb) {
+                if (niedrig) IconButton(onClick = { viewModel.setSection(Section.Search) }) {
+                    Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.tree_find))
+                }
                 // Issue 32: zurueck zur vorigen Mittelperson (wie die Zurueck-Taste) und zur Startperson
                 if (state.rootHistory.isNotEmpty()) IconButton(onClick = { viewModel.back() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.action_back))
@@ -90,8 +96,10 @@ fun TreeSection(state: UiState, viewModel: AppViewModel, wide: Boolean, openWeb:
                 GenerationsChip(state, viewModel, kurz = !wide)
                 TreeSettings(state, viewModel)
             }
-            FindPersonField { viewModel.setSection(Section.Search) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (!niedrig) {
+                FindPersonField { viewModel.setSection(Section.Search) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 
@@ -114,6 +122,7 @@ fun TreeSection(state: UiState, viewModel: AppViewModel, wide: Boolean, openWeb:
                 TreeCanvas(state, viewModel, wide, ansicht)
             }
         }
+    }
     }
 }
 
