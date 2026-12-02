@@ -14,6 +14,8 @@
   <a href="https://github.com/thobgg/app4webtrees/releases/latest"><img src="https://img.shields.io/badge/macOS-wtMac%20.dmg%20(Test)-A2AAAD?style=for-the-badge&logo=apple&logoColor=white" alt="macOS: wtMac (.dmg), zum Testen"></a>
 </p>
 
+<p align="center"><b>Neu in 2.0: neues Aussehen.</b> wtWin und wtTux nutzen die Bedienelemente ihres Systems (Windows 11 bzw. GNOME klassisch, umschaltbar), mit farbigen Symbolen, cremefarbenem Grund, weißen Karten und Personenkästen in der Farbe des Geschlechts. Die Familienansicht ist neu aufgebaut, die Personenkarte im Navigator zeigt die Lebensdaten als Tabelle. Handy und Tablet übernehmen die Farben; im Querformat bleibt am Handy mehr Platz für den Baum, am Tablet stehen Suche und Start zweispaltig. Dazu: Datum mit berechnet, geschätzt und von – bis.</p>
+
 <p align="center"><b>Neu in 1.66: Baum nach Familien, DNA ausgebaut.</b> Kinder und Geschwister hängen im Baum an der Mitte der Ehe ihrer Eltern; bei mehreren Ehen stehen die Kinder jeder Ehe unter ihren Eltern, ohne Kreuzungen. DNA zeigt eine Einschätzung des Verwandtschaftsgrads, gemeinsame Treffer, Y-STR und WikiTree, am PC zusätzlich Gruppen, Chromosomen-Karte und alte DNA; der Stammbaum auf diesem PC bringt das DNA-Modul mit. Dazu drei neue Prüfregeln, Ortsbilder aus Wikimedia Commons (PC) und ein Passwortfeld, das das letzte Zeichen kurz zeigt.</p>
 
 <p align="center"><b>Neu in 1.65: Eltern als Paar im Baum.</b> Vater und Mutter stehen in wtAnd und in der Ansicht „Baum im Mittelpunkt“ immer nebeneinander, mit Ehelinie, auch weiter oben; die Vorfahren des Vaters wachsen nach links, die der Mutter nach rechts. Bisher rückten die Eltern bei vielen Generationen, Geschwistern oder Cousins weit auseinander.</p>

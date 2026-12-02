@@ -1,0 +1,1 @@
+Nuevo aspecto: casillas del árbol rellenas con el color del sexo, fondo crema en modo claro, cabecera del perfil con degradado, lista de búsqueda a rayas. Teléfono en horizontal: barras planas, más espacio para el árbol. Tableta en horizontal: búsqueda e inicio en dos columnas. Fechas: precisión también calculada, estimada y de – a; un día que no existe se avisa al instante.

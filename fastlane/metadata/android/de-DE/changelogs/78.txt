@@ -1,0 +1,1 @@
+Neues Aussehen: Kästen im Baum in der Farbe des Geschlechts gefüllt, cremefarbener Grund im hellen Modus, Profilkopf mit Farbverlauf, gestreifte Suchliste. Querformat am Handy: flache Leisten, mehr Platz für den Baum. Tablet quer: Suche und Start zweispaltig. Datum: Genauigkeit auch berechnet, geschätzt und von – bis; ein Tag, den es nicht gibt, wird gleich gemeldet.

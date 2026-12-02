@@ -1,0 +1,1 @@
+New look: boxes in the tree filled in the colour of the sex, cream background in light mode, profile header with a colour gradient, striped search list. Phone in landscape: flat bars, more room for the tree. Tablet in landscape: search and start page in two columns. Dates: precision also calculated, estimated and from – to; a day that does not exist is reported at once.
