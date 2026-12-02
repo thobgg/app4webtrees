@@ -15,6 +15,7 @@ import de.bgghome.webtrees.nativ.ui.Screen
 import de.bgghome.webtrees.nativ.ui.Section
 import de.bgghome.webtrees.nativ.ui.WtTheme
 import de.bgghome.webtrees.nativ.ui.openPerson
+import de.bgghome.webtrees.nativ.ui.search
 import de.bgghome.webtrees.nativ.ui.select
 import de.bgghome.webtrees.nativ.ui.setRoot
 import de.bgghome.webtrees.nativ.ui.setSection
@@ -65,21 +66,33 @@ class HandyBildErzeugen {
             val dichte = masse.getOrNull(2)?.toFloat() ?: 2f
             val bw = (masse[0].toInt() * dichte).toInt(); val bh = (masse[1].toInt() * dichte).toInt()
             val ansichten = (System.getenv("WT_ANSICHT") ?: "start baum person suche").split(' ').filter(String::isNotBlank)
-            for (ansicht in ansichten) {
+            // Eine Ansicht ist "name", "name@x:y" (nach dem Aufbau dort tippen, in dp) oder "suche=Wort"; Dateiname mit laufender Nummer
+            val nurHell = System.getenv("WT_NURHELL") == "1"
+            ansichten.forEachIndexed { nr, eintrag ->
+                val ansicht = eintrag.substringBefore('@').substringBefore('=')
+                val tipp = eintrag.substringAfter('@', "").takeIf { it.isNotEmpty() }?.split(':')?.map { it.toFloat() * dichte }
                 when (ansicht) {
                     "start" -> vm.setSection(Section.Home)
                     "baum" -> { vm.setSection(Section.Tree); vm.setRoot(xref) }
                     "person" -> { vm.setSection(Section.Tree); vm.openPerson(xref, false) }
-                    "suche" -> { vm.setSection(Section.Search); vm.select(xref) }
+                    "suche" -> { vm.setSection(Section.Search); vm.search(eintrag.substringAfter('=', "")); vm.select(xref) }
                     "fotos" -> vm.setSection(Section.Photos)
                 }
                 Thread.sleep(3000)
-                for (dunkel in listOf(false, true)) {
+                for (dunkel in if (nurHell) listOf(false) else listOf(false, true)) {
                     ImageComposeScene(width = bw, height = bh, density = Density(dichte)) {
                         WtTheme(dark = dunkel) { AppRoot(vm) }
                     }.use { scene ->
                         scene.render(); (1..80).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
-                        File(ziel, "handy-$ansicht-${if (dunkel) "dunkel" else "hell"}.png").writeBytes(scene.render(4_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                        var zeit = 4_100_000_000L
+                        if (tipp != null) {
+                            val ort = androidx.compose.ui.geometry.Offset(tipp[0], tipp[1])
+                            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, ort)
+                            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, ort)
+                            (1..120).forEach { scene.render(zeit + it * 50_000_000L); Thread.sleep(60) }
+                            zeit += 6_100_000_000L
+                        }
+                        File(ziel, "handy-${nr + 1}-$ansicht-${if (dunkel) "dunkel" else "hell"}.png").writeBytes(scene.render(zeit).encodeToData(EncodedImageFormat.PNG)!!.bytes)
                     }
                 }
             }
