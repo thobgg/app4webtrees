@@ -79,7 +79,7 @@
 <p align="center"><b>Neu in 1.26: der Stammbaum auf dem PC – ohne Server.</b> wtWin (unter Linux wtTux) installieren, GEDCOM-Datei aus dem bisherigen Programm wählen – fertig. Kein Server, kein Passwort, kein Internet; webtrees läuft unsichtbar im Hintergrund.</p>
 
 <p align="center">
-  <img src="docs/screenshots/windows-navigator.jpg" alt="wtWin unter Windows: Navigator mit Heinrich Falkenrath, Kindern und vier Generationen Vorfahren" width="100%">
+  <img src="docs/screenshots/windows-navigator.jpg" alt="wtWin: Navigator mit Heinrich Falkenrath, Kindern und vier Generationen Vorfahren" width="100%">
   <br><b>wtWin unter Windows</b> – derselbe Stammbaum wie in wtAnd, aufgebaut wie ein klassisches Genealogie-Programm.
 </p>
 

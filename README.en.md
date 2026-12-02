@@ -79,7 +79,7 @@
 <p align="center"><b>New in 1.26: the family tree on your PC – no server needed.</b> Install wtWin (wtTux on Linux), choose the GEDCOM file from your previous program – done. No server, no password, no internet; webtrees runs invisibly in the background.</p>
 
 <p align="center">
-  <img src="docs/screenshots/windows-navigator.jpg" alt="wtWin on Windows: navigator with Heinrich Falkenrath, children and four generations of ancestors" width="100%">
+  <img src="docs/screenshots/windows-navigator.jpg" alt="wtWin: navigator with Heinrich Falkenrath, children and four generations of ancestors" width="100%">
   <br><b>wtWin on Windows</b> – the same family tree as in wtAnd, laid out like a classic genealogy program.
 </p>
 

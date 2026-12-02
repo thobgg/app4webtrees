@@ -42,7 +42,9 @@ class HandyBildErzeugen {
         val basis = createTempDirectory("wthandy").toFile()
         System.setProperty("wtand.lokal", basis.absolutePath)
         System.setProperty("java.util.prefs.userRoot", File(basis, "prefs").absolutePath)
-        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten(System.getenv("WT_TITEL") ?: "falkenrath", ged)
+        // Das Archiv braucht sein Modul: die ZIPs liegen neben dem von webtrees
+        fun modul(anfang: String) = zip.parentFile.listFiles { f -> f.name.startsWith(anfang) && f.name.endsWith(".zip") }?.firstOrNull()
+        val (server, zugang) = LokaleEinrichtung(php, zip, api, modul("sammlungen"), modul("dna4webtrees")).einrichten(System.getenv("WT_TITEL") ?: "falkenrath", ged)
         System.getenv("WT_MEDIEN")?.let(::File)?.let { quelle ->
             basis.walkTopDown().firstOrNull { it.name == "config.ini.php" }?.parentFile?.let { daten -> quelle.copyRecursively(File(daten, "media").apply { mkdirs() }, overwrite = true) }
         }
@@ -66,11 +68,12 @@ class HandyBildErzeugen {
             val dichte = masse.getOrNull(2)?.toFloat() ?: 2f
             val bw = (masse[0].toInt() * dichte).toInt(); val bh = (masse[1].toInt() * dichte).toInt()
             val ansichten = (System.getenv("WT_ANSICHT") ?: "start baum person suche").split(' ').filter(String::isNotBlank)
-            // Eine Ansicht ist "name", "name@x:y" (nach dem Aufbau dort tippen, in dp) oder "suche=Wort"; Dateiname mit laufender Nummer
+            // Eine Ansicht ist "name", "name@x:y" (nach dem Aufbau dort tippen, in dp; mehrere mit "+": "fotos@96:200+300:80"),
+            // "name@x:y1>y2" (von y1 nach y2 ziehen, rollt die Liste) oder "suche=Wort"; Dateiname mit laufender Nummer
             val nurHell = System.getenv("WT_NURHELL") == "1"
             ansichten.forEachIndexed { nr, eintrag ->
                 val ansicht = eintrag.substringBefore('@').substringBefore('=')
-                val tipp = eintrag.substringAfter('@', "").takeIf { it.isNotEmpty() }?.split(':')?.map { it.toFloat() * dichte }
+                val gesten = eintrag.substringAfter('@', "").takeIf { it.isNotEmpty() }?.split('+').orEmpty()
                 when (ansicht) {
                     "start" -> vm.setSection(Section.Home)
                     "baum" -> { vm.setSection(Section.Tree); vm.setRoot(xref) }
@@ -85,10 +88,16 @@ class HandyBildErzeugen {
                     }.use { scene ->
                         scene.render(); (1..80).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
                         var zeit = 4_100_000_000L
-                        if (tipp != null) {
-                            val ort = androidx.compose.ui.geometry.Offset(tipp[0], tipp[1])
-                            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, ort)
-                            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, ort)
+                        for (geste in gesten) {
+                            val x = geste.substringBefore(':').toFloat() * dichte
+                            val ys = geste.substringAfter(':').split('>').map { it.toFloat() * dichte }
+                            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(x, ys[0]))
+                            if (ys.size > 1) (1..12).forEach { i ->
+                                zeit += 16_000_000L
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(x, ys[0] + (ys[1] - ys[0]) * i / 12f))
+                                scene.render(zeit)
+                            }
+                            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, androidx.compose.ui.geometry.Offset(x, ys.last()))
                             (1..120).forEach { scene.render(zeit + it * 50_000_000L); Thread.sleep(60) }
                             zeit += 6_100_000_000L
                         }

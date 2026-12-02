@@ -72,6 +72,8 @@ class HauptfensterBildErzeugen {
             // Anmeldung gleichzeitig ohne Sitzung los, Cookie und Formular-Token stammen dann aus zwei Sitzungen.
             kotlinx.coroutines.runBlocking { plat.client.login(zugang.benutzer, zugang.passwort) }
             plat.settings.userName = zugang.benutzer
+            // Bilder des Servers laden wie das Programm selbst (mit der angemeldeten Sitzung)
+            coil3.SingletonImageLoader.setSafe { context -> de.bgghome.webtrees.nativ.ui.wtImageLoader(context, plat.client) }
             val vm = AppViewModel(plat)
             var w = 0
             while ((vm.state.value.screen != Screen.Main || vm.state.value.busy) && w++ < 300) Thread.sleep(100)
