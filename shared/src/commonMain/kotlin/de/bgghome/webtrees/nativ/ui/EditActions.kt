@@ -240,6 +240,21 @@ fun AppViewModel.setPedigree(family: String, elternteil: String, pedigree: Strin
     client.link(tree, de.bgghome.webtrees.nativ.api.LinkRequest(xref, "child", elternteil, family, pedigree = pedigree))
 }
 
+/**
+ * Weiteren Namen anlegen und gleich an die erste Stelle setzen - der erste Name ist der, den webtrees in Listen und Tafeln
+ * zeigt. Die Route Fact liefert die Kennung nicht zurück: der eine Name, den es vorher nicht gab, ist der neue.
+ */
+fun AppViewModel.saveNameAlsHauptname(request: FactRequest) = write(Res.string.msg_saved) { tree, xref ->
+    suspend fun namen() = client.individual(tree, xref).facts.filter { it.tag == "NAME" }.map { it.id }
+    val vorher = namen().toSet()
+    val gespeichert = client.saveFact(tree, xref, request)
+    val neu = namen().filter { it !in vorher }.singleOrNull()
+    if (neu == null) gespeichert else client.reorder(tree, xref, "names", listOf(neu)).let { gespeichert.copy(pending = gespeichert.pending || it.pending) }
+}
+
+/** Einen vorhandenen Namen an die erste Stelle setzen (Route Reorder, ab API-Stufe 30); die übrigen behalten ihre Reihenfolge. */
+fun AppViewModel.hauptname(factId: String) = write(Res.string.msg_saved) { tree, xref -> client.reorder(tree, xref, "names", listOf(factId)) }
+
 /** Vorhandene Person als Verwandten anfuegen (Route Link) - statt eine neue anzulegen. */
 fun AppViewModel.linkRelative(request: de.bgghome.webtrees.nativ.api.LinkRequest) = write(Res.string.msg_person_linked) { tree, _ ->
     client.link(tree, request)

@@ -87,7 +87,7 @@ class DialogBildErzeugen {
         for (b in bausaetze) {
             if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
             for ((name, inhalt) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
-                "name" to { FactDialog(null, emptyList(), null, onDismiss = {}, onSave = {}, neuerName = true, namensarten = arten) },
+                "name" to { FactDialog(null, emptyList(), null, onDismiss = {}, onSave = {}, neuerName = true, namensarten = arten, onSaveAlsHauptname = {}) },
                 "tod" to { FactDialog(tod, emptyList(), null, onDismiss = {}, onSave = {}, ursacheAlter = true) },
             )) {
                 ImageComposeScene(width = 760, height = 760, density = Density(1f)) {

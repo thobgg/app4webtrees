@@ -108,7 +108,12 @@ fun FactDialog(
     namensarten: List<de.bgghome.webtrees.nativ.api.Wahlwert> = emptyList(),
     /** Felder Todesursache und Alter (2 CAUS, 2 AGE) an Ereignissen einer Person - Server ab API-Stufe 48. */
     ursacheAlter: Boolean = false,
+    /** Neuer Name: Speichern mit Haken "Als Hauptnamen" - der Name kommt an die erste Stelle; null = kein Haken. */
+    onSaveAlsHauptname: ((FactRequest) -> Unit)? = null,
+    /** Vorhandener Name, der nicht an erster Stelle steht: ihn zum Hauptnamen machen; null = kein Knopf. */
+    onHauptname: (() -> Unit)? = null,
 ) {
+    var alsHauptname by remember { mutableStateOf(false) }
     var tag by remember { mutableStateOf(tags.firstOrNull()) }
     var tagMenu by remember { mutableStateOf(false) }
     // Die seltenen Ereignisarten (common = false) stehen hinter "Weitere …" - die Liste bleibt kurz, bis man sie braucht.
@@ -190,6 +195,15 @@ fun FactDialog(
                             listOfNotNull((alteArt to fact?.typeLabel.orEmpty().ifBlank { fact?.type.orEmpty() }).takeIf { alteArt.isNotEmpty() && namensarten.none { a -> a.value.uppercase() == alteArt } })
                         ChipRow(arten, art) { art = it }
                     }
+                    if (neuerName && onSaveAlsHauptname != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = alsHauptname, onCheckedChange = { alsHauptname = it })
+                            Text(stringResource(Res.string.name_main_check), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    if (!neuerName && onHauptname != null) {
+                        TextButton(onClick = onHauptname) { Text(stringResource(Res.string.name_make_main)) }
+                    }
                     if (neuerName) {
                         Text(stringResource(Res.string.name_add_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else if (namensteileSchreibbar) {
@@ -255,7 +269,9 @@ fun FactDialog(
                     val speichern: (FactRequest) -> Unit = { r -> if (zitat != null && onSaveMitZitat != null) onSaveMitZitat(r, zitat) else onSave(r) }
                     speichern(
                         if (neuerName) {
-                            FactRequest(tag = "NAME", value = name.gedcom(), type = art.ifEmpty { null })
+                            val anfrage = FactRequest(tag = "NAME", value = name.gedcom(), type = art.ifEmpty { null })
+                            if (alsHauptname && onSaveAlsHauptname != null) { onSaveAlsHauptname(anfrage); return@DialogKnopf }
+                            anfrage
                         } else if (fact == null) {
                             FactRequest(
                                 cause = ursache.trim().takeIf { ursacheAlter && it.isNotEmpty() },

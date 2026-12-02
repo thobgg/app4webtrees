@@ -488,6 +488,7 @@ internal fun ProfileDialogs(
         ProfileDialog.NewName -> FactDialog(
             fact = null, tags = emptyList(), suggestPlaces = null, onDismiss = onDismiss, onSave = { onDismiss(); viewModel.saveFact(it) },
             neuerName = true, namensarten = state.nameTypes,
+            onSaveAlsHauptname = { onDismiss(); viewModel.saveNameAlsHauptname(it) },
         )
 
         is ProfileDialog.Pedigree -> {
@@ -523,6 +524,9 @@ internal fun ProfileDialogs(
             typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE),
             namensteileSchreibbar = state.info.hat(de.bgghome.webtrees.nativ.api.API_NAME_PARTS_WRITE),
             namensarten = state.nameTypes, ursacheAlter = stufe48 && dialog.record == null,
+            // Ein Name, der nicht an erster Stelle steht, lässt sich zum Hauptnamen machen (Umsortieren ab API-Stufe 30)
+            onHauptname = if (dialog.fact.tag == "NAME" && dialog.record == null && viewModel.tasksSupported && detail.facts.firstOrNull { it.tag == "NAME" }?.id != dialog.fact.id)
+                ({ onDismiss(); viewModel.hauptname(dialog.fact.id) }) else null,
             quellen = quellen, onSaveMitZitat = { r, z -> onDismiss(); viewModel.saveFactMitZitat(r, dialog.record, z) },
         )
 

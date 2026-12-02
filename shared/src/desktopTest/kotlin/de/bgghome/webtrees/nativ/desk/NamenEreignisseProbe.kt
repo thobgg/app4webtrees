@@ -55,6 +55,12 @@ class NamenEreignisseProbe {
             assertEquals(listOf("BIRTH", "MARRIED"), zwei.map { it.type.uppercase() })
             assertEquals("Probename", zwei[1].nameParts?.surname)
             assertTrue(!zwei[1].typeLabel.isNullOrBlank())
+            // Den weiteren Namen an die erste Stelle setzen (Hauptname) und wieder zurück
+            c.reorder(tree, "I4", "names", listOf(zwei[1].id))
+            assertEquals(listOf("MARRIED", "BIRTH"), namen().map { it.type.uppercase() })
+            assertEquals("Probename", c.individual(tree, "I4").person.surname)
+            c.reorder(tree, "I4", "names", listOf(zwei[0].id))
+            assertEquals(listOf("BIRTH", "MARRIED"), namen().map { it.type.uppercase() })
             c.deleteFact(tree, "I4", zwei[1].id)
             c.saveFact(tree, "I4", FactRequest(factId = namen().first().id, type = ""))
             assertEquals(listOf(""), namen().map { it.type })

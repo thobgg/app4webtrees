@@ -2152,7 +2152,7 @@
     <string name="name_add">Weiterer Name</string>
     <string name="name_add_title">Weiterer Name</string>
     <string name="name_type">Art des Namens</string>
-    <string name="name_add_hint">Zum Beispiel der Geburtsname neben dem Ehenamen. Der neue Name steht nach dem bisherigen; welcher Name was ist, sagt die Art.</string>
+    <string name="name_add_hint">Zum Beispiel der Geburtsname neben dem Ehenamen. Der Hauptname steht an erster Stelle; ihn zeigen Listen und Tafeln.</string>
     <string name="fact_more_types">Weitere …</string>
     <string name="fact_group_circumstances">Umstände</string>
     <string name="fact_cause_death">Todesursache</string>
@@ -2162,4 +2162,6 @@
     <string name="pedigree_title">Verhältnis zu den Eltern</string>
     <string name="pedigree_line">Verhältnis zu den Eltern: %1$s</string>
     <string name="action_change">Ändern</string>
+    <string name="name_main_check">Als Hauptnamen an die erste Stelle setzen</string>
+    <string name="name_make_main">Als Hauptnamen setzen</string>
 </resources>

@@ -2152,7 +2152,7 @@
     <string name="name_add">Autre nom</string>
     <string name="name_add_title">Autre nom</string>
     <string name="name_type">Type de nom</string>
-    <string name="name_add_hint">Par exemple le nom de naissance à côté du nom d’épouse. Le nouveau nom vient après l’existant ; le type indique lequel est lequel.</string>
+    <string name="name_add_hint">Par exemple le nom de naissance à côté du nom d’épouse. Le nom principal vient en premier ; les listes et les arbres l’affichent.</string>
     <string name="fact_more_types">Autres …</string>
     <string name="fact_group_circumstances">Circonstances</string>
     <string name="fact_cause_death">Cause du décès</string>
@@ -2162,4 +2162,6 @@
     <string name="pedigree_title">Lien avec les parents</string>
     <string name="pedigree_line">Lien avec les parents : %1$s</string>
     <string name="action_change">Modifier</string>
+    <string name="name_main_check">Placer en premier comme nom principal</string>
+    <string name="name_make_main">Définir comme nom principal</string>
 </resources>

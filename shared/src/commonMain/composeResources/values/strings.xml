@@ -2157,7 +2157,7 @@
     <string name="name_add">Further name</string>
     <string name="name_add_title">Further name</string>
     <string name="name_type">Type of name</string>
-    <string name="name_add_hint">For example the birth name next to the married name. The new name comes after the existing one; the type says which name is which.</string>
+    <string name="name_add_hint">For example the birth name next to the married name. The main name comes first; lists and charts show it.</string>
     <string name="fact_more_types">More …</string>
     <string name="fact_group_circumstances">Circumstances</string>
     <string name="fact_cause_death">Cause of death</string>
@@ -2167,4 +2167,6 @@
     <string name="pedigree_title">Relationship to parents</string>
     <string name="pedigree_line">Relationship to parents: %1$s</string>
     <string name="action_change">Change</string>
+    <string name="name_main_check">Put first as the main name</string>
+    <string name="name_make_main">Make main name</string>
 </resources>
