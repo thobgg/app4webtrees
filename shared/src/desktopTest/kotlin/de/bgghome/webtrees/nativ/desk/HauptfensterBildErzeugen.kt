@@ -56,6 +56,8 @@ class HauptfensterBildErzeugen {
         // WT_GED: eine andere GEDCOM-Datei (etwa der Demo-Baum mit Hoefen), WT_MEDIEN: Ordner mit deren Bildern
         val ged = System.getenv("WT_GED")?.let(::File) ?: File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
         ziel.mkdirs()
+        // Sprache der Oberflaeche fuer Bilder der englischen Seiten: WT_SPRACHE=en
+        System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)); de.bgghome.webtrees.nativ.Sprache.setzen(it) }
         val basis = createTempDirectory("wthaupt").toFile()
         System.setProperty("wtand.lokal", basis.absolutePath)
         System.setProperty("java.util.prefs.userRoot", File(basis, "prefs").absolutePath)
