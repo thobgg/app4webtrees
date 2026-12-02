@@ -30,6 +30,16 @@ import kotlin.test.Test
  * Tablet quer etwa 1280:800:1.5), WT_ANSICHT="start baum person suche fotos".
  */
 class HandyBildErzeugen {
+    private class Speicher : de.bgghome.webtrees.nativ.data.Ablage {
+        private val m = mutableMapOf<String, Any?>()
+        override fun getString(key: String, default: String?) = m[key] as? String ?: default
+        override fun putString(key: String, value: String?) { m[key] = value }
+        override fun getBoolean(key: String, default: Boolean) = m[key] as? Boolean ?: default
+        override fun putBoolean(key: String, value: Boolean) { m[key] = value }
+        override fun alle() = m.filterValues { it is String }.mapValues { it.value as String }
+        override fun leeren() = m.clear()
+    }
+
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun erzeugen() {
@@ -69,7 +79,8 @@ class HandyBildErzeugen {
             val bw = (masse[0].toInt() * dichte).toInt(); val bh = (masse[1].toInt() * dichte).toInt()
             val ansichten = (System.getenv("WT_ANSICHT") ?: "start baum person suche").split(' ').filter(String::isNotBlank)
             // Eine Ansicht ist "name", "name@x:y" (nach dem Aufbau dort tippen, in dp; mehrere mit "+": "fotos@96:200+300:80"),
-            // "name@x:y1>y2" (von y1 nach y2 ziehen, rollt die Liste) oder "suche=Wort"; Dateiname mit laufender Nummer
+            // "name@x:y^n" (Mausrad n Rasten: rollt Listen, verkleinert den Baum; negativ = hinauf/groesser), "suche=Wort" oder
+            // "nachricht" (legt eine Nachricht an und zeigt den Start); Dateiname mit laufender Nummer
             val nurHell = System.getenv("WT_NURHELL") == "1"
             ansichten.forEachIndexed { nr, eintrag ->
                 val ansicht = eintrag.substringBefore('@').substringBefore('=')
@@ -80,6 +91,25 @@ class HandyBildErzeugen {
                     "person" -> { vm.setSection(Section.Tree); vm.openPerson(xref, false) }
                     "suche" -> { vm.setSection(Section.Search); vm.search(eintrag.substringAfter('=', "")); vm.select(xref) }
                     "fotos" -> vm.setSection(Section.Photos)
+                    "nachricht" -> {
+                        // Im frisch eingerichteten Stammbaum gibt es nur ein Konto, und niemand nimmt Nachrichten an: ein zweites Konto
+                        // anlegen, beiden das interne Postfach geben, als das zweite Konto eine Nachricht an das erste schicken
+                        val db = basis.walkTopDown().first { it.isFile && it.name == "webtrees.sqlite" }
+                        val code = "\$p = new PDO('sqlite:' . \$argv[1]);" +
+                            "\$p->prepare('INSERT INTO wt_user (user_name, real_name, email, password) VALUES (?, ?, ?, ?)')->execute(['test', 'Test User', 'test@example.org', password_hash(\$argv[2], PASSWORD_DEFAULT)]);" +
+                            "\$id = \$p->lastInsertId();" +
+                            "foreach (['verified' => '1', 'verified_by_admin' => '1', 'language' => 'de'] as \$k => \$v) \$p->prepare('INSERT INTO wt_user_setting (user_id, setting_name, setting_value) VALUES (?, ?, ?)')->execute([\$id, \$k, \$v]);" +
+                            "foreach (\$p->query('SELECT gedcom_id FROM wt_gedcom WHERE gedcom_id > 0')->fetchAll(PDO::FETCH_COLUMN) as \$g) \$p->prepare('INSERT INTO wt_user_gedcom_setting (user_id, gedcom_id, setting_name, setting_value) VALUES (?, ?, ?, ?)')->execute([\$id, \$g, 'canedit', 'access']);" +
+                            "foreach (\$p->query('SELECT user_id FROM wt_user')->fetchAll(PDO::FETCH_COLUMN) as \$u) \$p->prepare('INSERT OR REPLACE INTO wt_user_setting (user_id, setting_name, setting_value) VALUES (?, ?, ?)')->execute([\$u, 'contactmethod', 'messaging']);"
+                        check(ProcessBuilder(php.absolutePath, "-r", code, db.absolutePath, "Test-Konto-4711").inheritIO().start().waitFor() == 0) { "Testkonto nicht angelegt" }
+                        kotlinx.coroutines.runBlocking {
+                            val zweiter = de.bgghome.webtrees.nativ.api.WtClient(Speicher(), Speicher(), "wtAnd/dev (Bild)").apply { baseUrl = server.adresse; klartextUeberall = true }
+                            zweiter.login("test", "Test-Konto-4711")
+                            zweiter.sendMessage(vm.state.value.tree!!.name, de.bgghome.webtrees.nativ.api.MessageRequest(
+                                listOf(zugang.benutzer), "Georg Mohwinkel I130", "Hast du die Taufe von Georg schon im Kirchenbuch Bienenbüttel gefunden?"))
+                        }
+                        vm.refresh(); vm.setSection(Section.Home)
+                    }
                 }
                 Thread.sleep(3000)
                 for (dunkel in if (nurHell) listOf(false) else listOf(false, true)) {
@@ -90,6 +120,19 @@ class HandyBildErzeugen {
                         var zeit = 4_100_000_000L
                         for (geste in gesten) {
                             val x = geste.substringBefore(':').toFloat() * dichte
+                            if ('^' in geste) {
+                                val y = geste.substringAfter(':').substringBefore('^').toFloat() * dichte
+                                val rasten = geste.substringAfter('^').toInt()
+                                repeat(kotlin.math.abs(rasten)) {
+                                    zeit += 60_000_000L
+                                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, androidx.compose.ui.geometry.Offset(x, y),
+                                        scrollDelta = androidx.compose.ui.geometry.Offset(0f, if (rasten > 0) 1f else -1f))
+                                    scene.render(zeit)
+                                }
+                                (1..60).forEach { scene.render(zeit + it * 50_000_000L); Thread.sleep(50) }
+                                zeit += 3_100_000_000L
+                                continue
+                            }
                             val ys = geste.substringAfter(':').split('>').map { it.toFloat() * dichte }
                             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(x, ys[0]))
                             if (ys.size > 1) (1..12).forEach { i ->
