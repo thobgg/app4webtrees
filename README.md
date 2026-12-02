@@ -286,11 +286,11 @@ thematischen Sammlungen und dem freien Bestand; der Betrachter mit Kneifzoom und
 | - | - | - | - |
 | <img src="docs/screenshots/handy-fotos.png" alt="Fotos des Baums" width="190"> | <img src="docs/screenshots/handy-fotos-dicht.png" alt="dichtes Raster" width="190"> | <img src="docs/screenshots/handy-sammlung.png" alt="Sammlung mit Kennzeichen" width="190"> | <img src="docs/screenshots/handy-betrachter.png" alt="Betrachter" width="190"> |
 
-**Start, Suche, Dokumente, Tablet.**
+**Start, Suche, Nachrichten, Tablet.**
 
-| Start | Suche | PDF | Tablet |
+| Start | Suche | Nachrichten | Tablet |
 | - | - | - | - |
-| <img src="docs/screenshots/handy-start.png" alt="Start mit Jahrestagen" width="190"> | <img src="docs/screenshots/handy-suche.png" alt="Suche" width="190"> | <img src="docs/screenshots/handy-pdf.png" alt="PDF-Betrachter" width="190"> | <img src="docs/screenshots/tablet-baum.png" alt="Baum und Profil nebeneinander" width="190"> |
+| <img src="docs/screenshots/handy-start.png" alt="Start mit Jahrestagen" width="190"> | <img src="docs/screenshots/handy-suche.png" alt="Suche" width="190"> | <img src="docs/screenshots/handy-nachrichten.png" alt="Startseite mit neuer Nachricht" width="190"> | <img src="docs/screenshots/tablet-baum.png" alt="Baum und Profil nebeneinander" width="190"> |
 
 ## gedaudit: die Plausibilitätsprüfung für GEDCOM-Dateien
 

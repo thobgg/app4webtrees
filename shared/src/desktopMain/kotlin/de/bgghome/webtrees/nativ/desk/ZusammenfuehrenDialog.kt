@@ -1,5 +1,9 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import de.bgghome.webtrees.nativ.ui.fillForSex
+import de.bgghome.webtrees.nativ.ui.forSex
 import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
@@ -192,7 +196,7 @@ internal fun ZusammenfuehrenVorschau(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             KopfKarte(Modifier.weight(1f), stringResource(Res.string.desk_merge_keeps), v.person1)
-            Tipp(stringResource(Res.string.desk_merge_swap)) { TextButton(onClick = onTauschen) { Text("⇄") } }
+            Tipp(stringResource(Res.string.desk_merge_swap)) { de.bgghome.webtrees.deskui.Knopf("⇄", onTauschen) }
             KopfKarte(Modifier.weight(1f), stringResource(Res.string.desk_merge_goes), v.person2)
         }
         if (!alle) {
@@ -200,10 +204,10 @@ internal fun ZusammenfuehrenVorschau(
             val gleich = v.facts2.count { !it.link && it.same }
             if (dazu.isEmpty()) Text(stringResource(Res.string.desk_merge_adds_none, v.person2.name, v.person1.name), style = MaterialTheme.typography.bodyMedium)
             else {
-                Text(stringResource(Res.string.desk_merge_adds, v.person2.name), style = MaterialTheme.typography.labelLarge)
-                dazu.forEach { f ->
+                de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_merge_adds, v.person2.name))
+                dazu.forEachIndexed { nr, f ->
                     val an = f.id in keep2
-                    Row(Modifier.fillMaxWidth().clickable { onKeep2(f.id, !an) }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(if (nr % 2 == 1) farben.primary.copy(alpha = 0.06f) else Color.Transparent).clickable { onKeep2(f.id, !an) }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = an, onCheckedChange = { onKeep2(f.id, it) })
                         Text(f.label.ifBlank { f.tag }, Modifier.width(150.dp), style = MaterialTheme.typography.labelMedium)
                         Text(f.text.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -218,13 +222,13 @@ internal fun ZusammenfuehrenVorschau(
             }
             Text(stringResource(Res.string.desk_merge_same_hint), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         }
-        TextButton(onClick = { alle = !alle }) { Text(stringResource(if (alle) Res.string.desk_merge_show_less else Res.string.desk_merge_show_all)) }
+        de.bgghome.webtrees.deskui.Knopf(stringResource(if (alle) Res.string.desk_merge_show_less else Res.string.desk_merge_show_all), { alle = !alle }, symbol = Symbole.bild("liste"))
         HorizontalDivider(color = farben.outlineVariant)
         if (v.links.isEmpty()) Text(stringResource(Res.string.desk_merge_links_none, v.person2.name), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         else Text(stringResource(Res.string.desk_merge_links, v.person1.name, v.links.joinToString { "${it.name} (${it.xref})" }),
             style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         if (v.suggestions.isNotEmpty()) {
-            Text(stringResource(Res.string.desk_merge_suggestions), style = MaterialTheme.typography.labelLarge)
+            de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_merge_suggestions))
             v.suggestions.forEach { s ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onWeitere(s.schluessel) }) {
                     Checkbox(checked = s.schluessel in weitere, onCheckedChange = { onWeitere(s.schluessel) })
@@ -239,7 +243,13 @@ internal fun ZusammenfuehrenVorschau(
 @Composable
 private fun KopfKarte(modifier: Modifier, kopf: String, person: Person) {
     val farben = MaterialTheme.colorScheme
-    Column(modifier.border(1.dp, farben.outlineVariant).padding(horizontal = 10.dp, vertical = 6.dp)) {
+    // Karte in der Farbe des Geschlechts wie die Kaesten im Baum: gerundet, Verlauf, Schatten
+    val baum = de.bgghome.webtrees.nativ.ui.treeColors
+    val form = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    val grund = baum.fillForSex(person.sex) ?: farben.surface
+    Column(modifier.shadow(3.dp, form)
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(grund, Color.White, 0.55f), grund)), form)
+        .border(1.dp, baum.forSex(person.sex), form).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(kopf, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
         Text(person.name + "  (" + person.xref + ")", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(person.lifespan.ifBlank { " " }, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
@@ -259,7 +269,8 @@ private fun rolle(role: String) = stringResource(when (role) {
 @Composable
 private fun Spalte(modifier: Modifier, kopf: String, person: Person, fakten: List<MergeFact>, keep: Set<String>, onKeep: (String, Boolean) -> Unit) {
     val farben = MaterialTheme.colorScheme
-    Column(modifier.border(1.dp, farben.outlineVariant).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val form = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    Column(modifier.shadow(3.dp, form).background(farben.surface, form).border(1.dp, de.bgghome.webtrees.nativ.ui.treeColors.forSex(person.sex), form).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(kopf, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
         Text(person.name + "  (" + person.xref + ")", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         person.lifespan.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant) }

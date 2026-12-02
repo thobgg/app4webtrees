@@ -287,11 +287,11 @@ collections, thematic collections and the free holdings; the viewer with pinch z
 | - | - | - | - |
 | <img src="docs/screenshots/handy-fotos.png" alt="Photos of the tree" width="190"> | <img src="docs/screenshots/handy-fotos-dicht.png" alt="dense grid" width="190"> | <img src="docs/screenshots/handy-sammlung.png" alt="Collection with badges" width="190"> | <img src="docs/screenshots/handy-betrachter.png" alt="Viewer" width="190"> |
 
-**Start, search, documents, tablet.**
+**Start, search, messages, tablet.**
 
-| Start | Search | PDF | Tablet |
+| Start | Search | Messages | Tablet |
 | - | - | - | - |
-| <img src="docs/screenshots/handy-start.png" alt="Start with anniversaries" width="190"> | <img src="docs/screenshots/handy-suche.png" alt="Search" width="190"> | <img src="docs/screenshots/handy-pdf.png" alt="PDF viewer" width="190"> | <img src="docs/screenshots/tablet-baum.png" alt="Tree and profile side by side" width="190"> |
+| <img src="docs/screenshots/handy-start.png" alt="Start with anniversaries" width="190"> | <img src="docs/screenshots/handy-suche.png" alt="Search" width="190"> | <img src="docs/screenshots/handy-nachrichten.png" alt="Start page with a new message" width="190"> | <img src="docs/screenshots/tablet-baum.png" alt="Tree and profile side by side" width="190"> |
 
 ## gedaudit: the plausibility check for GEDCOM files
 
