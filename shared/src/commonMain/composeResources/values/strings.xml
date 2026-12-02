@@ -2154,4 +2154,17 @@
     <string name="login_password_show">Show password</string>
     <string name="login_password_hide">Hide password</string>
     <string name="desk_place_image_take">Use as place picture</string>
+    <string name="name_add">Further name</string>
+    <string name="name_add_title">Further name</string>
+    <string name="name_type">Type of name</string>
+    <string name="name_add_hint">For example the birth name next to the married name. The new name comes after the existing one; the type says which name is which.</string>
+    <string name="fact_more_types">More …</string>
+    <string name="fact_group_circumstances">Circumstances</string>
+    <string name="fact_cause_death">Cause of death</string>
+    <string name="fact_cause">Cause</string>
+    <string name="fact_age">Age</string>
+    <string name="fact_age_hint">e.g. 72 or 72 y 3 m; also “child” or “stillborn”</string>
+    <string name="pedigree_title">Relationship to parents</string>
+    <string name="pedigree_line">Relationship to parents: %1$s</string>
+    <string name="action_change">Change</string>
 </resources>

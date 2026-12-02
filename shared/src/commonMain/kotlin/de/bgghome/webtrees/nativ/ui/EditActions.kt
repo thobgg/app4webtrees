@@ -232,6 +232,14 @@ fun AppViewModel.deletePerson(xref: String) {
     }
 }
 
+/**
+ * Verhältnis der gewählten Person zu ihren Eltern setzen (2 PEDI an ihrer Verknüpfung zur Familie, ab API-Stufe 48):
+ * BIRTH, ADOPTED, FOSTER ... oder "" für keine Angabe. [elternteil] ist Vater oder Mutter dieser Familie.
+ */
+fun AppViewModel.setPedigree(family: String, elternteil: String, pedigree: String) = write(Res.string.msg_saved) { tree, xref ->
+    client.link(tree, de.bgghome.webtrees.nativ.api.LinkRequest(xref, "child", elternteil, family, pedigree = pedigree))
+}
+
 /** Vorhandene Person als Verwandten anfuegen (Route Link) - statt eine neue anzulegen. */
 fun AppViewModel.linkRelative(request: de.bgghome.webtrees.nativ.api.LinkRequest) = write(Res.string.msg_person_linked) { tree, _ ->
     client.link(tree, request)

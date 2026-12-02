@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,6 +80,12 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, onDismiss: 
     )
 }
 
+/** Ereignisse einer Person, bei denen ein Alter üblich ist (2 AGE) - nicht Geburt, nicht Merkmale wie Beruf oder Religion. */
+private val MIT_ALTER = setOf(
+    "DEAT", "BURI", "CREM", "CHR", "BAPM", "CONF", "FCOM", "ADOP", "EMIG", "IMMI", "NATU", "GRAD", "RETI", "CENS", "EVEN",
+    "ORDN", "BARM", "BASM", "BLES", "CHRA", "WILL", "PROB",
+)
+
 /** fact == null: neues Ereignis (mit Auswahl der Art), sonst Aendern. */
 @Composable
 fun FactDialog(
@@ -95,9 +102,22 @@ fun FactDialog(
     onSaveMitZitat: ((FactRequest, CitationRequest) -> Unit)? = null,
     /** Server ab API-Stufe 46: Namensteile (NPFX, GIVN, NICK, SPFX, SURN, NSFX, _RUFNAME) einzeln zeigen und schreiben. */
     namensteileSchreibbar: Boolean = false,
+    /** Statt eines Ereignisses einen weiteren Namen anlegen (Geburtsname, Ehename ...); [tags] bleibt dann ungenutzt. */
+    neuerName: Boolean = false,
+    /** Arten eines Namens von webtrees (2 TYPE), Server ab API-Stufe 48; leer = keine Auswahl der Art. */
+    namensarten: List<de.bgghome.webtrees.nativ.api.Wahlwert> = emptyList(),
+    /** Felder Todesursache und Alter (2 CAUS, 2 AGE) an Ereignissen einer Person - Server ab API-Stufe 48. */
+    ursacheAlter: Boolean = false,
 ) {
     var tag by remember { mutableStateOf(tags.firstOrNull()) }
     var tagMenu by remember { mutableStateOf(false) }
+    // Die seltenen Ereignisarten (common = false) stehen hinter "Weitere …" - die Liste bleibt kurz, bis man sie braucht.
+    var weitereOffen by remember { mutableStateOf(false) }
+    val istName = neuerName || fact?.tag == "NAME"
+    val alteArt = fact?.type.orEmpty().trim().uppercase()
+    var art by remember(fact) { mutableStateOf(alteArt) }
+    var ursache by remember(fact) { mutableStateOf(fact?.cause.orEmpty()) }
+    var alter by remember(fact) { mutableStateOf(fact?.age.orEmpty()) }
     var value by remember { mutableStateOf(fact?.value.orEmpty()) }
     val date = rememberDateInput(gedcom = fact?.date?.gedcom.orEmpty(), displayText = fact?.date?.text.orEmpty())
     var place by remember { mutableStateOf(fact?.place?.name.orEmpty()) }
@@ -125,14 +145,14 @@ fun FactDialog(
     var seite by remember { mutableStateOf("") }
     val quelleGewaehlt = if (textQuelle) freitext.isNotBlank() else quelle.isNotBlank()
 
-    val isNameOrNote = fact?.tag == "NAME" || fact?.tag == "NOTE" || (fact == null && tag?.tag == "NOTE")
+    val isNameOrNote = istName || fact?.tag == "NOTE" || (fact == null && tag?.tag == "NOTE")
 
     WtAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(fact?.label ?: stringResource(Res.string.fact_new)) },
+        title = { Text(fact?.label ?: stringResource(if (neuerName) Res.string.name_add_title else Res.string.fact_new)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (fact == null) {
+                if (fact == null && !neuerName) {
                     val teile = LocalDeskTeile.current
                     if (teile != null) DeskGruppe(stringResource(Res.string.desk_col_event))
                     @Composable fun wahl() = Box {
@@ -141,19 +161,38 @@ fun FactDialog(
                             Text(tag?.label ?: stringResource(Res.string.fact_choose_type))
                         }
                         DropdownMenu(expanded = tagMenu, onDismissRequest = { tagMenu = false }) {
-                            tags.forEach { option ->
+                            val (haeufig, selten) = tags.partition { it.common }
+                            haeufig.forEach { option ->
                                 DropdownMenuItem(text = { Text(option.label) }, onClick = { tag = option; tagMenu = false })
+                            }
+                            if (selten.isNotEmpty() && !weitereOffen) {
+                                HorizontalDivider()
+                                DropdownMenuItem(text = { Text(stringResource(Res.string.fact_more_types)) }, onClick = { weitereOffen = true })
+                            } else if (selten.isNotEmpty()) {
+                                HorizontalDivider()
+                                selten.forEach { option ->
+                                    DropdownMenuItem(text = { Text(option.label) }, onClick = { tag = option; tagMenu = false })
+                                }
                             }
                         }
                     }
                     if (teile != null) DeskZeile(stringResource(Res.string.fact_type_label)) { wahl() } else wahl()
                 }
                 val isNote = fact?.tag == "NOTE" || (fact == null && tag?.tag == "NOTE")
-                if (fact?.tag == "NAME") {
+                if (istName) {
                     Field(name.vornamen, { nameSetzen(name.copy(vornamen = it)) }, Res.string.field_given)
                     Field(name.familienname, { nameSetzen(name.copy(familienname = it)) }, Res.string.field_family_name)
                     Field(name.zusatz, { nameSetzen(name.copy(zusatz = it)) }, Res.string.field_name_suffix)
-                    if (namensteileSchreibbar) {
+                    if (namensarten.isNotEmpty()) {
+                        // Art des Namens aus der Liste von webtrees; eine andere gespeicherte Art bleibt wählbar, wie sie ist
+                        Text(stringResource(Res.string.name_type), style = MaterialTheme.typography.labelMedium)
+                        val arten = listOf("" to stringResource(Res.string.marr_none)) + namensarten.map { it.value.uppercase() to it.label } +
+                            listOfNotNull((alteArt to fact?.typeLabel.orEmpty().ifBlank { fact?.type.orEmpty() }).takeIf { alteArt.isNotEmpty() && namensarten.none { a -> a.value.uppercase() == alteArt } })
+                        ChipRow(arten, art) { art = it }
+                    }
+                    if (neuerName) {
+                        Text(stringResource(Res.string.name_add_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else if (namensteileSchreibbar) {
                         TextButton(onClick = { teileOffen = !teileOffen }) {
                             Text(stringResource(if (teileOffen) Res.string.name_parts_hide else Res.string.name_parts_show))
                         }
@@ -189,6 +228,12 @@ fun FactDialog(
                             de.bgghome.webtrees.nativ.data.Heiratsart.entries.map { it.name to heiratsartText(it) }
                         ChipRow(arten, typ?.name.orEmpty()) { key -> typ = de.bgghome.webtrees.nativ.data.Heiratsart.entries.firstOrNull { it.name == key } }
                     }
+                    val aktuell = fact?.tag ?: tag?.tag
+                    if (ursacheAlter && !isNote && (aktuell in MIT_ALTER || fact?.age != null || fact?.cause != null)) {
+                        DeskGruppe(stringResource(Res.string.fact_group_circumstances))
+                        if (aktuell == "DEAT" || fact?.cause != null) Field(ursache, { ursache = it }, if (aktuell == "DEAT") Res.string.fact_cause_death else Res.string.fact_cause)
+                        Field(alter, { alter = it }, Res.string.fact_age, hint = Res.string.fact_age_hint)
+                    }
                     DeskGruppe(stringResource(Res.string.fact_group_remark))
                     Field(note, { note = it }, Res.string.fact_note, minLines = 2)
                     if (quellen != null && onSaveMitZitat != null) {
@@ -203,13 +248,18 @@ fun FactDialog(
         confirmButton = {
             DialogKnopf(
                 haupt = true, text = stringResource(Res.string.action_save),
-                enabled = (fact != null || tag != null) && date.result != null && (!zitieren || quelleGewaehlt),
+                enabled = (if (neuerName) name.vornamen.isNotBlank() || name.familienname.isNotBlank() else fact != null || tag != null) &&
+                    date.result != null && (!zitieren || quelleGewaehlt),
                 onClick = {
                     val zitat = if (zitieren && quelleGewaehlt) CitationRequest(source = if (textQuelle) freitext.trim() else quelle, page = seite.trim().ifEmpty { null }) else null
                     val speichern: (FactRequest) -> Unit = { r -> if (zitat != null && onSaveMitZitat != null) onSaveMitZitat(r, zitat) else onSave(r) }
                     speichern(
-                        if (fact == null) {
+                        if (neuerName) {
+                            FactRequest(tag = "NAME", value = name.gedcom(), type = art.ifEmpty { null })
+                        } else if (fact == null) {
                             FactRequest(
+                                cause = ursache.trim().takeIf { ursacheAlter && it.isNotEmpty() },
+                                age = de.bgghome.webtrees.nativ.data.Altersangabe.zuGedcom(alter).takeIf { ursacheAlter && it.isNotEmpty() },
                                 tag = tag?.tag, value = value.trim(),
                                 date = date.result?.ifEmpty { null },
                                 place = place.trim().ifEmpty { null },
@@ -225,7 +275,13 @@ fun FactDialog(
                                 date = if (date.changed) date.result else null,
                                 place = place.trim().takeIf { it != fact.place?.name.orEmpty() },
                                 note = note.trim().takeIf { it != originalNote },
-                                type = if (typErlaubt && typ != originalTyp) typ?.let(::typSchluessel) ?: "" else null,
+                                type = when {
+                                    fact.tag == "NAME" -> art.takeIf { namensarten.isNotEmpty() && it != alteArt }
+                                    typErlaubt && typ != originalTyp -> typ?.let(::typSchluessel) ?: ""
+                                    else -> null
+                                },
+                                cause = ursache.trim().takeIf { ursacheAlter && it != fact.cause.orEmpty() },
+                                age = de.bgghome.webtrees.nativ.data.Altersangabe.zuGedcom(alter).takeIf { ursacheAlter && it != fact.age.orEmpty() },
                             )
                         }
                     )

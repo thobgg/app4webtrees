@@ -2149,4 +2149,17 @@
     <string name="login_password_show">Mostrar contraseña</string>
     <string name="login_password_hide">Ocultar contraseña</string>
     <string name="desk_place_image_take">Usar como imagen del lugar</string>
+    <string name="name_add">Otro nombre</string>
+    <string name="name_add_title">Otro nombre</string>
+    <string name="name_type">Tipo de nombre</string>
+    <string name="name_add_hint">Por ejemplo el apellido de nacimiento junto al de casada. El nombre nuevo va después del existente; el tipo indica cuál es cuál.</string>
+    <string name="fact_more_types">Más …</string>
+    <string name="fact_group_circumstances">Circunstancias</string>
+    <string name="fact_cause_death">Causa de la muerte</string>
+    <string name="fact_cause">Causa</string>
+    <string name="fact_age">Edad</string>
+    <string name="fact_age_hint">p. ej. 72 o 72 años 3 meses; también «niño» o «mortinato»</string>
+    <string name="pedigree_title">Relación con los padres</string>
+    <string name="pedigree_line">Relación con los padres: %1$s</string>
+    <string name="action_change">Cambiar</string>
 </resources>

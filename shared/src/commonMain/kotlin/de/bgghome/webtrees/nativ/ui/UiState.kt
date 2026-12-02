@@ -120,6 +120,9 @@ data class UiState(
     val tags: List<TagInfo> = emptyList(),
     /** Ereignisarten fuer Familien (Heirat, Scheidung ...) */
     val familyTags: List<TagInfo> = emptyList(),
+    /** Ab API-Stufe 48 (sonst leer): Arten eines Namens und Verhältnisse eines Kindes zu den Eltern, von webtrees beschriftet */
+    val nameTypes: List<de.bgghome.webtrees.nativ.api.Wahlwert> = emptyList(),
+    val pedigrees: List<de.bgghome.webtrees.nativ.api.Wahlwert> = emptyList(),
 
     // ── Start ────────────────────────────────────────────────────────
     val recent: List<Person> = emptyList(),

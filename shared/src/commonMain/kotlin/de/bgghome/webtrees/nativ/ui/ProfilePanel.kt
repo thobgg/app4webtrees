@@ -55,7 +55,7 @@ internal sealed interface ProfileDialog {
     data object DeletePerson : ProfileDialog
     /** Person an Mitforscher schicken (webtrees-Nachricht) oder ueber das Teilen-Menue weitergeben (Nachrichten.kt) */
     data object Share : ProfileDialog
-    /** DNA-Vererbungslinien dieser Person (DnaLinien.kt, ab API-Stufe 48) */
+    /** DNA-Vererbungslinien dieser Person (DnaLinien.kt, aus dem DNA-Modul) */
     data object Dna : ProfileDialog
     /** Geschlecht aendern - Stift an der Zeile Geschlecht in der Zeitleiste, Auswahl statt Textfeld */
     data object Sex : ProfileDialog
@@ -63,6 +63,10 @@ internal sealed interface ProfileDialog {
     data object NewTask : ProfileDialog
     data class Unlink(val family: String, val person: Person) : ProfileDialog
     data object NewFact : ProfileDialog
+    /** Weiteren Namen anlegen (Geburtsname, Ehename ...), ab API-Stufe 48 */
+    data object NewName : ProfileDialog
+    /** Verhältnis zu den Eltern dieser Familie wählen (leiblich, adoptiert, Pflegekind), ab API-Stufe 48 */
+    data class Pedigree(val family: de.bgghome.webtrees.nativ.api.FamilyJson) : ProfileDialog
     /** Familien-XREF waehlen, an der das neue Ereignis haengen soll (bei mehreren Partnerschaften) */
     data object PickFamily : ProfileDialog
     data class NewFamilyFact(val family: String) : ProfileDialog
@@ -95,6 +99,10 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
         DropdownMenuItem(
             text = { Text(stringResource(Res.string.action_add_event)) },
             onClick = { addMenu = false; dialog = ProfileDialog.NewFact },
+        )
+        if (state.info.hat(de.bgghome.webtrees.nativ.api.API_NAMES_EVENTS)) DropdownMenuItem(
+            text = { Text(stringResource(Res.string.name_add)) },
+            onClick = { addMenu = false; dialog = ProfileDialog.NewName },
         )
         DropdownMenuItem(
             text = { Text(stringResource(Res.string.action_add_relative)) },
@@ -239,6 +247,7 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
                     2 -> Relatives(
                         detail, canEdit, onSelect = viewModel::select,
                         onUnlink = { family, who -> dialog = ProfileDialog.Unlink(family, who) },
+                        pedigrees = state.pedigrees, onPedigree = { family -> dialog = ProfileDialog.Pedigree(family) },
                     )
                     3 -> LifeMap(mapFacts(detail))
                 }
@@ -418,6 +427,7 @@ internal fun ProfileDialogs(
 ) {
     val person = detail.person
     val places = viewModel.placeSuggestions()
+    val stufe48 = state.info.hat(de.bgghome.webtrees.nativ.api.API_NAMES_EVENTS)
     // Quelle gleich im Ereignis-Dialog erfassen (Issue 39) - nur mit Bearbeitungsrecht und Server ab API-Stufe 18.
     val baum = state.tree?.name
     val quellen: (suspend () -> List<de.bgghome.webtrees.nativ.api.SourceSummary>)? =
@@ -425,7 +435,7 @@ internal fun ProfileDialogs(
 
     // Titelleiste am PC: Symbol nach der Art des Dialogs und der Name der Person, zu der eingegeben wird.
     val titelSymbol: String? = when (dialog) {
-        ProfileDialog.NewFact, is ProfileDialog.NewFamilyFact, is ProfileDialog.EditFact -> "ereignis"
+        ProfileDialog.NewFact, ProfileDialog.NewName, is ProfileDialog.NewFamilyFact, is ProfileDialog.EditFact -> "ereignis"
         ProfileDialog.DeletePerson, is ProfileDialog.DeleteFact -> "loeschen"
         ProfileDialog.NewTask -> "aufgaben"
         else -> null
@@ -472,7 +482,26 @@ internal fun ProfileDialogs(
         ProfileDialog.NewFact -> FactDialog(
             fact = null, tags = state.tags, suggestPlaces = places, onDismiss = onDismiss, onSave = { onDismiss(); viewModel.saveFact(it) },
             quellen = quellen, onSaveMitZitat = { r, z -> onDismiss(); viewModel.saveFactMitZitat(r, null, z) },
+            ursacheAlter = stufe48,
         )
+
+        ProfileDialog.NewName -> FactDialog(
+            fact = null, tags = emptyList(), suggestPlaces = null, onDismiss = onDismiss, onSave = { onDismiss(); viewModel.saveFact(it) },
+            neuerName = true, namensarten = state.nameTypes,
+        )
+
+        is ProfileDialog.Pedigree -> {
+            // Die üblichen drei; was sonst gespeichert ist (Siegelung ...), bleibt als eigener Eintrag wählbar
+            val jetzt = dialog.family.pedigree.orEmpty()
+            val werte = state.pedigrees.filter { it.value in setOf("BIRTH", "ADOPTED", "FOSTER") || it.value == jetzt }
+            val elternteil = (dialog.family.husband ?: dialog.family.wife)?.xref
+            ChoiceDialog(
+                title = stringResource(Res.string.pedigree_title),
+                options = werte.map { it.value to it.label } + ("" to stringResource(Res.string.marr_none)),
+                onDismiss = onDismiss,
+                onChoose = { wert -> onDismiss(); if (wert != jetzt && elternteil != null) viewModel.setPedigree(dialog.family.xref, elternteil, wert) },
+            )
+        }
 
         is ProfileDialog.NewFamilyFact -> FactDialog(
             fact = null, tags = state.familyTags, suggestPlaces = places, onDismiss = onDismiss,
@@ -493,6 +522,7 @@ internal fun ProfileDialogs(
             onSave = { onDismiss(); viewModel.saveFact(it, dialog.record) },
             typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE),
             namensteileSchreibbar = state.info.hat(de.bgghome.webtrees.nativ.api.API_NAME_PARTS_WRITE),
+            namensarten = state.nameTypes, ursacheAlter = stufe48 && dialog.record == null,
             quellen = quellen, onSaveMitZitat = { r, z -> onDismiss(); viewModel.saveFactMitZitat(r, dialog.record, z) },
         )
 

@@ -138,6 +138,8 @@ data class Person(
     val url: String = "",
     /** Nur bei Kindern in den Partnerfamilien (ab API-Stufe 10): ihre Heiraten, fuer die Lebenslinie der Eltern. */
     val marriages: List<MarriageJson> = emptyList(),
+    /** Nur bei Kindern einer Familie (ab API-Stufe 48): ihr Verhältnis zu diesen Eltern (2 PEDI), null ohne. */
+    val pedigree: String? = null,
     /** Ab API-Stufe 14 (sonst leer/null): Rufname, Taufe (CHR, sonst BAPM), Begraebnis (BURI, sonst CREM), erster Beruf. */
     val call: String = "",
     val chr: EventJson? = null,
@@ -216,6 +218,9 @@ data class FactJson(
     val details: List<FactDetail> = emptyList(),
     /** Ab API-Stufe 45, nur bei NAME: die Teile des Namens (2 NPFX, GIVN, NICK, SPFX, SURN, NSFX, _RUFNAME); sonst null. */
     val nameParts: NameParts? = null,
+    /** Ab API-Stufe 48: Ursache (2 CAUS) und Alter (2 AGE) wie gespeichert, null ohne. */
+    val cause: String? = null,
+    val age: String? = null,
 )
 
 /** Die Teile eines Namens, wie sie im GEDCOM stehen; null, wo eine Zeile fehlt. */
@@ -360,6 +365,8 @@ data class FamilyJson(
     val uids: List<String> = emptyList(),
     /** Ab API-Stufe 36: wer die Familie sehen darf (webtrees verbirgt sie, sobald ein Mitglied privat ist). */
     val access: String? = null,
+    /** Ab API-Stufe 48, nur in parentFamilies: Verhältnis der Person zu diesen Eltern (2 PEDI: BIRTH, ADOPTED, FOSTER ...), null ohne. */
+    val pedigree: String? = null,
 )
 
 @Serializable
@@ -852,7 +859,14 @@ data class ReorderRequest(val type: String, val order: List<String>)
 
 /** Vorhandene Person anfuegen (Route Link, ab Stufe 8): [individual] wird [relation] von [relativeTo]. */
 @Serializable
-data class LinkRequest(val individual: String, val relation: String, val relativeTo: String, val family: String? = null, val marriageDate: String? = null, val marriagePlace: String? = null)
+data class LinkRequest(
+    val individual: String, val relation: String, val relativeTo: String, val family: String? = null, val marriageDate: String? = null, val marriagePlace: String? = null,
+    /**
+     * Ab API-Stufe 48, bei relation child: Verhältnis zu den Eltern (BIRTH, ADOPTED, FOSTER ...). Ist das Kind schon in der
+     * Familie, ändert die Anfrage nur dieses Verhältnis ("" entfernt es); null = nicht senden.
+     */
+    val pedigree: String? = null,
+)
 
 /** Letzte Aenderung eines Datensatzes (CHAN). */
 @Serializable
@@ -909,10 +923,29 @@ data class Anniversary(
 data class AnniversaryList(val days: Int = 0, val data: List<Anniversary> = emptyList())
 
 @Serializable
-data class TagInfo(val tag: String, val label: String = "", val isEvent: Boolean = false)
+data class TagInfo(
+    val tag: String, val label: String = "", val isEvent: Boolean = false,
+    /** Ab API-Stufe 48 (Tags mit all=1): false = steht unter "Weitere …" (Adoption, Testament, Ehevertrag ...); davor immer true. */
+    val common: Boolean = true,
+)
+
+/** Ein Wert einer Auswahlliste von webtrees mit seiner Bezeichnung (Art des Namens, Verhältnis zu den Eltern). */
+@Serializable
+data class Wahlwert(val value: String, val label: String = "")
 
 @Serializable
-data class TagList(val type: String = "", val data: List<TagInfo> = emptyList())
+data class TagList(
+    val type: String = "", val data: List<TagInfo> = emptyList(),
+    /** Ab API-Stufe 48, nur bei INDI: Arten eines Namens (2 TYPE: BIRTH, MARRIED, AKA ...) und Verhältnisse zu den Eltern (2 PEDI). */
+    val nameTypes: List<Wahlwert> = emptyList(),
+    val pedigrees: List<Wahlwert> = emptyList(),
+)
+
+/**
+ * Ab dieser Stufe: weitere Namen mit Art, alle Ereignisarten von webtrees (Tags mit all=1), Ursache und Alter am Ereignis,
+ * Verhältnis eines Kindes zu den Eltern (pedigree) lesen und schreiben.
+ */
+const val API_NAMES_EVENTS = 48
 
 @Serializable
 data class WriteResult(
@@ -975,6 +1008,9 @@ data class FactRequest(
      * ohne das Feld schreibt er GIVN, SURN und NSFX aus dem Wert wie bisher. Vor Stufe 46 nicht senden (wird ignoriert).
      */
     val nameParts: NameParts? = null,
+    /** Ursache (2 CAUS) und Alter (2 AGE, "72y 3m"), ab API-Stufe 48; "" entfernt die Zeile, null laesst sie stehen. */
+    val cause: String? = null,
+    val age: String? = null,
 )
 
 /**

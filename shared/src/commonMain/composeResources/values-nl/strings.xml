@@ -2130,4 +2130,17 @@
     <string name="login_password_show">Wachtwoord tonen</string>
     <string name="login_password_hide">Wachtwoord verbergen</string>
     <string name="desk_place_image_take">Als plaatsafbeelding gebruiken</string>
+    <string name="name_add">Extra naam</string>
+    <string name="name_add_title">Extra naam</string>
+    <string name="name_type">Soort naam</string>
+    <string name="name_add_hint">Bijvoorbeeld de geboortenaam naast de huwelijksnaam. De nieuwe naam komt na de bestaande; de soort geeft aan welke naam wat is.</string>
+    <string name="fact_more_types">Meer …</string>
+    <string name="fact_group_circumstances">Omstandigheden</string>
+    <string name="fact_cause_death">Doodsoorzaak</string>
+    <string name="fact_cause">Oorzaak</string>
+    <string name="fact_age">Leeftijd</string>
+    <string name="fact_age_hint">bijv. 72 of 72 jaar 3 maanden; ook “kind” of “doodgeboren”</string>
+    <string name="pedigree_title">Relatie tot de ouders</string>
+    <string name="pedigree_line">Relatie tot de ouders: %1$s</string>
+    <string name="action_change">Wijzigen</string>
 </resources>

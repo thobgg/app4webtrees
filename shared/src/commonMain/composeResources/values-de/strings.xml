@@ -2149,4 +2149,17 @@
     <string name="login_password_show">Passwort anzeigen</string>
     <string name="login_password_hide">Passwort verbergen</string>
     <string name="desk_place_image_take">Als Ortsbild übernehmen</string>
+    <string name="name_add">Weiterer Name</string>
+    <string name="name_add_title">Weiterer Name</string>
+    <string name="name_type">Art des Namens</string>
+    <string name="name_add_hint">Zum Beispiel der Geburtsname neben dem Ehenamen. Der neue Name steht nach dem bisherigen; welcher Name was ist, sagt die Art.</string>
+    <string name="fact_more_types">Weitere …</string>
+    <string name="fact_group_circumstances">Umstände</string>
+    <string name="fact_cause_death">Todesursache</string>
+    <string name="fact_cause">Ursache</string>
+    <string name="fact_age">Alter</string>
+    <string name="fact_age_hint">z. B. 72 oder 72 J 3 M; auch „Kind“ oder „totgeboren“</string>
+    <string name="pedigree_title">Verhältnis zu den Eltern</string>
+    <string name="pedigree_line">Verhältnis zu den Eltern: %1$s</string>
+    <string name="action_change">Ändern</string>
 </resources>

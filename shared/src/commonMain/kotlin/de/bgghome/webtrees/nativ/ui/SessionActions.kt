@@ -268,9 +268,10 @@ fun AppViewModel.chooseTree(tree: TreeInfo) {
 
     if (tree.canEdit) {
         viewModelScope.launch {
-            runCatching { client.tags(tree.name, "INDI") }
-                .onSuccess { list -> uiState.update { it.copy(tags = list.data) } }
-            runCatching { client.tags(tree.name, "FAM") }
+            val alle = uiState.value.info.hat(de.bgghome.webtrees.nativ.api.API_NAMES_EVENTS)
+            runCatching { client.tags(tree.name, "INDI", alle) }
+                .onSuccess { list -> uiState.update { it.copy(tags = list.data, nameTypes = list.nameTypes, pedigrees = list.pedigrees) } }
+            runCatching { client.tags(tree.name, "FAM", alle) }
                 .onSuccess { list -> uiState.update { it.copy(familyTags = list.data) } }
         }
     }

@@ -73,4 +73,33 @@ class DialogBildErzeugen {
             }
         }
     }
+
+    /** Die Dialoge "Weiterer Name" (mit Art des Namens) und "Tod" (mit Todesursache und Alter). WT_DIALOGBILD wie oben. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun nameUndTod() {
+        val ziel = System.getenv("WT_DIALOGBILD")?.let(::File) ?: return
+        ziel.mkdirs()
+        val arten = listOf("ADOPTED" to "Adoptivname", "AKA" to "auch bekannt als", "BIRTH" to "Geburtsname", "CHANGE" to "Namensänderung", "ESTATE" to "Hofname",
+            "IMMIGRANT" to "Einwanderername", "MAIDEN" to "Mädchenname", "MARRIED" to "Ehename", "RELIGIOUS" to "Ordensname").map { de.bgghome.webtrees.nativ.api.Wahlwert(it.first, it.second) }
+        val tod = de.bgghome.webtrees.nativ.api.FactJson(id = "x", tag = "DEAT", label = "Tod", cause = "Lungenentzündung", age = "72y 3m")
+        val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
+        for (b in bausaetze) {
+            if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
+            for ((name, inhalt) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
+                "name" to { FactDialog(null, emptyList(), null, onDismiss = {}, onSave = {}, neuerName = true, namensarten = arten) },
+                "tod" to { FactDialog(tod, emptyList(), null, onDismiss = {}, onSave = {}, ursacheAlter = true) },
+            )) {
+                ImageComposeScene(width = 760, height = 760, density = Density(1f)) {
+                    DeskTheme {
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                        inhalt()
+                    }
+                }.use { scene ->
+                    scene.render(); (1..20).forEach { scene.render(it * 50_000_000L) }
+                    File(ziel, "dialog-$name" + (if (b.isEmpty()) "" else "-$b") + ".png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                }
+            }
+        }
+    }
 }

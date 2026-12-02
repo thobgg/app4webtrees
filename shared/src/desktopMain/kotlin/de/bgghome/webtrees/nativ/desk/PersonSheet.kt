@@ -274,9 +274,10 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
                             Umschalter(listOf(stringResource(Res.string.desk_mode_simple), stringResource(Res.string.desk_mode_full)), if (einfach) 0 else 1, { onEinfach(it == 0) })
                         }
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth()) { if (einfach) EinfachDaten(formular, canEdit, viewModel) else FactTable(detail, canEdit, viewModel, onEdit = { r -> dialog = ProfileDialog.EditFact(r.fact, r.record) }, onDelete = { r -> dialog = ProfileDialog.DeleteFact(r.fact, r.record) }, onNew = { dialog = ProfileDialog.NewFact }) }
+                    Box(Modifier.weight(1f).fillMaxWidth()) { if (einfach) EinfachDaten(formular, canEdit, viewModel) else FactTable(detail, canEdit, viewModel, onEdit = { r -> dialog = ProfileDialog.EditFact(r.fact, r.record) }, onDelete = { r -> dialog = ProfileDialog.DeleteFact(r.fact, r.record) }, onNew = { dialog = ProfileDialog.NewFact },
+                        onNewName = if (state.info.hat(de.bgghome.webtrees.nativ.api.API_NAMES_EVENTS)) ({ dialog = ProfileDialog.NewName }) else null) }
                 }
-                1 -> ParentsTab(detail, viewModel)
+                1 -> ParentsTab(detail, viewModel, state.pedigrees, canEdit, onPedigree = { family -> dialog = ProfileDialog.Pedigree(family) })
                 2 -> PartnersTab(detail, viewModel, onNewFact = { family -> dialog = ProfileDialog.NewFamilyFact(family) },
                     onEdit = { r -> dialog = ProfileDialog.EditFact(r.fact, r.record) }, onDelete = { r -> dialog = ProfileDialog.DeleteFact(r.fact, r.record) })
                 3 -> NotesTab(detail, openWeb, darfSchreiben = canEdit && state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_RENAME),
@@ -318,7 +319,10 @@ private fun Heading(text: String) {
 
 /** Reiter Eltern/Geschwister: jede Herkunftsfamilie mit Vater, Mutter und den Geschwistern. */
 @Composable
-private fun ParentsTab(detail: IndividualDetail, viewModel: AppViewModel) {
+private fun ParentsTab(
+    detail: IndividualDetail, viewModel: AppViewModel,
+    pedigrees: List<de.bgghome.webtrees.nativ.api.Wahlwert> = emptyList(), canEdit: Boolean = false, onPedigree: (de.bgghome.webtrees.nativ.api.FamilyJson) -> Unit = {},
+) {
     val list = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
@@ -327,6 +331,17 @@ private fun ParentsTab(detail: IndividualDetail, viewModel: AppViewModel) {
                 item { fam.husband?.let { PersonLine(it, viewModel) } ?: Strich() }
                 item { Heading(stringResource(Res.string.rel_mother)) }
                 item { fam.wife?.let { PersonLine(it, viewModel) } ?: Strich() }
+                // Verhältnis zu diesen Eltern (2 PEDI): gezeigt, wenn eines dasteht; Bearbeiter können es wählen (Server ab Stufe 48)
+                val verhaeltnis = fam.pedigree?.let { p -> pedigrees.firstOrNull { it.value == p }?.label ?: p }
+                if (pedigrees.isNotEmpty() && (verhaeltnis != null || canEdit) && (fam.husband != null || fam.wife != null)) {
+                    item { Heading(stringResource(Res.string.pedigree_title)) }
+                    item {
+                        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            UiText(verhaeltnis ?: stringResource(Res.string.marr_none), zeilen = 1)
+                            if (canEdit) Knopf(stringResource(Res.string.action_change), { onPedigree(fam) })
+                        }
+                    }
+                }
                 item { Heading(stringResource(Res.string.desk_siblings)) }
                 items(fam.children) { c -> if (c.xref == detail.person.xref) UiText(registerName(c, "", "") + "   " + c.lifespan, Modifier.padding(12.dp, 5.dp), stil = Ui.aktuell.schrift.betont) else PersonLine(c, viewModel) }
             }
@@ -647,7 +662,11 @@ private fun SourcesTab(detail: IndividualDetail, openWeb: (String) -> Unit) {
 /** Die Daten als Tabelle: Ereignis, Datum, Ort oder Beschreibung. Doppelklick bearbeitet, Knoepfe darunter. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FactTable(detail: IndividualDetail, canEdit: Boolean, viewModel: AppViewModel, onEdit: (FactRow) -> Unit, onDelete: (FactRow) -> Unit, onNew: () -> Unit) {
+private fun FactTable(
+    detail: IndividualDetail, canEdit: Boolean, viewModel: AppViewModel, onEdit: (FactRow) -> Unit, onDelete: (FactRow) -> Unit, onNew: () -> Unit,
+    /** Weiteren Namen anlegen (Server ab API-Stufe 48); null = kein Knopf. */
+    onNewName: (() -> Unit)? = null,
+) {
     val withSpouse = stringResource(Res.string.fact_with_spouse, "%s", "%s")
     // 1 ASSO an der Person steht ab API-Stufe 19 schon bei der Taufe - den eigenen Fakt dann nicht doppelt zeigen.
     val rows = detail.facts.filter { it.known }.ohneDoppelteAsso().map { FactRow(it, null, faktLabelMitArt(it)) } +
@@ -658,7 +677,7 @@ private fun FactTable(detail: IndividualDetail, canEdit: Boolean, viewModel: App
             }
         }
     Column(Modifier.fillMaxSize()) {
-        EreignisTabelle(rows, detail.person.xref, canEdit, onEdit, onDelete, onNew, Modifier.weight(1f).fillMaxWidth(), geburtJd(detail), detail, viewModel)
+        EreignisTabelle(rows, detail.person.xref, canEdit, onEdit, onDelete, onNew, Modifier.weight(1f).fillMaxWidth(), geburtJd(detail), detail, viewModel, onNewName)
         // Wo die Person selbst Pate oder Trauzeuge ist (ab API-Stufe 19; bei aelteren Modulen fehlt der Abschnitt)
         Patenschaften(detail, viewModel::select)
     }
@@ -685,6 +704,8 @@ private fun EreignisTabelle(
     alleZeilen: List<FactRow>, schluessel: String, canEdit: Boolean,
     onEdit: (FactRow) -> Unit, onDelete: (FactRow) -> Unit, onNew: () -> Unit, modifier: Modifier, geburtJd: Int = 0,
     detail: IndividualDetail? = null, viewModel: AppViewModel? = null,
+    /** Weiteren Namen anlegen (nur an der Person, Server ab API-Stufe 48); null = kein Knopf. */
+    onNewName: (() -> Unit)? = null,
 ) {
     val vorwahl = LocalBlattVorwahl.current
     var selected by remember(schluessel) { mutableStateOf(vorwahl.zeile) }
@@ -753,8 +774,9 @@ private fun EreignisTabelle(
         if (canEdit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
                 Knopf(stringResource(Res.string.action_add_event), onNew, symbol = Symbole.bild("ereignis"))
+                onNewName?.let { Knopf(stringResource(Res.string.name_add), it, symbol = Symbole.bild("startperson")) }
                 Knopf(stringResource(Res.string.action_edit), { rows.getOrNull(selected)?.let(onEdit) }, aktiv = selected >= 0, symbol = Symbole.bild("blatt"))
-                Knopf(stringResource(Res.string.action_delete), { rows.getOrNull(selected)?.let(onDelete) }, aktiv = selected >= 0 && rows.getOrNull(selected)?.fact?.tag != "NAME", symbol = Symbole.bild("loeschen"))
+                Knopf(stringResource(Res.string.action_delete), { rows.getOrNull(selected)?.let(onDelete) }, aktiv = selected >= 0 && (rows.getOrNull(selected)?.fact?.tag != "NAME" || alleZeilen.count { it.fact.tag == "NAME" } > 1), symbol = Symbole.bild("loeschen"))
             }
         }
     }

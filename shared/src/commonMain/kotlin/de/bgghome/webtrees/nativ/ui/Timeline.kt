@@ -87,13 +87,14 @@ fun Timeline(
     onPerson: (String) -> Unit,
 ) {
     val rows = buildTimeline(detail, canEdit)
+    val mehrereNamen = detail.facts.count { it.tag == "NAME" } > 1
 
     if (LocalDeskTeile.current != null) {
         // PC: dichte, gestreifte Zeilen ohne Trennlinien
         val streifen = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
             itemsIndexed(rows) { index, row ->
-                DeskTimelineItem(row, if (index % 2 == 1) streifen else Color.Transparent, onEdit, onDelete, onPerson)
+                DeskTimelineItem(row, if (index % 2 == 1) streifen else Color.Transparent, onEdit, onDelete, onPerson, mehrereNamen)
             }
         }
         return
@@ -102,7 +103,7 @@ fun Timeline(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
         // Kein key: Fakten-IDs sind Inhalts-Hashes, zwei gleichlautende Ereignisse haetten denselben.
         items(rows) { row ->
-            TimelineItem(row, onEdit, onDelete, onPerson)
+            TimelineItem(row, onEdit, onDelete, onPerson, mehrereNamen)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
@@ -198,7 +199,7 @@ private val DAY_PRECISE = Regex("^\\d{1,2} [A-Z]{3} \\d{1,4}$")
 private fun isDayPrecise(date: DateJson): Boolean = DAY_PRECISE.matches(date.gedcom.trim())
 
 @Composable
-private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, onDelete: (FactJson, String?) -> Unit, onPerson: (String) -> Unit) {
+private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, onDelete: (FactJson, String?) -> Unit, onPerson: (String) -> Unit, mehrereNamen: Boolean = false) {
     val fact = row.fact
     val child = row.child
 
@@ -277,8 +278,9 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
             IconButton(onClick = { onEdit(fact, row.record) }) {
                 Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.action_edit), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // Namen und Geschlecht kann man aendern, aber nicht loeschen - ohne Namen gibt es die Person in webtrees nicht.
-            if (fact.tag != "NAME" && fact.tag != "SEX") {
+            // Das Geschlecht und den einzigen Namen kann man aendern, aber nicht loeschen - ohne Namen gibt es die Person in
+            // webtrees nicht. Von mehreren Namen (Geburtsname, Ehename ...) laesst sich jeder loeschen, solange einer bleibt.
+            if (fact.tag != "SEX" && (fact.tag != "NAME" || mehrereNamen)) {
                 IconButton(onClick = { onDelete(fact, row.record) }) {
                     Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.action_delete), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -292,6 +294,7 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
 private fun DeskTimelineItem(
     row: TimelineRow, grund: Color,
     onEdit: (FactJson, String?) -> Unit, onDelete: (FactJson, String?) -> Unit, onPerson: (String) -> Unit,
+    mehrereNamen: Boolean = false,
 ) {
     val fact = row.fact
     val child = row.child
@@ -371,8 +374,9 @@ private fun DeskTimelineItem(
         }
         if (row.editable) {
             DeskZeilenAktion(Icons.Default.Edit, stringResource(Res.string.action_edit)) { onEdit(fact, row.record) }
-            // Namen und Geschlecht kann man aendern, aber nicht loeschen - ohne Namen gibt es die Person in webtrees nicht.
-            if (fact.tag != "NAME" && fact.tag != "SEX") {
+            // Das Geschlecht und den einzigen Namen kann man aendern, aber nicht loeschen - ohne Namen gibt es die Person in
+            // webtrees nicht. Von mehreren Namen (Geburtsname, Ehename ...) laesst sich jeder loeschen, solange einer bleibt.
+            if (fact.tag != "SEX" && (fact.tag != "NAME" || mehrereNamen)) {
                 DeskZeilenAktion(Icons.Default.Delete, stringResource(Res.string.action_delete)) { onDelete(fact, row.record) }
             }
         }

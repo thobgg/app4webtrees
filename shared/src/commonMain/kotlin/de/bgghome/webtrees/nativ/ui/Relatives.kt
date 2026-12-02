@@ -2,6 +2,9 @@ package de.bgghome.webtrees.nativ.ui
 
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -30,11 +33,17 @@ import de.bgghome.webtrees.nativ.api.Person
  * @param onUnlink Familien-XREF und die Person, die aus dieser Familie geloest werden soll
  */
 @Composable
-fun Relatives(detail: IndividualDetail, canEdit: Boolean, onSelect: (String) -> Unit, onUnlink: (String, Person) -> Unit) {
+fun Relatives(
+    detail: IndividualDetail, canEdit: Boolean, onSelect: (String) -> Unit, onUnlink: (String, Person) -> Unit,
+    /** Verhältnisse zu den Eltern von webtrees (leiblich, adoptiert, Pflegekind ...), Server ab API-Stufe 48; leer = keine Zeile. */
+    pedigrees: List<de.bgghome.webtrees.nativ.api.Wahlwert> = emptyList(),
+    /** Verhältnis zu den Eltern dieser Familie ändern. */
+    onPedigree: (FamilyJson) -> Unit = {},
+) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
         detail.parentFamilies.forEach { family ->
             item { SectionTitle(stringResource(Res.string.family_parents_siblings)) }
-            item { FamilyMembers(family, self = detail.person, asChild = true, canEdit = canEdit, onSelect = onSelect, onUnlink = onUnlink) }
+            item { FamilyMembers(family, self = detail.person, asChild = true, canEdit = canEdit, onSelect = onSelect, onUnlink = onUnlink, pedigrees = pedigrees, onPedigree = onPedigree) }
         }
         val half = detail.halfSiblings()
         if (half.isNotEmpty()) {
@@ -85,6 +94,8 @@ private fun FamilyMembers(
     canEdit: Boolean,
     onSelect: (String) -> Unit,
     onUnlink: (String, Person) -> Unit,
+    pedigrees: List<de.bgghome.webtrees.nativ.api.Wahlwert> = emptyList(),
+    onPedigree: (FamilyJson) -> Unit = {},
 ) {
     @Composable
     fun row(person: Person, label: String) {
@@ -110,6 +121,17 @@ private fun FamilyMembers(
             family.wife?.let { row(it, stringResource(Res.string.rel_mother)) }
             family.children.filter { it.xref != self.xref }.forEach { sibling ->
                 row(sibling, sexLabel(sibling, Res.string.rel_brother, Res.string.rel_sister, Res.string.rel_sibling))
+            }
+            // Verhältnis zu diesen Eltern (2 PEDI): gezeigt, wenn eines dasteht; Bearbeiter können es wählen
+            val verhaeltnis = family.pedigree?.let { p -> pedigrees.firstOrNull { it.value == p }?.label ?: p }
+            if (pedigrees.isNotEmpty() && (verhaeltnis != null || canEdit) && (family.husband != null || family.wife != null)) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(Res.string.pedigree_line, verhaeltnis ?: stringResource(Res.string.marr_none)),
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (canEdit) TextButton(onClick = { onPedigree(family) }) { Text(stringResource(Res.string.action_change)) }
+                }
             }
             if (canEdit) {
                 TextButton(onClick = { onUnlink(family.xref, self) }, modifier = Modifier.padding(start = 8.dp)) {

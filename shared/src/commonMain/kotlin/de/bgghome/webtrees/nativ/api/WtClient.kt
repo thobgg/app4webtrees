@@ -548,8 +548,9 @@ class WtClient(
     suspend fun saveRepository(tree: String, xref: String?, name: String): WriteResult =
         post("Repository", tree, if (xref == null) emptyMap() else mapOf("xref" to xref), jsonBody(RepositoryRequest.serializer(), RepositoryRequest(name)))
 
-    suspend fun tags(tree: String, type: String): TagList =
-        get("Tags", tree, mapOf("type" to type), TagList.serializer())
+    /** [alle]: ab API-Stufe 48 die ganze Liste von webtrees (common = false für "Weitere …") samt Namensarten und Verhältnissen. */
+    suspend fun tags(tree: String, type: String, alle: Boolean = false): TagList =
+        get("Tags", tree, if (alle) mapOf("type" to type, "all" to "1") else mapOf("type" to type), TagList.serializer())
 
     /** Nur fuer Bearbeiter; "Wien, Ö" sucht je Ebene wie die Vorschlaege der webtrees-Website. */
     suspend fun places(tree: String, query: String): PlaceList =
