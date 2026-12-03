@@ -89,6 +89,9 @@ class HauptfensterBildErzeugen {
             vm.setRoot(xref)
             when (System.getenv("WT_AUFBAU")) { "start" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Home); "fotos" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Photos) }
             Thread.sleep(5000)
+            // Versionsangabe der Statuszeile aus gradle.properties, damit Bilder nie eine alte Nummer zeigen
+            val version = listOf(File("../gradle.properties"), File("gradle.properties")).firstOrNull { it.isFile }?.readLines()
+                ?.firstOrNull { it.startsWith("wtand.versionName=") }?.substringAfter('=')?.trim() ?: "dev"
             val masse = (System.getenv("WT_BILD") ?: "1400:860").split(':')
             val bw = masse[0].toInt(); val bh = masse[1].toInt(); val dichte = masse.getOrNull(2)?.toFloat() ?: 1f
             val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
@@ -112,7 +115,7 @@ class HauptfensterBildErzeugen {
                                 Box(Modifier.weight(1f).fillMaxHeight()) { DeskTree(st, vm, {}) }
                                 Box(Modifier.width(400.dp).fillMaxHeight()) { st.detail?.let { ProfilePanel(st, it, vm, {}, onClose = null) } }
                             }
-                            StatusBar(st, "1.67", "wtTux")
+                            StatusBar(st, version, System.getenv("WT_APPNAME") ?: "wtTux")
                         }
                     }
                 }.use { scene ->
