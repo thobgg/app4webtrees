@@ -778,6 +778,8 @@ private class Knopf(
 private const val KNOPF_TEXT = 62f
 private const val KNOPF_SYMBOL = 42f
 private const val TRENNER = 9f
+/** Was bei wenig Platz zuerst in "Mehr" wandert: das Seltenste vorn. Was hier nicht steht, bleibt am laengsten sichtbar. */
+private val UEBERLAUF_RANG = listOf("webtrees", "aenderungen", "aufgaben", "merkliste", "verlauf", "startperson", "quellen", "orte", "pruefung", "archiv", "tafel", "liste", "vor")
 
 /*
  * Symbolleiste, die Platzmangel vertraegt (unter Windows mit 125 % Skalierung reichte die Breite nicht): passt sie mit Texten nicht, zeigt sie nur Symbole (Name beim Ueberfahren); passt sie
@@ -857,31 +859,27 @@ internal fun ClassicToolbar(
             BoxWithConstraints(Modifier.weight(1f)) {
                 val platz = maxWidth.value
                 fun breite(e: LeistenEintrag, text: Boolean) = if (e is Knopf) (if (text) textBreiten.getValue(e.label) else KNOPF_SYMBOL) else TRENNER
-                val textSumme = eintraege.sumOf { breite(it, true).toDouble() }
-                // Beschriftung geht vor einer Zeile: passt sie nicht in eine, verteilen sich die Knoepfe auf zwei
-                // (wenig geuebte Nutzer deuten Symbole ohne Text schwer)
-                if (symboltexte && textSumme > platz && textSumme <= 2 * platz - 2 * KNOPF_TEXT) {
-                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                    androidx.compose.foundation.layout.FlowRow(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        eintraege.forEach { e ->
-                            when (e) {
-                                is Trenner -> ToolSeparator()
-                                is Knopf -> LeistenKnopf(e, true, (textBreiten.getValue(e.label) - 8f).dp)
-                            }
-                        }
-                    }
-                    return@BoxWithConstraints
+                // Die Leiste bleibt einzeilig. Reicht der Platz nicht, wandert das Seltenste zuerst in "Mehr" - so halten es die
+                // Befehlsleisten von Windows und die Werkzeugleisten von GTK. Die Beschriftung bleibt, solange sie eingeschaltet ist.
+                val mitText = symboltexte
+                fun bereinigt(liste: List<LeistenEintrag>): List<LeistenEintrag> {
+                    val aus = ArrayList<LeistenEintrag>()
+                    for (e in liste) if (e is Knopf || (aus.isNotEmpty() && aus.last() !is Trenner)) aus.add(e)
+                    return aus.dropLastWhile { it is Trenner }
                 }
-                val mitText = symboltexte && textSumme <= platz
-                // Passt es auch ohne Texte nicht, bleibt vorne, was neben "Mehr" Platz hat; der Rest geht ins Menue.
-                var sichtbar = eintraege
-                var rest = emptyList<Knopf>()
-                if (!mitText && eintraege.sumOf { breite(it, false).toDouble() } > platz) {
-                    var summe = KNOPF_SYMBOL
-                    val n = eintraege.indexOfFirst { e -> summe += breite(e, false); summe > platz }.let { if (it < 0) eintraege.size else it }
-                    sichtbar = eintraege.take(n).dropLastWhile { it is Trenner }
-                    rest = eintraege.drop(n).filterIsInstance<Knopf>()
+                fun summe(liste: List<LeistenEintrag>) = liste.sumOf { breite(it, mitText).toDouble() }
+                val mehrBreite = if (mitText) KNOPF_TEXT else KNOPF_SYMBOL
+                var sichtbar = bereinigt(eintraege)
+                val weg = HashSet<Knopf>()
+                while (summe(sichtbar) + (if (weg.isEmpty()) 0f else mehrBreite) > platz) {
+                    val knoepfe = sichtbar.filterIsInstance<Knopf>()
+                    if (knoepfe.size <= 2) break
+                    // zuerst nach der Rangfolge der Seltenheit, danach von hinten
+                    val naechster = UEBERLAUF_RANG.firstNotNullOfOrNull { name -> knoepfe.firstOrNull { it.symbol == name } } ?: knoepfe.last()
+                    weg.add(naechster)
+                    sichtbar = bereinigt(eintraege.filter { it !in weg })
                 }
+                val rest = eintraege.filterIsInstance<Knopf>().filter { it in weg }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     sichtbar.forEach { e ->
                         when (e) {
@@ -889,7 +887,7 @@ internal fun ClassicToolbar(
                             is Knopf -> LeistenKnopf(e, mitText, (textBreiten.getValue(e.label) - 8f).dp)
                         }
                     }
-                    if (rest.isNotEmpty()) MehrKnopf(rest)
+                    if (rest.isNotEmpty()) MehrKnopf(rest, mitText)
                 }
             }
         }
@@ -913,14 +911,15 @@ private fun LeistenKnopf(k: Knopf, mitText: Boolean, breite: Dp) {
 /** "Mehr" am rechten Ende: was nicht in die Leiste passt. Knoepfe mit eigenem Menue zeigen es an derselben Stelle. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MehrKnopf(rest: List<Knopf>) {
+private fun MehrKnopf(rest: List<Knopf>, mitText: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     var unter by remember { mutableStateOf<Knopf?>(null) }
     val schliessen = { open = false; unter = null }
     val label = stringResource(Res.string.desk_more)
     TooltipArea(tooltip = { Hinweis(label) }, delayMillis = 400) {
         Box {
-            ToolItem(Icons.Default.MoreVert, label, mitText = false) { open = true }
+            // mit Wort, nicht nur mit drei Punkten: so ist erkennbar, dass dahinter weitere Befehle stehen
+            ToolItem(Icons.Default.MoreVert, if (mitText) "$label ▾" else label, mitText = mitText, breite = (KNOPF_TEXT - 8f).dp) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = schliessen) {
                 val u = unter
                 if (u?.menu != null) u.menu.invoke(schliessen)

@@ -17,7 +17,7 @@ The toolbar on top, below it the **central person** with partners and children, 
 - **Generations** (2 to 7) and **zoom** (−, +, Ctrl+mouse wheel, fit) are in the navigator itself; the choice is remembered. Boxes get smaller towards the outside; with 7 generations the outermost row is staggered.
 - A missing parent shows as "father unknown" or "mother unknown". With edit rights, **Add relative** creates the missing person.
 
-**Toolbar:** Go to, Person sheet, Add relative, Bookmarks, Back, Forward, History, Start person, List, Chart, Print, Home, Tree (depending on the layout: Navigator, Family or Local heritage book), Photos, Archive, Check, Places, Sources, Research tasks, Recent changes, webtrees – Archive, Research tasks and Recent changes only if the server supports them. Language, Help and Quit are in the menu. If the width is not enough, it shows icons only (name on hover), finally the rest moves into the **More** menu. Switch the captions off under **View › Toolbar labels**.
+**Toolbar:** Go to, Person sheet, Add relative, Bookmarks, Back, Forward, History, Start person, List, Chart, Print, Home, Tree (depending on the layout: Navigator, Family or Local heritage book), Photos, Archive, Check, Places, Sources, Research tasks, Recent changes, webtrees – Archive, Research tasks and Recent changes only if the server supports them. Language, Help and Quit are in the menu. The toolbar always stays on one line: if the width is not enough, the rarely used entries move into the **More** menu at the right edge, first webtrees, Recent changes and Research tasks; when the window gets wider, they come back. Switch the captions off under **View › Toolbar labels**.
 
 ## Tree in the centre
 

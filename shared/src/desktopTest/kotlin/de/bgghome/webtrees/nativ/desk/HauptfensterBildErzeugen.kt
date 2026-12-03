@@ -120,8 +120,16 @@ class HauptfensterBildErzeugen {
                     }
                 }.use { scene ->
                     scene.render(); (1..40).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
+                    // WT_KLICK=x:y (in dp): dort klicken, etwa um ein Menue der Leiste aufzuklappen
+                    System.getenv("WT_KLICK")?.split(':')?.let { (x, y) ->
+                        val ort = androidx.compose.ui.geometry.Offset(x.toFloat() * dichte, y.toFloat() * dichte)
+                        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, ort)
+                        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, ort)
+                        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, ort)
+                        (41..70).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
+                    }
                     val datei = (System.getenv("WT_NAME") ?: "haupt") + (if (b.isEmpty()) "" else "-$b") + ".png"
-                    File(ziel, datei).writeBytes(scene.render(2_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                    File(ziel, datei).writeBytes(scene.render(3_600_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
                 }
             }
         } finally {
