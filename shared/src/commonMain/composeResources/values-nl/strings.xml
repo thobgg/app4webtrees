@@ -3,6 +3,8 @@
     <string name="action_back">Terug</string>
     <string name="action_reload">Opnieuw laden</string>
     <string name="action_menu">Menu</string>
+    <string name="note_big_window">Groot venster …</string>
+    <string name="note_apply">Overnemen</string>
     <string name="action_cancel">Annuleren</string>
     <string name="action_save">Opslaan</string>
     <string name="action_create">Aanmaken</string>

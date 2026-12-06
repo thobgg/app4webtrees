@@ -75,6 +75,9 @@ interface DeskTeile {
     fun Symbol(name: String, groesse: Int)
     @androidx.compose.runtime.Composable
     fun SchlichtKnopf(text: String, onClick: () -> Unit, aktiv: Boolean)
+    /** Ein langer Text in einem eigenen, frei vergroesserbaren Fenster; [onUebernehmen] gibt ihn an das Feld zurueck. */
+    @androidx.compose.runtime.Composable
+    fun TextFenster(titel: String, text: String, onSchliessen: () -> Unit, onUebernehmen: (String) -> Unit)
 }
 
 val LocalDeskTeile = staticCompositionLocalOf<DeskTeile?> { null }

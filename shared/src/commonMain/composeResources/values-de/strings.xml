@@ -4,6 +4,8 @@
     <string name="action_back">Zurück</string>
     <string name="action_reload">Neu laden</string>
     <string name="action_menu">Menü</string>
+    <string name="note_big_window">Großes Fenster …</string>
+    <string name="note_apply">Übernehmen</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_save">Speichern</string>
     <string name="action_create">Anlegen</string>

@@ -230,6 +230,7 @@ fun FactDialog(
                     // Am PC steht links nur das Wort, die Erlaeuterung klein unter dem Feld
                     if (LocalDeskTeile.current != null && !isNameOrNote) Field(value, { value = it }, Res.string.fact_value_short, hint = Res.string.fact_value_hint)
                     else Field(value, { value = it }, if (isNameOrNote) Res.string.fact_text else Res.string.fact_value_hint, minLines = if (isNote) 3 else 1)
+                    if (isNote) GrossesFensterKnopf(stringResource(Res.string.fact_text), value) { value = it }
                 }
                 if (!isNameOrNote) {
                     DeskGruppe(stringResource(Res.string.fact_group_when))
@@ -250,6 +251,8 @@ fun FactDialog(
                     }
                     DeskGruppe(stringResource(Res.string.fact_group_remark))
                     Field(note, { note = it }, Res.string.fact_note, minLines = 2)
+                    // Am PC: lange Notizen (Biografie) in einem eigenen, grossen Fenster schreiben
+                    GrossesFensterKnopf(stringResource(Res.string.fact_note), note) { note = it }
                     if (quellen != null && onSaveMitZitat != null) {
                         TextButton(onClick = { zitieren = !zitieren }) {
                             Text(stringResource(if (zitieren) Res.string.fact_source_none else Res.string.desk_cite_add))
@@ -644,4 +647,15 @@ private fun typSchluessel(art: de.bgghome.webtrees.nativ.data.Heiratsart): Strin
     de.bgghome.webtrees.nativ.data.Heiratsart.Kirchlich -> "religious"
     de.bgghome.webtrees.nativ.data.Heiratsart.Partnerschaft -> "partners"
     de.bgghome.webtrees.nativ.data.Heiratsart.OhneTrauschein -> "common law"
+}
+
+/** Am PC: Knopf "Grosses Fenster ..." unter einem Textfeld; der Text wird dort geschrieben und zurueckgegeben. */
+@Composable
+internal fun GrossesFensterKnopf(titel: String, text: String, onUebernehmen: (String) -> Unit) {
+    val teile = LocalDeskTeile.current ?: return
+    var gross by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        teile.SchlichtKnopf(stringResource(Res.string.note_big_window), { gross = true }, true)
+    }
+    if (gross) teile.TextFenster(titel, text, { gross = false }) { onUebernehmen(it); gross = false }
 }

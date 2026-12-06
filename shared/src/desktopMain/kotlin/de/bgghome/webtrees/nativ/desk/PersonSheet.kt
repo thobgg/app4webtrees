@@ -561,7 +561,12 @@ private fun NotizDialog(alt: String, onDismiss: () -> Unit, onSave: (String) -> 
     de.bgghome.webtrees.nativ.ui.WtAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (alt.isEmpty()) Res.string.desk_note_new else Res.string.desk_note_edit)) },
-        text = { OutlinedTextField(text, { text = it }, Modifier.width(560.dp), minLines = 8, label = { Text(stringResource(Res.string.fact_note)) }) },
+        text = {
+            Column {
+                OutlinedTextField(text, { text = it }, Modifier.width(560.dp), minLines = 8, label = { Text(stringResource(Res.string.fact_note)) })
+                de.bgghome.webtrees.nativ.ui.GrossesFensterKnopf(stringResource(Res.string.fact_note), text) { text = it }
+            }
+        },
         confirmButton = { DialogKnopf(enabled = text.isNotBlank() && text.trim() != alt.trim(), onClick = { onSave(text.trim()) }, text = stringResource(Res.string.action_save), haupt = true) },
         dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
     )

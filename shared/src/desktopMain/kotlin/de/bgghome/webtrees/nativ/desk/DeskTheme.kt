@@ -161,4 +161,7 @@ private object BausatzTeile : de.bgghome.webtrees.nativ.ui.DeskTeile {
     }
     @Composable
     override fun SchlichtKnopf(text: String, onClick: () -> Unit, aktiv: Boolean) = de.bgghome.webtrees.deskui.SchlichtKnopf(text, onClick, aktiv = aktiv)
+    @Composable
+    override fun TextFenster(titel: String, text: String, onSchliessen: () -> Unit, onUebernehmen: (String) -> Unit) =
+        GrossesTextfenster(titel, text, onSchliessen, onUebernehmen)
 }
