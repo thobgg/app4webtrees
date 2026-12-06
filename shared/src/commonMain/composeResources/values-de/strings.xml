@@ -1960,6 +1960,7 @@
     <string name="desk_book_public_members">Was Mitglieder sehen dürfen</string>
     <string name="desk_book_public_visitors">Was Besucher sehen dürfen</string>
     <string name="tipp_book_public">Lässt weg, was webtrees dem gewählten Leser verbirgt: Ereignisse mit Einschränkung („Für Mitglieder“, „Für Verwalter“), Angaben nach den Datenschutzregeln des Stammbaums und lebende Personen (je nach Einstellung des Stammbaums nur mit Namen oder als „Privat“). Mitglieder sehen mehr als Besucher, aber nichts, was nur Verwaltern gezeigt wird. Für Bücher, die weitergegeben werden. Die Website enthält immer nur, was Besucher sehen dürfen.</string>
+    <string name="tipp_sheet_public">Lässt weg, was webtrees dem gewählten Leser verbirgt: Ereignisse mit Einschränkung („Für Mitglieder“, „Für Verwalter“) samt ihren Notizen und Quellen sowie Angaben nach den Datenschutzregeln des Stammbaums. Für ein Blatt, das weitergegeben wird. Die Fußzeile nennt den Leser. Drucken und PDF an der Person nutzen dieselbe Wahl.</string>
     <string name="ga_check_as">Prüfen als</string>
     <string name="ga_version_auto">Automatisch (%1$s)</string>
     <string name="ga_version_none">keine Angabe</string>

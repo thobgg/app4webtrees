@@ -148,8 +148,9 @@ fun BuchFenster(state: UiState, viewModel: AppViewModel, onClose: () -> Unit) {
     var fortschritt by remember { mutableStateOf("") }
     // Bilder abbrechen: der Lauf endet, das Buch kommt ohne die restlichen Bilder
     var bilderAbbruch by remember { mutableStateOf(false) }
-    // Daten: alle Angaben und Bilder - neu nur, wenn sich Buchart, Tiefe oder Bilder aendern
-    val daten by produceState<Result<Any>?>(null, state.tree?.name, state.root, if (familien) 0 else o.generationen, o.bilder, art) {
+    // Daten: alle Angaben und Bilder - neu nur, wenn sich Buchart, Tiefe, Bilder oder (mit Bildern) der Aufbau aendern
+    val daten by produceState<Result<Any>?>(null, state.tree?.name, state.root, if (familien) 0 else o.generationen, o.bilder, art,
+        familien && o.bilder && o.aufbau == FamilienAufbau.Personen) {
         value = null
         fortschritt = ""; bilderAbbruch = false
         val tree = state.tree; val root = state.root
@@ -157,7 +158,8 @@ fun BuchFenster(state: UiState, viewModel: AppViewModel, onClose: () -> Unit) {
             runCatching {
                 // Kurznamen der Orte fuer "Orte kuerzen" (Server ab API-Stufe 21; sonst bleibt es beim ersten Namensteil)
                 if (state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_LIST)) OrtsKurznamen.laden(viewModel.client, tree.name)
-                if (familien) familienbuchLaden(viewModel.client, tree.name, o.bilder, haeuser = state.info.hat(de.bgghome.webtrees.nativ.api.API_LOC_HIERARCHY), fortschritt = { fortschritt = it }, abbruch = { bilderAbbruch })
+                if (familien) familienbuchLaden(viewModel.client, tree.name, o.bilder, haeuser = state.info.hat(de.bgghome.webtrees.nativ.api.API_LOC_HIERARCHY), fortschritt = { fortschritt = it }, abbruch = { bilderAbbruch },
+                    alleBilder = o.aufbau == FamilienAufbau.Personen)
                 else if (nachfahren) nachfahrenbuchLaden(viewModel.client, tree.name, root, o.generationen, o.bilder, fortschritt = { fortschritt = it }, abbruch = { bilderAbbruch })
                 else vorfahrenbuchLaden(viewModel.client, tree.name, root, o.generationen, o.bilder, fortschritt = { fortschritt = it }, abbruch = { bilderAbbruch })
             }

@@ -68,14 +68,17 @@ suspend fun haeuserLaden(client: WtClient, tree: String): List<Haus> = coroutine
     }
 }
 
-suspend fun familienbuchLaden(client: WtClient, tree: String, bilder: Boolean, haeuser: Boolean = false, fortschritt: (String) -> Unit = {}, abbruch: () -> Boolean = { false }): FamilienDaten = coroutineScope {
+suspend fun familienbuchLaden(client: WtClient, tree: String, bilder: Boolean, haeuser: Boolean = false, fortschritt: (String) -> Unit = {}, abbruch: () -> Boolean = { false },
+    alleBilder: Boolean = false): FamilienDaten = coroutineScope {
     // Das ganze Buch braucht den ganzen Baum: "personen" so gross, dass der Export sich immer lohnt
     val baum = BaumSpeicher.holen(client, tree, Int.MAX_VALUE / 64) { g, t -> fortschritt(Texte.t(Res.string.desk_book_progress_tree, g, t)) }
         ?: throw IllegalStateException(Texte.t(Res.string.desk_book_needs_export))
     fortschritt(Texte.t(Res.string.desk_book_progress_persons, baum.individuals.size))
-    // Bilder nur fuer die Eheleute (Kinder mit eigener Familie erscheinen dort)
+    // Familienbuch: Bilder nur fuer die Eheleute (Kinder mit eigener Familie erscheinen dort);
+    // Personenbericht [alleBilder]: jede Person hat einen eigenen Eintrag, auch Ledige
+    val mitBild = if (alleBilder) baum.individuals.keys.toList() else baum.families.values.flatMap { listOfNotNull(it.husband, it.wife) }.distinct()
     val fotos = if (!bilder) emptyMap() else Bilder.alle(client, client.baseUrl, tree,
-        baum.families.values.flatMap { listOfNotNull(it.husband, it.wife) }.distinct().mapNotNull { x ->
+        mitBild.mapNotNull { x ->
             baum.person(x)?.thumb?.let { Bilder.Quelle(it, baum.individuals[x]?.media?.firstOrNull { m -> m.isImage }?.path) } }, fortschritt, abbruch)
     FamilienDaten(baum, fotos, if (haeuser) runCatching { haeuserLaden(client, tree) }.getOrDefault(emptyList()) else emptyList())
 }

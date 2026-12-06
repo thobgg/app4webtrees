@@ -168,19 +168,23 @@ private class Textseiten(val doc: PDDocument, val fuss: String) {
             }
             return
         }
-        // Woerter umbrechen
-        val zeilen = mutableListOf<String>()
-        var aktuell = ""
-        z.text.split(' ').forEach { wort ->
-            val probe = if (aktuell.isEmpty()) wort else "$aktuell $wort"
-            if (schrift.breite(probe, groesse) > maxBreite && aktuell.isNotEmpty()) { zeilen += aktuell; aktuell = wort } else aktuell = probe
+        // Woerter umbrechen; ein Zeilenwechsel im Text (mehrzeilige Notizen) beginnt eine neue Zeile ohne Einzug,
+        // statt als Ersatzzeichen "?" im Fliesstext zu landen
+        val zeilen = mutableListOf<Pair<String, Boolean>>()
+        z.text.replace("\r\n", "\n").replace('\r', '\n').split('\n').forEach { absatz ->
+            var aktuell = ""
+            var erste = true
+            absatz.split(' ').forEach { wort ->
+                val probe = if (aktuell.isEmpty()) wort else "$aktuell $wort"
+                if (schrift.breite(probe, groesse) > maxBreite && aktuell.isNotEmpty()) { zeilen += aktuell to erste; erste = false; aktuell = wort } else aktuell = probe
+            }
+            if (aktuell.isNotEmpty() || erste) zeilen += aktuell to erste
         }
-        if (aktuell.isNotEmpty() || zeilen.isEmpty()) zeilen += aktuell
         val hoehe = groesse * 1.35f
-        zeilen.forEachIndexed { i, t ->
+        zeilen.forEach { (t, erste) ->
             if (y - hoehe < rand) neueSeite()
             y -= hoehe
-            stream!!.apply { beginText(); setFont(schrift, groesse); newLineAtOffset(if (i == 0) x else x + 8f, y); schreibe(schrift, groesse, t); endText() }
+            stream!!.apply { beginText(); setFont(schrift, groesse); newLineAtOffset(if (erste) x else x + 8f, y); schreibe(schrift, groesse, t); endText() }
         }
         if (z.gross) y -= 6f
     }
@@ -208,6 +212,20 @@ private fun ereignis(f: FactJson?): String = f?.let {
 }.orEmpty()
 
 private fun kurz(p: Person) = p.name.ifBlank { "?" } + jahre(p).let { if (it.isNotEmpty()) " ($it)" else "" }
+
+/**
+ * Das Personenblatt fuer einen Leser: nur, was er in webtrees sehen duerfte. Die Ereignisse der Person sind geladen,
+ * darum zaehlen fuer Mitglieder nur die Lebensdaten, die ausschliesslich Verwalter sehen.
+ */
+fun personenblattFuer(d: IndividualDetail, sicht: Sichtbarkeit): IndividualDetail =
+    if (sicht == Sichtbarkeit.Alle) d else SichtFilter(sicht, mapOf(d.person.xref to d.facts)).detail(d)
+
+/** Fusszeile mit dem Leser, fuer den das Blatt gedacht ist ("· Was Besucher sehen duerfen"), damit Weggelassenes nicht unbemerkt bleibt. */
+fun sichtZusatz(sicht: Sichtbarkeit): String = when (sicht) {
+    Sichtbarkeit.Alle -> ""
+    Sichtbarkeit.Mitglieder -> " · " + Texte.t(Res.string.desk_book_public_members)
+    Sichtbarkeit.Besucher -> " · " + Texte.t(Res.string.desk_book_public_visitors)
+}
 
 /** Personenblatt: alle Daten einer Person auf einer (oder mehr) Seiten. */
 fun personenblattZeilen(d: IndividualDetail): List<Zeile> = buildList {

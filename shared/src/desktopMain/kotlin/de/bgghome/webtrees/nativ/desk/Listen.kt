@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.Image
@@ -97,6 +98,8 @@ data class ListenOptionen(
     /** Ortsliste: Notizen und Quellen vom Ortsdatensatz (_LOC). */
     val ortsNotizen: Boolean = false,
     val ortsQuellen: Boolean = false,
+    /** Personenblatt zum Weitergeben: nur, was Mitglieder bzw. Besucher in webtrees sehen duerften (ab API-Stufe 36). */
+    val sicht: Sichtbarkeit = Sichtbarkeit.Alle,
 )
 
 private val vorfahrenArten = setOf(ListenArt.Ahnen, ListenArt.Spitzenahnen, ListenArt.Stammlinie, ListenArt.Mutterstamm, ListenArt.Ahnenwertung)
@@ -320,7 +323,7 @@ suspend fun listenZeilen(art: ListenArt, client: WtClient, tree: String, treeTit
     ListenArt.Fakten -> faktenliste(ganzerBaum(client, tree), treeTitle, o)
     ListenArt.Taufpaten -> taufpaten(ganzerBaum(client, tree), treeTitle, o)
     ListenArt.Vollstaendigkeit -> vollstaendigkeit(ganzerBaum(client, tree), treeTitle)
-    ListenArt.Personenblatt -> personenblattZeilen(client.individual(tree, root))
+    ListenArt.Personenblatt -> personenblattZeilen(personenblattFuer(client.individual(tree, root), o.sicht))
 }
 
 // ── Fenster ──
@@ -348,7 +351,7 @@ private val nummerierungNamen = mapOf(
 )
 
 /** Die Einstellungen bleiben je Listenart erhalten. */
-private object ListenWahl {
+internal object ListenWahl {
     private val prefs get() = DeskLayout.prefs
     private fun k(art: ListenArt, n: String) = "liste_${art.name.lowercase()}_$n"
     fun laden(art: ListenArt) = ListenOptionen(
@@ -363,6 +366,7 @@ private object ListenWahl {
         ortsArt = OrtslistenArt.entries.firstOrNull { it.name == prefs.getString(k(art, "ortsart"), null) } ?: OrtslistenArt.Familiennamen,
         ortsDetails = prefs.getBoolean(k(art, "ortsdetails"), false),
         ortsNotizen = prefs.getBoolean(k(art, "ortsnotizen"), false), ortsQuellen = prefs.getBoolean(k(art, "ortsquellen"), false),
+        sicht = Sichtbarkeit.entries.firstOrNull { it.name == prefs.getString(k(art, "sicht"), null) } ?: Sichtbarkeit.Alle,
     )
     fun sichern(art: ListenArt, o: ListenOptionen) {
         prefs.putString(k(art, "gen"), o.generationen.toString()); prefs.putBoolean(k(art, "orte"), o.orte); prefs.putBoolean(k(art, "voll"), o.volleDaten)
@@ -371,6 +375,7 @@ private object ListenWahl {
         prefs.putString(k(art, "fakt"), o.fakt); prefs.putBoolean(k(art, "chrono"), o.chronologisch)
         prefs.putString(k(art, "ortsart"), o.ortsArt.name); prefs.putBoolean(k(art, "ortsdetails"), o.ortsDetails)
         prefs.putBoolean(k(art, "ortsnotizen"), o.ortsNotizen); prefs.putBoolean(k(art, "ortsquellen"), o.ortsQuellen)
+        prefs.putString(k(art, "sicht"), o.sicht.name)
     }
 }
 
@@ -391,12 +396,14 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
         }
     }
     val titel = zeilen?.getOrNull()?.firstOrNull()?.text ?: stringResource(listenTexte.getValue(art).first)
+    // Personenblatt fuer Mitglieder bzw. Besucher: in der Fusszeile vermerkt
+    val fussBaum = if (art == ListenArt.Personenblatt && state.info.hat(de.bgghome.webtrees.nativ.api.API_ACCESS)) baum + sichtZusatz(o.sicht) else baum
     // Vorschau: die ersten Seiten des fertigen PDFs als Bilder
     var breitePx by remember { mutableStateOf(800) }
     val seiten by produceState<Pair<List<ImageBitmap>, Int>?>(null, zeilen, breitePx) {
         val z = zeilen?.getOrNull() ?: run { value = null; return@produceState }
         value = withContext(Dispatchers.Default) {
-            val bytes = java.io.ByteArrayOutputStream().also { out -> listenPdf(z, appName, baum).use { it.save(out) } }.toByteArray()
+            val bytes = java.io.ByteArrayOutputStream().also { out -> listenPdf(z, appName, fussBaum).use { it.save(out) } }.toByteArray()
             org.apache.pdfbox.Loader.loadPDF(bytes).use { d ->
                 val r = PDFRenderer(d)
                 val skala = breitePx / d.getPage(0).mediaBox.width
@@ -466,6 +473,13 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
                         Haken(stringResource(Res.string.desk_list_places_sources), o.ortsQuellen) { o = o.copy(ortsQuellen = it) }
                     }
                     if (art == ListenArt.Familien) Haken(stringResource(Res.string.desk_book_sort_chrono), o.chronologisch) { o = o.copy(chronologisch = it) }
+                    // Personenblatt zum Weitergeben: nur, was Mitglieder bzw. Besucher sehen duerften (ab API-Stufe 36)
+                    if (art == ListenArt.Personenblatt && state.info.hat(de.bgghome.webtrees.nativ.api.API_ACCESS)) {
+                        Einstellung(stringResource(Res.string.desk_book_public), stringResource(Res.string.tipp_sheet_public)) {
+                            val werte = listOf(stringResource(Res.string.desk_book_public_all), stringResource(Res.string.desk_book_public_members), stringResource(Res.string.desk_book_public_visitors))
+                            Auswahl(werte[o.sicht.ordinal], werte) { w -> o = o.copy(sicht = Sichtbarkeit.entries[werte.indexOf(w)]) }
+                        }
+                    }
                     if (art == ListenArt.Fakten) Einstellung(stringResource(Res.string.desk_list_fact)) {
                         val werte = listOf("OCCU" to stringResource(Res.string.desk_list_fact_occupation), "RELI" to stringResource(Res.string.desk_list_fact_religion))
                         Auswahl(werte.first { it.first == o.fakt }.second, werte.map { it.second }) { w -> o = o.copy(fakt = werte.first { it.second == w }.first) }
@@ -482,8 +496,8 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
                     seiten?.second?.let { Text(stringResource(Res.string.desk_list_pages, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val z = zeilen?.getOrNull()
-                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { z?.let { drucken(listenPdf(it, appName, baum), titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty(), symbol = Symbole.bild("drucken"))
-                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { z?.let { alsPdf(listenPdf(it, appName, baum), titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty(), symbol = Symbole.bild("speichern"))
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { z?.let { drucken(listenPdf(it, appName, fussBaum), titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty(), symbol = Symbole.bild("drucken"))
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { z?.let { alsPdf(listenPdf(it, appName, fussBaum), titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty(), symbol = Symbole.bild("speichern"))
                     Spacer(Modifier.height(4.dp))
                     Knopf(stringResource(Res.string.action_close), true, onClose)
                 }

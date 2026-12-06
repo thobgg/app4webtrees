@@ -1941,6 +1941,7 @@
     <string name="desk_book_public_members">Wat leden mogen zien</string>
     <string name="desk_book_public_visitors">Wat bezoekers mogen zien</string>
     <string name="tipp_book_public">Laat weg wat webtrees voor de gekozen lezer verbergt: beperkte gebeurtenissen („Tonen aan leden”, „Tonen aan beheerders”), gegevens onder de privacyregels van de stamboom en levende personen (alleen de naam of „Privé”, afhankelijk van de instelling van de stamboom). Leden zien meer dan bezoekers, maar niets wat alleen aan beheerders wordt getoond. Voor boeken die worden doorgegeven. De website bevat altijd alleen wat bezoekers mogen zien.</string>
+    <string name="tipp_sheet_public">Laat weg wat webtrees voor de gekozen lezer verbergt: beperkte gebeurtenissen („Tonen aan leden”, „Tonen aan beheerders”) met hun notities en bronnen, en gegevens onder de privacyregels van de stamboom. Voor een blad dat wordt doorgegeven. De voettekst noemt de lezer. Afdrukken en pdf vanuit de persoon gebruiken dezelfde keuze.</string>
     <string name="ga_check_as">Controleren als</string>
     <string name="ga_version_auto">Automatisch (%1$s)</string>
     <string name="ga_version_none">niet opgegeven</string>

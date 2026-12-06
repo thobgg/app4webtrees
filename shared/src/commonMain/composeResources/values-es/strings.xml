@@ -1960,6 +1960,7 @@
     <string name="desk_book_public_members">Lo que pueden ver los miembros</string>
     <string name="desk_book_public_visitors">Lo que pueden ver los visitantes</string>
     <string name="tipp_book_public">Omite lo que webtrees oculta al lector elegido: eventos restringidos («Mostrar a miembros», «Mostrar a gestores»), datos sujetos a las reglas de privacidad del árbol y personas vivas (solo el nombre o «Privado», según la configuración del árbol). Los miembros ven más que los visitantes, pero nada de lo que solo se muestra a los gestores. Para libros que se comparten. El sitio web siempre contiene solo lo que pueden ver los visitantes.</string>
+    <string name="tipp_sheet_public">Omite lo que webtrees oculta al lector elegido: eventos restringidos («Mostrar a miembros», «Mostrar a gestores») con sus notas y fuentes, y datos sujetos a las reglas de privacidad del árbol. Para una hoja que se comparte. El pie de página indica el lector. Imprimir y el PDF desde la persona usan la misma elección.</string>
     <string name="ga_check_as">Comprobar como</string>
     <string name="ga_version_auto">Automático (%1$s)</string>
     <string name="ga_version_none">sin indicación</string>

@@ -1965,6 +1965,7 @@
     <string name="desk_book_public_members">What members may see</string>
     <string name="desk_book_public_visitors">What visitors may see</string>
     <string name="tipp_book_public">Leaves out what webtrees hides from the chosen reader: restricted events (“Show to members”, “Show to managers”), data covered by the tree’s privacy rules and living people (name only or “Private”, depending on the tree setting). Members see more than visitors, but nothing shown only to managers. For books that are passed on. The website always contains only what visitors may see.</string>
+    <string name="tipp_sheet_public">Leaves out what webtrees hides from the chosen reader: restricted events (“Show to members”, “Show to managers”) with their notes and sources, and data covered by the tree’s privacy rules. For a sheet that is passed on. The footer names the reader. Printing and PDF from the person use the same choice.</string>
     <string name="ga_check_as">Check as</string>
     <string name="ga_version_auto">Automatic (%1$s)</string>
     <string name="ga_version_none">not stated</string>

@@ -1049,7 +1049,9 @@ class DeskDruck(private val state: UiState, private val viewModel: AppViewModel,
     private fun blatt(pdf: Boolean) {
         val d = state.detail?.takeIf { it.person.xref == state.root } ?: state.detail ?: return
         val titel = Texte.t(Res.string.desk_title_sheet, d.person.name)
-        val doc = listenPdf(personenblattZeilen(d), appName, baum)
+        // Dieselbe Sichtbarkeit wie zuletzt unter Listen › Personenblatt gewaehlt (nur, wenn der Server sie meldet)
+        val sicht = if (state.info.hat(de.bgghome.webtrees.nativ.api.API_ACCESS)) ListenWahl.laden(ListenArt.Personenblatt).sicht else Sichtbarkeit.Alle
+        val doc = listenPdf(personenblattZeilen(personenblattFuer(d, sicht)), appName, baum + sichtZusatz(sicht))
         if (pdf) alsPdf(doc, titel) else drucken(doc, titel)
     }
     fun personenblatt() = blatt(false)

@@ -16,7 +16,7 @@ Ouvrez la fenêtre **Créer une liste** par **Créer › Liste d'ascendance**, *
 - **Complétude de l'ascendance :** dans quelle mesure chaque génération est recherchée, sous forme de table avec l'implexe.
 - **Liste de descendance :** tous les descendants avec numéros, conjoints et mariages, jusqu'à 10 générations. Numérotation selon Saragossa, d'Aboville, Henry ou continue.
 - **Descendance par génération :** combien de descendants compte chaque génération : hommes, femmes, vivants, porteurs du nom.
-- **Fiche individuelle :** tous les détails de la personne centrale sur une page.
+- **Fiche individuelle :** tous les détails de la personne centrale sur une page. Les notes sur plusieurs lignes gardent leurs lignes. Sous **Visibilité**, vous choisissez, comme pour les livres, à qui la fiche est destinée : tout, ce que les membres peuvent voir ou ce que les visiteurs peuvent voir ; les événements restreints disparaissent alors avec leurs notes et sources, et le pied de page nomme le lecteur. L’impression et le PDF depuis la personne (Ctrl+P) utilisent le même choix. Nécessite api4webtrees 1.21 ou plus récent.
 
 ## Sur l'ensemble de l'arbre
 
