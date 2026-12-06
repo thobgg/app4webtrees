@@ -1,5 +1,7 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.data.notizRoh
+import de.bgghome.webtrees.nativ.data.notizAnzeige
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import de.bgghome.webtrees.nativ.ui.fillForSex
@@ -520,7 +522,7 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
                 if (eigene.isEmpty() && anEreignissen.isEmpty()) item { UiText(stringResource(Res.string.desk_notes_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit) }
                 items(eigene, key = { it.id }) { f ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        de.bgghome.webtrees.nativ.ui.NotizText(f.value, style = Ui.aktuell.schrift.text)
+                        de.bgghome.webtrees.nativ.ui.NotizText(f.notizAnzeige, style = Ui.aktuell.schrift.text)
                         if (darfSchreiben) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand), verticalAlignment = Alignment.CenterVertically) {
                             if (f.noteXref == null) Knopf(stringResource(Res.string.desk_media_edit), { bearbeiten = f })
                             else UiText(stringResource(Res.string.desk_note_shared), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
@@ -546,7 +548,7 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
     }
     if (viewModel != null && (neu || bearbeiten != null)) {
         val alt = bearbeiten
-        NotizDialog(alt?.value.orEmpty(), onDismiss = { neu = false; bearbeiten = null }) { text ->
+        NotizDialog(alt?.let { it.notizRoh }.orEmpty(), onDismiss = { neu = false; bearbeiten = null }) { text ->
             neu = false; bearbeiten = null
             if (alt == null) viewModel.saveFact(de.bgghome.webtrees.nativ.api.FactRequest(tag = "NOTE", value = text))
             else viewModel.saveFact(de.bgghome.webtrees.nativ.api.FactRequest(factId = alt.id, value = text))

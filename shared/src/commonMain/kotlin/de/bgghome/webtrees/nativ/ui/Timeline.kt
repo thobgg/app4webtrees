@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import de.bgghome.webtrees.nativ.data.notizAnzeige
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -222,6 +223,7 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
             val wert = when (fact.tag) {
                 "NAME" -> de.bgghome.webtrees.nativ.data.GedcomName.aus(fact.value).anzeige()
                 "SEX" -> sexText(fact.value)
+                "NOTE" -> fact.notizAnzeige
                 else -> fact.value
             }
             if (wert.isNotEmpty()) {

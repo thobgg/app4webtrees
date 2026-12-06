@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import de.bgghome.webtrees.nativ.data.notizRoh
 import androidx.compose.foundation.layout.width
 import de.bgghome.webtrees.nativ.data.Namensteile
 import de.bgghome.webtrees.nativ.data.notizenOhnePaten
@@ -123,7 +124,8 @@ fun FactDialog(
     var art by remember(fact) { mutableStateOf(alteArt) }
     var ursache by remember(fact) { mutableStateOf(fact?.cause.orEmpty()) }
     var alter by remember(fact) { mutableStateOf(fact?.age.orEmpty()) }
-    var value by remember { mutableStateOf(fact?.value.orEmpty()) }
+    // Notizen mit dem Text aus dem GEDCOM, sonst gingen beim Speichern Markdown-Zeichen verloren
+    var value by remember { mutableStateOf(fact?.let { if (it.tag == "NOTE") it.notizRoh else it.value }.orEmpty()) }
     val date = rememberDateInput(gedcom = fact?.date?.gedcom.orEmpty(), displayText = fact?.date?.text.orEmpty())
     var place by remember { mutableStateOf(fact?.place?.name.orEmpty()) }
     // Die Patenliste ("Paten: ...") ist keine gewoehnliche Notiz - sie wird ueber "Paten bearbeiten" gepflegt.

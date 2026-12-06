@@ -19,6 +19,22 @@ object NotizFormat {
     var markdown by mutableStateOf(false)
 }
 
+/**
+ * Text einer allgemeinen Notiz (1 NOTE) zum Bearbeiten: value ist der von webtrees aufbereitete Text ohne Tags - bei
+ * Markdown fehlen dort Sterne und Striche -, gedcomValue der Text, wie er im GEDCOM steht. Gemeinsame Notizen (@N1@)
+ * bearbeitet man an der Notiz selbst, dort bleibt es bei value.
+ */
+val de.bgghome.webtrees.nativ.api.FactJson.notizRoh: String
+    get() = if (tag == "NOTE" && noteXref == null) gedcomValue ?: value else value
+
+/** Text einer allgemeinen Notiz zum Anzeigen: bei Markdown der Rohtext (die Anzeige setzt ihn um), sonst value. */
+val de.bgghome.webtrees.nativ.api.FactJson.notizAnzeige: String
+    get() = if (NotizFormat.markdown) notizRoh else value
+
+/** Fuer Stellen ohne Formatierung (Karteikarten, Familienbuch): ohne Markdown-Zeichen. */
+val de.bgghome.webtrees.nativ.api.FactJson.notizKlar: String
+    get() = if (NotizFormat.markdown) Markdown.klartext(notizRoh) else value
+
 data class MdLauf(val text: String, val fett: Boolean = false, val kursiv: Boolean = false, val code: Boolean = false, val link: String? = null)
 
 sealed interface MdBlock {

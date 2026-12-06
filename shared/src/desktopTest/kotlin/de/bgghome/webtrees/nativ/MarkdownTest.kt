@@ -4,6 +4,10 @@ import de.bgghome.webtrees.nativ.data.Markdown
 import de.bgghome.webtrees.nativ.data.MdBlock
 import de.bgghome.webtrees.nativ.data.MdLauf
 import de.bgghome.webtrees.nativ.data.NotizFormat
+import de.bgghome.webtrees.nativ.data.notizAnzeige
+import de.bgghome.webtrees.nativ.data.notizKlar
+import de.bgghome.webtrees.nativ.data.notizRoh
+import de.bgghome.webtrees.nativ.api.FactJson
 import de.bgghome.webtrees.nativ.desk.Zeile
 import de.bgghome.webtrees.nativ.desk.notizZeilen
 import kotlin.test.AfterTest
@@ -70,5 +74,19 @@ class MarkdownTest {
         assertTrue(z.any { it.text == "Die Familie zog 1904 nach Neustadt." }, z.toString())
         assertTrue(z.any { it.text == "• Stadtarchiv, Familienregister Band 1" && it.einzug == 3 }, z.toString())
         assertFalse(z.any { "**" in it.text }, z.toString())
+    }
+
+    @Test
+    fun allgemeineNotizAusDemGedcom() {
+        // value: von webtrees umgesetzt und ohne Tags (Sterne und Striche fehlen), gedcomValue: wie gespeichert
+        val f = FactJson("n", tag = "NOTE", value = "Lebenslauf\nPunkt eins", gedcomValue = "**Lebenslauf**\n- Punkt eins")
+        assertEquals("**Lebenslauf**\n- Punkt eins", f.notizRoh)
+        assertEquals("Lebenslauf\nPunkt eins", f.notizAnzeige)
+        NotizFormat.markdown = true
+        assertEquals("**Lebenslauf**\n- Punkt eins", f.notizAnzeige)
+        assertEquals("Lebenslauf\n• Punkt eins", f.notizKlar)
+        // Gemeinsame Notiz: bearbeitet wird an der Notiz selbst
+        val g = FactJson("g", tag = "NOTE", value = "Text", gedcomValue = "@N1@", noteXref = "N1")
+        assertEquals("Text", g.notizRoh)
     }
 }

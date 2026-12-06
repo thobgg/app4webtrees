@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.data.notizAnzeige
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.halfSiblings
@@ -298,7 +299,7 @@ internal fun notizZeilen(text: String, einzug: Int): List<Zeile> = buildList {
 
 /** Notizen einer Person: eigene NOTE-Eintraege und die Notizen an Ereignissen, jeweils mit dem Ereignis davor. */
 fun notizenVon(d: IndividualDetail): List<Pair<String, String>> =
-    d.facts.filter { it.tag == "NOTE" && it.value.isNotBlank() }.map { "" to it.value } +
+    d.facts.filter { it.tag == "NOTE" && it.value.isNotBlank() }.map { "" to it.notizAnzeige } +
         (d.facts + d.spouseFamilies.flatMap { it.facts }).filter { it.tag != "NOTE" }.flatMap { f -> f.notizenOhnePaten().filter(String::isNotBlank).map { f.label to it } }
 
 /** Quellen einer Person: Titel und die Ereignisse, die sie belegen (mit Seitenangabe in Klammern). */

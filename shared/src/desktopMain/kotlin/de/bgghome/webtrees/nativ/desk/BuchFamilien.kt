@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.data.notizKlar
 import de.bgghome.webtrees.nativ.data.vornamen
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.ExportFamily
@@ -184,7 +185,7 @@ fun familienbuch(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: Stri
             bloecke += Absatz(listOf(Lauf(eheText.ifBlank { "∞" })), einzug = 1)
             bloecke += ehepartner(zweiter, n, false, null, null)
         }
-        f.facts.filter { it.tag == "NOTE" && it.value.isNotBlank() }.forEach { bloecke += Absatz(listOf(Lauf(it.value.replace('\n', ' '), Stil.Kursiv)), einzug = 1) }
+        f.facts.filter { it.tag == "NOTE" && it.value.isNotBlank() }.forEach { bloecke += Absatz(listOf(Lauf(it.notizKlar.replace('\n', ' '), Stil.Kursiv)), einzug = 1) }
         // Rueckverweis auf den Haeuserteil: Haeuser, in denen die Eheleute wohnten oder die ihnen gehoerten
         val ihreHaeuser = listOfNotNull(f.husband, f.wife).flatMap { x -> b.individuals[x]?.facts.orEmpty() }
             .filter { it.tag == "RESI" || it.tag == "PROP" }.mapNotNull { it.place?.name?.lowercase() }.filter { it in hausNr }.distinct()

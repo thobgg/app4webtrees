@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.data.notizAnzeige
 import de.bgghome.webtrees.nativ.data.vornamen
 import org.apache.pdfbox.pdmodel.PDDocument
 import de.bgghome.webtrees.nativ.Texte
@@ -351,7 +352,7 @@ internal fun notizBloecke(t: PersonText, o: BuchOptionen): List<Block> = if (!o.
             }
         }
     }
-    t.fakten.filter { it.tag == "NOTE" && it.value.isNotBlank() }.forEach { notiz(it.value) }
+    t.fakten.filter { it.tag == "NOTE" && it.value.isNotBlank() }.forEach { notiz(it.notizAnzeige) }
     t.ereignisse.flatMap { f -> f.notizenOhnePaten().filter { !it.startsWith("Paten") } }.forEach(::notiz)
 }
 

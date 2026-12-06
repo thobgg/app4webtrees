@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.data.notizKlar
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.FactJson
@@ -178,7 +179,7 @@ internal fun karteikartenAnhaengen(
             }
         }
         // Notizen und Quellen
-        val notizen = fakten.filter { it.tag == "NOTE" && it.value.isNotBlank() }.map { it.value }
+        val notizen = fakten.filter { it.tag == "NOTE" && it.value.isNotBlank() }.map { it.notizKlar }
         if (notizen.isNotEmpty()) {
             w.abschnitt(Texte.t(Res.string.desk_card_notes))
             notizen.flatMap { it.split(Regex("\\n\\s*\\n")) }.map { it.trim().replace(Regex("\\s*\\n\\s*"), " ") }.filter(String::isNotBlank)
