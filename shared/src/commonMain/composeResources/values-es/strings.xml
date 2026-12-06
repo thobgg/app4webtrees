@@ -1640,6 +1640,13 @@
     <string name="msg_person_linked">Persona vinculada</string>
     <string name="relative_exists">Quizá ya existe:</string>
     <string name="relative_link_instead">Vincular en vez de crear</string>
+    <string name="relative_more">Más datos</string>
+    <string name="field_baptism_date">Fecha de bautismo</string>
+    <string name="field_baptism_place">Lugar de bautismo</string>
+    <string name="field_burial_date">Fecha de entierro</string>
+    <string name="field_burial_place">Lugar de entierro</string>
+    <string name="field_cremation_date">Fecha de cremación</string>
+    <string name="field_cremation_place">Lugar de cremación</string>
     <string name="desk_link_existing">Vincular persona existente …</string>
     <string name="desk_link_title">Vincular una persona existente a %1$s</string>
     <string name="desk_link_who">¿Qué persona?</string>

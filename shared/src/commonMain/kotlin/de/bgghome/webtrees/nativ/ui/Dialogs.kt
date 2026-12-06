@@ -400,6 +400,8 @@ fun RelativeDialog(
     suche: (suspend (String) -> List<Person>)? = null,
     /** "Anfuegen statt neu": die gefundene Person wird mit der gewaehlten Beziehung (und Familie) verknuepft. */
     onLink: ((Person, String, String?) -> Unit)? = null,
+    /** Am PC: aufklappbare weitere Angaben (Taufe, Beruf, Begraebnis/Einaescherung), mit der Person in einem Schritt gespeichert. */
+    weitereAngaben: Boolean = false,
 ) {
     val person = target.person
     val ownSurname = person.sortName.substringBefore(',', "").trim()
@@ -429,6 +431,12 @@ fun RelativeDialog(
     var deathPlace by remember { mutableStateOf("") }
     val marriageDate = rememberDateInput()
     var marriagePlace by remember { mutableStateOf("") }
+    val baptismDate = rememberDateInput()
+    var baptismPlace by remember { mutableStateOf("") }
+    var occupation by remember { mutableStateOf("") }
+    var burialTag by remember { mutableStateOf("BURI") }
+    val burialDate = rememberDateInput()
+    var burialPlace by remember { mutableStateOf("") }
 
     // Titelleiste am PC: Symbol der Verwandten; der Name steht schon im Titel und wird nicht noch einmal angehaengt.
     androidx.compose.runtime.CompositionLocalProvider(LocalDialogSymbol provides "verwandte", LocalDialogPerson provides null) {
@@ -489,11 +497,28 @@ fun RelativeDialog(
                     DateInput(marriageDate, Res.string.field_marriage_date)
                     PlaceField(marriagePlace, { marriagePlace = it }, Res.string.field_marriage_place, suggestPlaces)
                 }
+                if (weitereAngaben) {
+                    TextButton(onClick = { WeitereAngaben.offen = !WeitereAngaben.offen }) {
+                        Text((if (WeitereAngaben.offen) "▾ " else "▸ ") + stringResource(Res.string.relative_more))
+                    }
+                    if (WeitereAngaben.offen) {
+                        DateInput(baptismDate, Res.string.field_baptism_date)
+                        PlaceField(baptismPlace, { baptismPlace = it }, Res.string.field_baptism_place, suggestPlaces)
+                        Field(occupation, { occupation = it }, Res.string.desk_ev_occupation)
+                        if (dead) {
+                            ChipRow(listOf("BURI" to stringResource(Res.string.desk_ev_burial), "CREM" to stringResource(Res.string.desk_ev_cremation)), burialTag) { burialTag = it }
+                            val buri = burialTag == "BURI"
+                            DateInput(burialDate, if (buri) Res.string.field_burial_date else Res.string.field_cremation_date)
+                            PlaceField(burialPlace, { burialPlace = it }, if (buri) Res.string.field_burial_place else Res.string.field_cremation_place, suggestPlaces)
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             DialogKnopf(enabled = (given.isNotBlank() || surname.isNotBlank()) && birthDate.result != null &&
-                    (!dead || deathDate.result != null) && (relation != "spouse" || marriageDate.result != null),
+                    (!dead || deathDate.result != null) && (relation != "spouse" || marriageDate.result != null) &&
+                    (!weitereAngaben || baptismDate.result != null && (!dead || burialDate.result != null)),
                 onClick = {
                     onSave(
                         AddIndividualRequest(
@@ -510,6 +535,10 @@ fun RelativeDialog(
                             deathPlace = deathPlace.trim().takeIf { dead }?.ifEmpty { null },
                             marriageDate = marriageDate.result?.takeIf { relation == "spouse" }?.ifEmpty { null },
                             marriagePlace = marriagePlace.trim().takeIf { relation == "spouse" }?.ifEmpty { null },
+                            facts = if (!weitereAngaben) null else weitereFakten(
+                                baptismDate.result.orEmpty(), baptismPlace, occupation,
+                                burialTag.takeIf { dead }, burialDate.result.orEmpty(), burialPlace,
+                            ),
                         )
                     )
                 }, text = stringResource(Res.string.action_create), haupt = true)
@@ -518,6 +547,26 @@ fun RelativeDialog(
     )
     }
 }
+
+/** Ob "Weitere Angaben" im Verwandten-Dialog offen ist - bleibt fuer die Sitzung so, wie man es zuletzt gelassen hat. */
+internal object WeitereAngaben {
+    var offen by mutableStateOf(false)
+}
+
+/**
+ * Die weiteren Angaben einer neuen Person als Ereignisse fuer AddIndividual: Taufe (CHR), Beruf (OCCU) und Begraebnis
+ * (BURI) oder Einaescherung (CREM, [bestattung] null = nicht verstorben). Leere Angaben fallen weg; null, wenn nichts bleibt.
+ */
+internal fun weitereFakten(
+    taufDatum: String, taufOrt: String, beruf: String, bestattung: String?, bestattungDatum: String, bestattungOrt: String,
+): List<FactRequest>? = buildList {
+    fun ereignis(tag: String, datum: String, ort: String) {
+        if (datum.isNotBlank() || ort.isNotBlank()) add(FactRequest(tag = tag, date = datum.trim().ifEmpty { null }, place = ort.trim().ifEmpty { null }))
+    }
+    ereignis("CHR", taufDatum, taufOrt)
+    if (beruf.isNotBlank()) add(FactRequest(tag = "OCCU", value = beruf.trim()))
+    if (bestattung != null) ereignis(bestattung, bestattungDatum, bestattungOrt)
+}.ifEmpty { null }
 
 /** Beschriftung einer Beziehung (child | spouse | father | mother) - auch fuer die "+"-Kaestchen im Baum. */
 @Composable

@@ -1640,6 +1640,13 @@
     <string name="msg_person_linked">Personne rattachée</string>
     <string name="relative_exists">Existe peut-être déjà :</string>
     <string name="relative_link_instead">Rattacher au lieu de créer</string>
+    <string name="relative_more">Autres informations</string>
+    <string name="field_baptism_date">Date du baptême</string>
+    <string name="field_baptism_place">Lieu du baptême</string>
+    <string name="field_burial_date">Date d’inhumation</string>
+    <string name="field_burial_place">Lieu d’inhumation</string>
+    <string name="field_cremation_date">Date de crémation</string>
+    <string name="field_cremation_place">Lieu de crémation</string>
     <string name="desk_link_existing">Rattacher une personne existante …</string>
     <string name="desk_link_title">Rattacher une personne existante à %1$s</string>
     <string name="desk_link_who">Quelle personne ?</string>

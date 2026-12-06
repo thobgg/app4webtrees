@@ -102,4 +102,27 @@ class DialogBildErzeugen {
             }
         }
     }
+    /** Der Dialog "Verwandte hinzufuegen" am PC mit aufgeklappten weiteren Angaben (Vater eines Verstorbenen). WT_DIALOGBILD wie oben. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun verwandte() {
+        val ziel = System.getenv("WT_DIALOGBILD")?.let(::File) ?: return
+        ziel.mkdirs()
+        val person = de.bgghome.webtrees.nativ.api.Person(xref = "I1", name = "Johann Falkenrath", sortName = "Falkenrath, Johann", sex = "M", isDead = true)
+        val ziel2 = de.bgghome.webtrees.nativ.ui.RelativeTarget(person, listOf("child", "spouse", "father", "mother"))
+        de.bgghome.webtrees.nativ.ui.WeitereAngaben.offen = true
+        val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
+        for (b in bausaetze) {
+            if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
+            ImageComposeScene(width = 760, height = 1000, density = Density(1f)) {
+                DeskTheme {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                    de.bgghome.webtrees.nativ.ui.RelativeDialog(ziel2, null, onDismiss = {}, onSave = {}, initialRelation = "father", weitereAngaben = true)
+                }
+            }.use { scene ->
+                scene.render(); (1..20).forEach { scene.render(it * 50_000_000L) }
+                File(ziel, "dialog-verwandte" + (if (b.isEmpty()) "" else "-$b") + ".png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            }
+        }
+    }
 }

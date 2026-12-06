@@ -1621,6 +1621,13 @@
     <string name="msg_person_linked">Persoon gekoppeld</string>
     <string name="relative_exists">Bestaat misschien al:</string>
     <string name="relative_link_instead">Koppelen in plaats van nieuw</string>
+    <string name="relative_more">Meer gegevens</string>
+    <string name="field_baptism_date">Doopdatum</string>
+    <string name="field_baptism_place">Doopplaats</string>
+    <string name="field_burial_date">Begrafenisdatum</string>
+    <string name="field_burial_place">Begraafplaats</string>
+    <string name="field_cremation_date">Crematiedatum</string>
+    <string name="field_cremation_place">Crematieplaats</string>
     <string name="desk_link_existing">Bestaande persoon koppelen …</string>
     <string name="desk_link_title">Bestaande persoon aan %1$s koppelen</string>
     <string name="desk_link_who">Welke persoon?</string>

@@ -1084,6 +1084,8 @@ data class AddIndividualRequest(
     val deathPlace: String? = null,
     val marriageDate: String? = null,
     val marriagePlace: String? = null,
+    /** Weitere Ereignisse (Taufe, Beruf, Begraebnis ...), die mit der neuen Person in einem Schritt gespeichert werden. */
+    val facts: List<FactRequest>? = null,
 )
 
 // ── Quellen (ab API-Stufe 18) ─────────────────────────────────────────

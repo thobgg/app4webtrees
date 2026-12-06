@@ -409,6 +409,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                     initialRelation = Verwandtenwahl.vorwahl, initialFamily = Verwandtenwahl.familie, initialSex = Verwandtenwahl.geschlecht,
                     // Dublettenwarnung: gleichnamige Personen anzeigen und statt neu anzulegen anfuegen
                     suche = { q -> state.tree?.let { t -> runCatching { viewModel.client.individuals(t.name, q, 1).data }.getOrNull() }.orEmpty() },
+                    weitereAngaben = true,
                     onLink = { p, rel, fam ->
                         Verwandtenwahl.leeren(); viewModel.addRelativeHandled()
                         viewModel.linkRelative(de.bgghome.webtrees.nativ.api.LinkRequest(p.xref, rel, detail.person.xref, fam))

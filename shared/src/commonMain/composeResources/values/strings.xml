@@ -1645,6 +1645,13 @@
     <string name="msg_person_linked">Person linked</string>
     <string name="relative_exists">May already exist:</string>
     <string name="relative_link_instead">Link instead</string>
+    <string name="relative_more">More details</string>
+    <string name="field_baptism_date">Date of baptism</string>
+    <string name="field_baptism_place">Place of baptism</string>
+    <string name="field_burial_date">Date of burial</string>
+    <string name="field_burial_place">Place of burial</string>
+    <string name="field_cremation_date">Date of cremation</string>
+    <string name="field_cremation_place">Place of cremation</string>
     <string name="desk_link_existing">Link existing person …</string>
     <string name="desk_link_title">Link an existing person to %1$s</string>
     <string name="desk_link_who">Which person?</string>
