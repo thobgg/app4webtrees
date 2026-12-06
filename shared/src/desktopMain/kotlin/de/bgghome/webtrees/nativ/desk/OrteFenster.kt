@@ -496,7 +496,7 @@ private fun Geschichte(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((Stri
                     // Ereignis des Orts selbst: hervorgehoben, mit Hinweis - so hebt es sich von den Personenereignissen ab
                     Text(e.was, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = farben.primary)
                     Text(stringResource(Res.string.desk_place_event_here), style = MaterialTheme.typography.labelSmall, color = farben.outline)
-                    e.notizen.forEach { n -> Text(n, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant) }
+                    e.notizen.forEach { n -> de.bgghome.webtrees.nativ.ui.NotizText(n, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant) }
                 } else {
                     Text(e.was, style = MaterialTheme.typography.bodyMedium)
                     e.wer?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -971,7 +971,7 @@ class OrtPflege(val tree: String, val viewModel: AppViewModel, val archive: de.b
 private fun OrtNotizen(o: PlaceDetail, pflege: OrtPflege?) {
     val notizen = o.location?.notes.orEmpty()
     if (pflege == null) {
-        if (notizen.isEmpty()) Leer() else notizen.forEach { SelectionContainer { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+        if (notizen.isEmpty()) Leer() else notizen.forEach { SelectionContainer { de.bgghome.webtrees.nativ.ui.NotizText(it, style = MaterialTheme.typography.bodyMedium) } }
         return
     }
     val alt = notizen.firstOrNull().orEmpty()
@@ -992,7 +992,7 @@ private fun OrtNotizen(o: PlaceDetail, pflege: OrtPflege?) {
         }, aktiv = text.trim() != alt.trim() && !speichert, symbol = Symbole.bild("speichern"))
         fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
-    notizen.drop(1).forEach { SelectionContainer { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) } }
+    notizen.drop(1).forEach { SelectionContainer { de.bgghome.webtrees.nativ.ui.NotizText(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) } }
 }
 
 /** Quellen am Ortsdatensatz; mit Bearbeitungsrecht "Quelle zitieren" (allgemeiner Verweis am _LOC). */

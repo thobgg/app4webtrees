@@ -93,6 +93,8 @@ data class TreeInfo(
     val treeDefaultXref: String = "",
     /** Module, die dieser Benutzer in diesem Baum nutzen darf (z. B. "_dna4webtrees_"); leer bei aelteren Servern. */
     val availableModules: List<String> = emptyList(),
+    /** Wie webtrees Notizen dieses Baums zeigt (ab API-Stufe 48): "markdown" oder "" fuer reinen Text; null bei aelteren Servern. */
+    val formatText: String? = null,
 )
 
 @Serializable

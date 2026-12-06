@@ -224,7 +224,9 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
                 "SEX" -> sexText(fact.value)
                 else -> fact.value
             }
-            if (wert.isNotEmpty()) Text(wert, style = MaterialTheme.typography.bodyMedium)
+            if (wert.isNotEmpty()) {
+                if (fact.tag == "NOTE") NotizText(wert, style = MaterialTheme.typography.bodyMedium) else Text(wert, style = MaterialTheme.typography.bodyMedium)
+            }
 
             val ortOeffnen = LocalPlaceOpener.current
             val ort = fact.place?.name?.takeIf(String::isNotBlank)
@@ -245,7 +247,7 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
                 if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            fact.notizenOhnePaten().forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            fact.notizenOhnePaten().forEach { NotizText(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             // Paten und Trauzeugen (ab API-Stufe 19): verlinkte anklickbar, freie als Text
             PatenZeilen(fact, onPerson)
             // Namensteile (ab API-Stufe 45): Praefix, Spitzname, Vorsatzwort, Zusatz, Rufname
@@ -321,6 +323,8 @@ private fun DeskTimelineItem(
             val wert = when (fact.tag) {
                 "NAME" -> de.bgghome.webtrees.nativ.data.GedcomName.aus(fact.value).anzeige()
                 "SEX" -> sexText(fact.value)
+                // In der knappen Zeile eine Notiz ohne Markdown-Zeichen
+                "NOTE" -> if (de.bgghome.webtrees.nativ.data.NotizFormat.markdown) de.bgghome.webtrees.nativ.data.Markdown.klartext(fact.value) else fact.value
                 else -> fact.value
             }
             val ortOeffnen = LocalPlaceOpener.current
@@ -348,7 +352,7 @@ private fun DeskTimelineItem(
                 style = MaterialTheme.typography.bodyMedium,
             )
 
-            fact.notizenOhnePaten().forEach { Text(it, style = klein, color = gedaempft) }
+            fact.notizenOhnePaten().forEach { NotizText(it, style = klein, color = gedaempft) }
             // Paten und Trauzeugen: verlinkte anklickbar, freie als Text
             PatenZeilen(fact, onPerson)
             namensteilZeilen(fact).forEach { (l, w) -> Text("$l: $w", style = klein, color = gedaempft) }

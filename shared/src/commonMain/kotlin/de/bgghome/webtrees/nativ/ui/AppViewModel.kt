@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import de.bgghome.webtrees.nativ.data.NotizFormat
 import org.jetbrains.compose.resources.StringResource
 import androidx.lifecycle.ViewModel
 import de.bgghome.webtrees.nativ.Plattform
@@ -71,6 +72,8 @@ class AppViewModel(internal val plattform: Plattform) : ViewModel() {
 
     init {
         start()
+        // Notizen wie in webtrees: im Markdown-Stammbaum formatiert (Server ab API-Stufe 48), sonst als Text
+        viewModelScope.launch { uiState.collect { NotizFormat.markdown = it.tree?.formatText == "markdown" } }
     }
 
     /** Alles neu laden, was gerade sichtbar sein kann - nach dem Rueckfall ins Web und aus dem Menue. */

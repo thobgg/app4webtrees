@@ -4,6 +4,9 @@ import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.halfSiblings
 import de.bgghome.webtrees.nativ.data.notizenOhnePaten
+import de.bgghome.webtrees.nativ.data.Markdown
+import de.bgghome.webtrees.nativ.data.MdBlock
+import de.bgghome.webtrees.nativ.data.NotizFormat
 import de.bgghome.webtrees.nativ.data.ohneDoppelteAsso
 import de.bgghome.webtrees.nativ.api.FactJson
 import de.bgghome.webtrees.nativ.api.IndividualDetail
@@ -259,9 +262,38 @@ fun personenblattZeilen(d: IndividualDetail): List<Zeile> = buildList {
         }
     }
     val notizen = notizenVon(d)
-    if (notizen.isNotEmpty()) { add(Zeile("")); add(Zeile(Texte.t(Res.string.desk_tab_notes), fett = true)); notizen.forEach { (wo, text) -> add(Zeile(if (wo.isBlank()) text else "$wo: $text", 1)) } }
+    if (notizen.isNotEmpty()) {
+        add(Zeile("")); add(Zeile(Texte.t(Res.string.desk_tab_notes), fett = true))
+        notizen.forEach { (wo, text) ->
+            if (!NotizFormat.markdown) add(Zeile(if (wo.isBlank()) text else "$wo: $text", 1))
+            else {
+                // Markdown wie in webtrees: das Ereignis als Zwischenzeile, darunter die Notiz mit Absaetzen und Punkten
+                if (wo.isNotBlank()) add(Zeile(wo, 1, fett = true))
+                addAll(notizZeilen(text, if (wo.isBlank()) 1 else 2))
+            }
+        }
+    }
     val quellen = quellenVon(d)
     if (quellen.isNotEmpty()) { add(Zeile("")); add(Zeile(Texte.t(Res.string.desk_tab_sources), fett = true)); quellen.forEach { (titel, wo) -> add(Zeile("$titel – ${wo.joinToString(", ")}", 1)) } }
+}
+
+/**
+ * Eine Markdown-Notiz als Druckzeilen: Absaetze mit Leerzeile dazwischen, Ueberschriften und ganz fette Zeilen fett,
+ * Punkte mit "•" bzw. Nummer eingerueckt, Links mit Adresse. Fett und kursiv mitten in der Zeile kennt das Blatt nicht -
+ * dort entfallen nur die Zeichen.
+ */
+internal fun notizZeilen(text: String, einzug: Int): List<Zeile> = buildList {
+    val bloecke = Markdown.bloecke(text)
+    bloecke.forEachIndexed { i, b ->
+        // Leerzeile zwischen Bloecken, nicht zwischen zwei Punkten einer Aufzaehlung
+        if (i > 0 && !(b is MdBlock.Punkt && bloecke[i - 1] is MdBlock.Punkt)) add(Zeile("", einzug))
+        when (b) {
+            is MdBlock.Absatz -> b.zeilen.forEach { z -> add(Zeile(Markdown.text(z), einzug, fett = z.isNotEmpty() && z.all { it.fett || it.text.isBlank() })) }
+            is MdBlock.Ueberschrift -> add(Zeile(Markdown.text(b.laeufe), einzug, fett = true))
+            is MdBlock.Punkt -> add(Zeile(b.marke + " " + b.zeilen.joinToString("\n") { Markdown.text(it) }, einzug + 1 + b.tiefe))
+            MdBlock.Trenner -> add(Zeile("―――", einzug))
+        }
+    }
 }
 
 /** Notizen einer Person: eigene NOTE-Eintraege und die Notizen an Ereignissen, jeweils mit dem Ereignis davor. */

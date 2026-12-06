@@ -275,7 +275,7 @@ internal fun QuelleDetail(
             q.repositories.forEach { r -> Zeile(Res.string.desk_source_repository, listOf(r.name, r.callNumber).filter(String::isNotBlank).joinToString(", ")) }
             Zeile(Res.string.desk_source_id, q.xref)
             if (q.text.isNotBlank()) { Abschnitt(Res.string.desk_source_text); Text(q.text, style = MaterialTheme.typography.bodyMedium) }
-            if (q.notes.isNotEmpty()) { Abschnitt(Res.string.desk_tab_notes); q.notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+            if (q.notes.isNotEmpty()) { Abschnitt(Res.string.desk_tab_notes); q.notes.forEach { de.bgghome.webtrees.nativ.ui.NotizText(it, style = MaterialTheme.typography.bodyMedium) } }
             if (q.media.isNotEmpty() || (canEdit && q.canEdit)) {
                 Abschnitt(Res.string.tab_media)
                 if (q.media.isNotEmpty()) MedienReihe(q.media, openWeb, onLoesen = if (canEdit && q.canEdit) ({ m -> onMediumLoesen(q, m) }) else null)

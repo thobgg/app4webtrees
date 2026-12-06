@@ -5,6 +5,10 @@ import org.apache.pdfbox.pdmodel.PDDocument
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.DateJson
 import de.bgghome.webtrees.nativ.data.notizenOhnePaten
+import de.bgghome.webtrees.nativ.data.Markdown
+import de.bgghome.webtrees.nativ.data.MdBlock
+import de.bgghome.webtrees.nativ.data.MdLauf
+import de.bgghome.webtrees.nativ.data.NotizFormat
 import de.bgghome.webtrees.nativ.api.FactJson
 import de.bgghome.webtrees.nativ.api.IndividualDetail
 import de.bgghome.webtrees.nativ.api.Person
@@ -329,8 +333,24 @@ internal fun zeitraumText(gruppe: List<FactJson>): String {
 
 /** Notizen: Leerzeile = neuer Absatz, einfacher Zeilenumbruch = Leerzeichen (api4webtrees ab 1.9.1 liefert beide). */
 internal fun notizBloecke(t: PersonText, o: BuchOptionen): List<Block> = if (!o.notizen) emptyList() else buildList {
-    fun notiz(text: String) = text.split(Regex("\\n\\s*\\n")).map { it.trim().replace(Regex("\\s*\\n\\s*"), " ") }.filter(String::isNotBlank)
-        .forEach { add(Absatz(listOf(Lauf(it, Stil.Kursiv)), einzug = 1)) }
+    fun notiz(text: String) {
+        if (!NotizFormat.markdown) {
+            text.split(Regex("\\n\\s*\\n")).map { it.trim().replace(Regex("\\s*\\n\\s*"), " ") }.filter(String::isNotBlank)
+                .forEach { add(Absatz(listOf(Lauf(it, Stil.Kursiv)), einzug = 1)) }
+            return
+        }
+        // Markdown wie in webtrees: Absaetze, fette Stellen und Ueberschriften fett, Punkte eingerueckt, Links mit Adresse
+        fun laeufe(l: List<MdLauf>) = l.map { r -> Lauf(Markdown.text(listOf(r)), if (r.fett) Stil.Fett else Stil.Kursiv) }
+        fun zeilen(z: List<List<MdLauf>>) = z.flatMapIndexed { i, l -> (if (i > 0) listOf(Lauf(" ", Stil.Kursiv)) else emptyList()) + laeufe(l) }
+        Markdown.bloecke(text).forEach { b ->
+            when (b) {
+                is MdBlock.Absatz -> add(Absatz(zeilen(b.zeilen), einzug = 1))
+                is MdBlock.Ueberschrift -> add(Absatz(b.laeufe.map { Lauf(Markdown.text(listOf(it)), Stil.Fett) }, einzug = 1))
+                is MdBlock.Punkt -> add(Absatz(listOf(Lauf(b.marke + " ", Stil.Kursiv)) + zeilen(b.zeilen), einzug = 2 + b.tiefe))
+                MdBlock.Trenner -> {}
+            }
+        }
+    }
     t.fakten.filter { it.tag == "NOTE" && it.value.isNotBlank() }.forEach { notiz(it.value) }
     t.ereignisse.flatMap { f -> f.notizenOhnePaten().filter { !it.startsWith("Paten") } }.forEach(::notiz)
 }

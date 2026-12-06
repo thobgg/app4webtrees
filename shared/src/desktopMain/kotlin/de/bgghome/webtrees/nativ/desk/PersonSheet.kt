@@ -520,7 +520,7 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
                 if (eigene.isEmpty() && anEreignissen.isEmpty()) item { UiText(stringResource(Res.string.desk_notes_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit) }
                 items(eigene, key = { it.id }) { f ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        UiText(f.value)
+                        de.bgghome.webtrees.nativ.ui.NotizText(f.value, style = Ui.aktuell.schrift.text)
                         if (darfSchreiben) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand), verticalAlignment = Alignment.CenterVertically) {
                             if (f.noteXref == null) Knopf(stringResource(Res.string.desk_media_edit), { bearbeiten = f })
                             else UiText(stringResource(Res.string.desk_note_shared), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
@@ -532,7 +532,7 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
                 items(anEreignissen) { (wo, text) ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                         UiText(wo, stil = Ui.aktuell.schrift.betont, farbe = Ui.aktuell.farben.textZweit)
-                        UiText(text)
+                        de.bgghome.webtrees.nativ.ui.NotizText(text, style = Ui.aktuell.schrift.text)
                     }
                     de.bgghome.webtrees.deskui.Trenner()
                 }
@@ -851,7 +851,7 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                         }
                     }
                     1 -> if (f.notizenOhnePaten().isEmpty()) UiText(stringResource(Res.string.desk_detail_no_notes), farbe = Ui.aktuell.farben.textZweit)
-                        else f.notizenOhnePaten().forEach { UiText(it) }
+                        else f.notizenOhnePaten().forEach { de.bgghome.webtrees.nativ.ui.NotizText(it, style = Ui.aktuell.schrift.text) }
                     else -> if (f.sources.isEmpty()) UiText(stringResource(Res.string.desk_detail_no_sources), farbe = Ui.aktuell.farben.textZweit)
                         else f.sources.forEachIndexed { i, q ->
                             Box(Modifier.fillMaxWidth().background(if (schreiben && i == gewaehlt) Ui.aktuell.farben.akzent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(Ui.aktuell.masse.eckeKlein))
