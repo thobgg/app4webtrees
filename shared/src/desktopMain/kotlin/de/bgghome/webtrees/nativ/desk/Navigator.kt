@@ -719,9 +719,19 @@ private fun InfoBox(
                 if (mitBild) Portrait(p, Modifier.fillMaxSize()) else Portrait(p, Modifier.size(60.dp).clip(CircleShape))
             }
             Column(Modifier.padding(start = 10.dp).weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                // Beschriftungsspalte so breit wie das laengste Wort der Sprache ("Broers en zussen"), mindestens 98
+                val messer = androidx.compose.ui.text.rememberTextMeasurer()
+                val dichte = androidx.compose.ui.platform.LocalDensity.current
+                val geschwisterWort = stringResource(Res.string.desk_siblings)
+                val grundstil = androidx.compose.material3.LocalTextStyle.current
+                val spalte = remember(zeilen.map { it.wort }, geschwisterWort, dichte, grundstil) {
+                    val stil = grundstil.copy(fontSize = 14.sp)
+                    val breit = (zeilen.map { it.wort } + geschwisterWort).maxOf { messer.measure(it, stil, softWrap = false).size.width }
+                    maxOf(98.dp, with(dichte) { breit.toDp() } + 10.dp)
+                }
                 zeilen.forEachIndexed { i, z ->
                     Row(Modifier.fillMaxWidth().height(INFO_ZEILE).background(if (i % 2 == 0) ui.farben.akzent.copy(alpha = 0.06f) else Color.Transparent).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(z.wort, Modifier.width(98.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(z.wort, Modifier.width(spalte), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         // Eine Zeile je Angabe, damit moeglichst viele sichtbar sind; ohne Datum bekommt der Text die ganze Breite
                         if (z.rest.isBlank()) Text(z.datum, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         else {
@@ -736,7 +746,7 @@ private fun InfoBox(
                 if (voll.isNotEmpty() || halb.isNotEmpty()) {
                     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(Res.string.desk_siblings), Modifier.width(98.dp - 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
+                        Text(geschwisterWort, Modifier.width(spalte - 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
                         (voll.map { it to false } + halb.map { it to true }).forEach { (g, istHalb) ->
                             val text = (if (g.isPrivate) priv else klarName(g)) + (if (istHalb) " ½" else "") + jahre(g).let { if (it.isNotEmpty()) " ($it)" else "" }
                             Text(text, fontSize = 14.sp, color = if (g.isPrivate) colors.onSurfaceVariant else colors.primary,
