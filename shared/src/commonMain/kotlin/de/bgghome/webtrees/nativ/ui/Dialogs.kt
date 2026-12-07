@@ -402,6 +402,8 @@ fun RelativeDialog(
     onLink: ((Person, String, String?) -> Unit)? = null,
     /** Am PC: aufklappbare weitere Angaben (Taufe, Beruf, Begraebnis/Einaescherung), mit der Person in einem Schritt gespeichert. */
     weitereAngaben: Boolean = false,
+    /** Spitzname in den weiteren Angaben - nur, wenn der Server ihn beim Anlegen schreibt (API-Stufe 49). */
+    spitzname: Boolean = false,
 ) {
     val person = target.person
     val ownSurname = person.sortName.substringBefore(',', "").trim()
@@ -434,6 +436,7 @@ fun RelativeDialog(
     val baptismDate = rememberDateInput()
     var baptismPlace by remember { mutableStateOf("") }
     var occupation by remember { mutableStateOf("") }
+    var nickname by remember { mutableStateOf("") }
     var burialTag by remember { mutableStateOf("BURI") }
     val burialDate = rememberDateInput()
     var burialPlace by remember { mutableStateOf("") }
@@ -502,6 +505,7 @@ fun RelativeDialog(
                         Text((if (WeitereAngaben.offen) "▾ " else "▸ ") + stringResource(Res.string.relative_more))
                     }
                     if (WeitereAngaben.offen) {
+                        if (spitzname) Field(nickname, { nickname = it }, Res.string.name_part_nickname)
                         DateInput(baptismDate, Res.string.field_baptism_date)
                         PlaceField(baptismPlace, { baptismPlace = it }, Res.string.field_baptism_place, suggestPlaces)
                         Field(occupation, { occupation = it }, Res.string.desk_ev_occupation)
@@ -539,6 +543,7 @@ fun RelativeDialog(
                                 baptismDate.result.orEmpty(), baptismPlace, occupation,
                                 burialTag.takeIf { dead }, burialDate.result.orEmpty(), burialPlace,
                             ),
+                            nickname = nickname.trim().takeIf { weitereAngaben && spitzname }?.ifEmpty { null },
                         )
                     )
                 }, text = stringResource(Res.string.action_create), haupt = true)

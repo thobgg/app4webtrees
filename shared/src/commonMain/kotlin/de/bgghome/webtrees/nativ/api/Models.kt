@@ -949,6 +949,9 @@ data class TagList(
  */
 const val API_NAMES_EVENTS = 48
 
+/** Ab dieser Stufe nimmt AddIndividual den Spitznamen (nickname, 2 NICK) gleich beim Anlegen an. */
+const val API_NICKNAME_ADD = 49
+
 @Serializable
 data class WriteResult(
     val ok: Boolean = false,
@@ -1086,6 +1089,8 @@ data class AddIndividualRequest(
     val marriagePlace: String? = null,
     /** Weitere Ereignisse (Taufe, Beruf, Begraebnis ...), die mit der neuen Person in einem Schritt gespeichert werden. */
     val facts: List<FactRequest>? = null,
+    /** Spitzname (2 NICK), ab API-Stufe 49; aeltere Server ignorieren ihn - dann nicht senden. */
+    val nickname: String? = null,
 )
 
 // ── Quellen (ab API-Stufe 18) ─────────────────────────────────────────

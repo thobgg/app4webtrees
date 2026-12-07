@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WeitereAngabenTest {
     private val json = Json { explicitNulls = false }
@@ -40,5 +41,12 @@ class WeitereAngabenTest {
     fun ohneWeitereAngabenKeinFeldImJson() {
         val text = json.encodeToString(AddIndividualRequest.serializer(), AddIndividualRequest(relation = "child", given = "Anna"))
         assertFalse("facts" in text)
+        assertFalse("nickname" in text)
+    }
+
+    @Test
+    fun spitznameGehtMit() {
+        val text = json.encodeToString(AddIndividualRequest.serializer(), AddIndividualRequest(relation = "none", given = "Johannes", nickname = "Jan"))
+        assertTrue("\"nickname\":\"Jan\"" in text, text)
     }
 }

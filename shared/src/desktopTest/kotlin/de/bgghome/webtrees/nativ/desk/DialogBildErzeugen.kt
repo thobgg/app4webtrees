@@ -117,7 +117,7 @@ class DialogBildErzeugen {
             ImageComposeScene(width = 760, height = 1000, density = Density(1f)) {
                 DeskTheme {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    de.bgghome.webtrees.nativ.ui.RelativeDialog(ziel2, null, onDismiss = {}, onSave = {}, initialRelation = "father", weitereAngaben = true)
+                    de.bgghome.webtrees.nativ.ui.RelativeDialog(ziel2, null, onDismiss = {}, onSave = {}, initialRelation = "father", weitereAngaben = true, spitzname = true)
                 }
             }.use { scene ->
                 scene.render(); (1..20).forEach { scene.render(it * 50_000_000L) }
