@@ -225,13 +225,6 @@ zusätzlich das Archiv. Fehlt es, fehlt nur der Reiter.
 Optional: Mit dem Modul **[dna4webtrees](https://github.com/thobgg/dna4webtrees/releases)** ab Version 0.17 zeigt die App
 (ab 1.64) DNA-Vererbungslinien, Tests, Haplogruppen und Treffer. Fehlt es, fehlt nur der Menüpunkt „DNA“.
 
-**GEDCOM 7.0:** Läuft der Server mit [webtrees-gedcom7-lab](https://github.com/thobgg/webtrees-gedcom7-lab), dem
-Versuch, webtrees GEDCOM 7.0 nativ speichern zu lassen, braucht er statt api4webtrees das Modul
-**[api4webtrees-gedcom7-lab](https://github.com/thobgg/api4webtrees-gedcom7-lab)** (die 2.x-Linie, ab 2.0.1).
-wtAnd, wtWin, wtTux und wtMac arbeiten damit unverändert: Daten kommen in der gewohnten Form an, was GEDCOM 7.0 neu
-hat (etwa „ist nicht geschehen“, Datumsphrasen, externe Kennungen mit Typ), zeigt die App noch nicht.
-Für den Stammbaum auf diesem PC mit webtrees7 gibt es die eigenen Programme wtWin7, wtTux7 und wtMac7, siehe unten.
-
 ## Verbinden ohne Tippen
 
 Auf der Seite **„App“** in webtrees (api4webtrees ab 1.9.4, im Paket [nas4webtrees](https://github.com/thobgg/nas4webtrees)
@@ -334,28 +327,6 @@ Einstieg in den Code: `MainActivity` zeigt `ui/MainScreen.kt` (Bildschirmwahl, N
 `TreeActions`, `EditActions`, `PhotoActions` und `AnniversaryActions`. Jeder Bereich hat seine Datei (`TreeSection`, `HomeSection`,
 `SearchSection`, `PhotosSection`), das Profil besteht aus `ProfilePanel`, `Timeline`, `Relatives` und `LifeMap`.
 `api/` spricht mit dem Modul, `ui/tree/` rechnet und zeichnet den Baum, `data/` bereitet Datumsangaben und Fotos auf.
-
-## wtWin7, wtTux7 und wtMac7: ein Versuch für GEDCOM 7.0
-
-Aus demselben Code entstehen auch wtWin7, wtTux7 und wtMac7: die Programme für
-[webtrees-gedcom7-lab](https://github.com/thobgg/webtrees-gedcom7-lab), einen Versuch, webtrees GEDCOM 7.0 nativ
-speichern zu lassen. Voraussetzung auf dem Server ist dort das Modul
-[api4webtrees-gedcom7-lab](https://github.com/thobgg/api4webtrees-gedcom7-lab) (2.x), nicht api4webtrees.
-Das ist keine offizielle webtrees-Fassung und nichts für den Alltag. Die 7er-Programme installieren sich neben wtWin,
-wtTux und wtMac, mit eigenem Ordner, eigenen Einstellungen und ohne Update-Prüfung; die vorhandene Installation
-bleibt unberührt. „Stammbaum auf diesem PC“ bringt dort webtrees7 statt webtrees 2.2.6 mit.
-
-**Das Besondere: Es geht ohne Server.** wtWin7 und wtTux7 bringen webtrees7 und PHP mit. „Neuen Stammbaum auf diesem
-PC anlegen“ richtet webtrees7 lokal ein, liest eine GEDCOM-5.5.1- oder 7.0-Datei ein und speichert sie als GEDCOM 7.0;
-man arbeitet mit webtrees7 auf dem eigenen Rechner, ohne Webserver, ohne Installation irgendwo. Der Export liefert
-wieder GEDCOM 7.0 oder 5.5.1. Ein Server mit api4webtrees-gedcom7-lab ist nur nötig, wenn mehrere Leute an einem Baum
-arbeiten. wtMac7 kann das noch nicht, weil es für macOS kein mitgeliefertes PHP gibt.
-
-Download: [Release wtWin7 / wtTux7](https://github.com/thobgg/app4webtrees/releases/tag/wtwin7-1.55.4) mit Installer
-für Windows (`wtWin7-….exe`) und Paket für Linux (`wttux7_…_amd64.deb`); eigene Releases mit Tag `wtwin7-*`, nicht als
-„Latest“. wtMac7 entsteht nur auf Anforderung über den Workflow **wtMac7** (Actions, „Run workflow“, Ergebnis unter
-„Artifacts“). Lokal: `./gradlew -Pwtand.variante=7 :desktop:packageDeb`; ohne den Schalter `wtand.variante` ändert sich
-am normalen Bau nichts.
 
 ## Lizenz
 

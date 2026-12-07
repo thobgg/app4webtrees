@@ -49,16 +49,13 @@ val windowsVersion = if (versionName.count { it == '.' } == 1) "$versionName.$co
 // seinem eigenen System gebaut, darum entscheidet das System, auf dem Gradle laeuft.
 // wtMac kam am 27.09.2026 dazu (versuchsweise, gebaut nur auf GitHub).
 val osName = System.getProperty("os.name").orEmpty()
-// Paketvariante "7" (-Pwtand.variante=7, Workflows wtWin7/wtMac7): wtWin7/wtTux7/wtMac7 fuer webtrees-gedcom7-lab,
-// installiert und laeuft neben der normalen Fassung - eigener Paketname, eigene AppId, eigene Ordner (Variante.kt).
-val variante = (findProperty("wtand.variante") as String?).orEmpty()
-// Die Pakete fuer "Stammbaum auf diesem PC": lokal.* (webtrees 2.2.6, GEDCOM 5.5.1) oder lokal7.* (webtrees7)
-val lokalPrefix = if (variante == "7") "lokal7" else "lokal"
+// Die Pakete fuer "Stammbaum auf diesem PC": lokal.* in gradle.properties
+val lokalPrefix = "lokal"
 val appName = when {
     osName.startsWith("Windows") -> "wtWin"
     osName.startsWith("Mac") -> "wtMac"
     else -> "wtTux"
-} + variante
+}
 
 // Was "Neuen Stammbaum auf diesem PC anlegen" braucht, liegt im Paket (mitliefern, damit das Anlegen
 // auch ohne Internet klappt). Landet unter resources/ (compose.application.resources.dir):
@@ -104,19 +101,17 @@ val lokalPaket by tasks.registering {
         val wt = project.property("$lokalPrefix.webtrees") as String
         val api = project.property("$lokalPrefix.api4webtrees") as String
         val web = File(basis, "common/webtrees").apply { mkdirs() }
-        // Variante 7: webtrees7 aus dem Lab-Repo (Datei webtrees7-<version>.zip), im Paket unter dem gewohnten Namen
-        val wtUrl = if (variante == "7") "https://github.com/thobgg/webtrees-gedcom7-lab/releases/download/$wt/webtrees7-$wt.zip"
-        else "https://github.com/fisharebest/webtrees/releases/download/$wt/webtrees-$wt.zip"
-        val apiRepo = if (variante == "7") "api4webtrees-gedcom7-lab" else "api4webtrees"
+        val wtUrl = "https://github.com/fisharebest/webtrees/releases/download/$wt/webtrees-$wt.zip"
+        val apiRepo = "api4webtrees"
         laden(wtUrl, "webtrees-$wt.zip",
             project.property("$lokalPrefix.webtreesSha256") as String).copyTo(File(web, "webtrees-$wt.zip"))
         laden("https://github.com/thobgg/$apiRepo/releases/download/v$api/api4webtrees-v$api.zip", "api4webtrees-v$api.zip",
             project.property("$lokalPrefix.api4webtreesSha256") as String).copyTo(File(web, "api4webtrees-v$api.zip"))
-        // Leer = ohne Modul Sammlungen (Variante 7: Sammlungen 1.x laeuft nicht auf webtrees7)
+        // Leer = ohne Modul Sammlungen
         val sam = project.property("$lokalPrefix.sammlungen") as String
         if (sam.isNotBlank()) laden("https://github.com/thobgg/webtrees-sammlungen/releases/download/v$sam/sammlungen-v$sam.zip", "sammlungen-v$sam.zip",
             project.property("$lokalPrefix.sammlungenSha256") as String).copyTo(File(web, "sammlungen-v$sam.zip"))
-        // Leer = ohne Modul dna4webtrees (Variante 7: nicht geprueft auf webtrees7)
+        // Leer = ohne Modul dna4webtrees
         val dna = project.property("$lokalPrefix.dna4webtrees") as String
         if (dna.isNotBlank()) laden("https://github.com/thobgg/dna4webtrees/releases/download/v$dna/dna4webtrees-$dna.zip", "dna4webtrees-$dna.zip",
             project.property("$lokalPrefix.dna4webtreesSha256") as String).copyTo(File(web, "dna4webtrees-$dna.zip"))
@@ -139,7 +134,6 @@ compose.desktop {
         mainClass = "de.bgghome.webtrees.nativ.desktop.MainKt"
         jvmArgs += "-Dwtand.desktopBuild=${property("wtand.desktopBuild")}"
         jvmArgs += "-Dwtand.versionName=$versionName"
-        jvmArgs += "-Dwtand.variante=$variante"
         // Build-Nummer wie im exe-Namen (wtWin-1.26.157.exe), damit "Ueber" zeigt, welche exe laeuft
         jvmArgs += "-Dwtand.build=$commitZahl"
 
@@ -158,12 +152,12 @@ compose.desktop {
             // Dieselbe Nummer wie die APK (gradle.properties). Windows
             // Installer verlangt rein numerisch x.y.z.
             packageVersion = versionName
-            description = "$appName - client for webtrees (app4webtrees)" + if (variante == "7") ", webtrees7 / GEDCOM 7.0" else ""
+            description = "$appName - client for webtrees (app4webtrees)"
             vendor = "bgg-home.de"
 
             linux {
                 menuGroup = "Office"
-                packageName = "wttux$variante"
+                packageName = "wttux"
                 appRelease = property("wtand.desktopBuild") as String
                 // Dasselbe Symbol wie wtAnd; ohne Angabe zeigt das Menue das Java-Standardsymbol.
                 iconFile.set(project.file("icons/app.png"))
@@ -176,16 +170,14 @@ compose.desktop {
             }
             macOS {
                 // NIE aendern (wie upgradeUuid): macOS erkennt das Programm an dieser Kennung.
-                // Die Variante wtMac7 hat eine eigene, damit sie neben wtMac installiert und laeuft.
-                bundleID = "de.bgghome.webtrees.wtmac$variante"
+                bundleID = "de.bgghome.webtrees.wtmac"
                 packageVersion = windowsVersion
                 dmgPackageVersion = windowsVersion
                 appCategory = "public.app-category.productivity"
                 iconFile.set(project.file("icons/app.icns"))
                 // Verbinden-Links: wtmac:// und die Schemata der Geschwister, denn api4webtrees waehlt nach
                 // Geraet und kennt den Mac (noch) nicht. Die Links kommen als Apple-Event, nicht als Argument (Main.kt).
-                // Die Variante hat kein Verbinden-Schema (Variante.kt), sonst finge sie die Links von wtMac ab.
-                if (variante.isEmpty()) infoPlist {
+                infoPlist {
                     extraKeysRawXml = """
                         <key>CFBundleURLTypes</key>
                         <array>
@@ -217,7 +209,7 @@ tasks.register<Exec>("packageInno") {
     onlyIf { osName.startsWith("Windows") }
     val quelle = layout.buildDirectory.dir("compose/binaries/main/app/$appName").get().asFile
     val ziel = layout.buildDirectory.dir("compose/binaries/main/inno").get().asFile
-    val skript = project.file("installer/wtWin$variante.iss")
+    val skript = project.file("installer/wtWin.iss")
     inputs.dir(quelle); inputs.file(skript); outputs.dir(ziel)
     doFirst {
         val kandidaten = listOfNotNull(

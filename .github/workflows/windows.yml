@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   exe:
-    # Releases mit Tag gedaudit-* gehoeren dem gedaudit-Repo, wtwin7-* dem Workflow wtWin7 (windows7.yml), nicht hierher
+    # Releases mit Tag gedaudit-* gehoeren dem gedaudit-Repo, wtwin7-* (eingestellte Variante) nicht hierher
     if: github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'gedaudit-') && !startsWith(github.event.release.tag_name, 'wtwin7-'))
     runs-on: windows-latest
     env:
