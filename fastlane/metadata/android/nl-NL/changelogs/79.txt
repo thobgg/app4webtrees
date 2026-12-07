@@ -1,0 +1,1 @@
+Versie 2.0.1: extra namen met hun soort (geboortenaam, huwelijksnaam …), een naam kan de hoofdnaam worden. Alle soorten gebeurtenissen van webtrees, oorzaak en leeftijd bij een gebeurtenis, relatie tot de ouders (geadopteerd, pleegkind). Notities in Markdown zoals in webtrees: vet, cursief, opsommingen, klikbare links. Vereist api4webtrees 1.31 op de server.

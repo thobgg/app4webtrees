@@ -1,0 +1,1 @@
+Version 2.0.1: further names with their type (birth name, married name …), a name can be made the main name. Every kind of event webtrees knows, cause and age at an event, relationship to the parents (adopted, foster child). Notes in Markdown as in webtrees: bold, italic, lists, clickable links. Needs api4webtrees 1.31 on the server.

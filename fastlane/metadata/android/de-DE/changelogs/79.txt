@@ -1,0 +1,1 @@
+Version 2.0.1: weitere Namen mit Art (Geburtsname, Ehename …), ein Name lässt sich zum Hauptnamen machen. Alle Ereignisarten von webtrees, Ursache und Alter am Ereignis, Verhältnis zu den Eltern (adoptiert, Pflegekind). Notizen als Markdown wie in webtrees: fett, kursiv, Aufzählungen, anklickbare Links. Braucht api4webtrees 1.31 auf dem Server.

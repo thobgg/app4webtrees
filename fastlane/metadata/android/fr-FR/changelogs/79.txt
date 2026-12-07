@@ -1,0 +1,1 @@
+Version 2.0.1 : autres noms avec leur type (nom de naissance, nom marital …), un nom peut devenir le nom principal. Tous les types d’événements de webtrees, cause et âge à l’événement, lien avec les parents (adopté, enfant placé). Notes en Markdown comme dans webtrees : gras, italique, listes, liens cliquables. Nécessite api4webtrees 1.31 sur le serveur.
