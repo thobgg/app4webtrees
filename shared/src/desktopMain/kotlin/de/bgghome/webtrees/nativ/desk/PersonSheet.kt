@@ -652,10 +652,11 @@ private fun SourcesTab(detail: IndividualDetail, openWeb: (String) -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize(), state = list) {
                 if (quellen.isEmpty()) item { UiText(stringResource(Res.string.desk_sources_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit) }
-                items(quellen) { (titel, wo) ->
+                items(quellen) { q ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        UiText(titel, stil = Ui.aktuell.schrift.betont)
-                        UiText(wo.joinToString(", "), farbe = Ui.aktuell.farben.textZweit)
+                        UiText(q.titel, stil = Ui.aktuell.schrift.betont)
+                        UiText(q.wo.joinToString(", "), farbe = Ui.aktuell.farben.textZweit)
+                        q.texte.forEach { UiText(it, Modifier.padding(start = 12.dp, top = 2.dp)) }
                     }
                     de.bgghome.webtrees.deskui.Trenner()
                 }

@@ -239,6 +239,8 @@ fun personenblattZeilen(d: IndividualDetail): List<Zeile> = buildList {
     add(Zeile(""))
     add(Zeile(Texte.t(Res.string.desk_tab_data), fett = true))
     d.facts.filter { it.known && it.tag != "NOTE" }.ohneDoppelteAsso().forEach { f ->
+        // Ein Ereignis, das nur eine Notiz hat (Biografie), steht nur unter Notizen - keine leere Zeile unter Daten
+        if (ereignis(f).isBlank() && f.details.isEmpty() && patenZeilenText(f).isEmpty() && f.notizenOhnePaten().any(String::isNotBlank)) return@forEach
         add(Zeile("${f.label}: ${ereignis(f)}".trimEnd(':', ' '), 1))
         patenZeilenText(f).forEach { add(Zeile(it, 2)) }
         f.details.forEach { add(Zeile(it.text, 2 + it.level)) }
@@ -275,7 +277,7 @@ fun personenblattZeilen(d: IndividualDetail): List<Zeile> = buildList {
         }
     }
     val quellen = quellenVon(d)
-    if (quellen.isNotEmpty()) { add(Zeile("")); add(Zeile(Texte.t(Res.string.desk_tab_sources), fett = true)); quellen.forEach { (titel, wo) -> add(Zeile("$titel – ${wo.joinToString(", ")}", 1)) } }
+    if (quellen.isNotEmpty()) { add(Zeile("")); add(Zeile(Texte.t(Res.string.desk_tab_sources), fett = true)); quellen.forEach { q -> add(Zeile("${q.titel} – ${q.wo.joinToString(", ")}", 1)); q.texte.forEach { add(Zeile(it, 2)) } } }
 }
 
 /**
@@ -302,12 +304,18 @@ fun notizenVon(d: IndividualDetail): List<Pair<String, String>> =
     d.facts.filter { it.tag == "NOTE" && it.value.isNotBlank() }.map { "" to it.notizAnzeige } +
         (d.facts + d.spouseFamilies.flatMap { it.facts }).filter { it.tag != "NOTE" }.flatMap { f -> f.notizenOhnePaten().filter(String::isNotBlank).map { f.label to it } }
 
-/** Quellen einer Person: Titel und die Ereignisse, die sie belegen (mit Seitenangabe in Klammern). */
-fun quellenVon(d: IndividualDetail): List<Pair<String, List<String>>> =
-    (d.facts + d.spouseFamilies.flatMap { it.facts }).flatMap { f ->
-        f.sources.map { q -> q.title.ifBlank { q.xref } to f.label + q.page.replace('\n', ' ').trim().let { if (it.isEmpty()) "" else " ($it)" } }
-    }
-        .groupBy({ it.first }, { it.second }).map { (titel, wo) -> titel to wo.distinct() }
+/** Eine Quelle der Person: Titel, die Ereignisse, die sie belegt, und der Text der Fundstellen ("Geburt – Text: ..."). */
+data class QuelleDerPerson(val titel: String, val wo: List<String>, val texte: List<String>)
+
+/** Quellen einer Person: Titel und die Ereignisse, die sie belegen (mit Seitenangabe in Klammern), dazu der Quellentext. */
+fun quellenVon(d: IndividualDetail): List<QuelleDerPerson> =
+    (d.facts + d.spouseFamilies.flatMap { it.facts }).flatMap { f -> f.sources.map { q -> f to q } }
+        .groupBy { (_, q) -> q.title.ifBlank { q.xref } }
+        .map { (titel, belege) ->
+            QuelleDerPerson(titel,
+                belege.map { (f, q) -> f.label + q.page.replace('\n', ' ').trim().let { if (it.isEmpty()) "" else " ($it)" } }.distinct(),
+                belege.mapNotNull { (f, q) -> q.textZeile?.let { "${f.label} – ${Texte.t(Res.string.fact_text)}: $it" } }.distinct())
+        }
 
 /** Den Druckdialog des Systems zeigen und drucken; das Dokument wird danach geschlossen. */
 fun drucken(doc: PDDocument, titel: String) {

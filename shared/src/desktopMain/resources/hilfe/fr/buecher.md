@@ -16,7 +16,7 @@
 
 ## Réglages
 
-- **Données :** générations (2 à 12), notes, sources, abréger les noms de lieux, afficher en entier les ancêtres en double (au lieu de « voir n° »).
+- **Données :** générations (2 à 12), notes (aussi celles d’un événement sans date ni lieu, par exemple une biographie), sources avec page et texte de la citation comme dans webtrees (« Texte : … »), abréger les noms de lieux, afficher en entier les ancêtres en double (au lieu de « voir n° »).
 - **Personnes vivantes :** pour la publication, les vivants apparaissent en entier, avec leur nom seulement ou pas du tout ; est vivant qui l’est pour webtrees ou qui est plus jeune que l’âge limite (80 à 120 ans). Livre de familles et rapport des personnes seulement.
 - **Préface depuis un fichier …** lit un fichier texte dans la préface ; **Enregistrer/Charger un modèle …** conserve le type de livre et tous les réglages dans un fichier `.wtbuch`, par exemple par lieu.
 - **Présentation :** images, code couleur, préface (votre propre texte sur la première page), tableau en page dépliante (A3, PDF seulement).

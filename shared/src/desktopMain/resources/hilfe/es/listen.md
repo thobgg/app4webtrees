@@ -16,7 +16,7 @@ La ventana **Crear lista** se abre con **Crear › Lista de antepasados**, **Lis
 - **Completitud de la ascendencia:** lo completa que está investigada cada generación, en forma de tabla con implexo.
 - **Lista de descendientes:** todos los descendientes con números, cónyuges y matrimonios, hasta 10 generaciones. Numeración según Saragossa, d’Aboville, Henry o correlativa.
 - **Descendientes por generación:** cuántos descendientes hay en cada generación: hombres, mujeres, vivos, portadores del apellido.
-- **Ficha personal:** todos los datos de la persona central en una página. Las notas de varias líneas conservan sus líneas. En **Visibilidad** se elige, como en los libros, para quién es la ficha: todo, lo que pueden ver los miembros o lo que pueden ver los visitantes; los eventos restringidos se omiten entonces con sus notas y fuentes, y el pie de página indica el lector. Imprimir y el PDF desde la persona (Ctrl+P) usan la misma elección. Requiere api4webtrees 1.21 o posterior.
+- **Ficha personal:** todos los datos de la persona central en una página. Las notas de varias líneas conservan sus líneas; un evento que solo tiene una nota (como una biografía) aparece solo en las notas. En las fuentes figura también el texto de la cita («Texto: …»), como en la pestaña Fuentes. En **Visibilidad** se elige, como en los libros, para quién es la ficha: todo, lo que pueden ver los miembros o lo que pueden ver los visitantes; los eventos restringidos se omiten entonces con sus notas y fuentes, y el pie de página indica el lector. Imprimir y el PDF desde la persona (Ctrl+P) usan la misma elección. Requiere api4webtrees 1.21 o posterior.
 
 ## Sobre todo el árbol
 

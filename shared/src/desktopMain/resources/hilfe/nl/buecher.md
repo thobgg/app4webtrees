@@ -16,7 +16,7 @@
 
 ## Instellingen
 
-- **Gegevens:** generaties (2 tot 12), notities, bronnen, plaatsnamen inkorten, dubbele voorouders volledig weergeven (in plaats van „zie nr.“).
+- **Gegevens:** generaties (2 tot 12), notities (ook die van een gebeurtenis zonder datum of plaats, zoals een biografie), bronnen met pagina en de tekst van de bronvermelding zoals in webtrees („Tekst: …”), plaatsnamen inkorten, dubbele voorouders volledig weergeven (in plaats van „zie nr.“).
 - **Levenden:** voor publicatie verschijnen levenden volledig, alleen met naam of helemaal niet; levend is wie webtrees als levend ziet of wie jonger is dan de leeftijdsgrens (80 tot 120 jaar). Alleen familieboek en personenrapport.
 - **Voorwoord uit bestand …** leest een tekstbestand in het voorwoord; **Sjabloon opslaan …/laden …** bewaart boeksoort en alle instellingen als `.wtbuch`-bestand, bijvoorbeeld per plaats.
 - **Weergave:** afbeeldingen, kleurcodering, voorwoord (eigen tekst op de eerste pagina), schema als uitklappagina (A3, alleen PDF).

@@ -16,7 +16,7 @@
 
 ## Settings
 
-- **Data:** generations (2 to 12), notes, sources, shorten place names, show duplicate ancestors in full (instead of "see no.").
+- **Data:** generations (2 to 12), notes (also those of an event without date or place, such as a biography), sources with page and the text of the citation as in webtrees ("Text: …"), shorten place names, show duplicate ancestors in full (instead of "see no.").
 - **Living people:** for publishing, living people appear in full, with their name only or not at all; living means webtrees treats them as living or they are younger than the age limit (80 to 120 years). Family book and person report only.
 - **Preface from file …** reads a text file into the preface; **Save template …/Load template …** keeps book type and all settings as a `.wtbuch` file, for instance per place.
 - **Appearance:** pictures, colour coding, preface (your own text on the first page), chart as fold-out page (A3, PDF only).

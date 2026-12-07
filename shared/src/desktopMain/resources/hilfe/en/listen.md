@@ -16,7 +16,7 @@ Open the **Create list** window via **Create › Ancestor list**, **Descendant l
 - **Ancestor completeness:** how completely each generation is researched, as a table with pedigree collapse.
 - **Descendant list:** all descendants with numbers, spouses and marriages, up to 10 generations. Numbering after Saragossa, d'Aboville, Henry or serial.
 - **Descendants per generation:** how many descendants there are in each generation: men, women, living, name bearers.
-- **Person sheet:** all details of the central person on one page. Notes with several lines keep their lines. Under **Visibility** you choose, as for books, who the sheet is for: everything, what members may see, or what visitors may see; restricted events are then left out with their notes and sources, and the footer names the reader. Printing and PDF from the person (Ctrl+P) use the same choice. Needs api4webtrees 1.21 or later.
+- **Person sheet:** all details of the central person on one page. Notes with several lines keep their lines; an event that only has a note (such as a biography) appears only under the notes. The sources also show the text of the citation ("Text: …"), as in the Sources tab. Under **Visibility** you choose, as for books, who the sheet is for: everything, what members may see, or what visitors may see; restricted events are then left out with their notes and sources, and the footer names the reader. Printing and PDF from the person (Ctrl+P) use the same choice. Needs api4webtrees 1.21 or later.
 
 ## Across the whole tree
 

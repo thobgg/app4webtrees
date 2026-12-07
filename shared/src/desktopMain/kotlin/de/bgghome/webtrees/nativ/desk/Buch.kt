@@ -13,6 +13,7 @@ import de.bgghome.webtrees.nativ.data.NotizFormat
 import de.bgghome.webtrees.nativ.api.FactJson
 import de.bgghome.webtrees.nativ.api.IndividualDetail
 import de.bgghome.webtrees.nativ.api.Person
+import de.bgghome.webtrees.nativ.api.SourceRef
 import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.res.*
 import kotlinx.coroutines.async
@@ -239,6 +240,12 @@ internal class BuchRegister {
     }
 }
 
+/** Text der Fundstelle (DATA/TEXT) in einer Zeile, null ohne. */
+internal val SourceRef.textZeile: String? get() = text.replace(Regex("\\s*\\n\\s*"), " ").trim().takeIf(String::isNotEmpty)
+
+/** Titel, Seite und Text der Fundstelle wie in webtrees: "Kirchenbuch X, S. 12, Text: Auch in F 235 III". */
+internal fun SourceRef.fundstelle(): String = mitSeite() + textZeile?.let { ", ${Texte.t(Res.string.fact_text)}: $it" }.orEmpty()
+
 /** Der Text zu einer Person: Name fett, Konfession, Beruf, Ereignisse mit Paten und Quellen; dazu Fakten fuer die Notizen. */
 internal class PersonText(val laeufe: MutableList<Lauf>, val fakten: List<FactJson>, val ereignisse: List<FactJson>)
 
@@ -253,7 +260,7 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
         de.bgghome.webtrees.nativ.data.berufe(f.value).ifEmpty { listOf(f.value) }.forEach { reg.berufe.getOrPut(it) { sortedSetOf() } += n }
     }
     fun quelle(f: FactJson): String = if (!o.quellen || f.sources.isEmpty()) "" else
-        " (${Texte.t(Res.string.desk_book_source)}: ${f.sources.joinToString("; ") { it.mitSeite() }})".also { f.sources.forEach { s -> reg.quellen.getOrPut(s.title) { sortedSetOf() } += n } }
+        " (${Texte.t(Res.string.desk_book_source)}: ${f.sources.joinToString("; ") { it.fundstelle() }})".also { f.sources.forEach { s -> reg.quellen.getOrPut(s.title) { sortedSetOf() } += n } }
     fun ereignis(f: FactJson): String {
         val ort = ortText(f.place?.name, o.orteKuerzen)
         if (ort.isNotBlank()) reg.orte.getOrPut(ort) { sortedMapOf(String.CASE_INSENSITIVE_ORDER) }.getOrPut(p.surname.ifBlank { "?" }) { sortedSetOf() } += n
@@ -261,16 +268,23 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
         val wert = if (EREIGNIS_ZEICHEN.containsKey(f.tag)) "" else f.value.takeIf(String::isNotBlank)?.let { " $it" }.orEmpty()
         // Paten ab API-Stufe 19 aus den verlinkten und freien Eintraegen, sonst aus der Notiz "Paten: ..."
         val paten = if (o.paten && f.tag in setOf("CHR", "BAPM")) (patenZeilenText(f).takeIf { it.isNotEmpty() }?.joinToString("; ") ?: f.notes.firstOrNull { it.startsWith("Paten") })?.let { " ($it)" }.orEmpty() else ""
-        return listOf("$zeichen$wert", buchDatum(f.date), ort).filter(String::isNotBlank).joinToString(" ") + paten + quelle(f)
+        val teile = listOf("$zeichen$wert", buchDatum(f.date), ort).filter(String::isNotBlank)
+        // Nur belegt, ohne Datum, Ort und Wert: "Biografie (Quelle: ...)" statt "Biografie: (Quelle: ...)"
+        val kopf = if (teile.size == 1 && wert.isEmpty() && zeichen.endsWith(":")) zeichen.dropLast(1) else teile.joinToString(" ")
+        return kopf + paten + quelle(f)
     }
     // Lebensdaten in fester Reihenfolge, andere Ereignisse (Wohnort, Auswanderung ...) dazwischen
     val reihenfolge = listOf("BIRT", "CHR", "BAPM")
     val ende = listOf("DEAT", "BURI", "CREM")
     val ohne = setOf("NAME", "SEX", "RELI", "OCCU", "NOTE", "FAMS", "FAMC", "OBJE", "SOUR", "CHAN", "_UID", "RIN", "REFN", "ASSO", "_ASSO")
-    val mitte = fakten.filter { it.tag !in reihenfolge && it.tag !in ende && it.tag !in ohne && (it.date != null || it.place != null || it.value.isNotBlank()) }
-    val ereignisse = fakten.filter { it.tag in reihenfolge }.sortedBy { reihenfolge.indexOf(it.tag) } + mitte +
-        fakten.filter { it.tag in ende }.sortedBy { ende.indexOf(it.tag) }
-    ereignisse.filter { it.tag in reihenfolge }.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
+    // In den Text kommt ein Ereignis mit Datum, Ort oder Wert, bei Quellen auch ein nur belegtes; seine Notizen kommen
+    // immer ins Buch, auch von einem Ereignis, das nur eine Notiz hat (Biografie als Ereignis mit langer Notiz)
+    val mitteAlle = fakten.filter { it.tag !in reihenfolge && it.tag !in ende && it.tag !in ohne }
+    val mitte = mitteAlle.filter { it.date != null || it.place != null || it.value.isNotBlank() || (o.quellen && it.sources.isNotEmpty()) }
+    val anfang = fakten.filter { it.tag in reihenfolge }.sortedBy { reihenfolge.indexOf(it.tag) }
+    val schluss = fakten.filter { it.tag in ende }.sortedBy { ende.indexOf(it.tag) }
+    val ereignisse = anfang + mitteAlle + schluss
+    anfang.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
     // Wohnort und Besitz am selben Ort zusammenziehen: "Wohnort und Besitz: von 1814 bis 1850 Klosterstrasse 5" statt
     // je Ereignis eine Angabe; Quellen und Verzeichnisse wie bei den einzelnen Ereignissen
     wohnortBesitz(mitte).forEach { gruppe ->
@@ -287,7 +301,7 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
         laeufe += Lauf(", " + listOf("$label:", zeitraumText(gruppe), ort).filter(String::isNotBlank).joinToString(" ") +
             (if (werte.isNotBlank()) " – $werte" else "") + gruppe.joinToString("") { quelle(it) })
     }
-    ereignisse.filter { it.tag in ende }.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
+    schluss.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
     return PersonText(laeufe, fakten, ereignisse)
 }
 

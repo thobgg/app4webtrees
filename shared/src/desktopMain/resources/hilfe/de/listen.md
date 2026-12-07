@@ -16,7 +16,7 @@ Das Fenster **Liste erstellen** öffnest du über **Erstellen › Ahnenliste**, 
 - **Ahnenwertung:** wie vollständig jede Generation erforscht ist, als Tabelle mit Ahnenschwund.
 - **Stammliste:** alle Nachfahren mit Nummern, Ehepartnern und Heiraten, bis 10 Generationen. Nummerierung nach Saragossa, d’Aboville, Henry oder fortlaufend.
 - **Nachfahren je Generation:** wie viele Nachfahren es in jeder Generation gibt: Männer, Frauen, Lebende, Namensträger.
-- **Personenblatt:** alle Angaben zum Probanden auf einer Seite. Mehrzeilige Notizen behalten ihre Zeilen. Unter **Sichtbarkeit** wählst du wie bei den Büchern, für wen das Blatt ist: alles, was Mitglieder sehen dürfen, oder was Besucher sehen dürfen; dann fehlen Ereignisse mit Einschränkung samt ihren Notizen und Quellen, und die Fußzeile nennt den Leser. Drucken und PDF an der Person (Strg+P) nutzen dieselbe Wahl. Braucht api4webtrees ab 1.21.
+- **Personenblatt:** alle Angaben zum Probanden auf einer Seite. Mehrzeilige Notizen behalten ihre Zeilen; ein Ereignis, das nur eine Notiz hat (etwa eine Biografie), steht nur unter den Notizen. Unter den Quellen steht auch der Text der Fundstelle („Text: …“), wie im Reiter Quellen. Unter **Sichtbarkeit** wählst du wie bei den Büchern, für wen das Blatt ist: alles, was Mitglieder sehen dürfen, oder was Besucher sehen dürfen; dann fehlen Ereignisse mit Einschränkung samt ihren Notizen und Quellen, und die Fußzeile nennt den Leser. Drucken und PDF an der Person (Strg+P) nutzen dieselbe Wahl. Braucht api4webtrees ab 1.21.
 
 ## Über den ganzen Stammbaum
 

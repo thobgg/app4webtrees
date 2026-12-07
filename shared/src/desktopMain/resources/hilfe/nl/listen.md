@@ -16,7 +16,7 @@ Open het venster **Lijst maken** via **Maken › Voorouderlijst**, **Nakomelinge
 - **Volledigheid kwartierstaat:** hoe volledig elke generatie is onderzocht, als tabel met kwartierverlies.
 - **Nakomelingenlijst:** alle nakomelingen met nummers, echtgenoten en huwelijken, tot 10 generaties. Nummering volgens Saragossa, d'Aboville, Henry of doorlopend.
 - **Nakomelingen per generatie:** hoeveel nakomelingen er in elke generatie zijn: mannen, vrouwen, levenden, naamdragers.
-- **Persoonsblad:** alle gegevens van de proband op één pagina. Notities met meerdere regels behouden hun regels. Onder **Zichtbaarheid** kiest u, net als bij de boeken, voor wie het blad is: alles, wat leden mogen zien of wat bezoekers mogen zien; beperkte gebeurtenissen vallen dan weg met hun notities en bronnen, en de voettekst noemt de lezer. Afdrukken en pdf vanuit de persoon (Ctrl+P) gebruiken dezelfde keuze. Vereist api4webtrees 1.21 of later.
+- **Persoonsblad:** alle gegevens van de proband op één pagina. Notities met meerdere regels behouden hun regels; een gebeurtenis met alleen een notitie (zoals een biografie) staat alleen onder de notities. Bij de bronnen staat ook de tekst van de bronvermelding („Tekst: …”), net als op het tabblad Bronnen. Onder **Zichtbaarheid** kiest u, net als bij de boeken, voor wie het blad is: alles, wat leden mogen zien of wat bezoekers mogen zien; beperkte gebeurtenissen vallen dan weg met hun notities en bronnen, en de voettekst noemt de lezer. Afdrukken en pdf vanuit de persoon (Ctrl+P) gebruiken dezelfde keuze. Vereist api4webtrees 1.21 of later.
 
 ## Over de hele stamboom
 

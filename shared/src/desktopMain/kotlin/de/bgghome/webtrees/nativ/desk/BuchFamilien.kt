@@ -174,7 +174,7 @@ fun familienbuch(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: Stri
         val eheText = ehe.joinToString(", ") { e ->
             val ort = ortText(e.place?.name, o.orteKuerzen)
             val zeichen = when (e.tag) { "DIV" -> "⚮"; "ENGA" -> "⚬"; else -> "∞" }
-            val quelle = if (o.quellen && e.sources.isNotEmpty()) " (${Texte.t(Res.string.desk_book_source)}: ${e.sources.joinToString("; ") { it.mitSeite() }})" else ""
+            val quelle = if (o.quellen && e.sources.isNotEmpty()) " (${Texte.t(Res.string.desk_book_source)}: ${e.sources.joinToString("; ") { it.fundstelle() }})" else ""
             // Heiratsart bei mehreren Heiraten ("∞ 1924 Celle (standesamtlich)"), Trauzeugen ab API-Stufe 19
             val art = if (ehe.count { it.tag == "MARR" } > 1) heiratsartKlammer(e) else ""
             val zeugen = (if (o.paten) patenZeilenText(e) else emptyList()).takeIf { it.isNotEmpty() }?.let { " (" + it.joinToString("; ") + ")" }.orEmpty()
