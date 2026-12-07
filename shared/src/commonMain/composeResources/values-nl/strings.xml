@@ -1127,10 +1127,10 @@
     <string name="field_family_name">Achternaam</string>
     <string name="field_name_suffix">Naamtoevoegsel (bijv. jr.)</string>
     <string name="name_part_prefix">Voorvoegsel naam</string>
-    <string name="name_part_nickname">Bijnaam</string>
+    <string name="name_part_nickname">Roepnaam</string>
     <string name="name_part_surname_prefix">Tussenvoegsel</string>
     <string name="name_part_suffix">Naamtoevoegsel</string>
-    <string name="name_part_call">Roepnaam</string>
+    <string name="name_part_call">_ROEPNAAM</string>
     <string name="name_part_given">Voornamen (GIVN)</string>
     <string name="name_part_surname">Achternaam (SURN)</string>
     <string name="name_parts_show">Naamdelen tonen</string>
