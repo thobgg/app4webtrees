@@ -863,6 +863,17 @@
     <string name="desk_chart_bg_image">own picture …</string>
     <string name="desk_chart_bg_choose">Choose picture …</string>
     <string name="desk_chart_frame">Decorative frame</string>
+    <string name="desk_chart_font_title">Heading font</string>
+    <string name="desk_chart_font_boxes">Box font</string>
+    <string name="desk_chart_color_title">Heading colour</string>
+    <string name="desk_chart_color_boxes">Box text colour</string>
+    <string name="desk_chart_font_missing">“%1$s” is not installed on this PC – the style’s font is used.</string>
+    <string name="desk_color_black">Black</string>
+    <string name="desk_color_sepia">Sepia</string>
+    <string name="desk_color_dark_blue">Dark blue</string>
+    <string name="desk_color_dark_green">Dark green</string>
+    <string name="desk_color_wine">Wine red</string>
+    <string name="desk_color_grey">Grey</string>
     <string name="desk_chart_frame_none">none</string>
     <string name="desk_chart_frame_double">double line</string>
     <string name="desk_chart_frame_corners">ornamental corners</string>

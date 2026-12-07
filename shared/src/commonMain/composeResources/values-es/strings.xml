@@ -858,6 +858,17 @@
     <string name="desk_chart_bg_image">imagen propia …</string>
     <string name="desk_chart_bg_choose">Elegir imagen …</string>
     <string name="desk_chart_frame">Marco decorativo</string>
+    <string name="desk_chart_font_title">Fuente del título</string>
+    <string name="desk_chart_font_boxes">Fuente de las casillas</string>
+    <string name="desk_chart_color_title">Color del título</string>
+    <string name="desk_chart_color_boxes">Color del texto de las casillas</string>
+    <string name="desk_chart_font_missing">«%1$s» no está instalada en este PC – se usa la fuente del estilo.</string>
+    <string name="desk_color_black">Negro</string>
+    <string name="desk_color_sepia">Sepia</string>
+    <string name="desk_color_dark_blue">Azul oscuro</string>
+    <string name="desk_color_dark_green">Verde oscuro</string>
+    <string name="desk_color_wine">Burdeos</string>
+    <string name="desk_color_grey">Gris</string>
     <string name="desk_chart_frame_none">ninguno</string>
     <string name="desk_chart_frame_double">línea doble</string>
     <string name="desk_chart_frame_corners">esquinas ornamentales</string>

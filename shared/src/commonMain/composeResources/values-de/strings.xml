@@ -858,6 +858,17 @@
     <string name="desk_chart_bg_image">eigenes Bild …</string>
     <string name="desk_chart_bg_choose">Bild wählen …</string>
     <string name="desk_chart_frame">Schmuckrahmen</string>
+    <string name="desk_chart_font_title">Schrift der Überschrift</string>
+    <string name="desk_chart_font_boxes">Schrift der Kästen</string>
+    <string name="desk_chart_color_title">Farbe der Überschrift</string>
+    <string name="desk_chart_color_boxes">Schriftfarbe der Kästen</string>
+    <string name="desk_chart_font_missing">„%1$s“ fehlt auf diesem PC – es gilt die Schrift des Stils.</string>
+    <string name="desk_color_black">Schwarz</string>
+    <string name="desk_color_sepia">Sepia</string>
+    <string name="desk_color_dark_blue">Dunkelblau</string>
+    <string name="desk_color_dark_green">Dunkelgrün</string>
+    <string name="desk_color_wine">Weinrot</string>
+    <string name="desk_color_grey">Grau</string>
     <string name="desk_chart_frame_none">keiner</string>
     <string name="desk_chart_frame_double">doppelte Linie</string>
     <string name="desk_chart_frame_corners">Ornament-Ecken</string>

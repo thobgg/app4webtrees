@@ -241,6 +241,8 @@ private object TafelWahl {
         hintergrund = TafelHintergrund.entries.firstOrNull { it.name == prefs.getString(k(art, "hg"), null) } ?: TafelHintergrund.Stil,
         hintergrundBild = prefs.getString("tafel_hg_bild", null).orEmpty(),
         schmuck = Schmuckrahmen.entries.firstOrNull { it.name == prefs.getString(k(art, "schmuck"), null) } ?: Schmuckrahmen.Keiner,
+        schriftTitel = prefs.getString(k(art, "schrift_titel"), null).orEmpty(), schriftKasten = prefs.getString(k(art, "schrift_kasten"), null).orEmpty(),
+        farbeTitel = prefs.getString(k(art, "farbe_titel"), null)?.toIntOrNull(16), farbeKasten = prefs.getString(k(art, "farbe_kasten"), null)?.toIntOrNull(16),
         buendig = (prefs.getString(k(art, "buendig"), null)?.toIntOrNull() ?: 0).coerceIn(0, 2),
         datumsArt = (prefs.getString(k(art, "datum"), null)?.toIntOrNull() ?: 0).coerceIn(0, 2),
         ortTeile = (prefs.getString(k(art, "ortteile"), null)?.toIntOrNull() ?: 1).coerceIn(0, 2),
@@ -273,6 +275,8 @@ private object TafelWahl {
         prefs.putString(k(art, "buendig"), o.buendig.toString()); prefs.putBoolean(k(art, "geschwungen"), o.geschwungen); prefs.putBoolean(k(art, "lebende"), o.lebendeNurNamen)
         prefs.putString(k(art, "form"), o.form.name); prefs.putBoolean(k(art, "schatten"), o.schatten); prefs.putBoolean(k(art, "fotolinks"), o.fotoLinks)
         prefs.putString("tafel_ersteller", o.ersteller)
+        prefs.putString(k(art, "schrift_titel"), o.schriftTitel); prefs.putString(k(art, "schrift_kasten"), o.schriftKasten)
+        prefs.putString(k(art, "farbe_titel"), o.farbeTitel?.let { "%06X".format(it) }.orEmpty()); prefs.putString(k(art, "farbe_kasten"), o.farbeKasten?.let { "%06X".format(it) }.orEmpty())
     }
 }
 
@@ -304,6 +308,8 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
     val oVoll = o.copy(regeln = regeln, zweige = zweige, ohneStamm = ohneStamm, ausgeblendet = ausgeblendet)
     var druck by remember { mutableStateOf(DruckWahl.laden()) }
     var gedcomOffen by remember { mutableStateOf(false) }
+    // Installierte Schriften fuer die Schriftwahl, einmal im Hintergrund gesucht
+    val schriften by produceState<List<String>?>(null) { value = withContext(Dispatchers.IO) { runCatching { Systemschriften.familien().map { it.name } }.getOrDefault(emptyList()) } }
     LaunchedEffect(druck) { DruckWahl.sichern(druck) }
     val privat = stringResource(Res.string.person_private)
     val fuss = remember(tree) { fusszeile(appName, tree?.title.orEmpty()) }
@@ -524,6 +530,7 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                             val namen = TafelStil.entries.associateWith { stringResource(stilNamen.getValue(it)) }
                             Auswahl(namen.getValue(o.stil), namen.values.toList()) { w -> o = o.copy(stil = namen.entries.first { it.value == w }.key) }
                         }
+                        SchriftEinstellungen(o, schriften) { o = it }
                         Einstellung(stringResource(Res.string.desk_chart_box_width)) {
                             Auswahl("${o.rahmenMm} mm", (20..60 step 5).map { "$it mm" }) { o = o.copy(rahmenMm = it.substringBefore(' ').toInt()) }
                         }
@@ -738,6 +745,30 @@ internal fun Auswahl(wert: String, werte: List<String>, onWahl: (String) -> Unit
             werte.forEach { w -> DropdownMenuItem(text = { Text(w, fontWeight = if (w == wert) FontWeight.SemiBold else FontWeight.Normal) }, onClick = { offen = false; onWahl(w) }) }
         }
     }
+}
+
+/**
+ * Schrift und Schriftfarbe fuer Ueberschrift und Kaesten (Gestaltung): "wie der Stil" oder eine installierte Schrift
+ * ([schriften], null solange gesucht wird) und eine der dunklen [SCHRIFT_FARBEN].
+ */
+@Composable
+private fun SchriftEinstellungen(o: TafelOptionen, schriften: List<String>?, onChange: (TafelOptionen) -> Unit) {
+    val stil = stringResource(Res.string.desk_chart_form_style)
+    val farbNamen = listOf(Res.string.desk_color_black, Res.string.desk_color_sepia, Res.string.desk_color_dark_blue,
+        Res.string.desk_color_dark_green, Res.string.desk_color_wine, Res.string.desk_color_grey).map { stringResource(it) }
+    @Composable fun schrift(titel: String, wert: String, setzen: (String) -> Unit) {
+        Einstellung(titel) { Auswahl(wert.ifBlank { stil }, listOf(stil) + schriften.orEmpty()) { setzen(if (it == stil) "" else it) } }
+        if (wert.isNotBlank() && schriften != null && wert !in schriften)
+            Text(stringResource(Res.string.desk_chart_font_missing, wert), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+    @Composable fun farbe(titel: String, wert: Int?, setzen: (Int?) -> Unit) {
+        val name = wert?.let { SCHRIFT_FARBEN.indexOf(it).takeIf { i -> i >= 0 }?.let(farbNamen::get) ?: "#%06X".format(it) } ?: stil
+        Einstellung(titel) { Auswahl(name, listOf(stil) + farbNamen) { w -> setzen(farbNamen.indexOf(w).takeIf { it >= 0 }?.let(SCHRIFT_FARBEN::get)) } }
+    }
+    schrift(stringResource(Res.string.desk_chart_font_title), o.schriftTitel) { onChange(o.copy(schriftTitel = it)) }
+    farbe(stringResource(Res.string.desk_chart_color_title), o.farbeTitel) { onChange(o.copy(farbeTitel = it)) }
+    schrift(stringResource(Res.string.desk_chart_font_boxes), o.schriftKasten) { onChange(o.copy(schriftKasten = it)) }
+    farbe(stringResource(Res.string.desk_chart_color_boxes), o.farbeKasten) { onChange(o.copy(farbeKasten = it)) }
 }
 
 @Composable

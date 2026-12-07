@@ -298,7 +298,7 @@ private class TafelZeichner(
     private val o = a.o
     private val m = a.masse
     private val w = o.waagerecht
-    private val f = farben(o.stil)
+    private val f = farben(o)
     // Heiratszeichen: nicht jede Schrift hat ⚭ - dann das uebliche "oo"
     private val heirat = if (runCatching { s.normal.encode("⚭") }.isSuccess) "⚭" else "oo"
     // Begraebniszeichen wie in den Buechern; ohne ▭ in der Schrift "begr."
@@ -329,7 +329,7 @@ private class TafelZeichner(
 
     fun titel() {
         if (o.titel.isNotBlank()) {
-            cs.setNonStrokingColor(f.titel)
+            cs.setNonStrokingColor(f.titelText)
             text(o.titel, s.titel, bl.titelGroesse, (bl.b - bl.titelBreite) / 2, bl.py(bl.rand + bl.titelGroesse * 1.05f))
         }
         if (bl.untertitel.isNotEmpty()) {
@@ -649,7 +649,7 @@ fun tafelPdf(
 ): Pair<PDDocument, TafelInfo> {
     val a = TafelAnordnung(inhalt, o)
     val doc = PDDocument()
-    val s = TafelSchriften(doc, o.stil)
+    val s = TafelSchriften(doc, o)
     val bl = TafelBlatt(a, s, if (o.legende) legendenEintraege(a) else emptyList())
     val page = PDPage(PDRectangle(bl.b * bl.skala, bl.h * bl.skala))
     // Groesser als PDF_MAX: die Seite ist verkleinert gezeichnet, die UserUnit nennt das echte Mass

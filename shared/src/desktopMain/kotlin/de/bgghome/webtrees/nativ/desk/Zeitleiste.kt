@@ -65,8 +65,8 @@ fun zeitleistePdf(eintraege: List<ZeitEintrag>, o: TafelOptionen, fuss: String, 
         .mapNotNull { (i, e) -> balken(e.generation.toLong() * 100000 + i, e.person, heute)?.also { farbeVon[it.n] = e.farbe } }
     if (alle.isEmpty()) return null
     val doc = PDDocument()
-    val f = farben(o.stil)
-    val s = TafelSchriften(doc, o.stil)
+    val f = farben(o)
+    val s = TafelSchriften(doc, o)
     val r = o.rahmenMm * 72f / 25.4f
     // Masse aus der Rahmenbreite: Schrift, Zeilenhoehe, Punkt je Jahr
     val g = (r * 0.1f).coerceIn(7f, 14f)
@@ -112,7 +112,7 @@ fun zeitleistePdf(eintraege: List<ZeitEintrag>, o: TafelOptionen, fuss: String, 
         if (skala < 1f) cs.transform(Matrix.getScaleInstance(skala, skala))
         cs.tafelHintergrund(doc, o.hintergrund, b, h, f.hintergrundOben, f.hintergrundUnten, o.hintergrundBild)
         cs.schmuckrahmen(o.schmuck, b, h, rand, f.titel)
-        if (o.titel.isNotBlank()) { cs.setNonStrokingColor(f.titel); text(o.titel, s.titel, titelGroesse, (b - titelBreite) / 2, py(rand + titelGroesse * 1.05f)) }
+        if (o.titel.isNotBlank()) { cs.setNonStrokingColor(f.titelText); text(o.titel, s.titel, titelGroesse, (b - titelBreite) / 2, py(rand + titelGroesse * 1.05f)) }
         if (untertitel.isNotEmpty()) {
             cs.setNonStrokingColor(f.linie)
             text(untertitel, s.normal, ug, (b - untertitelBreite) / 2, py(if (o.titel.isBlank()) rand + ug * 1.1f else rand + titelGroesse * 1.05f + ug * 1.9f))

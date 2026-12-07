@@ -121,6 +121,12 @@ data class TafelOptionen(
     val hintergrund: TafelHintergrund = TafelHintergrund.Stil,
     val hintergrundBild: String = "",
     val schmuck: Schmuckrahmen = Schmuckrahmen.Keiner,
+    /** Schriftfamilien fuer Ueberschrift und Kaesten aus den installierten Schriften; leer: die Schrift des Stils. */
+    val schriftTitel: String = "",
+    val schriftKasten: String = "",
+    /** Schriftfarben (RGB) fuer Ueberschrift und Kaesten; null: die Farbe des Stils. */
+    val farbeTitel: Int? = null,
+    val farbeKasten: Int? = null,
     /** Person ueber ihren Kindern mittig (0), ueber dem ersten (1, linksbuendig) oder letzten (2, rechtsbuendig). */
     val buendig: Int = 0,
     /** Verbindungen als geschwungene Linien statt rechtwinklig. */
@@ -378,7 +384,16 @@ internal class StilFarben(
     val hintergrundOben: Color, val hintergrundUnten: Color, val titel: Color, val linie: Color, val text: Color,
     val rahmenBreite: Float, val rund: Boolean, val grau: Boolean,
     val fuellung: (String) -> Color, val rahmen: (String) -> Color,
+    /** Farbe der Ueberschrift (der Schmuckrahmen bleibt in [titel]). */
+    val titelText: Color = titel,
 )
+
+/** Die Farben des Stils, mit den gewaehlten Schriftfarben fuer Ueberschrift und Kaesten. */
+internal fun farben(o: TafelOptionen): StilFarben = farben(o.stil).let { f ->
+    if (o.farbeTitel == null && o.farbeKasten == null) f
+    else StilFarben(f.hintergrundOben, f.hintergrundUnten, f.titel, f.linie, o.farbeKasten?.let { Color(it) } ?: f.text,
+        f.rahmenBreite, f.rund, f.grau, f.fuellung, f.rahmen, o.farbeTitel?.let { Color(it) } ?: f.titelText)
+}
 
 internal fun farben(stil: TafelStil): StilFarben = when (stil) {
     TafelStil.Pergament -> StilFarben(Color(0xFF, 0xFF, 0xFF), Color(0xFD, 0xEE, 0xBE), Color(0x1E, 0x14, 0x0A), Color(0x3A, 0x2E, 0x22), Color(0x1E, 0x14, 0x0A),
@@ -393,19 +408,27 @@ internal fun farben(stil: TafelStil): StilFarben = when (stil) {
         0.8f, false, true, { Color.WHITE }, { Color.BLACK })
 }
 
-/** Schriften der Tafel: Serifenschrift fuer Pergament und Klassisch, Titel in Schreibschrift (Great Vibes, OFL). */
-internal class TafelSchriften(doc: PDDocument, stil: TafelStil) {
+/**
+ * Schriften der Tafel: Serifenschrift fuer Pergament und Klassisch, Titel in Schreibschrift (Great Vibes, OFL) - oder die
+ * gewaehlten installierten Schriften ([schriftTitel], [schriftKasten]); fehlt eine auf diesem PC, gilt die des Stils.
+ */
+internal class TafelSchriften(doc: PDDocument, stil: TafelStil, schriftTitel: String = "", schriftKasten: String = "") {
+    constructor(doc: PDDocument, o: TafelOptionen) : this(doc, o.stil, o.schriftTitel, o.schriftKasten)
     private val basis = Schriften(doc)
+    private val kasten = Systemschriften.familie(schriftKasten)
+    private val kastenNormal = kasten?.let { basis.ladenAus(listOf(it.normal.path)) }
+    // Ohne fetten Schnitt dient der normale auch fuer die Namen
+    private val kastenFett = kasten?.fett?.let { basis.ladenAus(listOf(it.path)) } ?: kastenNormal
     private val serif = stil == TafelStil.Pergament || stil == TafelStil.Klassisch
-    val normal: PDFont = (if (serif) basis.ladenAus(listOf(
+    val normal: PDFont = kastenNormal ?: (if (serif) basis.ladenAus(listOf(
         "C:/Windows/Fonts/times.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
         "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
     )) else null) ?: basis.normal
-    val fett: PDFont = (if (serif) basis.ladenAus(listOf(
+    val fett: PDFont = kastenFett ?: (if (serif) basis.ladenAus(listOf(
         "C:/Windows/Fonts/timesbd.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
         "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf",
     )) else null) ?: basis.fett
-    val titel: PDFont = if (stil == TafelStil.Pergament) {
+    val titel: PDFont = Systemschriften.familie(schriftTitel)?.let { t -> (t.fett ?: t.normal).let { basis.ladenAus(listOf(it.path)) } } ?: if (stil == TafelStil.Pergament) {
         runCatching { TafelSchriften::class.java.getResourceAsStream("/fonts/GreatVibes-Regular.ttf")!!.use { PDType0Font.load(doc, it).alsTeilVon(doc) } }.getOrNull() ?: fett
     } else fett
 }

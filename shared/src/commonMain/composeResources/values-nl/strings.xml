@@ -850,6 +850,17 @@
     <string name="desk_chart_bg_image">eigen afbeelding …</string>
     <string name="desk_chart_bg_choose">Afbeelding kiezen …</string>
     <string name="desk_chart_frame">Sierrand</string>
+    <string name="desk_chart_font_title">Lettertype van de titel</string>
+    <string name="desk_chart_font_boxes">Lettertype van de vakken</string>
+    <string name="desk_chart_color_title">Kleur van de titel</string>
+    <string name="desk_chart_color_boxes">Tekstkleur van de vakken</string>
+    <string name="desk_chart_font_missing">„%1$s” ontbreekt op deze pc – het lettertype van de stijl wordt gebruikt.</string>
+    <string name="desk_color_black">Zwart</string>
+    <string name="desk_color_sepia">Sepia</string>
+    <string name="desk_color_dark_blue">Donkerblauw</string>
+    <string name="desk_color_dark_green">Donkergroen</string>
+    <string name="desk_color_wine">Wijnrood</string>
+    <string name="desk_color_grey">Grijs</string>
     <string name="desk_chart_frame_none">geen</string>
     <string name="desk_chart_frame_double">dubbele lijn</string>
     <string name="desk_chart_frame_corners">sierhoeken</string>

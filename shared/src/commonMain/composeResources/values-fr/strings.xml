@@ -858,6 +858,17 @@
     <string name="desk_chart_bg_image">image personnelle …</string>
     <string name="desk_chart_bg_choose">Choisir une image …</string>
     <string name="desk_chart_frame">Cadre décoratif</string>
+    <string name="desk_chart_font_title">Police du titre</string>
+    <string name="desk_chart_font_boxes">Police des cases</string>
+    <string name="desk_chart_color_title">Couleur du titre</string>
+    <string name="desk_chart_color_boxes">Couleur du texte des cases</string>
+    <string name="desk_chart_font_missing">« %1$s » n’est pas installée sur ce PC – la police du style est utilisée.</string>
+    <string name="desk_color_black">Noir</string>
+    <string name="desk_color_sepia">Sépia</string>
+    <string name="desk_color_dark_blue">Bleu foncé</string>
+    <string name="desk_color_dark_green">Vert foncé</string>
+    <string name="desk_color_wine">Bordeaux</string>
+    <string name="desk_color_grey">Gris</string>
     <string name="desk_chart_frame_none">aucun</string>
     <string name="desk_chart_frame_double">double trait</string>
     <string name="desk_chart_frame_corners">coins ornementaux</string>

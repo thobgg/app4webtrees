@@ -130,8 +130,8 @@ fun faecherPdf(
     val radien = breiten.runningFold(r0) { a, b -> a + b }   // radien[g] = Aussenradius von Ring g, radien[0] = Mitte
     val aussen = radien.last()
     val doc = PDDocument()
-    val f = farben(o.stil)
-    val s = TafelSchriften(doc, o.stil)
+    val f = farben(o)
+    val s = TafelSchriften(doc, o)
 
     val rand = maxOf(r * 0.5f, 28f) * schmuckRand(o.schmuck)
     val titelGroesse = (r * 0.55f).coerceIn(22f, 72f)
@@ -178,7 +178,7 @@ fun faecherPdf(
         cs.tafelHintergrund(doc, o.hintergrund, b, h, f.hintergrundOben, f.hintergrundUnten, o.hintergrundBild)
         cs.schmuckrahmen(o.schmuck, b, h, rand, f.titel)
         if (o.titel.isNotBlank()) {
-            cs.setNonStrokingColor(f.titel)
+            cs.setNonStrokingColor(f.titelText)
             cs.beginText(); cs.setFont(s.titel, titelGroesse)
             cs.newLineAtOffset((b - titelBreite) / 2, h - (rand + titelGroesse * 1.05f)); cs.schreibe(s.titel, titelGroesse, o.titel); cs.endText()
         }
