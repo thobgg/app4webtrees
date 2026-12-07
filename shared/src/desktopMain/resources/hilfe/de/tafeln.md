@@ -70,6 +70,7 @@ Die Einstellungen stehen in Gruppen, jede lässt sich auf- und zuklappen. Was du
 - **Blätter drucken** / **Blätter als PDF:** die Tafel auf A4-Blätter verteilt, mit Montageplan (siehe Großdruck).
 - **Als PDF für den Plotter speichern:** auf Rollenbreite.
 - **Als Bild speichern (PNG):** für Homepage oder Bildbearbeitung.
+- **Personen als GEDCOM speichern …** (ab api4webtrees 1.31): die Personen auf dem Blatt, die Familien, die sie verbinden, und ihre Quellen, Notizen, Bilder und Orte als GEDCOM-Datei, wahlweise als GEDZIP mit den Bildern – etwa, um einem Verwandten seinen Zweig zu geben. Verweise auf andere Personen fallen weg. Der Datenschutz wirkt wie im Sammelbehälter von webtrees: „Wie für Besucher“ lässt Lebende und Privates weg (Voreinstellung); Mitglieder, Verwalter und Administratoren dürfen mehr wählen.
 - Seitenweise Tafeln haben **Drucken** und **Als PDF speichern** für alle Seiten.
 
 ## Großdruck

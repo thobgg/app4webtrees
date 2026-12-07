@@ -351,6 +351,7 @@ fun ahnenSeitenPdf(
     val seiteVon = wurzeln.withIndex().associate { (i, n) -> n to i + 1 }
     val ziel = PDDocument()
     val personen = HashSet<String>()
+    val aufBlatt = HashSet<String>()
     wurzeln.forEachIndexed { i, w ->
         val tiefe = minOf(proSeite, o.generationen - reihe(w))
         val hinweise = seiteVon.filterKeys { it != w && reihe(it) == reihe(w) + proSeite - 1 }.mapValues { Texte.t(Res.string.desk_chart_page_ref, it.value) }
@@ -362,11 +363,12 @@ fun ahnenSeitenPdf(
         }
         val inhalt = if (o.waagerecht) TafelInhalt(nachfahren = baum) else TafelInhalt(vorfahren = baum)
         val (poster, pInfo) = tafelPdf(inhalt, o.copy(titel = titel, verzeichnis = false), bilder, privat, "$fuss · ${i + 1}/${wurzeln.size}")
+        aufBlatt += pInfo.xrefs
         val nr = ziel.numberOfPages
         orte += nr to aufEinBlatt(poster, ziel, querErzwingen = true, karten = pInfo.karten)
     }
     details?.let { karteikartenFuerSeiten(ziel, orte, it, bilder, fuss) }
-    return ziel to TafelInfo(personen.size, 30, 21, ziel.numberOfPages)
+    return ziel to TafelInfo(personen.size, 30, 21, ziel.numberOfPages, xrefs = aufBlatt)
 }
 
 /** Titelvorgabe je Tafelart. */

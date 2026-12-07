@@ -671,7 +671,8 @@ fun tafelPdf(
     val info = TafelInfo(a.gezeichnet.map { it.second.knoten.person.xref }.distinct().size, (bl.b / 72f * 2.54f).toInt(), (bl.h / 72f * 2.54f).toInt(),
         seiteB = bl.b * bl.skala, seiteH = bl.h * bl.skala, einheit = 1f / bl.skala, karten = karten,
         // Unten bleibt die Fusszeile (sie steht bei 0,6 Rand)
-        bereich = if (bl.randGehoertDazu) null else Bereich(bl.rand * bl.skala, bl.rand * 0.4f * bl.skala, (bl.b - 2 * bl.rand) * bl.skala, (bl.h - 1.4f * bl.rand) * bl.skala))
+        bereich = if (bl.randGehoertDazu) null else Bereich(bl.rand * bl.skala, bl.rand * 0.4f * bl.skala, (bl.b - 2 * bl.rand) * bl.skala, (bl.h - 1.4f * bl.rand) * bl.skala),
+        xrefs = a.gezeichnet.flatMap { (_, pl) -> listOf(pl.knoten.person) + pl.knoten.partner }.filter { it.xref.isNotEmpty() && !it.isPrivate }.map { it.xref }.toSet())
     // Karteikarten hinter Tafel und Verzeichnis, nach Namen; zurueck fuehrt an die erste Stelle der Person
     if (details != null) {
         val personen = karten.map { it.person }.filter { it.xref.isNotEmpty() && !it.isPrivate }.distinctBy { it.xref }

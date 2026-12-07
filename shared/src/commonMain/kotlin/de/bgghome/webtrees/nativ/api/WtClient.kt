@@ -712,6 +712,33 @@ class WtClient(
     }
 
     /**
+     * Ausschnitt des Baums als Datei (Route Extract, ab Stufe 50): GEDCOM-Text oder GEDZIP. Fehler des Moduls kommen als
+     * JSON und werden zu [ApiException]; ein abgelaufenes Formular-Token wird einmal erneuert (Umleitung durch webtrees).
+     */
+    suspend fun extract(tree: String, request: ExtractRequest): ByteArray {
+        if (csrf.isEmpty()) info()
+        suspend fun versuch(): Pair<Boolean, ByteArray> = withContext(Dispatchers.IO) {
+            val anfrage = Request.Builder().url(url(apiRoute("Extract", tree), emptyMap())).header("X-CSRF-TOKEN", csrf)
+                .post(jsonBody(ExtractRequest.serializer(), request)).build()
+            // Grosse Baeume mit Bildern brauchen laenger als die ueblichen 60 Sekunden
+            http.newBuilder().readTimeout(10, TimeUnit.MINUTES).build().newCall(anfrage).execute().use { r ->
+                val type = r.header("Content-Type").orEmpty()
+                val daten = r.body?.bytes() ?: ByteArray(0)
+                when {
+                    type.contains("json") -> decode(r.code to daten.decodeToString(), WriteResult.serializer()).let { throw IOException("extract: unexpected answer") }
+                    type.contains("html") -> (r.priorResponse != null) to ByteArray(0)
+                    !r.isSuccessful -> throw IOException("extract failed: HTTP ${r.code}")
+                    else -> false to daten
+                }
+            }
+        }
+        val (umgeleitet, daten) = versuch()
+        if (!umgeleitet) return daten
+        info()
+        return versuch().also { if (it.first) throw IOException("extract: session expired") }.second
+    }
+
+    /**
      * Koppeln: den Einmal-Code von der Seite "App" in webtrees einloesen. Danach ist diese Sitzung angemeldet,
      * ohne dass die App je ein Passwort gesehen hat.
      */

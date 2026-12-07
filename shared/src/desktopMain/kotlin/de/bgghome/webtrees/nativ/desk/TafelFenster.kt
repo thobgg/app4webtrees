@@ -55,6 +55,7 @@ import de.bgghome.webtrees.nativ.Desktop
 import de.bgghome.webtrees.nativ.api.DescendantNode
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.api.WtClient
+import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.LocalAppName
@@ -302,6 +303,7 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
     LaunchedEffect(baumName, ausgeblendet) { if (baumName.isNotEmpty()) TafelFarbSpeicher.ausgeblendetSichern(baumName, ausgeblendet) }
     val oVoll = o.copy(regeln = regeln, zweige = zweige, ohneStamm = ohneStamm, ausgeblendet = ausgeblendet)
     var druck by remember { mutableStateOf(DruckWahl.laden()) }
+    var gedcomOffen by remember { mutableStateOf(false) }
     LaunchedEffect(druck) { DruckWahl.sichern(druck) }
     val privat = stringResource(Res.string.person_private)
     val fuss = remember(tree) { fusszeile(appName, tree?.title.orEmpty()) }
@@ -599,6 +601,13 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_print_one), { erzeugen(true)?.first?.let { drucken(aufEinBlatt(it), titel) } }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("drucken"))
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_pdf_poster), { erzeugen(true)?.first?.let { alsPdf(it, titel) } }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("speichern"))
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_png), { erzeugen()?.first?.let { alsPng(it, titel) } }, Modifier.fillMaxWidth(), aktiv = bereit, symbol = Symbole.bild("speichern"))
+                    }
+                    // Personen dieser Tafel als GEDCOM (Route Extract, ab API-Stufe 50) - nur fuer Mitglieder des Stammbaums
+                    if (state.info.hat(de.bgghome.webtrees.nativ.api.API_EXTRACT) && tree != null && tree.role != "visitor") {
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_chart_gedcom), { gedcomOffen = true }, Modifier.fillMaxWidth(),
+                            aktiv = bereit && info?.xrefs?.isNotEmpty() == true, symbol = Symbole.bild("speichern"))
+                        if (gedcomOffen && info != null) TafelGedcomDialog(viewModel.client, tree.name, info.xrefs, titel,
+                            auszugStufen(state.info?.user?.isAdmin == true, tree.role)) { gedcomOffen = false }
                     }
                     if (art != TafelArt.AhnenSeiten && art != TafelArt.StammSeiten) Gruppe("grossdruck", stringResource(Res.string.desk_group_bigprint), false) {
                         GrossdruckWahl(druck, { druck = it }, info, bereit,

@@ -297,7 +297,8 @@ fun faecherPdf(
     // Der Proband in der Mitte ist auch anklickbar
     orte += KartenOrt(wurzel.person, (cx - r0 * 0.7f) * skala, (h - cy - r0 * 0.7f) * skala, r0 * 1.4f * skala, r0 * 1.4f * skala)
     val info = TafelInfo(knoten.values.map { it.person.xref }.distinct().size, (b / 72f * 2.54f).toInt(), (h / 72f * 2.54f).toInt(),
-        seiteB = b * skala, seiteH = h * skala, einheit = 1f / skala, karten = orte)
+        seiteB = b * skala, seiteH = h * skala, einheit = 1f / skala, karten = orte,
+        xrefs = knoten.values.map { it.person }.filter { it.xref.isNotEmpty() && !it.isPrivate }.map { it.xref }.toSet())
     details?.let { karteikartenFuerSeiten(doc, listOf(0 to orte), it, bilder, fuss) }
     return doc to info
 }

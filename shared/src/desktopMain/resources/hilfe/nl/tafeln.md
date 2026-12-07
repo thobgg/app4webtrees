@@ -70,6 +70,7 @@ De instellingen staan in groepen, die elk uit- en ingeklapt kunnen worden. Wat u
 - **Bladen afdrukken** / **Bladen als PDF:** het schema verdeeld over A4-bladen, met montageplan (zie Groot formaat).
 - **PDF voor de plotter opslaan:** op rolbreedte.
 - **Opslaan als afbeelding (PNG):** voor een website of beeldbewerking.
+- **Personen opslaan als GEDCOM …** (vanaf api4webtrees 1.31): de personen op het blad, de gezinnen die hen verbinden en hun bronnen, notities, afbeeldingen en plaatsen als GEDCOM-bestand, of als GEDZIP met de afbeeldingen – bijvoorbeeld om een familielid zijn tak te geven. Verwijzingen naar andere personen vervallen. Privacy werkt zoals in het klembord van webtrees: „Zoals voor bezoekers” laat levende personen en privégegevens weg (standaard); leden, beheerders en administrators kunnen meer kiezen.
 - Schema's per pagina hebben **Afdrukken** en **Opslaan als PDF** voor alle pagina's.
 
 ## Groot formaat

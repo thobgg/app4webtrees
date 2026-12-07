@@ -70,6 +70,7 @@ Les réglages sont répartis en groupes, chacun peut être déplié et replié. 
 - **Imprimer les feuilles** / **Enregistrer les feuilles en PDF :** le tableau réparti sur des feuilles A4, avec un plan de montage (voir Grand format).
 - **Enregistrer le PDF pour le traceur :** à la largeur du rouleau.
 - **Enregistrer en image (PNG) :** pour un site web ou la retouche d'image.
+- **Enregistrer les personnes en GEDCOM …** (à partir d’api4webtrees 1.31) : les personnes de la feuille, les familles qui les relient et leurs sources, notes, images et lieux dans un fichier GEDCOM, ou en GEDZIP avec les images – par exemple pour donner à un parent sa branche. Les liens vers d’autres personnes sont omis. La confidentialité fonctionne comme dans le panier de webtrees : « Comme pour les visiteurs » omet les personnes vivantes et les données privées (par défaut) ; membres, gestionnaires et administrateurs peuvent choisir davantage.
 - Les tableaux par pages ont **Imprimer** et **Enregistrer en PDF** pour toutes les pages.
 
 ## Grand format

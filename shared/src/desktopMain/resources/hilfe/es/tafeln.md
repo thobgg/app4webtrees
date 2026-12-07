@@ -70,6 +70,7 @@ Los ajustes están en grupos que se pueden desplegar y plegar. Lo que se ajusta 
 - **Imprimir hojas** / **Guardar hojas como PDF:** el gráfico repartido en hojas A4, con un plan de montaje (véase Gran formato).
 - **Guardar PDF para el plóter:** al ancho del rollo.
 - **Guardar como imagen (PNG):** para un sitio web o para editar la imagen.
+- **Guardar personas como GEDCOM …** (a partir de api4webtrees 1.31): las personas de la hoja, las familias que las unen y sus fuentes, notas, imágenes y lugares como archivo GEDCOM, o como GEDZIP con las imágenes – por ejemplo, para dar a un familiar su rama. Los vínculos con otras personas se omiten. La privacidad funciona como en el carrito de recortes de webtrees: «Como para visitantes» omite personas vivas y datos privados (por defecto); miembros, administradores del árbol y administradores pueden elegir más.
 - Los gráficos por páginas tienen **Imprimir** y **Guardar como PDF** para todas las páginas.
 
 ## Gran formato

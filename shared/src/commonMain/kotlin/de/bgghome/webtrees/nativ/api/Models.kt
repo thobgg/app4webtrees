@@ -952,6 +952,22 @@ const val API_NAMES_EVENTS = 48
 /** Ab dieser Stufe nimmt AddIndividual den Spitznamen (nickname, 2 NICK) gleich beim Anlegen an. */
 const val API_NICKNAME_ADD = 49
 
+/** Ab dieser Stufe: Route Extract - ein Ausschnitt des Baums als GEDCOM oder GEDZIP mit Bildern. */
+const val API_EXTRACT = 50
+
+/**
+ * Ausschnitt als GEDCOM (Route Extract, Stufe 50): die Personen und Familien in [xrefs], die verbindenden Familien und was
+ * sie an Quellen, Notizen, Medien, Archiven und Orten brauchen. [privacy] visitor, member, manager oder none - welche der
+ * Rolle erlaubt sind, wie im Sammelbehaelter von webtrees. [media]: GEDZIP mit den Bildern.
+ */
+@Serializable
+data class ExtractRequest(
+    val xrefs: List<String>,
+    val privacy: String = "visitor",
+    val media: Boolean = false,
+    val filename: String? = null,
+)
+
 @Serializable
 data class WriteResult(
     val ok: Boolean = false,

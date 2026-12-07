@@ -180,5 +180,6 @@ fun zeitleistePdf(eintraege: List<ZeitEintrag>, o: TafelOptionen, fuss: String, 
         val fx = if (o.schmuck == Schmuckrahmen.Keiner) rand else (b - s.normal.breite(fuss, 7f)) / 2
         text(fuss, s.normal, 7f, fx, rand * if (o.schmuck == Schmuckrahmen.Keiner) 0.6f else 0.85f)
     }
-    return doc to TafelInfo(alle.size, (b / 72f * 2.54f).toInt(), (h / 72f * 2.54f).toInt(), seiteB = b * skala, seiteH = h * skala, einheit = 1f / skala)
+    return doc to TafelInfo(alle.size, (b / 72f * 2.54f).toInt(), (h / 72f * 2.54f).toInt(), seiteB = b * skala, seiteH = h * skala, einheit = 1f / skala,
+        xrefs = alle.map { it.p.xref }.filter { it.isNotEmpty() }.toSet())
 }

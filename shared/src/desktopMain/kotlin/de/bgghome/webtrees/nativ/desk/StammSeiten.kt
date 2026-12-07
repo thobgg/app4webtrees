@@ -76,6 +76,7 @@ fun stammSeitenPdf(
     // Wo jede Karte auf den fertigen Seiten steht (fuer die Links zu den Karteikarten)
     val orte = ArrayList<Pair<Int, List<KartenOrt>>>()
     val personen = HashMap<String, Person>()
+    val aufBlatt = HashSet<String>()
     seiten.forEachIndexed { i, s ->
         val inhalt = gekuerzt(s.wurzel, s.tiefe, s.anhaengen) { k -> seiteVon[k]?.takeIf { k !== s.wurzel }?.let { Texte.t(Res.string.desk_chart_page_ref, it) } }
         alleKnoten(inhalt).filter { it.person.xref.isNotEmpty() && !it.person.isPrivate }.forEach {
@@ -84,6 +85,7 @@ fun stammSeitenPdf(
         }
         val titel = if (s.von == null) o.titel else Texte.t(Res.string.desk_chart_desc_page_title, s.wurzel.person.name, s.von + 1 + vorn)
         val (poster, pInfo) = tafelPdf(TafelInhalt(nachfahren = inhalt), einzeln.copy(titel = titel), bilder, privat, "$fuss · ${i + 1 + vorn}/${seiten.size + vorn}")
+        aufBlatt += pInfo.xrefs
         val nr = ziel.numberOfPages
         orte += nr to aufEinBlatt(poster, ziel, querErzwingen = !o.waagerecht, karten = pInfo.karten)
     }
@@ -95,5 +97,5 @@ fun stammSeitenPdf(
         tafelVerzeichnis(ziel, o.titel, eintraege)
     }
     details?.let { karteikartenFuerSeiten(ziel, orte, it, bilder, fuss) }
-    return ziel to TafelInfo(personen.size, 30, 21, ziel.numberOfPages)
+    return ziel to TafelInfo(personen.size, 30, 21, ziel.numberOfPages, xrefs = aufBlatt)
 }

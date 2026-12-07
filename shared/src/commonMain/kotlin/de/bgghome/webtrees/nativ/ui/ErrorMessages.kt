@@ -75,6 +75,7 @@ fun explain(e: Exception): String = when (e) {
         "link-not-found" -> Texte.t(Res.string.err_link_not_found)
         "not-moderator" -> Texte.t(Res.string.err_not_moderator)
         "tree-disabled" -> Texte.t(Res.string.err_tree_disabled)
+        "zip-unavailable" -> Texte.t(Res.string.err_zip_unavailable)
         "pair-invalid", "pair-expired" -> Texte.t(Res.string.err_pair)
         "not-supported" -> Texte.t(Res.string.err_not_supported)
         "not-manager" -> Texte.t(Res.string.err_not_manager)

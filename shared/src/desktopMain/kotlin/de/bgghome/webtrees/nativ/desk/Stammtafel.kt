@@ -496,6 +496,8 @@ class TafelInfo(
     val einheit: Float = 1f,
     /** Inhalt ohne den leeren Aussenrand (Einheiten der Seite) - Grossdruck kachelt nur ihn. */
     val bereich: Bereich? = null,
+    /** Die Personen auf dem Blatt (Kaesten und Partner in den Kaesten), ohne private - fuer "Personen als GEDCOM speichern". */
+    val xrefs: Set<String> = emptySet(),
 )
 
 /** Wo die Karte einer Person auf der Seite steht (Punkt, y von oben). */

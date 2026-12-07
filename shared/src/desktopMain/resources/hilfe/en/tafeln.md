@@ -70,6 +70,7 @@ The settings are in groups, each can be expanded and collapsed. What you set is 
 - **Print sheets** / **Sheets as PDF:** the chart spread over A4 sheets, with an assembly plan (see Large print).
 - **Save as PDF for the plotter:** at roll width.
 - **Save as image (PNG):** for a website or image editing.
+- **Save people as GEDCOM …** (from api4webtrees 1.31): the people on the sheet, the families linking them and their sources, notes, pictures and places as a GEDCOM file, or as GEDZIP with the pictures – e.g. to give a relative their branch. Links to other people are left out. Privacy works as in webtrees’ clippings cart: “As for visitors” leaves out living people and private data (default); members, managers and administrators may choose more.
 - Paged charts have **Print** and **Save as PDF** for all pages.
 
 ## Large print
