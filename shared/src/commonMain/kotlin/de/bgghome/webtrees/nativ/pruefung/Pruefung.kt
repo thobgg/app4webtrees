@@ -138,6 +138,13 @@ internal class PModell(val p: Map<String, PPerson>, val f: Map<String, PFamilie>
     fun mutter(f: PFamilie) = p[f.mutter]
 }
 
+/** Ob die Person unter ihren Namen (NAME-Fakten) einen mit einem anderen Nachnamen als [nachname] fuehrt. */
+internal fun andererNachname(p: PPerson, nachname: String): Boolean = p.fakten.filter { it.tag == "NAME" }.any { f ->
+    val n = (f.nameParts?.surname ?: Regex("/([^/]*)/").find(f.value)?.groupValues?.get(1)).orEmpty().trim()
+    // "Berg" neben "von Berg" ist derselbe Name
+    n.isNotEmpty() && !n.contains(nachname, ignoreCase = true) && !nachname.contains(n, ignoreCase = true)
+}
+
 internal fun datumAus(f: FactJson?): PruefDatum? {
     val d = f?.date ?: return null
     if (d.gedcom.isNotBlank()) return PruefDatum.aus(d.gedcom, d.text)
@@ -536,7 +543,9 @@ private class Regeln(val m: PModell, val jetzt: Int, val texte: (String) -> Stri
         }
         "223" -> familien.mapNotNull { f ->
             val v = m.vater(f); val mu = m.mutter(f)
-            if (v != null && mu != null && !v.privat && !mu.privat && v.fn.isNotEmpty() && v.fn == mu.fn) T(v.xref, f.xref, v.fn) else null
+            // Steht bei einem der beiden ein weiterer Name mit anderem Nachnamen (Geburtsname neben dem Ehenamen), ist nichts zu fragen
+            if (v != null && mu != null && !v.privat && !mu.privat && v.fn.isNotEmpty() && v.fn == mu.fn &&
+                !andererNachname(v, v.fn) && !andererNachname(mu, v.fn)) T(v.xref, f.xref, v.fn) else null
         }
         "224" -> familien.flatMap { f ->
             val ks = m.kinder(f).filter { !it.privat }

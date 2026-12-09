@@ -4,6 +4,7 @@ import de.bgghome.webtrees.nativ.api.DateJson
 import de.bgghome.webtrees.nativ.api.ExportFamily
 import de.bgghome.webtrees.nativ.api.ExportIndividual
 import de.bgghome.webtrees.nativ.api.FactJson
+import de.bgghome.webtrees.nativ.api.NameParts
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.api.PlaceJson
 import de.bgghome.webtrees.nativ.api.SourceRef
@@ -142,6 +143,23 @@ class PruefungStufe2Test {
     private fun f(id: String, tag: String, datum: String? = null, ort: String? = null, lat: Double? = null, lng: Double? = null, notiz: String? = null) =
         FactJson(id = id, tag = tag, label = tag, date = datum?.let { DateJson(text = it, gedcom = it) },
             place = ort?.let { PlaceJson(name = it, short = it.substringBefore(','), lat = lat, lng = lng) }, notes = listOfNotNull(notiz))
+
+    @Test
+    fun gleicherNachnameNurOhneWeiterenNamen() {
+        fun name(id: String, wert: String, art: String, teile: NameParts? = null) = FactJson(id = id, tag = "NAME", label = "NAME", value = wert, type = art, nameParts = teile)
+        fun baum(vararg namenDerFrau: FactJson) = TreeExport(1, mapOf(
+            "I1" to p("I1", "Josef", "Esslinger", "M", emptyList(), listOf("F1"), name("n", "Josef /Esslinger/", "")),
+            "I2" to p("I2", "Theresia", "Esslinger", "F", emptyList(), listOf("F1"), *namenDerFrau),
+        ), mapOf("F1" to ExportFamily("F1", husband = "I1", wife = "I2")))
+        fun treffer(b: TreeExport) = pruefen(b, PruefOptionen(aus = emptySet(), jetzt = 2026)).treffer.getValue("223").size
+        // nur der Ehename: Rueckfrage
+        assertEquals(1, treffer(baum(name("a", "Theresia /Esslinger/", "MARRIED"))))
+        // Ehename oben, Geburtsname darunter: nichts zu fragen - mit Namensteilen vom Server wie aus der Datei
+        assertEquals(0, treffer(baum(name("a", "Theresia /Esslinger/", "MARRIED"), name("b", "Theresia /Wenger/", "BIRTH"))))
+        assertEquals(0, treffer(baum(name("a", "Theresia Esslinger", "MARRIED"), name("b", "Theresia Wenger", "BIRTH", NameParts(given = "Theresia", surname = "Wenger")))))
+        // derselbe Name in anderer Schreibung zaehlt nicht als weiterer Name
+        assertEquals(1, treffer(baum(name("a", "Theresia /Esslinger/", ""), name("b", "Resi /esslinger/", "AKA"))))
+    }
 
     @Test
     fun schaetzenAusTaufe() {
