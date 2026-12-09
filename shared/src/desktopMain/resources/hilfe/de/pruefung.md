@@ -12,6 +12,7 @@ Die Regeln stehen links in Gruppen: **Chronologie**, **Altersgrenzen**, **Strukt
 - **Voreinstellung:** von streng bis großzügig; „Quellen belegen“ schaltet zusätzlich die Regeln 420 und 421 ein (Ereignisse und Personen ohne Quelle). Sobald du etwas änderst, heißt sie „Eigene Einstellung“.
 - Je Regel: **Grenze** (Jahre oder Monate, die Vorgabe steht dabei), **Schwere** (Fehler oder Warnung) oder die Regel ganz ausschalten.
 - **Schätzen:** fehlende Geburt und fehlenden Tod aus Taufe und Begräbnis ableiten, damit die Altersregeln greifen.
+- **Nur Prüfungen mit Treffern zeigen:** blendet in der Liste alle Prüfungen ohne Treffer aus. Ohne den Haken steht die ganze Liste da – nötig, um einzelne Prüfungen ein- oder auszuschalten.
 - **Alle Regeln und Grenzen wie vorgegeben** setzt zurück, **Neu prüfen** rechnet mit den aktuellen Einstellungen.
 
 ## Treffer bearbeiten

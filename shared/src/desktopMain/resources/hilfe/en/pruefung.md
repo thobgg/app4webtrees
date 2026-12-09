@@ -12,6 +12,7 @@ The rules are grouped on the left: **Chronology**, **Age limits**, **Structure**
 - **Preset:** from strict to generous; "Sources" additionally enables rules 420 and 421 (events and individuals without a source). As soon as you change something it becomes "Own settings".
 - Per rule: **limit** (years or months, the default is shown), **severity** (error or warning), or switch the rule off.
 - **Estimate:** derive missing birth and death from baptism and burial so that the age rules apply.
+- **Show only checks with findings:** hides all checks without findings in the list. Without the tick the whole list is shown – needed to switch single checks on or off.
 - **All rules and limits as default** resets, **Check again** recalculates with the current settings.
 
 ## Working with findings

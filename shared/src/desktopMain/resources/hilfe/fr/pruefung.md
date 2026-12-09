@@ -12,6 +12,7 @@ Les règles sont regroupées à gauche : **Chronologie**, **Limites d'âge**, **
 - **Préréglage :** de strict à large ; « Sources » active en plus les règles 420 et 421 (événements et individus sans source). Dès que vous modifiez quelque chose, il devient « Réglages personnels ».
 - Pour chaque règle : **limite** (années ou mois, la valeur par défaut est indiquée), **gravité** (erreur ou avertissement), ou désactiver la règle.
 - **Estimer :** déduire la naissance et le décès manquants du baptême et de l'inhumation, afin que les règles d'âge s'appliquent.
+- **Afficher seulement les contrôles avec résultats :** masque dans la liste tous les contrôles sans résultat. Sans la coche, toute la liste s’affiche – nécessaire pour activer ou désactiver des contrôles.
 - **Toutes les règles et limites par défaut** réinitialise, **Vérifier à nouveau** recalcule avec les réglages actuels.
 
 ## Travailler avec les anomalies

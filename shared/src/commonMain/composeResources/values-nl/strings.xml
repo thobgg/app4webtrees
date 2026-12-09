@@ -1093,6 +1093,8 @@
     <string name="desk_check_preset">Voorinstelling</string>
     <string name="desk_check_preset_own">Eigen instellingen</string>
     <string name="desk_check_estimate">Ontbrekende geboorte en overlijden schatten uit doop en begrafenis</string>
+    <string name="desk_check_only_hits">Alleen controles met treffers tonen</string>
+    <string name="tipp_only_hits">Verbergt controles zonder treffers. Vink uit om afzonderlijke controles in of uit te schakelen.</string>
     <string name="desk_check_severity">Ernst</string>
     <string name="desk_check_ticks_export">Afgevinkte exporteren …</string>
     <string name="desk_check_ticks_import">Afgevinkte importeren …</string>

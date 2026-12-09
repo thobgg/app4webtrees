@@ -122,7 +122,17 @@ internal class PruefWahl(private val prefs: de.bgghome.webtrees.nativ.data.Ablag
     var voreinstellung: String
         get() = prefs.getString("pruef_vorein", null) ?: "standard"
         set(v) = prefs.putString("pruef_vorein", v)
+    var nurTreffer: Boolean
+        get() = prefs.getBoolean("pruef_nur_treffer", true)
+        set(v) = prefs.putBoolean("pruef_nur_treffer", v)
 }
+
+/**
+ * Die Pruefungen einer Gruppe fuer die Liste. Mit [nurTreffer] nur die mit offenen Treffern ([offen], null solange
+ * noch kein Ergebnis da ist - dann alle) und die gerade gewaehlte, damit sie nicht unter der Hand verschwindet.
+ */
+internal fun regelnDerListe(g: RegelGruppe, nurTreffer: Boolean, gewaehlt: String?, offen: ((String) -> Int)?) =
+    Regelkatalog.alle.filter { it.gruppe == g && (!nurTreffer || offen == null || it.id == gewaehlt || offen(it.id) > 0) }
 
 /** Die Abhakliste liegt als Datei bei den Einstellungen des Programms (nicht im Zwischenspeicher, der darf weg). */
 internal class AbhakAblage(private val programm: String = de.bgghome.webtrees.nativ.PROGRAMM_ORDNER) {
@@ -215,6 +225,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
     var grenzwerte by remember { mutableStateOf(PruefWahl.grenzwerte()) }
     var schwere by remember { mutableStateOf(PruefWahl.schwere()) }
     var schaetzen by remember { mutableStateOf(PruefWahl.schaetzen) }
+    var nurTreffer by remember { mutableStateOf(PruefWahl.nurTreffer) }
     var voreinstellung by remember { mutableStateOf(PruefWahl.voreinstellung) }
     var gewaehlt by remember { mutableStateOf<String?>(null) }
     var neu by remember { mutableIntStateOf(0) }
@@ -278,6 +289,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                             }
                         }
                         Haken(stringResource(Res.string.desk_check_estimate), schaetzen, stringResource(Res.string.tipp_estimate)) { schaetzen = it; PruefWahl.schaetzen = it; eigene() }
+                        Haken(stringResource(Res.string.desk_check_only_hits), nurTreffer, stringResource(Res.string.tipp_only_hits)) { nurTreffer = it; PruefWahl.nurTreffer = it }
                     }
                     HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     val liste = rememberLazyListState()
@@ -287,9 +299,11 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                                 val alle = ergebnis?.treffer?.values?.sumOf { l -> l.count { it.schluessel !in abgehakt } }
                                 RegelZeile(null, stringResource(Res.string.desk_check_all), alle, false, gewaehlt == null, true, onHaken = null) { gewaehlt = null }
                             }
+                            val offen: ((String) -> Int)? = ergebnis?.let { erg -> { id: String -> if (id in aus) 0 else erg.treffer[id]?.count { it.schluessel !in abgehakt } ?: 0 } }
                             RegelGruppe.entries.forEach { g ->
-                                item(key = g.name) { Spacer(Modifier.height(8.dp)); de.bgghome.webtrees.deskui.Abschnitt(stringResource(gruppenName(g)), Modifier.padding(start = 8.dp, end = 8.dp, bottom = 2.dp)) }
-                                itemsIndexed(Regelkatalog.alle.filter { it.gruppe == g }, key = { _, it -> it.id }) { nummer, r ->
+                                val regeln = regelnDerListe(g, nurTreffer, gewaehlt, offen)
+                                if (regeln.isNotEmpty()) item(key = g.name) { Spacer(Modifier.height(8.dp)); de.bgghome.webtrees.deskui.Abschnitt(stringResource(gruppenName(g)), Modifier.padding(start = 8.dp, end = 8.dp, bottom = 2.dp)) }
+                                itemsIndexed(regeln, key = { _, it -> it.id }) { nummer, r ->
                                     val an = r.id !in aus
                                     val zahl = if (an) ergebnis?.treffer?.get(r.id)?.count { it.schluessel !in abgehakt } else null
                                     RegelZeile(r, PruefTexte.frageText(r), zahl, schwereVon(r.id) == Schwere.Fehler, gewaehlt == r.id, an, nummer = nummer,

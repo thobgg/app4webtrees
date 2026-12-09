@@ -1102,6 +1102,8 @@
     <string name="desk_check_preset">Voreinstellung</string>
     <string name="desk_check_preset_own">Eigene Einstellung</string>
     <string name="desk_check_estimate">Fehlende Geburt und fehlenden Tod aus Taufe und Begräbnis schätzen</string>
+    <string name="desk_check_only_hits">Nur Prüfungen mit Treffern zeigen</string>
+    <string name="tipp_only_hits">Blendet Prüfungen ohne Treffer aus. Um einzelne Prüfungen ein- oder auszuschalten, den Haken lösen.</string>
     <string name="desk_check_severity">Schwere</string>
     <string name="desk_check_ticks_export">Abgehakte sichern …</string>
     <string name="desk_check_ticks_import">Abgehakte laden …</string>

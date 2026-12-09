@@ -12,6 +12,7 @@ Las reglas están agrupadas a la izquierda: **Cronología**, **Límites de edad*
 - **Ajuste predefinido:** de estricto a tolerante; «Fuentes» activa además las reglas 420 y 421 (eventos y personas sin fuente). En cuanto se cambia algo, pasa a «Ajustes propios».
 - Por regla: **Límite** (años o meses; se muestra el valor predeterminado), **Gravedad** (error o aviso), o desactivar la regla.
 - **Estimar:** deducir el nacimiento y la defunción que faltan a partir del bautismo y el entierro, para que se apliquen las reglas de edad.
+- **Mostrar solo las comprobaciones con resultados:** oculta en la lista todas las comprobaciones sin resultados. Sin la marca aparece la lista completa, necesaria para activar o desactivar comprobaciones.
 - **Todas las reglas y límites a los valores predeterminados** restablece; **Comprobar de nuevo** recalcula con los ajustes actuales.
 
 ## Trabajar con los hallazgos

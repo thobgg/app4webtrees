@@ -197,6 +197,7 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
     var grenzwerte by remember { mutableStateOf(wahl.grenzwerte()) }
     var schwere by remember { mutableStateOf(wahl.schwere()) }
     var schaetzen by remember { mutableStateOf(wahl.schaetzen) }
+    var nurTreffer by remember { mutableStateOf(wahl.nurTreffer) }
     var voreinstellung by remember { mutableStateOf(wahl.voreinstellung) }
     var gewaehlt by remember { mutableStateOf<String?>(null) }
     var treffer by remember { mutableStateOf<Treffer?>(null) }
@@ -308,6 +309,7 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                             }
                         }
                         Haken(stringResource(Res.string.desk_check_estimate), schaetzen, stringResource(Res.string.tipp_estimate)) { schaetzen = it; wahl.schaetzen = it; eigene() }
+                        Haken(stringResource(Res.string.desk_check_only_hits), nurTreffer, stringResource(Res.string.tipp_only_hits)) { nurTreffer = it; wahl.nurTreffer = it }
                         // GEDCOM-Version: wie im Kopf angegeben oder erzwungen (Regeln 620-624 haengen davon ab)
                         Einstellung(stringResource(Res.string.ga_check_as)) {
                             val angabe = geladen?.getOrNull()?.gedcom?.versionAngabe
@@ -326,9 +328,11 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                                 val alle = e?.treffer?.values?.sumOf { l -> l.count { it.schluessel !in abgehakt } }
                                 RegelZeile(null, stringResource(Res.string.desk_check_all), alle, false, gewaehlt == null, true, onHaken = null) { gewaehlt = null }
                             }
+                            val offen: ((String) -> Int)? = e?.let { erg -> { id: String -> if (id in aus) 0 else erg.treffer[id]?.count { it.schluessel !in abgehakt } ?: 0 } }
                             RegelGruppe.entries.forEach { g ->
-                                item(key = g.name) { Spacer(Modifier.height(8.dp)); de.bgghome.webtrees.deskui.Abschnitt(stringResource(gruppenName(g)), Modifier.padding(start = 8.dp, end = 8.dp, bottom = 2.dp)) }
-                                itemsIndexed(Regelkatalog.alle.filter { it.gruppe == g }, key = { _, it -> it.id }) { nummer, r ->
+                                val regeln = regelnDerListe(g, nurTreffer, gewaehlt, offen)
+                                if (regeln.isNotEmpty()) item(key = g.name) { Spacer(Modifier.height(8.dp)); de.bgghome.webtrees.deskui.Abschnitt(stringResource(gruppenName(g)), Modifier.padding(start = 8.dp, end = 8.dp, bottom = 2.dp)) }
+                                itemsIndexed(regeln, key = { _, it -> it.id }) { nummer, r ->
                                     val an = r.id !in aus
                                     val zahl = if (an) e?.treffer?.get(r.id)?.count { it.schluessel !in abgehakt } else null
                                     RegelZeile(r, PruefTexte.frageText(r), zahl, schwereVon(r.id) == Schwere.Fehler, gewaehlt == r.id, an, nummer = nummer,

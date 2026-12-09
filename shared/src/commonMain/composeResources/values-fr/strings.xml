@@ -1102,6 +1102,8 @@
     <string name="desk_check_preset">Préréglage</string>
     <string name="desk_check_preset_own">Réglages personnels</string>
     <string name="desk_check_estimate">Estimer la naissance et le décès manquants d’après le baptême et l’inhumation</string>
+    <string name="desk_check_only_hits">Afficher seulement les contrôles avec résultats</string>
+    <string name="tipp_only_hits">Masque les contrôles sans résultat. Décochez pour activer ou désactiver des contrôles.</string>
     <string name="desk_check_severity">Gravité</string>
     <string name="desk_check_ticks_export">Exporter les coches …</string>
     <string name="desk_check_ticks_import">Importer des coches …</string>

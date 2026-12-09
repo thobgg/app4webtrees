@@ -12,6 +12,7 @@ De regels staan links in groepen: **Chronologie**, **Leeftijdsgrenzen**, **Struc
 - **Voorinstelling:** van streng tot soepel; „Bronnen“ schakelt bovendien de regels 420 en 421 in (gebeurtenissen en personen zonder bron). Zodra u iets wijzigt, wordt het „Eigen instellingen“.
 - Per regel: **Grens** (jaren of maanden, de standaardwaarde staat erbij), **Ernst** (fout of waarschuwing), of de regel uitschakelen.
 - **Schatten:** ontbrekende geboorte en overlijden afleiden uit doop en begrafenis, zodat de leeftijdsregels gelden.
+- **Alleen controles met treffers tonen:** verbergt in de lijst alle controles zonder treffers. Zonder het vinkje staat de hele lijst er – nodig om afzonderlijke controles in of uit te schakelen.
 - **Alle regels en grenzen op standaard** zet alles terug, **Opnieuw controleren** rekent opnieuw met de huidige instellingen.
 
 ## Werken met meldingen

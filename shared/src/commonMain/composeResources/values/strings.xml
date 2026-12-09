@@ -1107,6 +1107,8 @@
     <string name="desk_check_preset">Preset</string>
     <string name="desk_check_preset_own">Own settings</string>
     <string name="desk_check_estimate">Estimate missing birth and death from baptism and burial</string>
+    <string name="desk_check_only_hits">Show only checks with findings</string>
+    <string name="tipp_only_hits">Hides checks without findings. Untick to switch single checks on or off.</string>
     <string name="desk_check_severity">Severity</string>
     <string name="desk_check_ticks_export">Export ticks …</string>
     <string name="desk_check_ticks_import">Import ticks …</string>

@@ -1102,6 +1102,8 @@
     <string name="desk_check_preset">Ajuste predefinido</string>
     <string name="desk_check_preset_own">Ajustes propios</string>
     <string name="desk_check_estimate">Estimar nacimiento y defunción faltantes a partir del bautismo y el entierro</string>
+    <string name="desk_check_only_hits">Mostrar solo las comprobaciones con resultados</string>
+    <string name="tipp_only_hits">Oculta las comprobaciones sin resultados. Desmarque para activar o desactivar comprobaciones.</string>
     <string name="desk_check_severity">Gravedad</string>
     <string name="desk_check_ticks_export">Exportar marcas …</string>
     <string name="desk_check_ticks_import">Importar marcas …</string>
