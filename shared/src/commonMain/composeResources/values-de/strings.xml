@@ -1963,6 +1963,8 @@
     <string name="desk_place_names">Namen</string>
     <string name="desk_place_types">Arten im Lauf der Zeit</string>
     <string name="desk_place_admin_id">Amtliche Kennung</string>
+    <string name="desk_place_admin_type">Art der Kennung</string>
+    <string name="desk_place_admin_type_hint">z. B. AGS, INSEE</string>
     <string name="desk_place_population">Bevölkerung</string>
     <string name="desk_place_religion">Religion</string>
     <string name="desk_task_description">Beschreibung</string>

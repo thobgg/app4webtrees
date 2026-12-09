@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.bgghome.webtrees.nativ.api.API_ADMIN_ID
 import de.bgghome.webtrees.nativ.api.API_LOC_HIERARCHY
 import de.bgghome.webtrees.nativ.api.API_LOC_LINKS
 import de.bgghome.webtrees.nativ.data.GovTypen
@@ -151,6 +152,10 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
     val unverknuepft = if (info.hat(API_LOC_LINKS)) ort.unlinked ?: 0 else 0
     var verknuepfen by remember { mutableStateOf(true) }
     var plz by remember { mutableStateOf(loc?.postalCode.orEmpty()) }
+    // Amtliche Kennung (ab Stufe 53): bearbeitet wird die juengste; ihre Art steht fest, bei einer neuen ist sie waehlbar
+    val altKennung = loc?.adminIds?.lastOrNull()
+    var kennung by remember { mutableStateOf(altKennung?.value.orEmpty()) }
+    var kennArt by remember { mutableStateOf(altKennung?.type ?: kennungsArtVorschlag(de.bgghome.webtrees.nativ.Sprache.aktiv)) }
     var region by remember { mutableStateOf(loc?.region.orEmpty()) }
     var land by remember { mutableStateOf(loc?.country.orEmpty()) }
     var notiz by remember { mutableStateOf(altNotiz) }
@@ -208,6 +213,21 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                         }
                     }
                 }
+                val kennungZeile = @Composable {
+                    if (info.hat(API_ADMIN_ID)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) { Field(kennung, { kennung = it }, Res.string.desk_place_admin_id) }
+                        Box(Modifier.weight(1f)) {
+                            if (altKennung == null) Field(kennArt, { kennArt = it }, Res.string.desk_place_admin_type, hint = Res.string.desk_place_admin_type_hint)
+                            else Text(
+                                stringResource(Res.string.desk_place_admin_type) + ": " + altKennung.type.orEmpty().ifEmpty { "–" },
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                // Wo die Gemeindekennung den Ort bezeichnet und die Postleitzahl nur den Zustellbezirk, steht sie vor ihr
+                val kennungVorn = kennArt.trim().equals("INSEE", ignoreCase = true)
+                if (kennungVorn) kennungZeile()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) { Field(kurz, { kurz = it }, Res.string.desk_place_short, hint = Res.string.desk_place_short_hint) }
                     Box(Modifier.weight(1f)) { Field(plz, { plz = it }, Res.string.desk_place_postal) }
@@ -216,6 +236,7 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                     Box(Modifier.weight(1f)) { Field(region, { region = it }, Res.string.desk_place_region) }
                     Box(Modifier.weight(1f)) { Field(land, { land = it }, Res.string.desk_place_country) }
                 }
+                if (!kennungVorn) kennungZeile()
                 Field(notiz, { notiz = it }, Res.string.fact_note, minLines = 8)
                 if (unverknuepft > 0) Tipp(stringResource(Res.string.tipp_place_link_events)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -293,7 +314,8 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
         breite = 1120.dp,
         confirmButton = {
             val linkEvents = unverknuepft > 0 && verknuepfen
-            val geaendert = linkEvents || govTyp != altGovTyp || gov != altGov || notiz.trim() != altNotiz.trim() || koordGeaendert || art.trim() != loc?.type.orEmpty() ||
+            val kennungGeaendert = info.hat(API_ADMIN_ID) && kennung.trim() != altKennung?.value.orEmpty()
+            val geaendert = linkEvents || kennungGeaendert || govTyp != altGovTyp || gov != altGov || notiz.trim() != altNotiz.trim() || koordGeaendert || art.trim() != loc?.type.orEmpty() ||
                 kurz.trim() != loc?.shortName.orEmpty() || plz.trim() != loc?.postalCode.orEmpty() || region.trim() != loc?.region.orEmpty() || land.trim() != loc?.country.orEmpty()
             DialogKnopf(enabled = geaendert && koordOk && !speichert, onClick = {
                 speichert = true; fehler = null
@@ -310,6 +332,8 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                     country = land.trim().takeIf { it != loc?.country.orEmpty() },
                     govTypeAendern = govTyp != altGovTyp, govType = govTyp.ifEmpty { null },
                     linkEvents = linkEvents,
+                    adminId = kennung.trim().takeIf { kennungGeaendert },
+                    adminIdType = (altKennung?.type ?: kennArt).trim(),
                 )
                 scope.launch {
                     runCatching { withContext(Dispatchers.IO) { client.savePlace(tree, anfrage) } }
@@ -371,3 +395,10 @@ private fun GovTypWahl(govTyp: String, onWahl: (String) -> Unit) {
 
 /** 53.7784170 -> "53.778417" */
 internal fun dezimalEinzeln(wert: Double): String = "%.6f".format(Locale.ROOT, wert).trimEnd('0').trimEnd('.')
+
+/** Welche Art einer neuen amtlichen Kennung vorgeschlagen wird: der Gemeindeschluessel des Sprachraums, sonst keine. */
+internal fun kennungsArtVorschlag(sprache: String): String = when (sprache) {
+    "de" -> "AGS"
+    "fr" -> "INSEE"
+    else -> ""
+}

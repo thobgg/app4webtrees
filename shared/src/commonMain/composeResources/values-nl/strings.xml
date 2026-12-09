@@ -1944,6 +1944,8 @@
     <string name="desk_place_names">Namen</string>
     <string name="desk_place_types">Soorten door de tijd</string>
     <string name="desk_place_admin_id">Officiële code</string>
+    <string name="desk_place_admin_type">Soort code</string>
+    <string name="desk_place_admin_type_hint">bijv. AGS, INSEE</string>
     <string name="desk_place_population">Bevolking</string>
     <string name="desk_place_religion">Religie</string>
     <string name="desk_task_description">Beschrijving</string>

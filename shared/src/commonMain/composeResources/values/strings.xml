@@ -1968,6 +1968,8 @@
     <string name="desk_place_names">Names</string>
     <string name="desk_place_types">Types over time</string>
     <string name="desk_place_admin_id">Administrative ID</string>
+    <string name="desk_place_admin_type">Type of ID</string>
+    <string name="desk_place_admin_type_hint">e.g. AGS, INSEE</string>
     <string name="desk_place_population">Population</string>
     <string name="desk_place_religion">Religion</string>
     <string name="desk_task_description">Description</string>

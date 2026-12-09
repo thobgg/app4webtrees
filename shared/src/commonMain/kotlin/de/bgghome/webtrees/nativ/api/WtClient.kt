@@ -574,6 +574,10 @@ class WtClient(
             if (r.parentAendern) put("parent", kotlinx.serialization.json.JsonPrimitive(r.parent))
             if (r.govTypeAendern) put("govType", kotlinx.serialization.json.JsonPrimitive(r.govType))
             if (r.linkEvents) put("linkEvents", kotlinx.serialization.json.JsonPrimitive(true))
+            r.adminId?.let {
+                put("adminId", kotlinx.serialization.json.JsonPrimitive(it))
+                put("adminIdType", kotlinx.serialization.json.JsonPrimitive(r.adminIdType.orEmpty()))
+            }
             // Hier zaehlt null: es entfernt die Koordinaten (der allgemeine Json laesst null weg)
             if (r.koordinatenAendern) {
                 put("lat", kotlinx.serialization.json.JsonPrimitive(r.lat))

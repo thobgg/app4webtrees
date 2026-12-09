@@ -1963,6 +1963,8 @@
     <string name="desk_place_names">Nombres</string>
     <string name="desk_place_types">Tipos a lo largo del tiempo</string>
     <string name="desk_place_admin_id">Código oficial</string>
+    <string name="desk_place_admin_type">Tipo de código</string>
+    <string name="desk_place_admin_type_hint">p. ej. AGS, INSEE</string>
     <string name="desk_place_population">Población</string>
     <string name="desk_place_religion">Religión</string>
     <string name="desk_task_description">Descripción</string>

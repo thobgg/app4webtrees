@@ -1963,6 +1963,8 @@
     <string name="desk_place_names">Noms</string>
     <string name="desk_place_types">Types au fil du temps</string>
     <string name="desk_place_admin_id">Identifiant administratif</string>
+    <string name="desk_place_admin_type">Type d’identifiant</string>
+    <string name="desk_place_admin_type_hint">p. ex. INSEE, AGS</string>
     <string name="desk_place_population">Population</string>
     <string name="desk_place_religion">Religion</string>
     <string name="desk_task_description">Description</string>

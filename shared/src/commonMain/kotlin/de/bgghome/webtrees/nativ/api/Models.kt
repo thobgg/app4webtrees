@@ -426,6 +426,9 @@ const val API_LOC_HIERARCHY = 27
  * zaehlt die ohne), GOV-Typnummer der Art schreiben (govType), Oberort aendert nur den aktuellen Zeiger.
  */
 const val API_LOC_LINKS = 32
+
+/** Ab dieser Stufe schreibt POST Place die amtliche Kennung (adminId mit adminIdType). */
+const val API_ADMIN_ID = 53
 /** Ab Stufe 33: Adresse am Ereignis (address an jedem Fakt, POST Fact mit address). */
 const val API_ADDRESS = 33
 
@@ -524,6 +527,12 @@ data class PlaceRequest(
     val govType: String? = null,
     /** Ab Stufe 32: alle Ereignisse am Ort ohne Verweis bekommen "3 _LOC" auf diesen Ortsdatensatz. */
     val linkEvents: Boolean = false,
+    /**
+     * Amtliche Kennung (1 _AIDN mit 2 TYPE: AGS, INSEE ...), ab Stufe 53. Geaendert wird die juengste Kennung der Art
+     * [adminIdType], andere bleiben; "" entfernt die Kennungen dieser Art. null = nicht anfassen.
+     */
+    val adminId: String? = null,
+    val adminIdType: String? = null,
 )
 
 /** Ein Ort der Ortsliste - der PLAC-Text, wie er an sichtbaren Ereignissen steht. */
