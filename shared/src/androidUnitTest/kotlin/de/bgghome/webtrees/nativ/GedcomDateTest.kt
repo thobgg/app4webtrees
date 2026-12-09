@@ -181,4 +181,36 @@ class GedcomDateTest {
         assertEquals(false, GedcomDate.istGedcom("FOOBAR 1890"))
         assertEquals(false, GedcomDate.istGedcom("12 3 1890"))
     }
+
+    // ── Revolutionskalender ──────────────────────────────────────────
+
+    @Test
+    fun republikanischerKalender() {
+        assertEquals("@#DFRENCH R@ 12 VEND 3", GedcomDate.fromInput("12 vendémiaire an III"))
+        assertEquals("@#DFRENCH R@ 12 VEND 3", GedcomDate.fromInput("12 Vendemiaire An 3"))
+        assertEquals("@#DFRENCH R@ 1 FLOR 8", GedcomDate.fromInput("1er floréal an VIII"))
+        assertEquals("@#DFRENCH R@ 30 VENT 14", GedcomDate.fromInput("30 ventôse an XIV"))
+        assertEquals("@#DFRENCH R@ 9 THER 2", GedcomDate.fromInput("9 ther. II"))
+        assertEquals("@#DFRENCH R@ BRUM 2", GedcomDate.fromInput("brumaire an II"))
+        assertEquals("@#DFRENCH R@ 3", GedcomDate.fromInput("an III"))
+        assertEquals("@#DFRENCH R@ 5 COMP 7", GedcomDate.fromInput("5 jour complémentaire an VII"))
+        assertEquals("ABT @#DFRENCH R@ PLUV 4", GedcomDate.fromInput("vers pluviôse an IV"))
+        assertEquals("BET @#DFRENCH R@ 1 NIVO 5 AND @#DFRENCH R@ 10 NIVO 5", GedcomDate.fromInput("entre 1 nivôse an V et 10 nivôse an V"))
+        assertEquals(true, GedcomDate.istGedcom(GedcomDate.fromInput("avant 2 frimaire an X")))
+        // GEDCOM-Form bleibt, wie sie ist
+        assertEquals("@#DFRENCH R@ 12 VEND 3", GedcomDate.fromInput("@#dfrench r@ 12 vend 3"))
+    }
+
+    @Test
+    fun wasKeinRepublikanischesDatumIst() {
+        // Jahr ueber XIV, Tag ueber 30, mehr als sechs Ergaenzungstage: unveraendert, der Server lehnt ab
+        assertEquals("12 VENDÉMIAIRE AN XV", GedcomDate.fromInput("12 vendémiaire an XV"))
+        assertEquals("31 GERMINAL AN III", GedcomDate.fromInput("31 germinal an III"))
+        assertEquals("7 COMP 3", GedcomDate.fromInput("7 comp 3"))
+        // gregorianische Eingaben bleiben, was sie waren
+        assertEquals("12", GedcomDate.fromInput("12"))
+        assertEquals("12 MAR 1890", GedcomDate.fromInput("12 mars 1890"))
+        assertEquals("5 MAY 1890", GedcomDate.fromInput("5 mai 1890"))
+        assertEquals("III", GedcomDate.fromInput("iii"))
+    }
 }

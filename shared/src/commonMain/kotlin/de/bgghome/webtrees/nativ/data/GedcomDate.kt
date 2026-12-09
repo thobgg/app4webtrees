@@ -130,6 +130,38 @@ object GedcomDate {
             }
         }
 
+        republikanisch(t)?.let { return it }
+
         return t.uppercase()
+    }
+
+    private val republikMonate = mapOf(
+        "vendemiaire" to "VEND", "vend" to "VEND", "brumaire" to "BRUM", "brum" to "BRUM", "frimaire" to "FRIM", "frim" to "FRIM",
+        "nivose" to "NIVO", "nivo" to "NIVO", "pluviose" to "PLUV", "pluv" to "PLUV", "ventose" to "VENT", "vent" to "VENT",
+        "germinal" to "GERM", "germ" to "GERM", "floreal" to "FLOR", "flor" to "FLOR", "prairial" to "PRAI", "prai" to "PRAI",
+        "messidor" to "MESS", "mess" to "MESS", "thermidor" to "THER", "ther" to "THER", "fructidor" to "FRUC", "fruc" to "FRUC",
+        "jour complementaire" to "COMP", "jours complementaires" to "COMP", "complementaire" to "COMP",
+        "sansculottide" to "COMP", "sansculottides" to "COMP", "comp" to "COMP",
+    )
+    private val roemisch = listOf("i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv")
+    private val republikForm = Regex(
+        "^(?:(?:(\\d{1,2})(?:er)? )?(" + republikMonate.keys.sortedByDescending { it.length }.joinToString("|") + ")\\.? )?(?:an )?([ivx]+|\\d{1,2})$",
+    )
+
+    /**
+     * Datum im franzoesischen Revolutionskalender, wie es in den Quellen steht: "12 vendémiaire an III", "1er floréal an 8",
+     * "brumaire an II", "an III". Jahre I bis XIV. Ein Jahr allein nur mit "an" davor, sonst waere "12" gemeint.
+     */
+    private fun republikanisch(text: String): String? {
+        val t = text.replace('é', 'e').replace('è', 'e').replace('ô', 'o')
+        val m = republikForm.find(t) ?: return null
+        val (tag, name, jahrText) = m.destructured
+        val jahr = (roemisch.indexOf(jahrText) + 1).takeIf { it > 0 } ?: jahrText.toIntOrNull() ?: return null
+        if (jahr !in 1..14) return null
+        if (name.isEmpty()) return if (t.startsWith("an ")) "@#DFRENCH R@ $jahr" else null
+        val monat = republikMonate[name] ?: return null
+        if (tag.isEmpty()) return "@#DFRENCH R@ $monat $jahr"
+        if (tag.toInt() !in 1..(if (monat == "COMP") 6 else 30)) return null
+        return "@#DFRENCH R@ ${tag.toInt()} $monat $jahr"
     }
 }

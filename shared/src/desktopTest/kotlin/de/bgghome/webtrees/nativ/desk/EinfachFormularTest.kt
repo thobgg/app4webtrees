@@ -81,6 +81,7 @@ class EinfachFormularTest {
         assertEquals("(Frühjahr 1850)", datumGedcom("Frühjahr 1850"))
         assertEquals("BET 1850 AND 1860", datumGedcom("zwischen 1850 und 1860"))
         assertEquals("", datumGedcom("  "))
+        assertEquals("@#DFRENCH R@ 12 VEND 3", datumGedcom("12 vendémiaire an III"))
     }
 
     @Test
