@@ -262,6 +262,7 @@ private fun OrtSeite(tree: String, name: String, viewModel: AppViewModel, onOeff
                     o.parent?.let { p -> Zeile(stringResource(Res.string.desk_place_parent) + ": " + p, null) { onOeffnen(Nachschlag.Ort(p)) } }
                     Feld(stringResource(Res.string.desk_place_type), loc?.type)
                     Feld(stringResource(Res.string.desk_place_gov), loc?.gov)
+                    Feld(stringResource(Res.string.desk_place_admin_id), loc?.adminIds?.joinToString(", ") { it.value + it.type?.takeIf(String::isNotBlank)?.let { a -> " ($a)" }.orEmpty() }?.ifEmpty { null })
                     o.eventCounts?.let { k ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(Res.string.desk_place_births to k.birth, Res.string.desk_place_marriages to k.marriage, Res.string.desk_place_deaths to k.death)
