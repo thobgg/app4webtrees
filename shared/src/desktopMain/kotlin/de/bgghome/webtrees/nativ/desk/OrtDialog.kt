@@ -244,12 +244,14 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                 if (info.hat(API_ADMIN_ID)) {
                     Text(stringResource(Res.string.desk_place_other_names), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     namen.forEachIndexed { i, n ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { Field(n.name, { namen[i] = n.copy(name = it) }, Res.string.desk_place_other_name) }
-                            Box(Modifier.weight(1f)) { Field(n.zeitraum, { namen[i] = n.copy(zeitraum = it) }, Res.string.desk_place_name_period, hint = Res.string.desk_place_name_period_hint) }
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(n.name, { namen[i] = n.copy(name = it) }, Modifier.weight(1.3f), label = { Text(stringResource(Res.string.desk_place_other_name)) }, singleLine = true)
+                            OutlinedTextField(n.zeitraum, { namen[i] = n.copy(zeitraum = it) }, Modifier.weight(1f), label = { Text(stringResource(Res.string.desk_place_name_period)) }, singleLine = true,
+                                isError = !datumErkannt(n.zeitraum))
                             TextButton(onClick = { namen.removeAt(i) }) { Text(stringResource(Res.string.action_delete)) }
                         }
                     }
+                    if (namen.isNotEmpty()) Text(stringResource(Res.string.desk_place_name_period_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { namen.add(OrtsName("", "", null)) }) { Text(stringResource(Res.string.desk_place_name_add)) }
                 }
                 Field(notiz, { notiz = it }, Res.string.fact_note, minLines = 8)
