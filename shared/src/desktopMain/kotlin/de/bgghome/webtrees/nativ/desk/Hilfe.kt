@@ -65,6 +65,7 @@ import androidx.compose.ui.window.rememberWindowState
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.LocalAppName
 import de.bgghome.webtrees.nativ.ui.openBrowser
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -343,7 +344,7 @@ private fun Inhalt(kapitel: List<HilfeKapitel>, aktuell: String, suche: String, 
                 Column(Modifier.fillMaxWidth().background(if (gewaehlt) farben.primary else Color.Transparent).clickable { onWahl(k.id) }.padding(horizontal = 14.dp, vertical = 7.dp)) {
                     Text(k.titel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                         color = if (gewaehlt) farben.onPrimary else farben.onSurface)
-                    Text(stringResource(Res.string.desk_help_hits, n) + " · " + k.ausschnitt(suche), style = MaterialTheme.typography.bodySmall,
+                    Text(pluralStringResource(Res.plurals.desk_help_hits, n, n) + " · " + k.ausschnitt(suche), style = MaterialTheme.typography.bodySmall,
                         color = if (gewaehlt) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant, maxLines = 2)
                 }
             }

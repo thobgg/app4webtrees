@@ -66,6 +66,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.image.BufferedImage
 import java.util.concurrent.ConcurrentHashMap
@@ -593,7 +594,7 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                     }
                     val info = vorschau?.getOrNull()?.info
                     info?.let {
-                        Text(if (it.seiten > 0) stringResource(Res.string.desk_chart_size_pages, it.personen, it.seiten) else stringResource(Res.string.desk_chart_size, it.personen, it.breiteCm, it.hoeheCm),
+                        Text(if (it.seiten > 0) stringResource(Res.string.desk_chart_size_pages, it.personen, it.seiten) else pluralStringResource(Res.plurals.desk_chart_size, it.personen, it.personen, it.breiteCm, it.hoeheCm),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(stringResource(Res.string.desk_chart_zoom_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

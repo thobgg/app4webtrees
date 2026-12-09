@@ -59,6 +59,7 @@ import de.bgghome.webtrees.nativ.ui.setRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -105,7 +106,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                     Checkbox(checked = nurOffene, onCheckedChange = { nurOffene = it })
                     Text(stringResource(Res.string.desk_tasks_open_only), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.weight(1f))
-                    liste?.getOrNull()?.let { Text(stringResource(Res.string.desk_tasks_count, it.size), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant) }
+                    liste?.getOrNull()?.let { Text(pluralStringResource(Res.plurals.desk_tasks_count, it.size, it.size), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant) }
                 }
                 meldung?.let { Text(it, color = farben.error, style = MaterialTheme.typography.bodySmall) }
                 Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {

@@ -32,6 +32,7 @@ import de.bgghome.webtrees.nativ.gedcom.GedcomDatei
 import de.bgghome.webtrees.nativ.gedcom.GedcomKnoten
 import de.bgghome.webtrees.nativ.gedcom.GedcomLeser
 import de.bgghome.webtrees.nativ.res.*
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -85,7 +86,7 @@ fun AufbauFenster(d: GedcomDatei, dateiName: String, sieben: Boolean = d.istSieb
         DeskTheme {
             Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp)) {
                 Text(stringResource(Res.string.ga_structure), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(Res.string.ga_structure_records, d.saetze.size) + "  ·  " + stringResource(Res.string.ga_charset, d.befund.zeichensatz) +
+                Text(pluralStringResource(Res.plurals.ga_structure_records, d.saetze.size, d.saetze.size) + "  ·  " + stringResource(Res.string.ga_charset, d.befund.zeichensatz) +
                     (kopf?.let { "  ·  " + stringResource(Res.string.ga_structure_head, it) } ?: ""),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(Res.string.ga_structure_hint), Modifier.padding(top = 4.dp, bottom = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

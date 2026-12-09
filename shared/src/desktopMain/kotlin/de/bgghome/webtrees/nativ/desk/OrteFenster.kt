@@ -90,6 +90,7 @@ import de.bgghome.webtrees.nativ.ui.setRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -225,7 +226,7 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
                     scope.launch {
                         runCatching { withContext(Dispatchers.IO) { viewModel.client.renamePlace(tree.orEmpty(), v.from, v.to, preview = false) } }
                             .onSuccess { r ->
-                                meldung = de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_place_renamed, r.events) +
+                                meldung = de.bgghome.webtrees.nativ.Texte.plural(Res.plurals.desk_place_renamed, r.events, r.events) +
                                     if (r.pending) "  " + de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_place_rename_moderated) else ""
                                 gewaehlt = r.to
                                 neu++
@@ -697,11 +698,11 @@ internal fun gms(wert: Double, breite: Boolean): String {
 private fun UmbenennenDialog(v: de.bgghome.webtrees.nativ.api.PlaceRenameResult, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val text = buildList {
         add(stringResource(Res.string.desk_place_rename_text, v.from, v.to, v.events, v.records))
-        if (v.subPlaces > 0) add(stringResource(Res.string.desk_place_rename_sub, v.subPlaces))
+        if (v.subPlaces > 0) add(pluralStringResource(Res.plurals.desk_place_rename_sub, v.subPlaces, v.subPlaces))
         if (v.merge) add(stringResource(Res.string.desk_place_merge_text, v.to))
         if ("gov" in v.location.conflicts) add(stringResource(Res.string.desk_place_conflict_gov, v.to))
         if ("coordinates" in v.location.conflicts) add(stringResource(Res.string.desk_place_conflict_coords, v.to))
-        if (v.skipped > 0) add(stringResource(Res.string.desk_place_rename_skipped, v.skipped))
+        if (v.skipped > 0) add(pluralStringResource(Res.plurals.desk_place_rename_skipped, v.skipped, v.skipped))
     }.joinToString("\n\n")
     de.bgghome.webtrees.nativ.ui.ConfirmDialog(
         title = stringResource(if (v.merge) Res.string.desk_place_merge_title else Res.string.desk_place_rename_title),

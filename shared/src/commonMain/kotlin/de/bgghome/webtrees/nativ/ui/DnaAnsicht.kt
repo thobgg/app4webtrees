@@ -49,6 +49,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.util.Locale
 
@@ -201,7 +202,7 @@ private fun EintragZeile(e: DnaEintrag, eingerueckt: Boolean = false, onLink: (S
         val wert = if (e.kind == "test" && e.value.equals("Autosomal", ignoreCase = true)) stringResource(Res.string.dna_kind_autosomal) else e.value
         Text(wert.ifEmpty { artText(e) }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         Klein(listOf(artText(e).takeIf { e.value.isNotEmpty() }, e.provider, dnaDatum(e.date)).filter { !it.isNullOrBlank() }.joinToString(" · "))
-        e.str?.let { Klein(stringResource(Res.string.dna_str, it.markers) + if (it.level > 0) " · " + stringResource(Res.string.dna_str_level, it.level) else "") }
+        e.str?.let { Klein(pluralStringResource(Res.plurals.dna_str, it.markers, it.markers) + if (it.level > 0) " · " + stringResource(Res.string.dna_str_level, it.level) else "") }
         e.calculated?.takeIf { it.clade.isNotEmpty() }?.let { c ->
             Klein(stringResource(Res.string.dna_calculated, c.clade, c.tree) + (c.match?.let { " · " + stringResource(Res.string.dna_calc_match, prozentText(it / 100)) } ?: ""))
         }
@@ -265,7 +266,7 @@ private fun TrefferZeile(m: DnaTreffer, g: Geladen<*>, onPerson: (String) -> Uni
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val mengen = listOfNotNull(
                 stringResource(Res.string.dna_match_cm, cmText(m.cm)),
-                m.segments?.let { stringResource(Res.string.dna_match_segments, it) },
+                m.segments?.let { pluralStringResource(Res.plurals.dna_match_segments, it, it) },
                 m.longest?.let { stringResource(Res.string.dna_match_longest, cmText(it)) },
                 m.provider.ifBlank { null }, m.date.ifBlank { null }?.let { dnaDatum(it) },
             )

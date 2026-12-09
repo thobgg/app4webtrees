@@ -51,6 +51,7 @@ import de.bgghome.webtrees.nativ.ui.WtAlertDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -110,7 +111,7 @@ internal fun ZusammenfuehrenDialogInhalt(start: Dublette, zugriff: Zusammenfuehr
                     val r = rueckgaengig
                     when {
                         r == null -> {
-                            Text(stringResource(Res.string.desk_merge_done, v?.person2?.name ?: e.removed, v?.person1?.name ?: e.xref, e.records))
+                            Text(pluralStringResource(Res.plurals.desk_merge_done, e.records, v?.person2?.name ?: e.removed, v?.person1?.name ?: e.xref, e.records))
                             if (e.pending) Text(stringResource(Res.string.desk_merge_done_pending), color = farben.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
                         r.ok -> Text(stringResource(Res.string.desk_merge_undo_done, v?.person2?.name ?: e.removed))
@@ -214,7 +215,7 @@ internal fun ZusammenfuehrenVorschau(
                     }
                 }
             }
-            if (gleich > 0) Text(stringResource(Res.string.desk_merge_same_count, gleich), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+            if (gleich > 0) Text(pluralStringResource(Res.plurals.desk_merge_same_count, gleich, gleich), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Spalte(Modifier.weight(1f), stringResource(Res.string.desk_merge_keeps), v.person1, v.facts1, keep1, onKeep1)

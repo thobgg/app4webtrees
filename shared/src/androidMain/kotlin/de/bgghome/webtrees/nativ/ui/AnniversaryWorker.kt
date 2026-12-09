@@ -52,7 +52,7 @@ class AnniversaryWorker(context: Context, params: WorkerParameters) : CoroutineW
                 ?.let { liste -> if (settings.anniversaryLivingOnly) liste.filter { it.vonLebenden() } else liste }
             if (today != null) {
                 settings.anniversaryNotified = heute
-                if (today.isNotEmpty()) notify(applicationContext, today.map { Texte.t(Res.string.anniv_notification_line, it.name, it.label, it.years) })
+                if (today.isNotEmpty()) notify(applicationContext, today.map { Texte.plural(Res.plurals.anniv_notification_line, it.years, it.name, it.label, it.years) })
             }
         }
 

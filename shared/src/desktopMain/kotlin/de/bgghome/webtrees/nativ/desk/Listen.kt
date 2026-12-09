@@ -61,6 +61,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -169,7 +170,7 @@ private fun spitzenahnen(ahnen: Map<Long, AhnenEintrag>, o: ListenOptionen): Lis
     val gesehen = HashSet<String>()
     val spitzen = ahnen.entries.filter { (n, a) -> n > 1 && !a.hatEltern && 2 * n !in ahnen && 2 * n + 1 !in ahnen }
         .sortedBy { it.key }.filter { gesehen.add(it.value.person.xref.ifEmpty { it.key.toString() }) }
-    add(Zeile(Texte.t(Res.string.desk_list_apical_count, spitzen.size)))
+    add(Zeile(Texte.plural(Res.plurals.desk_list_apical_count, spitzen.size, spitzen.size)))
     val linien = listOf(Res.string.desk_line_pp, Res.string.desk_line_pm, Res.string.desk_line_mp, Res.string.desk_line_mm)
     spitzen.groupBy { grosselternLinie(it.key) }.toSortedMap(compareBy { it ?: -1 }).forEach { (linie, eintraege) ->
         add(Zeile(""))
@@ -216,7 +217,7 @@ private fun ahnenwertung(ahnen: Map<Long, AhnenEintrag>, o: ListenOptionen): Lis
     add(Zeile(""))
     add(Zeile("", spalten = listOf("", Texte.t(Res.string.desk_col_total), "$moeglich", "$bekannt", "%.1f %%".format(bekannt * 100.0 / moeglich), ""), anteile = anteile, fett = true))
     add(Zeile(""))
-    add(Zeile(Texte.t(Res.string.desk_list_distinct, alle.count { it.isNotEmpty() })))
+    add(Zeile(Texte.plural(Res.plurals.desk_list_distinct, alle.count { it.isNotEmpty() }, alle.count { it.isNotEmpty() })))
 }
 
 // ── Nachfahren ──
@@ -493,7 +494,7 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
                         Haken(stringResource(Res.string.desk_chart_places), o.orte) { o = o.copy(orte = it) }
                         Haken(stringResource(Res.string.desk_chart_full_dates), o.volleDaten, stringResource(Res.string.tipp_full_dates)) { o = o.copy(volleDaten = it) }
                     }
-                    seiten?.second?.let { Text(stringResource(Res.string.desk_list_pages, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    seiten?.second?.let { Text(pluralStringResource(Res.plurals.desk_list_pages, it, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val z = zeilen?.getOrNull()
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { z?.let { drucken(listenPdf(it, appName, fussBaum), titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty(), symbol = Symbole.bild("drucken"))
@@ -517,7 +518,7 @@ fun ListenFenster(start: ListenArt, state: UiState, viewModel: AppViewModel, onC
                             val scroll = rememberScrollState()
                             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 s.first.forEach { Image(it, contentDescription = null, contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth()) }
-                                if (s.second > s.first.size) Text(stringResource(Res.string.desk_list_more_pages, s.second - s.first.size), color = androidx.compose.ui.graphics.Color.White)
+                                if (s.second > s.first.size) Text(pluralStringResource(Res.plurals.desk_list_more_pages, s.second - s.first.size, s.second - s.first.size), color = androidx.compose.ui.graphics.Color.White)
                             }
                             SenkrechteLeiste(scroll)
                         }

@@ -204,7 +204,7 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
                     .onSuccess { ok++; ausstehend = ausstehend || it.pending }.onFailure { fehler = meldung(it) }
             }
             schreibt = null; vorschau = null; gewaehlt = emptySet()
-            meldung = listOfNotNull(Texte.t(Res.string.desk_search_replace_done, ok), if (ausstehend) Texte.t(Res.string.desk_search_replace_pending) else null, fehler).joinToString("  ")
+            meldung = listOfNotNull(Texte.plural(Res.plurals.desk_search_replace_done, ok, ok), if (ausstehend) Texte.t(Res.string.desk_search_replace_pending) else null, fehler).joinToString("  ")
             viewModel.refresh()
             neu++
         }
@@ -306,7 +306,7 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
                 SuchHaken(stringResource(Res.string.desk_search_within), nurTreffer, !treffer.isNullOrEmpty()) { nurTreffer = it }
                 Spacer(Modifier.weight(1f))
                 val v = vorschau; val t = treffer
-                val zahl = when { v != null -> Texte.t(Res.string.desk_search_count, v.size); t != null -> Texte.t(Res.string.desk_search_count, t.size); else -> "" }
+                val zahl = when { v != null -> Texte.plural(Res.plurals.desk_search_count, v.size, v.size); t != null -> Texte.plural(Res.plurals.desk_search_count, t.size, t.size); else -> "" }
                 Text(zahl, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
             }
             meldung?.let { Text(it, color = farben.error, style = MaterialTheme.typography.bodySmall) }

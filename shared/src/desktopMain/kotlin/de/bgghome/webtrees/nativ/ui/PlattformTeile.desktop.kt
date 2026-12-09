@@ -48,6 +48,7 @@ import okhttp3.Request
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.rendering.PDFRenderer
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.FileDialog
 import java.awt.Frame
@@ -200,7 +201,7 @@ actual fun PdfViewer(target: PdfTarget, onClose: () -> Unit, onOpenWeb: (String)
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.action_close)) }
             Column(Modifier.weight(1f)) {
                 Text(target.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                document?.let { Text(stringResource(Res.string.pdf_pages, it.pageCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                document?.let { Text(pluralStringResource(Res.plurals.pdf_pages, it.pageCount, it.pageCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             target.webUrl?.let { url ->
                 IconButton(onClick = { onOpenWeb(url) }) { Icon(Icons.Default.ExitToApp, contentDescription = stringResource(Res.string.viewer_open_web)) }

@@ -709,7 +709,7 @@ private fun InfoBox(
         // Kopf in Geschlechtsfarbe - gehoert sichtbar zum Kasten der Zentralperson
         Row(Modifier.fillMaxWidth().height(38.dp).background(kastenGrund(c.fill, false)).combinedClickable(onClick = onOpen).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (p.isPrivate) priv else klarName(p).ifBlank { none }, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
-            Text(listOfNotNull(alter?.let { stringResource(Res.string.desk_age, it) }, p.xref).joinToString("  ·  "), fontSize = 13.sp, color = colors.onSurface.copy(alpha = 0.8f), maxLines = 1)
+            Text(listOfNotNull(alter?.let { pluralStringResource(Res.plurals.desk_age, it, it) }, p.xref).joinToString("  ·  "), fontSize = 13.sp, color = colors.onSurface.copy(alpha = 0.8f), maxLines = 1)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
         Row(Modifier.weight(1f).fillMaxWidth().padding(8.dp)) {

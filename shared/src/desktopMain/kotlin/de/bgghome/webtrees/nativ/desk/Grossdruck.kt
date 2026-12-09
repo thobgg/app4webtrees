@@ -136,7 +136,7 @@ private fun montageplan(doc: PDDocument, form: PDFormXObject, p: KachelPlan, ber
     PDPageContentStream(doc, page).use { cs ->
         cs.setNonStrokingColor(Color.BLACK)
         cs.beginText(); cs.setFont(s.fett, 12f); cs.newLineAtOffset(rand, f.height - rand - 12f)
-        cs.schreibe(s.fett, 12f, Texte.t(Res.string.desk_print_plan_title, p.spalten * p.zeilen, p.spalten, p.zeilen, p.endBCm, p.endHCm)); cs.endText()
+        cs.schreibe(s.fett, 12f, Texte.plural(Res.plurals.desk_print_plan_title, p.spalten * p.zeilen, p.spalten * p.zeilen, p.spalten, p.zeilen, p.endBCm, p.endHCm)); cs.endText()
         cs.beginText(); cs.setFont(s.normal, 9f); cs.newLineAtOffset(rand, f.height - rand - 28f)
         cs.schreibe(s.normal, 9f, Texte.t(Res.string.desk_print_plan_hint)); cs.endText()
         // Die Tafel an der linken oberen Ecke des Rasters

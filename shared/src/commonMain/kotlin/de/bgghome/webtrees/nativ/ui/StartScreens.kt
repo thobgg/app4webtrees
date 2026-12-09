@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -208,7 +209,7 @@ fun TreesScreen(state: UiState, onChoose: (de.bgghome.webtrees.nativ.api.TreeInf
                     headlineContent = { Text(tree.title) },
                     supportingContent = {
                         // Gleichnamige Baeume (z. B. Reste alter Importversuche) an der Personenzahl auseinanderhalten
-                        val anzahl = if (tree.individuals > 0) " · " + stringResource(Res.string.tree_people_count, tree.individuals) else ""
+                        val anzahl = if (tree.individuals > 0) " · " + pluralStringResource(Res.plurals.tree_people_count, tree.individuals, tree.individuals) else ""
                         Text(roleLabel(tree.role) + anzahl)
                     },
                 )

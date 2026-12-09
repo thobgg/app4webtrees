@@ -62,7 +62,7 @@ internal fun ereignislisteBaum(b: TreeExport, titel: String, o: ListenOptionen):
     val anteile = listOf(0.15f, 0.12f, 0.43f, 0.30f)
     return buildList {
         add(Zeile(Texte.t(if (o.kalender) Res.string.desk_title_calendar else Res.string.desk_title_events, titel), gross = true))
-        add(Zeile(Texte.t(Res.string.desk_list_count, liste.size)))
+        add(Zeile(Texte.plural(Res.plurals.desk_list_count, liste.size, liste.size)))
         fun zeile(e: E) = add(Zeile("", spalten = listOf(buchDatum(e.datum), Texte.t(EREIGNIS_NAME[e.art] ?: Res.string.desk_ev_birth), e.wer, ersterOrt(e.ort)), anteile = anteile))
         if (o.kalender) {
             // Jahrestagskalender: nur tagesgenaue Daten, nach Monat und Tag, innerhalb nach Jahr
@@ -129,7 +129,7 @@ internal fun ortsliste(b: TreeExport, titel: String, o: ListenOptionen, details:
     }
     return buildList {
         add(Zeile(Texte.t(Res.string.desk_title_places, titel), gross = true))
-        add(Zeile(Texte.t(Res.string.desk_list_count_places, orte.size)))
+        add(Zeile(Texte.plural(Res.plurals.desk_list_count_places, orte.size, orte.size)))
         add(Zeile(""))
         when (o.ortsArt) {
             OrtslistenArt.NurOrte -> {
@@ -182,7 +182,7 @@ internal fun familienliste(b: TreeExport, titel: String, o: ListenOptionen): Lis
     val anteile = listOf(0.34f, 0.34f, 0.25f, 0.07f)
     return buildList {
         add(Zeile(Texte.t(Res.string.desk_title_families_list, titel), gross = true))
-        add(Zeile(Texte.t(Res.string.desk_list_count, sortiert.size)))
+        add(Zeile(Texte.plural(Res.plurals.desk_list_count, sortiert.size, sortiert.size)))
         add(Zeile(""))
         add(Zeile("", spalten = listOf(Texte.t(Res.string.desk_col_husband), Texte.t(Res.string.desk_col_wife), Texte.t(Res.string.desk_ev_marriage), Texte.t(Res.string.desk_col_children)), anteile = anteile, fett = true))
         sortiert.forEach { f ->
@@ -227,7 +227,7 @@ internal fun taufpaten(b: TreeExport, titel: String, o: ListenOptionen): List<Ze
     }.sortedBy { it.f.date?.jd?.takeIf { j -> j > 0 } ?: Int.MAX_VALUE }
     return buildList {
         add(Zeile(Texte.t(Res.string.desk_title_godparents, titel), gross = true))
-        add(Zeile(Texte.t(Res.string.desk_list_count, taufen.size)))
+        add(Zeile(Texte.plural(Res.plurals.desk_list_count, taufen.size, taufen.size)))
         // Fliesstext statt Tabelle: die Patenangaben sind oft laenger als eine Spalte
         taufen.forEach { t ->
             add(Zeile(""))

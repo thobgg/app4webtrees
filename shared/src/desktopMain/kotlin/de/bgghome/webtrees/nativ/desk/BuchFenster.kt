@@ -60,6 +60,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.apache.pdfbox.rendering.PDFRenderer
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -302,7 +303,7 @@ fun BuchFenster(state: UiState, viewModel: AppViewModel, onClose: () -> Unit) {
                         val werte = listOf(stringResource(Res.string.desk_book_public_all), stringResource(Res.string.desk_book_public_members), stringResource(Res.string.desk_book_public_visitors))
                         Auswahl(werte[o.sicht.ordinal], werte) { w -> o = o.copy(sicht = Sichtbarkeit.entries[werte.indexOf(w)]) }
                     }
-                    seiten?.second?.let { Text(stringResource(Res.string.desk_list_pages, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    seiten?.second?.let { Text(pluralStringResource(Res.plurals.desk_list_pages, it, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val b = buch
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { b?.let { drucken(buchPdf(it), it.titel) } }, Modifier.fillMaxWidth(), aktiv = b != null, symbol = Symbole.bild("drucken"))
@@ -343,7 +344,7 @@ fun BuchFenster(state: UiState, viewModel: AppViewModel, onClose: () -> Unit) {
                             val scroll = rememberScrollState()
                             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 s.first.forEach { Image(it, contentDescription = null, contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth()) }
-                                if (s.second > s.first.size) Text(stringResource(Res.string.desk_list_more_pages, s.second - s.first.size), color = androidx.compose.ui.graphics.Color.White)
+                                if (s.second > s.first.size) Text(pluralStringResource(Res.plurals.desk_list_more_pages, s.second - s.first.size, s.second - s.first.size), color = androidx.compose.ui.graphics.Color.White)
                             }
                             SenkrechteLeiste(scroll)
                         }
@@ -379,7 +380,7 @@ private fun MedienOrdnerZeile(server: String, tree: String) {
             Text(stringResource(Res.string.desk_book_cache_size, cacheMb), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(Res.string.desk_book_cache_clear), Modifier.clickable { geleert = Bilder.cacheLeeren(server, tree) },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            geleert?.let { Text(stringResource(Res.string.desk_book_cache_cleared, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            geleert?.let { Text(pluralStringResource(Res.plurals.desk_book_cache_cleared, it, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }

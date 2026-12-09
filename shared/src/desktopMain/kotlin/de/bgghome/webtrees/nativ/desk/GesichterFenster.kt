@@ -80,6 +80,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -282,7 +283,7 @@ fun GesichterInhalt(
 
         // ── Liste und Knoepfe ──
         Column(Modifier.width(320.dp).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            de.bgghome.webtrees.deskui.Abschnitt(if (bereiche.isEmpty()) stringResource(Res.string.desk_faces_none) else stringResource(Res.string.desk_faces_count, bereiche.size))
+            de.bgghome.webtrees.deskui.Abschnitt(if (bereiche.isEmpty()) stringResource(Res.string.desk_faces_none) else pluralStringResource(Res.plurals.desk_faces_count, bereiche.size, bereiche.size))
             if (bearbeiten) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = z.markieren, onCheckedChange = { z.markieren = it })
                 Text(stringResource(Res.string.desk_faces_mark), style = MaterialTheme.typography.bodyMedium)

@@ -38,6 +38,7 @@ import de.bgghome.webtrees.nativ.ui.WtAlertDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.FileDialog
 import java.awt.Frame
@@ -163,7 +164,7 @@ fun UnbenutzteDialog(tree: String, quellen: List<SourceSummary>, viewModel: AppV
         text = {
             Column(Modifier.width(520.dp).verticalScroll(rememberScrollState())) {
                 if (unbenutzt.isEmpty()) Text(stringResource(Res.string.desk_sources_unused_none))
-                else Text(stringResource(Res.string.desk_sources_unused_text, unbenutzt.size), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium)
+                else Text(pluralStringResource(Res.plurals.desk_sources_unused_text, unbenutzt.size, unbenutzt.size), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium)
                 unbenutzt.forEach { q ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = q.xref in gewaehlt, onCheckedChange = { gewaehlt = if (it) gewaehlt + q.xref else gewaehlt - q.xref })

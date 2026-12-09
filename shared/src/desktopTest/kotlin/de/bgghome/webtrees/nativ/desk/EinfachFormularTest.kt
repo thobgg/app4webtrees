@@ -107,4 +107,13 @@ class EinfachFormularTest {
         f.feld("OCCU").gespeichert()
         assertFalse(f.geaendert)
     }
+
+    @Test
+    fun weitereOrtsnamen() {
+        assertEquals("FROM 1816 TO 1945", datumGedcom(zeitraumVorbelegen("FROM 1816 TO 1945")))
+        assertEquals("@#DJULIAN@ 1690", datumGedcom(zeitraumVorbelegen("@#DJULIAN@ 1690")))
+        val alt = de.bgghome.webtrees.nativ.api.LocWert(value = "Posen", date = "TO 1919", lang = "de")
+        val auftrag = ortsNamenAuftrag(listOf(OrtsName("Posen ", "bis 1919", alt), OrtsName(" ", "1900", null), OrtsName("Poznań", "", null)))
+        assertEquals(listOf(de.bgghome.webtrees.nativ.api.LocWert(value = "Posen", date = "TO 1919", lang = "de"), de.bgghome.webtrees.nativ.api.LocWert(value = "Poznań", date = "")), auftrag)
+    }
 }

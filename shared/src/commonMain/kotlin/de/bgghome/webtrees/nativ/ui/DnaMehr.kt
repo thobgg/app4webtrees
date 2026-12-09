@@ -45,6 +45,7 @@ import de.bgghome.webtrees.nativ.api.kennungen
 import de.bgghome.webtrees.nativ.res.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.util.Locale
 
@@ -114,8 +115,8 @@ internal fun EinordnenKnopf(client: WtClient, tree: String, xref: String, name: 
                 d.groups.take(5).forEach { g ->
                     Text(stringResource(Res.string.dna_place_ratio, verhaeltnis(g.ratio)), style = MaterialTheme.typography.labelMedium)
                     g.places.take(6).forEach { p ->
-                        val text = if (p.withPartner && p.partner != null) stringResource(Res.string.dna_place_entry_pair, p.down, n(p.anchor), n(p.partner))
-                        else stringResource(Res.string.dna_place_entry, p.down, n(p.anchor))
+                        val text = if (p.withPartner && p.partner != null) pluralStringResource(Res.plurals.dna_place_entry_pair, p.down, p.down, n(p.anchor), n(p.partner))
+                        else pluralStringResource(Res.plurals.dna_place_entry, p.down, p.down, n(p.anchor))
                         Text(text, Modifier.padding(start = 12.dp).let { m -> p.anchor?.let { a -> m.clickableOhneZeichen { onPerson(a) } } ?: m }, style = MaterialTheme.typography.bodySmall)
                     }
                     if (g.places.size > 6) DnaKlein("… +" + (g.places.size - 6), Modifier.padding(start = 12.dp))
@@ -209,7 +210,7 @@ internal fun LazyListScope.gruppen(d: DnaCluster, person: (String) -> Person, na
                 g.regions.forEach { r -> DnaKlein(stringResource(Res.string.dna_tri_region, r.chromosome, mb(r.start), mb(r.end), cmText(r.cm))) }
             }
         }
-        if (t.unchecked > 0) item("tu") { DnaKlein(stringResource(Res.string.dna_tri_unchecked, t.unchecked), Modifier.padding(horizontal = 16.dp)) }
+        if (t.unchecked > 0) item("tu") { DnaKlein(pluralStringResource(Res.plurals.dna_tri_unchecked, t.unchecked, t.unchecked), Modifier.padding(horizontal = 16.dp)) }
     }
 }
 
@@ -246,7 +247,7 @@ internal fun LazyListScope.karte(d: DnaKarte, name: (String) -> String) {
         }
         if (d.overlapsLeftOut > 0 || d.overlaps.size > 60) item("kr") { DnaKlein("… +" + (d.overlapsLeftOut + maxOf(0, d.overlaps.size - 60)), Modifier.padding(horizontal = 16.dp)) }
     }
-    if (d.matchesWithoutSegments > 0) item("kw") { DnaKlein(stringResource(Res.string.dna_map_without, d.matchesWithoutSegments), Modifier.padding(16.dp)) }
+    if (d.matchesWithoutSegments > 0) item("kw") { DnaKlein(pluralStringResource(Res.plurals.dna_map_without, d.matchesWithoutSegments, d.matchesWithoutSegments), Modifier.padding(16.dp)) }
 }
 
 private fun farbe(hex: String): Color? = hex.removePrefix("#").takeIf { it.length == 6 }?.toLongOrNull(16)?.let { Color(0xFF000000 or it) }

@@ -234,7 +234,7 @@ private fun Protokoll(protokoll: Result<List<MergeEntry>>?, onRueckgaengig: (Mer
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(Res.string.desk_merge_log_entry, "${e.removedName} (${e.removed})", "${e.name} (${e.xref})"),
                                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(isoZeit(e.time), e.user.takeIf { it.isNotBlank() }, Texte.t(Res.string.desk_merge_log_records, e.records),
+                            Text(listOfNotNull(isoZeit(e.time), e.user.takeIf { it.isNotBlank() }, Texte.plural(Res.plurals.desk_merge_log_records, e.records, e.records),
                                 e.undone?.let { stringResource(Res.string.desk_merge_undone) + " " + isoZeit(it) }).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
                         }

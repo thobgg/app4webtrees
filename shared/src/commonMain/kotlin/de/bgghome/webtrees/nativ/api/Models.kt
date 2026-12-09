@@ -533,6 +533,8 @@ data class PlaceRequest(
      */
     val adminId: String? = null,
     val adminIdType: String? = null,
+    /** Die weiteren Namen des Orts (ab Stufe 53) nach dem ersten: ersetzt die Liste. null = nicht anfassen. */
+    val otherNames: List<LocWert>? = null,
 )
 
 /** Ein Ort der Ortsliste - der PLAC-Text, wie er an sichtbaren Ereignissen steht. */

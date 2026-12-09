@@ -46,6 +46,7 @@ import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.Field
 import de.bgghome.webtrees.nativ.ui.WtAlertDialog
 import de.bgghome.webtrees.nativ.ui.saveAssociation
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -242,7 +243,7 @@ internal fun PatenDialog(
                 if (level1Anzahl > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = uebernehmen, onCheckedChange = { uebernehmen = it })
-                        Text(stringResource(Res.string.assoc_convert, level1Anzahl), Modifier.clickable { uebernehmen = !uebernehmen }, style = MaterialTheme.typography.bodyMedium)
+                        Text(pluralStringResource(Res.plurals.assoc_convert, level1Anzahl, level1Anzahl), Modifier.clickable { uebernehmen = !uebernehmen }, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

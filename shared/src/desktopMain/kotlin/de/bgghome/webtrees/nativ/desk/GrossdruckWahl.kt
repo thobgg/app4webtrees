@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.res.*
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -80,7 +81,7 @@ internal fun GrossdruckWahl(
     val ber = grund?.let { it.bereich ?: Bereich(0f, 0f, it.seiteB, it.seiteH) }
     if (grund != null && ber != null) {
         val p = kachelPlan(ber.b, ber.h, grund.einheit, d.groesse())
-        Text(stringResource(Res.string.desk_print_sheets_info, p.endBCm, p.endHCm, p.spalten * p.zeilen, p.spalten, p.zeilen),
+        Text(pluralStringResource(Res.plurals.desk_print_sheets_info, p.spalten * p.zeilen, p.endBCm, p.endHCm, p.spalten * p.zeilen, p.spalten, p.zeilen),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Knopf(stringResource(Res.string.desk_chart_print_tiles), bereit && grund != null, onBlaetterDrucken)
@@ -99,7 +100,7 @@ internal fun GrossdruckWahl(
     if (grund != null && ber != null && rolle != null) {
         val r = rollenPlan(ber.b, ber.h, grund.einheit, rolle, d.groesse(), d.einpassen)
         val laenge = dezimal(r.laenge / 72f * 0.0254f, 2)
-        Text(if (r.bahnen > 1) stringResource(Res.string.desk_print_roll_info_strips, r.endBCm, r.endHCm, r.bahnen, laenge)
+        Text(if (r.bahnen > 1) pluralStringResource(Res.plurals.desk_print_roll_info_strips, r.bahnen, r.endBCm, r.endHCm, r.bahnen, laenge)
             else stringResource(Res.string.desk_print_roll_info, r.endBCm, r.endHCm, laenge),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

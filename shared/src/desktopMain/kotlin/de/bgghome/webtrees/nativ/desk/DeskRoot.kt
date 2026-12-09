@@ -1097,7 +1097,7 @@ private fun TreePicker(state: UiState, viewModel: AppViewModel) {
             Column {
                 Text(state.tree?.title.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 if ((state.tree?.individuals ?: 0) > 0) {
-                    Text(stringResource(Res.string.tree_people_count, state.tree!!.individuals), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(pluralStringResource(Res.plurals.tree_people_count, state.tree!!.individuals, state.tree!!.individuals), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (trees.size > 1) Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(Res.string.menu_switch_tree))
@@ -1106,7 +1106,7 @@ private fun TreePicker(state: UiState, viewModel: AppViewModel) {
             trees.forEach { candidate ->
                 DropdownMenuItem(
                     text = {
-                        val anzahl = if (candidate.individuals > 0) "  (" + stringResource(Res.string.tree_people_count, candidate.individuals) + ")" else ""
+                        val anzahl = if (candidate.individuals > 0) "  (" + pluralStringResource(Res.plurals.tree_people_count, candidate.individuals, candidate.individuals) + ")" else ""
                         Text(candidate.title + anzahl, fontWeight = if (candidate.name == state.tree?.name) FontWeight.SemiBold else FontWeight.Normal)
                     },
                     onClick = { open = false; if (candidate.name != state.tree?.name) viewModel.chooseTree(candidate) },
@@ -1323,7 +1323,7 @@ internal fun StatusBar(state: UiState, version: String, appName: String) {
     val host = state.baseUrl.toHttpUrlOrNull()?.let { url -> url.host + (if (url.port != 80 && url.port != 443) ":${url.port}" else "") } ?: state.baseUrl
     val user = state.info?.user
     val who = if (user?.loggedIn == true) stringResource(Res.string.trees_signed_in_as, user.userName) else stringResource(Res.string.desk_guest)
-    val parts = listOfNotNull(host.takeIf { it.isNotEmpty() }, state.tree?.title, state.tree?.individuals?.takeIf { it > 0 }?.let { stringResource(Res.string.desk_status_persons, it) },
+    val parts = listOfNotNull(host.takeIf { it.isNotEmpty() }, state.tree?.title, state.tree?.individuals?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.desk_status_persons, it, it) },
         who, state.tree?.role?.let { roleLabel(it) },
         if (WtClient.isCleartext(state.baseUrl)) stringResource(Res.string.http_home_hint) else null)
     // Statuszeile im Fenstergrund, wie bei Programmen des Systems

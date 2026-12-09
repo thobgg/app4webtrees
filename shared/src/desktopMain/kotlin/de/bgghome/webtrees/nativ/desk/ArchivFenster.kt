@@ -113,6 +113,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.FileDialog
 import java.awt.Frame
@@ -247,7 +248,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
         scope.launch {
             meldung = null
             val n = runCatching { withContext(Dispatchers.IO) { kopien(client, liste, ordner) } }.getOrElse { fehler = meldung(it); return@launch }
-            meldung = de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_downloaded, n, ordner.absolutePath)
+            meldung = de.bgghome.webtrees.nativ.Texte.plural(Res.plurals.desk_archive_downloaded, n, n, ordner.absolutePath)
         }
     }
     fun pfadeKopieren(liste: List<ArchiveEntry>) =
@@ -322,7 +323,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                             Column(Modifier.fillMaxWidth()) {
                                 Text(s?.name.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val zeile = listOfNotNull(
-                                    s?.let { stringResource(Res.string.desk_archive_count, maxOf(it.anzahl, eintraege.size)) },
+                                    s?.let { pluralStringResource(Res.plurals.desk_archive_count, maxOf(it.anzahl, eintraege.size), maxOf(it.anzahl, eintraege.size)) },
                                     auswahl.size.takeIf { it > 1 }?.let { stringResource(Res.string.desk_archive_selected, it) },
                                     s?.beschreibung?.takeIf { it.isNotBlank() },
                                 ).joinToString(" · ")
@@ -785,7 +786,7 @@ private fun HochladenDialog(
         breite = 640.dp,
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.desk_archive_count, dateien.size) + ": " + dateien.take(6).joinToString(", ") { it.name } + if (dateien.size > 6) ", …" else "",
+                Text(pluralStringResource(Res.plurals.desk_archive_count, dateien.size, dateien.size) + ": " + dateien.take(6).joinToString(", ") { it.name } + if (dateien.size > 6) ", …" else "",
                     style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(Res.string.field_folder), style = MaterialTheme.typography.labelMedium)
                 Auswahl((listOf("" to haupt) + archive.ordnerListe.map { it to it }).firstOrNull { it.first == zielOrdner }?.second ?: haupt,

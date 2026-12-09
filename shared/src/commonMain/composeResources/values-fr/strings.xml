@@ -185,7 +185,10 @@
     <string name="nav_tree">Arbre</string>
     <string name="nav_search">Recherche</string>
     <string name="nav_photos">Photos</string>
-    <string name="tree_people_count">%1$d personnes</string>
+    <plurals name="tree_people_count">
+        <item quantity="one">%1$d personne</item>
+        <item quantity="other">%1$d personnes</item>
+    </plurals>
     <string name="tree_find">Trouver une personne …</string>
     <string name="tree_generations">%1$d générations</string>
     <string name="tree_fullscreen">Plein écran</string>
@@ -255,7 +258,10 @@
     <string name="msg_archive_saved">Enregistré dans les archives : %1$s</string>
     <string name="msg_archive_saved_no_exif">Enregistré dans les archives : %1$s. Les informations n’ont pas pu être écrites dans le fichier.</string>
     <string name="viewer_edit_exif">Modifier les informations</string>
-    <string name="pdf_pages">%1$d pages</string>
+    <plurals name="pdf_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
     <string name="photos_documents">Documents</string>
     <string name="photos_dense">Grille serrée</string>
     <string name="timeline_age">%1$d ans</string>
@@ -297,8 +303,14 @@
     <string name="home_anniversaries">Anniversaires</string>
     <string name="anniv_today">Aujourd’hui</string>
     <string name="anniv_tomorrow">Demain</string>
-    <string name="anniv_in_days">Dans %1$d jours</string>
-    <string name="anniv_line">%1$s · il y a %2$d ans</string>
+    <plurals name="anniv_in_days">
+        <item quantity="one">Dans %1$d jour</item>
+        <item quantity="other">Dans %1$d jours</item>
+    </plurals>
+    <plurals name="anniv_line">
+        <item quantity="one">%1$s · il y a %2$d an</item>
+        <item quantity="other">%1$s · il y a %2$d ans</item>
+    </plurals>
     <string name="calendar_julian">Calendrier julien</string>
     <string name="calendar_jewish">Calendrier hébraïque</string>
     <string name="calendar_french">Calendrier républicain</string>
@@ -309,7 +321,10 @@
     <string name="anniv_none">Aucun anniversaire dans les deux prochaines semaines.</string>
     <string name="anniv_living_only">Vivants seulement</string>
     <string name="anniv_notification_title">Anniversaires du jour</string>
-    <string name="anniv_notification_line">%1$s – %2$s il y a %3$d ans</string>
+    <plurals name="anniv_notification_line">
+        <item quantity="one">%1$s – %2$s il y a %3$d an</item>
+        <item quantity="other">%1$s – %2$s il y a %3$d ans</item>
+    </plurals>
     <string name="menu_reminders_on">Activer les rappels (anniversaires, messages, approbations)</string>
     <string name="menu_reminders_off">Désactiver les rappels</string>
     <string name="notify_news_title">Nouveau dans webtrees</string>
@@ -389,7 +404,10 @@
     <string name="desk_open_browser">Ouvrir webtrees dans le navigateur</string>
     <string name="desk_about_text">%1$s %2$s – un client pour webtrees. Avec votre propre serveur webtrees, le module api4webtrees y est nécessaire.</string>
     <string name="desk_guest">Invité</string>
-    <string name="desk_age">%1$d ans</string>
+    <plurals name="desk_age">
+        <item quantity="one">%1$d an</item>
+        <item quantity="other">%1$d ans</item>
+    </plurals>
     <string name="desk_col_event">Événement</string>
     <string name="desk_col_date">Date</string>
     <string name="desk_col_place">Lieu / description</string>
@@ -424,14 +442,20 @@
     <string name="desk_ev_death">Décès</string>
     <string name="desk_ev_burial">Inhumation</string>
     <string name="desk_title_calendar">Anniversaires – %1$s</string>
-    <string name="desk_list_count">%1$d entrées</string>
+    <plurals name="desk_list_count">
+        <item quantity="one">%1$d entrée</item>
+        <item quantity="other">%1$d entrées</item>
+    </plurals>
     <string name="desk_title_names">Noms de famille – %1$s</string>
     <string name="desk_list_count_names">%1$d noms de famille, %2$d personnes</string>
     <string name="desk_col_surname">Nom de famille</string>
     <string name="desk_col_period">Période</string>
     <string name="desk_col_places">Lieux</string>
     <string name="desk_title_places">Lieux – %1$s</string>
-    <string name="desk_list_count_places">%1$d lieux</string>
+    <plurals name="desk_list_count_places">
+        <item quantity="one">%1$d lieu</item>
+        <item quantity="other">%1$d lieux</item>
+    </plurals>
     <string name="desk_list_mentions">%1$d entrées</string>
     <string name="desk_title_families_list">Familles – %1$s</string>
     <string name="desk_col_husband">Époux</string>
@@ -519,7 +543,10 @@
     <string name="desk_book_media_folder_choose">Dossier …</string>
     <string name="desk_book_cache_size">Cache %1$d Mo</string>
     <string name="desk_book_cache_clear">Vider le cache des images</string>
-    <string name="desk_book_cache_cleared">%1$d fichiers supprimés</string>
+    <plurals name="desk_book_cache_cleared">
+        <item quantity="one">%1$d fichier supprimé</item>
+        <item quantity="other">%1$d fichiers supprimés</item>
+    </plurals>
     <string name="desk_book_descendant_hint">Tous les descendants de la personne de départ génération par génération, avec conjoints, enfants et renvois, numérotés à votre choix, avec index.</string>
     <string name="desk_book_branch_colors">Couleurs des branches (une par enfant du couple souche)</string>
     <string name="desk_book_generation">Génération %1$d – %2$s</string>
@@ -566,7 +593,10 @@
     <string name="desk_list_gen_head">%1$s – %2$d sur %3$d connus</string>
     <string name="desk_list_see">voir n° %1$d</string>
     <string name="desk_title_apical">Ancêtres en bout de branche de %1$s</string>
-    <string name="desk_list_apical_count">%1$d ancêtres en bout de branche – ancêtres dont les parents sont inconnus.</string>
+    <plurals name="desk_list_apical_count">
+        <item quantity="one">%1$d ancêtre en bout de branche – un ancêtre dont les parents sont inconnus.</item>
+        <item quantity="other">%1$d ancêtres en bout de branche – ancêtres dont les parents sont inconnus.</item>
+    </plurals>
     <string name="desk_line_pp">Lignée du grand-père paternel</string>
     <string name="desk_line_pm">Lignée de la grand-mère paternelle</string>
     <string name="desk_line_mp">Lignée du grand-père maternel</string>
@@ -579,7 +609,10 @@
     <string name="desk_col_share">part</string>
     <string name="desk_col_double">en double</string>
     <string name="desk_col_total">Total</string>
-    <string name="desk_list_distinct">%1$d personnes différentes (implexe déduit).</string>
+    <plurals name="desk_list_distinct">
+        <item quantity="one">%1$d personne (implexe déduit).</item>
+        <item quantity="other">%1$d personnes différentes (implexe déduit).</item>
+    </plurals>
     <string name="desk_list_child_of">enfant du n° %1$s</string>
     <string name="desk_title_desc_summary">Descendance de %1$s par génération</string>
     <string name="desk_col_persons">personnes</string>
@@ -604,8 +637,14 @@
     <string name="desk_list_group_tree">Arbre et personne</string>
     <string name="desk_list_numbering">Numérotation</string>
     <string name="desk_list_numbering_serial">continue</string>
-    <string name="desk_list_pages">%1$d pages</string>
-    <string name="desk_list_more_pages">… et %1$d pages de plus dans le PDF</string>
+    <plurals name="desk_list_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <plurals name="desk_list_more_pages">
+        <item quantity="one">… et %1$d page de plus dans le PDF</item>
+        <item quantity="other">… et %1$d pages de plus dans le PDF</item>
+    </plurals>
     <string name="desk_generation">Génération %1$d</string>
     <string name="desk_created">Créé avec %1$s le %2$s · %3$s</string>
     <string name="desk_save_pdf">Enregistrer en PDF …</string>
@@ -638,7 +677,10 @@
     <string name="desk_help">Aide</string>
     <string name="desk_help_search">Rechercher dans l’aide</string>
     <string name="desk_help_contents">Sommaire</string>
-    <string name="desk_help_hits">%1$d résultats</string>
+    <plurals name="desk_help_hits">
+        <item quantity="one">%1$d résultat</item>
+        <item quantity="other">%1$d résultats</item>
+    </plurals>
     <string name="desk_help_none">Aucun résultat.</string>
     <string name="desk_help_online">Manuel dans le navigateur</string>
     <string name="desk_help_issues">Signaler une question ou une erreur</string>
@@ -692,7 +734,10 @@
     <string name="desk_search_field_children">Enfants</string>
     <string name="desk_search_field_values">Valeurs d’événements</string>
     <string name="desk_search_within">Chercher seulement dans les résultats actuels</string>
-    <string name="desk_search_count">%1$d résultats</string>
+    <plurals name="desk_search_count">
+        <item quantity="one">%1$d résultat</item>
+        <item quantity="other">%1$d résultats</item>
+    </plurals>
     <string name="desk_search_none_found">Aucun résultat.</string>
     <string name="desk_search_hint">Saisissez un terme. Clic : la personne devient la personne centrale. Double-clic : fiche individuelle. La liste garde ses résultats quand vous changez d’onglet.</string>
     <string name="desk_search_to_bookmarks">Ajouter aux favoris</string>
@@ -710,7 +755,10 @@
     <string name="desk_search_preview">Aperçu</string>
     <string name="desk_search_replace_run">Remplacer (%1$d)</string>
     <string name="desk_search_replace_none">Rien à remplacer.</string>
-    <string name="desk_search_replace_done">%1$d événements modifiés.</string>
+    <plurals name="desk_search_replace_done">
+        <item quantity="one">%1$d événement modifié.</item>
+        <item quantity="other">%1$d événements modifiés.</item>
+    </plurals>
     <string name="desk_search_replace_pending">Les modifications attendent la validation dans webtrees.</string>
     <string name="desk_search_replace_noedit">Remplacer demande le droit de modifier cet arbre.</string>
     <string name="desk_search_replace_hint">Remplace dans les lieux, professions, notes et valeurs d’événements – jamais dans les noms. Vérifiez d’abord l’aperçu, puis cochez ce qui doit être écrit.</string>
@@ -731,7 +779,10 @@
     <string name="desk_chart_photos">Afficher les images</string>
     <string name="desk_chart_heading">Titre</string>
     <string name="desk_chart_title_default">Descendance de %1$s</string>
-    <string name="desk_chart_size">%1$d personnes · feuille %2$d × %3$d cm</string>
+    <plurals name="desk_chart_size">
+        <item quantity="one">%1$d personne · feuille %2$d × %3$d cm</item>
+        <item quantity="other">%1$d personnes · feuille %2$d × %3$d cm</item>
+    </plurals>
     <string name="desk_chart_print_one">Imprimer sur une page</string>
     <string name="desk_chart_print_tiles">Imprimer les feuilles</string>
     <string name="desk_chart_pdf_poster">Enregistrer en PDF (affiche)</string>
@@ -788,16 +839,25 @@
     <string name="desk_print_size_sheets">Répartir sur des feuilles</string>
     <string name="desk_print_width_cm">Largeur (cm)</string>
     <string name="desk_print_sheets">Feuilles (colonnes × rangées)</string>
-    <string name="desk_print_sheets_info">Taille finale %1$d × %2$d cm · %3$d feuilles A4 (%4$d × %5$d)</string>
+    <plurals name="desk_print_sheets_info">
+        <item quantity="one">Taille finale %1$d × %2$d cm · %3$d feuille A4 (%4$d × %5$d)</item>
+        <item quantity="other">Taille finale %1$d × %2$d cm · %3$d feuilles A4 (%4$d × %5$d)</item>
+    </plurals>
     <string name="desk_print_roll">Rouleau de traceur</string>
     <string name="desk_print_roll_other">autre largeur de rouleau</string>
     <string name="desk_print_roll_cm">Autre largeur de rouleau (cm)</string>
     <string name="desk_print_roll_fit">Ajuster à la largeur du rouleau</string>
     <string name="desk_print_roll_info">Taille finale %1$d × %2$d cm · longueur %3$s m</string>
-    <string name="desk_print_roll_info_strips">Taille finale %1$d × %2$d cm · %3$d bandes de %4$s m</string>
+    <plurals name="desk_print_roll_info_strips">
+        <item quantity="one">Taille finale %1$d × %2$d cm · %3$d bande de %4$s m</item>
+        <item quantity="other">Taille finale %1$d × %2$d cm · %3$d bandes de %4$s m</item>
+    </plurals>
     <string name="desk_print_roll_pdf">Enregistrer le PDF pour le traceur</string>
     <string name="desk_print_strip">Bande %1$d/%2$d</string>
-    <string name="desk_print_plan_title">Plan de montage : %1$d feuilles A4 (%2$d colonnes × %3$d rangées), taille finale %4$d × %5$d cm</string>
+    <plurals name="desk_print_plan_title">
+        <item quantity="one">Plan de montage : %1$d feuille A4 (%2$d colonnes × %3$d rangées), taille finale %4$d × %5$d cm</item>
+        <item quantity="other">Plan de montage : %1$d feuilles A4 (%2$d colonnes × %3$d rangées), taille finale %4$d × %5$d cm</item>
+    </plurals>
     <string name="desk_print_plan_hint">Disposez les feuilles selon leurs repères (A1 en haut à gauche). Chaque feuille chevauche sa voisine de 1 cm – coupez aux traits de coupe et collez.</string>
     <string name="desk_chart_descendants_pages">Tableau de descendance (par pages)</string>
     <string name="desk_chart_descendants_pages_hint">Les descendants sur des pages A4 de quelques générations chacune. Sous chaque personne de la rangée du bas figure la page où sa descendance continue ; un sommaire des pages au début et un index des personnes avec numéros de page à la fin – pour un classeur ou un livre.</string>
@@ -1127,7 +1187,10 @@
     <string name="desk_layout_ofb">Livre de familles du lieu</string>
     <string name="desk_ofb_empty">Aucune famille pour ce lieu. Le filtre compare le début de la première partie du nom de lieu.</string>
     <string name="desk_family_parents_of">Parents de %1$s</string>
-    <string name="desk_family_children">Enfants (%1$d)</string>
+    <plurals name="desk_family_children">
+        <item quantity="one">Enfant (%1$d)</item>
+        <item quantity="other">Enfants (%1$d)</item>
+    </plurals>
     <string name="desk_family_no_children">Aucun enfant enregistré.</string>
     <string name="desk_family_no_partner">sans conjoint</string>
     <string name="nav_family">Famille</string>
@@ -1230,12 +1293,18 @@
     <string name="desk_source_text_hint">Transcription ou description – devient consultable par la recherche</string>
     <string name="desk_source_add_file">Ajouter un scan ou un fichier …</string>
     <string name="desk_source_delete">Supprimer</string>
-    <string name="desk_source_delete_text">Supprimer la source « %1$s » ? Elle est citée par %2$d individus ou familles ; ces citations seront perdues aussi.</string>
+    <plurals name="desk_source_delete_text">
+        <item quantity="one">Supprimer la source « %1$s » ? Elle est citée par %2$d individu ou famille ; cette citation sera perdue aussi.</item>
+        <item quantity="other">Supprimer la source « %1$s » ? Elle est citée par %2$d individus ou familles ; ces citations seront perdues aussi.</item>
+    </plurals>
     <string name="desk_source_delete_unused_text">Supprimer la source « %1$s » ? Personne ne la cite.</string>
     <string name="desk_sources_unused">Retirer les sources inutilisées …</string>
     <string name="desk_sources_unused_title">Sources inutilisées</string>
     <string name="desk_sources_unused_none">Toutes les sources sont citées.</string>
-    <string name="desk_sources_unused_text">%1$d sources ne sont citées par personne. Décochez celles qui doivent rester.</string>
+    <plurals name="desk_sources_unused_text">
+        <item quantity="one">%1$d source n’est citée par personne. Décochez-la si elle doit rester.</item>
+        <item quantity="other">%1$d sources ne sont citées par personne. Décochez celles qui doivent rester.</item>
+    </plurals>
     <string name="desk_sources_unused_delete">Supprimer (%1$d)</string>
     <string name="desk_cite_new_source">Nouvelle source …</string>
     <string name="desk_cite_from_file">Source depuis un fichier …</string>
@@ -1253,7 +1322,10 @@
     <string name="desk_title_sourced">Sources renseignées – %1$s</string>
     <string name="desk_media_pick_title">Choisir un média existant</string>
     <string name="desk_media_pick_search">Rechercher un titre …</string>
-    <string name="desk_media_pick_count">%1$d objets médias</string>
+    <plurals name="desk_media_pick_count">
+        <item quantity="one">%1$d objet média</item>
+        <item quantity="other">%1$d objets médias</item>
+    </plurals>
     <string name="desk_media_upload">Envoyer un fichier …</string>
     <string name="desk_media_existing">Média existant …</string>
     <string name="desk_media_unlink">détacher</string>
@@ -1297,7 +1369,10 @@
     <string name="assoc_rela_hint">Rôle, p. ex. sage-femme</string>
     <string name="assoc_note_hint">Note sur cette personne</string>
     <string name="assoc_free_label">sans enregistrement</string>
-    <string name="assoc_convert">Déplacer dans le baptême les %1$d parrain(s)/marraine(s) enregistrés sur la personne</string>
+    <plurals name="assoc_convert">
+        <item quantity="one">Déplacer dans le baptême le parrain ou la marraine enregistré sur la personne</item>
+        <item quantity="other">Déplacer dans le baptême les %1$d parrain(s)/marraine(s) enregistrés sur la personne</item>
+    </plurals>
     <string name="assoc_none">Personne n’a encore été saisi.</string>
     <string name="assoc_up">Monter</string>
     <string name="assoc_down">Descendre</string>
@@ -1324,7 +1399,10 @@
     <string name="lokal_trees_title">Arbres sur ce PC</string>
     <string name="lokal_trees_open">Ouvrir</string>
     <string name="lokal_trees_delete">Supprimer</string>
-    <string name="lokal_trees_delete_confirm">Supprimer « %1$s » avec %2$d personnes ? Cette action est irréversible.</string>
+    <plurals name="lokal_trees_delete_confirm">
+        <item quantity="one">Supprimer « %1$s » avec %2$d personne ? Cette action est irréversible.</item>
+        <item quantity="other">Supprimer « %1$s » avec %2$d personnes ? Cette action est irréversible.</item>
+    </plurals>
     <string name="lokal_trees_rename">Enregistrer le titre</string>
     <string name="lokal_trees_current">ouvert</string>
     <string name="lokal_trees_new">Ajouter un autre arbre</string>
@@ -1489,15 +1567,24 @@
     <string name="desk_place_rename_title">Renommer le lieu</string>
     <string name="desk_place_merge_title">Fusionner les lieux</string>
     <string name="desk_place_rename_text">« %1$s » devient « %2$s » : %3$d événements de %4$d personnes et familles seront modifiés.</string>
-    <string name="desk_place_rename_sub">%1$d lieux inclus suivent.</string>
+    <plurals name="desk_place_rename_sub">
+        <item quantity="one">%1$d lieu inclus suit.</item>
+        <item quantity="other">%1$d lieux inclus suivent.</item>
+    </plurals>
     <string name="desk_place_merge_text">Le lieu « %1$s » existe déjà. Les deux lieux seront fusionnés ; notes, sources et médias de la fiche de lieu sont conservés.</string>
     <string name="desk_place_conflict_gov">Les identifiants GOV diffèrent – celui de « %1$s » est conservé.</string>
     <string name="desk_place_conflict_coords">Les coordonnées diffèrent – celles de « %1$s » sont conservées.</string>
-    <string name="desk_place_rename_skipped">%1$d événements que vous ne pouvez pas modifier (verrouillés ou confidentiels) gardent l’ancien nom.</string>
+    <plurals name="desk_place_rename_skipped">
+        <item quantity="one">%1$d événement que vous ne pouvez pas modifier (verrouillé ou confidentiel) garde l’ancien nom.</item>
+        <item quantity="other">%1$d événements que vous ne pouvez pas modifier (verrouillés ou confidentiels) gardent l’ancien nom.</item>
+    </plurals>
     <string name="desk_place_rename_moderated">Sans acceptation automatique, les modifications attendent un modérateur.</string>
     <string name="desk_place_rename_do">Renommer</string>
     <string name="desk_place_merge_do">Fusionner</string>
-    <string name="desk_place_renamed">Terminé : %1$d événements modifiés.</string>
+    <plurals name="desk_place_renamed">
+        <item quantity="one">Terminé : %1$d événement modifié.</item>
+        <item quantity="other">Terminé : %1$d événements modifiés.</item>
+    </plurals>
     <string name="desk_place_open">Ouvrir le lieu dans la gestion des lieux</string>
     <string name="desk_list_places_kind">Liste</string>
     <string name="desk_list_places_only">Lieux seulement</string>
@@ -1609,7 +1696,10 @@
     <string name="desk_merge_role_spouse">Conjoint</string>
     <string name="desk_merge_role_child">Enfant</string>
     <string name="desk_merge_confirm">Fusionner</string>
-    <string name="desk_merge_done">%1$s a été absorbé par %2$s, %3$d fiches modifiées.</string>
+    <plurals name="desk_merge_done">
+        <item quantity="one">%1$s a été absorbé par %2$s, %3$d fiche modifiée.</item>
+        <item quantity="other">%1$s a été absorbé par %2$s, %3$d fiches modifiées.</item>
+    </plurals>
     <string name="desk_merge_done_pending">Les modifications attendent la validation d’un modérateur.</string>
     <string name="desk_merge_undo">Annuler la fusion</string>
     <string name="desk_merge_undo_done">Annulé : %1$s est de retour.</string>
@@ -1618,7 +1708,10 @@
     <string name="desk_merge_next_hint">Ensuite : %1$s</string>
     <string name="desk_merge_log_none">Aucune fusion pour l’instant.</string>
     <string name="desk_merge_log_entry">%1$s a été absorbé par %2$s</string>
-    <string name="desk_merge_log_records">%1$d fiches</string>
+    <plurals name="desk_merge_log_records">
+        <item quantity="one">%1$d fiche</item>
+        <item quantity="other">%1$d fiches</item>
+    </plurals>
     <string name="desk_merge_undone">annulée</string>
     <!-- Familienansicht: Paarkarten und Statuszeile -->
     <string name="desk_family_born">Né(e)</string>
@@ -1628,13 +1721,19 @@
     <string name="desk_family_add_child">Enfant</string>
     <string name="desk_merge_adds">Ajouté depuis %1$s :</string>
     <string name="desk_merge_adds_none">Rien de nouveau : %1$s est entièrement contenu dans %2$s.</string>
-    <string name="desk_merge_same_count">%1$d indications identiques ne sont pas reprises deux fois.</string>
+    <plurals name="desk_merge_same_count">
+        <item quantity="one">%1$d indication identique n’est pas reprise deux fois.</item>
+        <item quantity="other">%1$d indications identiques ne sont pas reprises deux fois.</item>
+    </plurals>
     <string name="desk_merge_show_all">Afficher tous les événements</string>
     <string name="desk_merge_show_less">Afficher seulement les différences</string>
     <!-- Stufe 30: Aufgaben, Aenderungen, Favoriten, Reihenfolge -->
     <string name="desk_tasks_window">Tâches de recherche</string>
     <string name="desk_tasks_open_only">seulement les échues</string>
-    <string name="desk_tasks_count">%1$d tâches</string>
+    <plurals name="desk_tasks_count">
+        <item quantity="one">%1$d tâche</item>
+        <item quantity="other">%1$d tâches</item>
+    </plurals>
     <string name="desk_tasks_empty">Aucune tâche. Ajoutez-en via Personne › Ajouter une tâche ou depuis le contrôle de plausibilité.</string>
     <string name="desk_task_new">Nouvelle tâche …</string>
     <string name="desk_task_edit">Modifier …</string>
@@ -1660,7 +1759,10 @@
     <string name="desk_reorder_up">Monter</string>
     <string name="desk_reorder_down">Descendre</string>
     <string name="desk_add_person">Ajouter une personne</string>
-    <string name="desk_status_persons">%1$d personnes</string>
+    <plurals name="desk_status_persons">
+        <item quantity="one">%1$d personne</item>
+        <item quantity="other">%1$d personnes</item>
+    </plurals>
     <string name="msg_person_linked">Personne rattachée</string>
     <string name="relative_exists">Existe peut-être déjà :</string>
     <string name="relative_link_instead">Rattacher au lieu de créer</string>
@@ -1678,7 +1780,10 @@
     <string name="desk_link_do">Rattacher</string>
     <string name="desk_archive_window">Archives</string>
     <string name="desk_archive_choose">Choisissez une collection à gauche.</string>
-    <string name="desk_archive_count">%1$d fichiers</string>
+    <plurals name="desk_archive_count">
+        <item quantity="one">%1$d fichier</item>
+        <item quantity="other">%1$d fichiers</item>
+    </plurals>
     <string name="desk_archive_selected">%1$d sélectionné(s)</string>
     <string name="desk_archive_add">Ajouter des fichiers …</string>
     <string name="desk_archive_drop_hint">Vous pouvez aussi faire glisser des fichiers depuis le gestionnaire de fichiers dans cette fenêtre.</string>
@@ -1689,7 +1794,10 @@
     <string name="desk_archive_open">Ouvrir</string>
     <string name="desk_archive_copy_path">Copier le chemin</string>
     <string name="desk_archive_download">Enregistrer des copies dans un dossier …</string>
-    <string name="desk_archive_downloaded">%1$d fichiers enregistrés dans %2$s</string>
+    <plurals name="desk_archive_downloaded">
+        <item quantity="one">%1$d fichier enregistré dans %2$s</item>
+        <item quantity="other">%1$d fichiers enregistrés dans %2$s</item>
+    </plurals>
     <string name="desk_archive_upload_title">Ajouter des fichiers aux archives</string>
     <string name="desk_archive_upload_meta_hint">La description, la date, les personnes et les mots-clés ne sont écrits que dans les images (XMP) ; les autres fichiers sont déposés tels quels. Les fichiers restent dans les archives et ne sont liés à personne.</string>
     <string name="desk_archive_persons_hint">Noms comme dans l’arbre, séparés par des virgules</string>
@@ -1722,7 +1830,10 @@
     <string name="desk_places_addresses_hint">Événements avec lieu et adresse (domicile, propriété …) : l’adresse devient un lieu à part entière sous le lieu actuel, avec fiche de lieu et renvoi ; la ligne d’adresse de l’événement disparaît, tout le reste reste. Les lignes non cochées restent telles quelles.</string>
     <string name="desk_places_addresses_type">Type du nouveau lieu</string>
     <string name="desk_places_addresses_type_default">Maison</string>
-    <string name="desk_places_addresses_events">%1$d événements</string>
+    <plurals name="desk_places_addresses_events">
+        <item quantity="one">%1$d événement</item>
+        <item quantity="other">%1$d événements</item>
+    </plurals>
     <string name="desk_places_addresses_run">Convertir (%1$d)</string>
     <string name="desk_places_addresses_running">Lieu %1$d sur %2$d …</string>
     <string name="desk_places_addresses_done">%1$d lieux créés, %2$d événements réécrits</string>
@@ -1741,7 +1852,10 @@
     <string name="desk_faces_search">Chercher une personne dans l’arbre ou saisir un nom</string>
     <string name="desk_faces_use_name">Reprendre seulement le nom « %1$s »</string>
     <string name="desk_faces_set_unknown">Personne inconnue</string>
-    <string name="desk_faces_count">%1$d visages</string>
+    <plurals name="desk_faces_count">
+        <item quantity="one">%1$d visage</item>
+        <item quantity="other">%1$d visages</item>
+    </plurals>
     <string name="desk_faces_none">Aucun visage marqué pour l’instant.</string>
     <string name="desk_faces_saved">Visages enregistrés</string>
     <string name="desk_faces_discard_title">Abandonner les modifications ?</string>
@@ -1817,7 +1931,10 @@
     <string name="desk_date_second">Deuxième date</string>
     <string name="desk_date_julian">julien</string>
     <string name="desk_date_result_diff">%1$d ans, %2$d mois, %3$d jours</string>
-    <string name="desk_date_days_total">%1$d jours au total</string>
+    <plurals name="desk_date_days_total">
+        <item quantity="one">%1$d jour au total</item>
+        <item quantity="other">%1$d jours au total</item>
+    </plurals>
     <string name="desk_date_birth">Date de naissance d’après la date de décès et l’âge</string>
     <string name="desk_date_death">Date de décès</string>
     <string name="desk_date_years">Ans</string>
@@ -1920,7 +2037,10 @@
     <string name="pruef_geschlecht_unbekannt">sexe inconnu</string>
     <string name="ga_structure">Structure du fichier</string>
     <string name="ga_structure_menu">Structure du fichier …</string>
-    <string name="ga_structure_records">%1$d enregistrements</string>
+    <plurals name="ga_structure_records">
+        <item quantity="one">%1$d enregistrement</item>
+        <item quantity="other">%1$d enregistrements</item>
+    </plurals>
     <string name="ga_structure_std">standard</string>
     <string name="ga_structure_vendor">balise d’éditeur</string>
     <string name="ga_structure_foreign">hors standard</string>
@@ -1965,6 +2085,11 @@
     <string name="desk_place_admin_id">Identifiant administratif</string>
     <string name="desk_place_admin_type">Type d’identifiant</string>
     <string name="desk_place_admin_type_hint">p. ex. INSEE, AGS</string>
+    <string name="desk_place_other_names">Autres noms</string>
+    <string name="desk_place_other_name">Nom</string>
+    <string name="desk_place_name_period">Période</string>
+    <string name="desk_place_name_period_hint">p. ex. de 1816 à 1945, jusqu’en 1794</string>
+    <string name="desk_place_name_add">Ajouter un autre nom</string>
     <string name="desk_place_population">Population</string>
     <string name="desk_place_religion">Religion</string>
     <string name="desk_task_description">Description</string>
@@ -2057,7 +2182,10 @@
     <string name="dna_matches_none">Aucune correspondance ADN n’est enregistrée pour cette personne.</string>
     <string name="dna_match_not_in_tree">absent de l’arbre</string>
     <string name="dna_match_cm">%1$s cM</string>
-    <string name="dna_match_segments">%1$d segments</string>
+    <plurals name="dna_match_segments">
+        <item quantity="one">%1$d segment</item>
+        <item quantity="other">%1$d segments</item>
+    </plurals>
     <string name="dna_match_longest">le plus long %1$s cM</string>
     <string name="dna_match_common">ancêtres communs : %1$s</string>
     <string name="dna_match_no_relationship">Sans parenté dans l’arbre.</string>
@@ -2129,14 +2257,23 @@
     <string name="dna_place_button">Placer dans l’arbre</string>
     <string name="dna_place_title">Places possibles dans l’arbre, les plus probables d’abord :</string>
     <string name="dna_place_ratio">1 : %1$s par rapport au plus probable</string>
-    <string name="dna_place_entry">%1$d générations sous %2$s</string>
-    <string name="dna_place_entry_pair">%1$d générations sous %2$s et %3$s</string>
+    <plurals name="dna_place_entry">
+        <item quantity="one">%1$d génération sous %2$s</item>
+        <item quantity="other">%1$d générations sous %2$s</item>
+    </plurals>
+    <plurals name="dna_place_entry_pair">
+        <item quantity="one">%1$d génération sous %2$s et %3$s</item>
+        <item quantity="other">%1$d générations sous %2$s et %3$s</item>
+    </plurals>
     <string name="dna_place_rel">par rapport à %1$s : %2$s</string>
     <string name="dna_place_hint">Déduit de la quantité et du nombre de segments des correspondances (modèle ERSA) ; un indice, pas une preuve.</string>
     <string name="dna_place_none">Placement impossible (le nombre de segments manque).</string>
     <string name="dna_calc_match">%1$s de concordance</string>
     <string name="dna_age">Branche %1$s : apparue il y a environ %2$s ans, dernier ancêtre commun il y a environ %3$s ans (YFull)</string>
-    <string name="dna_str">Y-STR · %1$d marqueurs</string>
+    <plurals name="dna_str">
+        <item quantity="one">Y-STR · %1$d marqueur</item>
+        <item quantity="other">Y-STR · %1$d marqueurs</item>
+    </plurals>
     <string name="dna_str_level">complet jusqu’à %1$d</string>
     <string name="dna_ystr_title">Comparaison Y-STR</string>
     <string name="dna_ystr_entry">distance génétique %1$d sur %2$d marqueurs</string>
@@ -2159,12 +2296,18 @@
     <string name="dna_tri_title">Triangulation (trois personnes partagent le même segment)</string>
     <string name="dna_tri_none">Aucun segment triangulé.</string>
     <string name="dna_tri_region">Chromosome %1$s : %2$s–%3$s Mb, %4$s cM</string>
-    <string name="dna_tri_unchecked">%1$d correspondances sans positions de segments n’ont pas été vérifiées.</string>
+    <plurals name="dna_tri_unchecked">
+        <item quantity="one">%1$d correspondance sans positions de segments n’a pas été vérifiée.</item>
+        <item quantity="other">%1$d correspondances sans positions de segments n’ont pas été vérifiées.</item>
+    </plurals>
     <string name="dna_map_coverage">Couvert : paternel %1$s, maternel %2$s</string>
     <string name="dna_map_legend">ancêtres communs %1$s – correspondances %2$s</string>
     <string name="dna_map_overlaps">Segments qui se chevauchent entre correspondances de la même lignée</string>
     <string name="dna_map_overlap">Chromosome %1$s, %2$s–%3$s Mb : %4$s et %5$s</string>
-    <string name="dna_map_without">%1$d correspondances sans positions de segments ne figurent pas sur la carte.</string>
+    <plurals name="dna_map_without">
+        <item quantity="one">%1$d correspondance sans positions de segments ne figure pas sur la carte.</item>
+        <item quantity="other">%1$d correspondances sans positions de segments ne figurent pas sur la carte.</item>
+    </plurals>
     <string name="dna_ancient_line">%1$s de %2$s · branche commune %3$s, il y a environ %4$s ans · %5$d échantillons</string>
     <string name="dna_ancient_calc">(calculé)</string>
     <string name="dna_ancient_none">Aucun haplogroupe n’est enregistré sur cette lignée.</string>

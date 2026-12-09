@@ -70,6 +70,7 @@ import de.bgghome.webtrees.nativ.ui.setRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -189,7 +190,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                     val q = dlg.quelle; val n = q.individuals.size + q.families.size + q.moreIndividuals + q.moreFamilies
                     de.bgghome.webtrees.nativ.ui.ConfirmDialog(
                         title = stringResource(Res.string.desk_source_delete),
-                        text = if (n > 0) stringResource(Res.string.desk_source_delete_text, q.title, n) else stringResource(Res.string.desk_source_delete_unused_text, q.title),
+                        text = if (n > 0) pluralStringResource(Res.plurals.desk_source_delete_text, n, q.title, n) else stringResource(Res.string.desk_source_delete_unused_text, q.title),
                         confirm = stringResource(Res.string.desk_source_delete), onDismiss = { dialog = null },
                         onConfirm = { dialog = null; scope.launch { runCatching { viewModel.client.deleteRecord(t, q.xref) }.onSuccess { gewaehlt = null; neuLaden() }.onFailure { fehler = meldung(it) } } },
                     )

@@ -183,7 +183,10 @@
     <string name="nav_tree">Boom</string>
     <string name="nav_search">Zoeken</string>
     <string name="nav_photos">Foto’s</string>
-    <string name="tree_people_count">%1$d personen</string>
+    <plurals name="tree_people_count">
+        <item quantity="one">%1$d persoon</item>
+        <item quantity="other">%1$d personen</item>
+    </plurals>
     <string name="tree_find">Persoon zoeken …</string>
     <string name="tree_generations">%1$d generaties</string>
     <string name="tree_fullscreen">Volledig scherm</string>
@@ -252,7 +255,10 @@
     <string name="msg_archive_saved">In het archief opgeslagen: %1$s</string>
     <string name="msg_archive_saved_no_exif">In het archief opgeslagen: %1$s. De gegevens konden niet in het bestand worden geschreven.</string>
     <string name="viewer_edit_exif">Gegevens bewerken</string>
-    <string name="pdf_pages">%1$d pagina’s</string>
+    <plurals name="pdf_pages">
+        <item quantity="one">%1$d pagina</item>
+        <item quantity="other">%1$d pagina’s</item>
+    </plurals>
     <string name="photos_documents">Documenten</string>
     <string name="photos_dense">Dicht raster</string>
     <string name="timeline_age">leeftijd %1$d</string>
@@ -292,8 +298,14 @@
     <string name="home_anniversaries">Gedenkdagen</string>
     <string name="anniv_today">Vandaag</string>
     <string name="anniv_tomorrow">Morgen</string>
-    <string name="anniv_in_days">Over %1$d dagen</string>
-    <string name="anniv_line">%1$s · %2$d jaar geleden</string>
+    <plurals name="anniv_in_days">
+        <item quantity="one">Over %1$d dag</item>
+        <item quantity="other">Over %1$d dagen</item>
+    </plurals>
+    <plurals name="anniv_line">
+        <item quantity="one">%1$s · %2$d jaar geleden</item>
+        <item quantity="other">%1$s · %2$d jaar geleden</item>
+    </plurals>
     <string name="calendar_julian">Juliaanse kalender</string>
     <string name="calendar_jewish">Joodse kalender</string>
     <string name="calendar_french">Franse republikeinse kalender</string>
@@ -304,7 +316,10 @@
     <string name="anniv_none">Geen gedenkdagen in de komende twee weken.</string>
     <string name="anniv_living_only">Alleen levenden</string>
     <string name="anniv_notification_title">Gedenkdagen vandaag</string>
-    <string name="anniv_notification_line">%1$s – %2$s %3$d jaar geleden</string>
+    <plurals name="anniv_notification_line">
+        <item quantity="one">%1$s – %2$s %3$d jaar geleden</item>
+        <item quantity="other">%1$s – %2$s %3$d jaar geleden</item>
+    </plurals>
     <string name="menu_reminders_on">Herinneringen inschakelen (gedenkdagen, berichten, goedkeuringen)</string>
     <string name="menu_reminders_off">Herinneringen uitschakelen</string>
     <string name="notify_news_title">Nieuw in webtrees</string>
@@ -381,7 +396,10 @@
     <string name="desk_open_browser">webtrees in de browser openen</string>
     <string name="desk_about_text">%1$s %2$s – een programma voor webtrees. Met een eigen webtrees-server is daar de module api4webtrees nodig.</string>
     <string name="desk_guest">Gast</string>
-    <string name="desk_age">%1$d jaar</string>
+    <plurals name="desk_age">
+        <item quantity="one">%1$d jaar</item>
+        <item quantity="other">%1$d jaar</item>
+    </plurals>
     <string name="desk_col_event">Gebeurtenis</string>
     <string name="desk_col_date">Datum</string>
     <string name="desk_col_place">Plaats / beschrijving</string>
@@ -416,14 +434,20 @@
     <string name="desk_ev_death">Overlijden</string>
     <string name="desk_ev_burial">Begrafenis</string>
     <string name="desk_title_calendar">Gedenkdagen – %1$s</string>
-    <string name="desk_list_count">%1$d regels</string>
+    <plurals name="desk_list_count">
+        <item quantity="one">%1$d regel</item>
+        <item quantity="other">%1$d regels</item>
+    </plurals>
     <string name="desk_title_names">Achternamen – %1$s</string>
     <string name="desk_list_count_names">%1$d achternamen, %2$d personen</string>
     <string name="desk_col_surname">Achternaam</string>
     <string name="desk_col_period">Periode</string>
     <string name="desk_col_places">Plaatsen</string>
     <string name="desk_title_places">Plaatsen – %1$s</string>
-    <string name="desk_list_count_places">%1$d plaatsen</string>
+    <plurals name="desk_list_count_places">
+        <item quantity="one">%1$d plaats</item>
+        <item quantity="other">%1$d plaatsen</item>
+    </plurals>
     <string name="desk_list_mentions">%1$d vermeldingen</string>
     <string name="desk_title_families_list">Gezinnen – %1$s</string>
     <string name="desk_col_husband">Man</string>
@@ -511,7 +535,10 @@
     <string name="desk_book_media_folder_choose">Map …</string>
     <string name="desk_book_cache_size">Cache %1$d MB</string>
     <string name="desk_book_cache_clear">Afbeeldingencache legen</string>
-    <string name="desk_book_cache_cleared">%1$d bestanden verwijderd</string>
+    <plurals name="desk_book_cache_cleared">
+        <item quantity="one">%1$d bestand verwijderd</item>
+        <item quantity="other">%1$d bestanden verwijderd</item>
+    </plurals>
     <string name="desk_book_descendant_hint">Alle nakomelingen van de proband, generatie voor generatie, met echtgenoten, kinderen en verwijzingen, genummerd naar keuze, met registers.</string>
     <string name="desk_book_branch_colors">Takkleuren (één per kind van de stamouders)</string>
     <string name="desk_book_generation">Generatie %1$d – %2$s</string>
@@ -558,7 +585,10 @@
     <string name="desk_list_gen_head">%1$s – %2$d van %3$d bekend</string>
     <string name="desk_list_see">zie nr. %1$d</string>
     <string name="desk_title_apical">Oudst bekende voorouders van %1$s</string>
-    <string name="desk_list_apical_count">%1$d oudst bekende voorouders – voorouders van wie de ouders niet bekend zijn.</string>
+    <plurals name="desk_list_apical_count">
+        <item quantity="one">%1$d oudst bekende voorouder – een voorouder van wie de ouders niet bekend zijn.</item>
+        <item quantity="other">%1$d oudst bekende voorouders – voorouders van wie de ouders niet bekend zijn.</item>
+    </plurals>
     <string name="desk_line_pp">Lijn van de grootvader van vaderskant</string>
     <string name="desk_line_pm">Lijn van de grootmoeder van vaderskant</string>
     <string name="desk_line_mp">Lijn van de grootvader van moederskant</string>
@@ -571,7 +601,10 @@
     <string name="desk_col_share">aandeel</string>
     <string name="desk_col_double">waarvan dubbel</string>
     <string name="desk_col_total">Totaal</string>
-    <string name="desk_list_distinct">%1$d verschillende personen (kwartierverlies afgetrokken).</string>
+    <plurals name="desk_list_distinct">
+        <item quantity="one">%1$d persoon (kwartierverlies afgetrokken).</item>
+        <item quantity="other">%1$d verschillende personen (kwartierverlies afgetrokken).</item>
+    </plurals>
     <string name="desk_list_child_of">kind van nr. %1$s</string>
     <string name="desk_title_desc_summary">Nakomelingen van %1$s per generatie</string>
     <string name="desk_col_persons">personen</string>
@@ -596,8 +629,14 @@
     <string name="desk_list_group_tree">Boom en persoon</string>
     <string name="desk_list_numbering">Nummering</string>
     <string name="desk_list_numbering_serial">doorlopend</string>
-    <string name="desk_list_pages">%1$d pagina’s</string>
-    <string name="desk_list_more_pages">… en nog %1$d pagina’s in de PDF</string>
+    <plurals name="desk_list_pages">
+        <item quantity="one">%1$d pagina</item>
+        <item quantity="other">%1$d pagina’s</item>
+    </plurals>
+    <plurals name="desk_list_more_pages">
+        <item quantity="one">… en nog %1$d pagina in de PDF</item>
+        <item quantity="other">… en nog %1$d pagina’s in de PDF</item>
+    </plurals>
     <string name="desk_generation">Generatie %1$d</string>
     <string name="desk_created">Gemaakt met %1$s op %2$s · %3$s</string>
     <string name="desk_save_pdf">Opslaan als PDF …</string>
@@ -630,7 +669,10 @@
     <string name="desk_help">Help</string>
     <string name="desk_help_search">Zoeken in de help</string>
     <string name="desk_help_contents">Inhoud</string>
-    <string name="desk_help_hits">%1$d treffers</string>
+    <plurals name="desk_help_hits">
+        <item quantity="one">%1$d treffer</item>
+        <item quantity="other">%1$d treffers</item>
+    </plurals>
     <string name="desk_help_none">Niets gevonden.</string>
     <string name="desk_help_online">Handleiding in de browser</string>
     <string name="desk_help_issues">Vragen en fouten melden</string>
@@ -684,7 +726,10 @@
     <string name="desk_search_field_children">Kinderen</string>
     <string name="desk_search_field_values">Gebeurteniswaarden</string>
     <string name="desk_search_within">Alleen in de huidige resultaten zoeken</string>
-    <string name="desk_search_count">%1$d resultaten</string>
+    <plurals name="desk_search_count">
+        <item quantity="one">%1$d resultaat</item>
+        <item quantity="other">%1$d resultaten</item>
+    </plurals>
     <string name="desk_search_none_found">Geen resultaten.</string>
     <string name="desk_search_hint">Voer een zoekterm in. Klik: de persoon wordt de centrale persoon. Dubbelklik: persoonsblad. De lijst houdt zijn resultaten bij het wisselen van tabblad.</string>
     <string name="desk_search_to_bookmarks">Aan favorieten toevoegen</string>
@@ -702,7 +747,10 @@
     <string name="desk_search_preview">Voorbeeld</string>
     <string name="desk_search_replace_run">Vervangen (%1$d)</string>
     <string name="desk_search_replace_none">Niets te vervangen.</string>
-    <string name="desk_search_replace_done">%1$d gebeurtenissen gewijzigd.</string>
+    <plurals name="desk_search_replace_done">
+        <item quantity="one">%1$d gebeurtenis gewijzigd.</item>
+        <item quantity="other">%1$d gebeurtenissen gewijzigd.</item>
+    </plurals>
     <string name="desk_search_replace_pending">De wijzigingen wachten op goedkeuring in webtrees.</string>
     <string name="desk_search_replace_noedit">Vervangen vereist bewerkingsrechten voor deze stamboom.</string>
     <string name="desk_search_replace_hint">Vervangt in plaatsen, beroepen, notities en gebeurteniswaarden – nooit in namen. Controleer eerst het voorbeeld en vink dan aan wat geschreven moet worden.</string>
@@ -723,7 +771,10 @@
     <string name="desk_chart_photos">Afbeeldingen tonen</string>
     <string name="desk_chart_heading">Titel</string>
     <string name="desk_chart_title_default">Parenteel van %1$s</string>
-    <string name="desk_chart_size">%1$d personen · blad %2$d × %3$d cm</string>
+    <plurals name="desk_chart_size">
+        <item quantity="one">%1$d persoon · blad %2$d × %3$d cm</item>
+        <item quantity="other">%1$d personen · blad %2$d × %3$d cm</item>
+    </plurals>
     <string name="desk_chart_print_one">Afdrukken op één blad</string>
     <string name="desk_chart_print_tiles">Bladen afdrukken</string>
     <string name="desk_chart_pdf_poster">Opslaan als PDF (poster)</string>
@@ -780,16 +831,25 @@
     <string name="desk_print_size_sheets">Op bladen</string>
     <string name="desk_print_width_cm">Breedte (cm)</string>
     <string name="desk_print_sheets">Bladen (kolommen × rijen)</string>
-    <string name="desk_print_sheets_info">Eindformaat %1$d × %2$d cm · %3$d bladen A4 (%4$d × %5$d)</string>
+    <plurals name="desk_print_sheets_info">
+        <item quantity="one">Eindformaat %1$d × %2$d cm · %3$d blad A4 (%4$d × %5$d)</item>
+        <item quantity="other">Eindformaat %1$d × %2$d cm · %3$d bladen A4 (%4$d × %5$d)</item>
+    </plurals>
     <string name="desk_print_roll">Plotterrol</string>
     <string name="desk_print_roll_other">andere rolbreedte</string>
     <string name="desk_print_roll_cm">Andere rolbreedte (cm)</string>
     <string name="desk_print_roll_fit">Passend op de rolbreedte</string>
     <string name="desk_print_roll_info">Eindformaat %1$d × %2$d cm · lengte %3$s m</string>
-    <string name="desk_print_roll_info_strips">Eindformaat %1$d × %2$d cm · %3$d banen van %4$s m</string>
+    <plurals name="desk_print_roll_info_strips">
+        <item quantity="one">Eindformaat %1$d × %2$d cm · %3$d baan van %4$s m</item>
+        <item quantity="other">Eindformaat %1$d × %2$d cm · %3$d banen van %4$s m</item>
+    </plurals>
     <string name="desk_print_roll_pdf">PDF voor de plotter opslaan</string>
     <string name="desk_print_strip">Baan %1$d/%2$d</string>
-    <string name="desk_print_plan_title">Montageplan: %1$d bladen A4 (%2$d kolommen × %3$d rijen), eindformaat %4$d × %5$d cm</string>
+    <plurals name="desk_print_plan_title">
+        <item quantity="one">Montageplan: %1$d blad A4 (%2$d kolommen × %3$d rijen), eindformaat %4$d × %5$d cm</item>
+        <item quantity="other">Montageplan: %1$d bladen A4 (%2$d kolommen × %3$d rijen), eindformaat %4$d × %5$d cm</item>
+    </plurals>
     <string name="desk_print_plan_hint">Leg de bladen neer volgens hun codes (A1 linksboven). Elk blad overlapt zijn buurblad 1 cm – langs de snijtekens afsnijden en plakken.</string>
     <string name="desk_chart_descendants_pages">Parenteel (per pagina)</string>
     <string name="desk_chart_descendants_pages_hint">De nakomelingen op A4-pagina’s van telkens enkele generaties. Onder elke persoon van de onderste rij staat op welke pagina zijn nakomelingen verdergaan; voorin een paginaoverzicht, achterin een personenregister met paginanummers – voor een map of een boek.</string>
@@ -1116,7 +1176,10 @@
     <string name="desk_layout_ofb">Plaatselijk familieboek</string>
     <string name="desk_ofb_empty">Geen families voor deze plaats. Het plaatsfilter vergelijkt het begin van het eerste plaatsdeel.</string>
     <string name="desk_family_parents_of">Ouders van %1$s</string>
-    <string name="desk_family_children">Kinderen (%1$d)</string>
+    <plurals name="desk_family_children">
+        <item quantity="one">Kind (%1$d)</item>
+        <item quantity="other">Kinderen (%1$d)</item>
+    </plurals>
     <string name="desk_family_no_children">Geen kinderen vastgelegd.</string>
     <string name="desk_family_no_partner">zonder partner</string>
     <string name="nav_family">Gezin</string>
@@ -1219,12 +1282,18 @@
     <string name="desk_source_text_hint">Afschrift of beschrijving – wordt doorzoekbaar</string>
     <string name="desk_source_add_file">Scan of bestand toevoegen …</string>
     <string name="desk_source_delete">Verwijderen</string>
-    <string name="desk_source_delete_text">De bron „%1$s“ verwijderen? Ze wordt geciteerd door %2$d personen of gezinnen; die bronvermeldingen gaan ook verloren.</string>
+    <plurals name="desk_source_delete_text">
+        <item quantity="one">De bron „%1$s“ verwijderen? Ze wordt geciteerd door %2$d persoon of gezin; die bronvermelding gaat ook verloren.</item>
+        <item quantity="other">De bron „%1$s“ verwijderen? Ze wordt geciteerd door %2$d personen of gezinnen; die bronvermeldingen gaan ook verloren.</item>
+    </plurals>
     <string name="desk_source_delete_unused_text">De bron „%1$s“ verwijderen? Niemand citeert haar.</string>
     <string name="desk_sources_unused">Ongebruikte verwijderen …</string>
     <string name="desk_sources_unused_title">Ongebruikte bronnen</string>
     <string name="desk_sources_unused_none">Alle bronnen worden geciteerd.</string>
-    <string name="desk_sources_unused_text">%1$d bronnen worden door niemand geciteerd. Vink uit wat moet blijven.</string>
+    <plurals name="desk_sources_unused_text">
+        <item quantity="one">%1$d bron wordt door niemand geciteerd. Vink uit als ze moet blijven.</item>
+        <item quantity="other">%1$d bronnen worden door niemand geciteerd. Vink uit wat moet blijven.</item>
+    </plurals>
     <string name="desk_sources_unused_delete">Verwijderen (%1$d)</string>
     <string name="desk_cite_new_source">Nieuwe bron …</string>
     <string name="desk_cite_from_file">Bron uit bestand …</string>
@@ -1242,7 +1311,10 @@
     <string name="desk_title_sourced">Gedocumenteerd met bronnen – %1$s</string>
     <string name="desk_media_pick_title">Bestaand medium kiezen</string>
     <string name="desk_media_pick_search">Titel zoeken …</string>
-    <string name="desk_media_pick_count">%1$d mediaobjecten</string>
+    <plurals name="desk_media_pick_count">
+        <item quantity="one">%1$d mediaobject</item>
+        <item quantity="other">%1$d mediaobjecten</item>
+    </plurals>
     <string name="desk_media_upload">Bestand uploaden …</string>
     <string name="desk_media_existing">Bestaand medium …</string>
     <string name="desk_media_unlink">losmaken</string>
@@ -1284,7 +1356,10 @@
     <string name="assoc_rela_hint">Rol, bijv. vroedvrouw</string>
     <string name="assoc_note_hint">Notitie bij deze persoon</string>
     <string name="assoc_free_label">zonder record</string>
-    <string name="assoc_convert">De %1$d bij de persoon vastgelegde doopgetuige(n) naar de doop overbrengen</string>
+    <plurals name="assoc_convert">
+        <item quantity="one">De bij de persoon vastgelegde doopgetuige naar de doop overbrengen</item>
+        <item quantity="other">De %1$d bij de persoon vastgelegde doopgetuige(n) naar de doop overbrengen</item>
+    </plurals>
     <string name="assoc_none">Nog niemand ingevoerd.</string>
     <string name="assoc_up">Omhoog</string>
     <string name="assoc_down">Omlaag</string>
@@ -1309,7 +1384,10 @@
     <string name="lokal_trees_title">Stambomen op deze pc</string>
     <string name="lokal_trees_open">Openen</string>
     <string name="lokal_trees_delete">Verwijderen</string>
-    <string name="lokal_trees_delete_confirm">„%1$s” met %2$d personen verwijderen? Dit kan niet ongedaan worden gemaakt.</string>
+    <plurals name="lokal_trees_delete_confirm">
+        <item quantity="one">„%1$s” met %2$d persoon verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
+        <item quantity="other">„%1$s” met %2$d personen verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
+    </plurals>
     <string name="lokal_trees_rename">Titel opslaan</string>
     <string name="lokal_trees_current">geopend</string>
     <string name="lokal_trees_new">Nog een stamboom aanmaken</string>
@@ -1470,15 +1548,24 @@
     <string name="desk_place_rename_title">Plaats hernoemen</string>
     <string name="desk_place_merge_title">Plaatsen samenvoegen</string>
     <string name="desk_place_rename_text">‘%1$s’ wordt ‘%2$s’: %3$d gebeurtenissen bij %4$d personen en gezinnen worden aangepast.</string>
-    <string name="desk_place_rename_sub">%1$d plaatsen hieronder gaan mee.</string>
+    <plurals name="desk_place_rename_sub">
+        <item quantity="one">%1$d plaats hieronder gaat mee.</item>
+        <item quantity="other">%1$d plaatsen hieronder gaan mee.</item>
+    </plurals>
     <string name="desk_place_merge_text">De plaats ‘%1$s’ bestaat al. Beide plaatsen worden samengevoegd; notities, bronnen en media van het locatierecord blijven behouden.</string>
     <string name="desk_place_conflict_gov">De GOV-codes verschillen – die van ‘%1$s’ blijft.</string>
     <string name="desk_place_conflict_coords">De coördinaten verschillen – die van ‘%1$s’ blijven.</string>
-    <string name="desk_place_rename_skipped">%1$d gebeurtenissen die u niet mag wijzigen (vergrendeld of vertrouwelijk) houden de oude naam.</string>
+    <plurals name="desk_place_rename_skipped">
+        <item quantity="one">%1$d gebeurtenis die u niet mag wijzigen (vergrendeld of vertrouwelijk) houdt de oude naam.</item>
+        <item quantity="other">%1$d gebeurtenissen die u niet mag wijzigen (vergrendeld of vertrouwelijk) houden de oude naam.</item>
+    </plurals>
     <string name="desk_place_rename_moderated">Zonder automatische goedkeuring wachten de wijzigingen op een moderator.</string>
     <string name="desk_place_rename_do">Hernoemen</string>
     <string name="desk_place_merge_do">Samenvoegen</string>
-    <string name="desk_place_renamed">Klaar: %1$d gebeurtenissen gewijzigd.</string>
+    <plurals name="desk_place_renamed">
+        <item quantity="one">Klaar: %1$d gebeurtenis gewijzigd.</item>
+        <item quantity="other">Klaar: %1$d gebeurtenissen gewijzigd.</item>
+    </plurals>
     <string name="desk_place_open">Plaats openen in het plaatsenbeheer</string>
     <string name="desk_list_places_kind">Lijst</string>
     <string name="desk_list_places_only">Alleen plaatsen</string>
@@ -1590,7 +1677,10 @@
     <string name="desk_merge_role_spouse">Partner</string>
     <string name="desk_merge_role_child">Kind</string>
     <string name="desk_merge_confirm">Samenvoegen</string>
-    <string name="desk_merge_done">%1$s is opgegaan in %2$s, %3$d records gewijzigd.</string>
+    <plurals name="desk_merge_done">
+        <item quantity="one">%1$s is opgegaan in %2$s, %3$d record gewijzigd.</item>
+        <item quantity="other">%1$s is opgegaan in %2$s, %3$d records gewijzigd.</item>
+    </plurals>
     <string name="desk_merge_done_pending">De wijzigingen wachten op goedkeuring door een moderator.</string>
     <string name="desk_merge_undo">Ongedaan maken</string>
     <string name="desk_merge_undo_done">Ongedaan gemaakt: %1$s is terug.</string>
@@ -1599,7 +1689,10 @@
     <string name="desk_merge_next_hint">Volgende: %1$s</string>
     <string name="desk_merge_log_none">Nog niets samengevoegd.</string>
     <string name="desk_merge_log_entry">%1$s is opgegaan in %2$s</string>
-    <string name="desk_merge_log_records">%1$d records</string>
+    <plurals name="desk_merge_log_records">
+        <item quantity="one">%1$d record</item>
+        <item quantity="other">%1$d records</item>
+    </plurals>
     <string name="desk_merge_undone">ongedaan gemaakt</string>
     <!-- Familienansicht: Paarkarten und Statuszeile -->
     <string name="desk_family_born">Geboren</string>
@@ -1609,13 +1702,19 @@
     <string name="desk_family_add_child">Kind</string>
     <string name="desk_merge_adds">Komt erbij van %1$s:</string>
     <string name="desk_merge_adds_none">Niets nieuws: %1$s is volledig in %2$s vervat.</string>
-    <string name="desk_merge_same_count">%1$d gelijke gegevens worden niet dubbel overgenomen.</string>
+    <plurals name="desk_merge_same_count">
+        <item quantity="one">%1$d gelijk gegeven wordt niet dubbel overgenomen.</item>
+        <item quantity="other">%1$d gelijke gegevens worden niet dubbel overgenomen.</item>
+    </plurals>
     <string name="desk_merge_show_all">Alle gebeurtenissen tonen</string>
     <string name="desk_merge_show_less">Alleen verschillen tonen</string>
     <!-- Stufe 30: Aufgaben, Aenderungen, Favoriten, Reihenfolge -->
     <string name="desk_tasks_window">Onderzoekstaken</string>
     <string name="desk_tasks_open_only">alleen vervallen</string>
-    <string name="desk_tasks_count">%1$d taken</string>
+    <plurals name="desk_tasks_count">
+        <item quantity="one">%1$d taak</item>
+        <item quantity="other">%1$d taken</item>
+    </plurals>
     <string name="desk_tasks_empty">Geen taken. Voeg er een toe via Persoon › Taak toevoegen of vanuit de plausibiliteitscontrole.</string>
     <string name="desk_task_new">Nieuwe taak …</string>
     <string name="desk_task_edit">Bewerken …</string>
@@ -1641,7 +1740,10 @@
     <string name="desk_reorder_up">Omhoog</string>
     <string name="desk_reorder_down">Omlaag</string>
     <string name="desk_add_person">Persoon toevoegen</string>
-    <string name="desk_status_persons">%1$d personen</string>
+    <plurals name="desk_status_persons">
+        <item quantity="one">%1$d persoon</item>
+        <item quantity="other">%1$d personen</item>
+    </plurals>
     <string name="msg_person_linked">Persoon gekoppeld</string>
     <string name="relative_exists">Bestaat misschien al:</string>
     <string name="relative_link_instead">Koppelen in plaats van nieuw</string>
@@ -1659,7 +1761,10 @@
     <string name="desk_link_do">Koppelen</string>
     <string name="desk_archive_window">Archief</string>
     <string name="desk_archive_choose">Kies links een verzameling.</string>
-    <string name="desk_archive_count">%1$d bestanden</string>
+    <plurals name="desk_archive_count">
+        <item quantity="one">%1$d bestand</item>
+        <item quantity="other">%1$d bestanden</item>
+    </plurals>
     <string name="desk_archive_selected">%1$d geselecteerd</string>
     <string name="desk_archive_add">Bestanden toevoegen …</string>
     <string name="desk_archive_drop_hint">U kunt ook bestanden vanuit de bestandsbeheerder naar dit venster slepen.</string>
@@ -1670,7 +1775,10 @@
     <string name="desk_archive_open">Openen</string>
     <string name="desk_archive_copy_path">Pad kopiëren</string>
     <string name="desk_archive_download">Kopieën in een map opslaan …</string>
-    <string name="desk_archive_downloaded">%1$d bestanden opgeslagen in %2$s</string>
+    <plurals name="desk_archive_downloaded">
+        <item quantity="one">%1$d bestand opgeslagen in %2$s</item>
+        <item quantity="other">%1$d bestanden opgeslagen in %2$s</item>
+    </plurals>
     <string name="desk_archive_upload_title">Bestanden aan het archief toevoegen</string>
     <string name="desk_archive_upload_meta_hint">Beschrijving, datum, personen en trefwoorden worden alleen in afbeeldingen geschreven (XMP); andere bestanden worden ongewijzigd opgeslagen. De bestanden staan daarna in het archief en zijn aan niemand gekoppeld.</string>
     <string name="desk_archive_persons_hint">Namen zoals in de stamboom, gescheiden door komma’s</string>
@@ -1703,7 +1811,10 @@
     <string name="desk_places_addresses_hint">Gebeurtenissen met plaats en adres (woonplaats, bezit …): het adres wordt een eigen plaats onder de huidige, met locatierecord en verwijzing; de adresregel bij de gebeurtenis vervalt, al het andere blijft. Niet aangevinkte regels blijven zoals ze zijn.</string>
     <string name="desk_places_addresses_type">Soort van de nieuwe plaats</string>
     <string name="desk_places_addresses_type_default">Huis</string>
-    <string name="desk_places_addresses_events">%1$d gebeurtenissen</string>
+    <plurals name="desk_places_addresses_events">
+        <item quantity="one">%1$d gebeurtenis</item>
+        <item quantity="other">%1$d gebeurtenissen</item>
+    </plurals>
     <string name="desk_places_addresses_run">Omzetten (%1$d)</string>
     <string name="desk_places_addresses_running">Plaats %1$d van %2$d …</string>
     <string name="desk_places_addresses_done">%1$d plaatsen aangemaakt, %2$d gebeurtenissen herschreven</string>
@@ -1722,7 +1833,10 @@
     <string name="desk_faces_search">Persoon in de stamboom zoeken of een naam typen</string>
     <string name="desk_faces_use_name">Alleen de naam ‘%1$s’ overnemen</string>
     <string name="desk_faces_set_unknown">Onbekende persoon</string>
-    <string name="desk_faces_count">%1$d gezichten</string>
+    <plurals name="desk_faces_count">
+        <item quantity="one">%1$d gezicht</item>
+        <item quantity="other">%1$d gezichten</item>
+    </plurals>
     <string name="desk_faces_none">Nog geen gezichten gemarkeerd.</string>
     <string name="desk_faces_saved">Gezichten opgeslagen</string>
     <string name="desk_faces_discard_title">Wijzigingen verwerpen?</string>
@@ -1798,7 +1912,10 @@
     <string name="desk_date_second">Tweede datum</string>
     <string name="desk_date_julian">juliaans</string>
     <string name="desk_date_result_diff">%1$d jaar, %2$d maanden, %3$d dagen</string>
-    <string name="desk_date_days_total">in totaal %1$d dagen</string>
+    <plurals name="desk_date_days_total">
+        <item quantity="one">in totaal %1$d dag</item>
+        <item quantity="other">in totaal %1$d dagen</item>
+    </plurals>
     <string name="desk_date_birth">Geboortedatum uit overlijdensdatum en leeftijd</string>
     <string name="desk_date_death">Overlijdensdatum</string>
     <string name="desk_date_years">Jaren</string>
@@ -1901,7 +2018,10 @@
     <string name="pruef_geschlecht_unbekannt">geslacht onbekend</string>
     <string name="ga_structure">Opbouw van het bestand</string>
     <string name="ga_structure_menu">Opbouw van het bestand …</string>
-    <string name="ga_structure_records">%1$d records</string>
+    <plurals name="ga_structure_records">
+        <item quantity="one">%1$d record</item>
+        <item quantity="other">%1$d records</item>
+    </plurals>
     <string name="ga_structure_std">standaard</string>
     <string name="ga_structure_vendor">leverancierslabel</string>
     <string name="ga_structure_foreign">niet in de standaard</string>
@@ -1946,6 +2066,11 @@
     <string name="desk_place_admin_id">Officiële code</string>
     <string name="desk_place_admin_type">Soort code</string>
     <string name="desk_place_admin_type_hint">bijv. AGS, INSEE</string>
+    <string name="desk_place_other_names">Andere namen</string>
+    <string name="desk_place_other_name">Naam</string>
+    <string name="desk_place_name_period">Periode</string>
+    <string name="desk_place_name_period_hint">bijv. van 1816 tot 1945, tot 1794</string>
+    <string name="desk_place_name_add">Nog een naam toevoegen</string>
     <string name="desk_place_population">Bevolking</string>
     <string name="desk_place_religion">Religie</string>
     <string name="desk_task_description">Beschrijving</string>
@@ -2038,7 +2163,10 @@
     <string name="dna_matches_none">Voor deze persoon is geen DNA-match vastgelegd.</string>
     <string name="dna_match_not_in_tree">niet in de stamboom</string>
     <string name="dna_match_cm">%1$s cM</string>
-    <string name="dna_match_segments">%1$d segmenten</string>
+    <plurals name="dna_match_segments">
+        <item quantity="one">%1$d segment</item>
+        <item quantity="other">%1$d segmenten</item>
+    </plurals>
     <string name="dna_match_longest">langste %1$s cM</string>
     <string name="dna_match_common">gemeenschappelijke voorouders: %1$s</string>
     <string name="dna_match_no_relationship">In de stamboom niet verwant.</string>
@@ -2110,14 +2238,23 @@
     <string name="dna_place_button">In de stamboom plaatsen</string>
     <string name="dna_place_title">Mogelijke plaatsen in de stamboom, waarschijnlijkste eerst:</string>
     <string name="dna_place_ratio">1 : %1$s ten opzichte van de waarschijnlijkste</string>
-    <string name="dna_place_entry">%1$d generaties onder %2$s</string>
-    <string name="dna_place_entry_pair">%1$d generaties onder %2$s en %3$s</string>
+    <plurals name="dna_place_entry">
+        <item quantity="one">%1$d generatie onder %2$s</item>
+        <item quantity="other">%1$d generaties onder %2$s</item>
+    </plurals>
+    <plurals name="dna_place_entry_pair">
+        <item quantity="one">%1$d generatie onder %2$s en %3$s</item>
+        <item quantity="other">%1$d generaties onder %2$s en %3$s</item>
+    </plurals>
     <string name="dna_place_rel">tot %1$s: %2$s</string>
     <string name="dna_place_hint">Afgeleid uit hoeveelheid en aantal segmenten van de matches (model ERSA); een aanwijzing, geen bewijs.</string>
     <string name="dna_place_none">Plaatsing niet mogelijk (het aantal segmenten ontbreekt).</string>
     <string name="dna_calc_match">%1$s overeenkomst</string>
     <string name="dna_age">Tak %1$s: ontstaan ongeveer %2$s jaar geleden, laatste gemeenschappelijke voorouder ongeveer %3$s jaar geleden (YFull)</string>
-    <string name="dna_str">Y-STR · %1$d markers</string>
+    <plurals name="dna_str">
+        <item quantity="one">Y-STR · %1$d marker</item>
+        <item quantity="other">Y-STR · %1$d markers</item>
+    </plurals>
     <string name="dna_str_level">volledig tot %1$d</string>
     <string name="dna_ystr_title">Y-STR-vergelijking</string>
     <string name="dna_ystr_entry">genetische afstand %1$d bij %2$d markers</string>
@@ -2140,12 +2277,18 @@
     <string name="dna_tri_title">Triangulatie (drie personen delen hetzelfde segment)</string>
     <string name="dna_tri_none">Geen getrianguleerde segmenten.</string>
     <string name="dna_tri_region">Chromosoom %1$s: %2$s–%3$s Mb, %4$s cM</string>
-    <string name="dna_tri_unchecked">%1$d matches zonder segmentposities zijn niet gecontroleerd.</string>
+    <plurals name="dna_tri_unchecked">
+        <item quantity="one">%1$d match zonder segmentposities is niet gecontroleerd.</item>
+        <item quantity="other">%1$d matches zonder segmentposities zijn niet gecontroleerd.</item>
+    </plurals>
     <string name="dna_map_coverage">Gedekt: vaderlijk %1$s, moederlijk %2$s</string>
     <string name="dna_map_legend">gemeenschappelijke voorouders %1$s – matches %2$s</string>
     <string name="dna_map_overlaps">Overlappende segmenten van matches op dezelfde lijn</string>
     <string name="dna_map_overlap">Chromosoom %1$s, %2$s–%3$s Mb: %4$s en %5$s</string>
-    <string name="dna_map_without">%1$d matches zonder segmentposities ontbreken op de kaart.</string>
+    <plurals name="dna_map_without">
+        <item quantity="one">%1$d match zonder segmentposities ontbreekt op de kaart.</item>
+        <item quantity="other">%1$d matches zonder segmentposities ontbreken op de kaart.</item>
+    </plurals>
     <string name="dna_ancient_line">%1$s van %2$s · gemeenschappelijke tak %3$s, ongeveer %4$s jaar geleden · %5$d monsters</string>
     <string name="dna_ancient_calc">(berekend)</string>
     <string name="dna_ancient_none">Op deze lijn is geen haplogroep vastgelegd.</string>

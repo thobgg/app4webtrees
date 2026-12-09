@@ -37,6 +37,7 @@ import de.bgghome.webtrees.nativ.res.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -66,7 +67,7 @@ internal fun AufgabenSeite(state: UiState, viewModel: AppViewModel, onZurueck: (
             Checkbox(nurFaellige, { nurFaellige = it })
             Text(stringResource(Res.string.desk_tasks_open_only), style = MaterialTheme.typography.bodyMedium)
             Box(Modifier.weight(1f))
-            liste?.getOrNull()?.let { Text(stringResource(Res.string.desk_tasks_count, it.size), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            liste?.getOrNull()?.let { Text(pluralStringResource(Res.plurals.desk_tasks_count, it.size, it.size), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         val l = liste
         when {

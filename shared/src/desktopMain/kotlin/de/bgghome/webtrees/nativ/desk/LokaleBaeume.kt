@@ -47,6 +47,7 @@ import de.bgghome.webtrees.nativ.ui.reloadTrees
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -106,7 +107,7 @@ fun LokaleBaeumeDialog(state: UiState, viewModel: AppViewModel, onClose: () -> U
         WtAlertDialog(
             onDismissRequest = { loeschen = null },
             title = { Text(stringResource(Res.string.lokal_trees_delete)) },
-            text = { Text(stringResource(Res.string.lokal_trees_delete_confirm, b.titel, b.personen)) },
+            text = { Text(pluralStringResource(Res.plurals.lokal_trees_delete_confirm, b.personen, b.titel, b.personen)) },
             confirmButton = {
                 TextButton(onClick = {
                     loeschen = null
@@ -134,7 +135,7 @@ private fun BaumZeile(
             label = { Text(stringResource(Res.string.lokal_title_label)) },
             supportingText = {
                 Text(
-                    stringResource(Res.string.tree_people_count, b.personen) +
+                    pluralStringResource(Res.plurals.tree_people_count, b.personen, b.personen) +
                         (if (offen) " · " + stringResource(Res.string.lokal_trees_current) else ""),
                     fontWeight = if (offen) FontWeight.SemiBold else FontWeight.Normal,
                 )

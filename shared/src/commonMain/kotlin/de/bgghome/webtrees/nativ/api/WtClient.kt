@@ -578,6 +578,16 @@ class WtClient(
                 put("adminId", kotlinx.serialization.json.JsonPrimitive(it))
                 put("adminIdType", kotlinx.serialization.json.JsonPrimitive(r.adminIdType.orEmpty()))
             }
+            r.otherNames?.let { namen ->
+                put("otherNames", kotlinx.serialization.json.JsonArray(namen.map { n ->
+                    kotlinx.serialization.json.buildJsonObject {
+                        put("value", kotlinx.serialization.json.JsonPrimitive(n.value))
+                        put("date", kotlinx.serialization.json.JsonPrimitive(n.date.orEmpty()))
+                        n.lang?.let { put("lang", kotlinx.serialization.json.JsonPrimitive(it)) }
+                        n.abbr?.let { put("abbr", kotlinx.serialization.json.JsonPrimitive(it)) }
+                    }
+                }))
+            }
             // Hier zaehlt null: es entfernt die Koordinaten (der allgemeine Json laesst null weg)
             if (r.koordinatenAendern) {
                 put("lat", kotlinx.serialization.json.JsonPrimitive(r.lat))

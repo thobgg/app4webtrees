@@ -31,6 +31,7 @@ import de.bgghome.webtrees.nativ.data.GovTypen
 import de.bgghome.webtrees.nativ.data.HausVorschlag
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.WtAlertDialog
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** GOV-Typnummer zum eingetippten Ortstyp: Haus/Hof-Woerter und die GOV-Namen (de/en); null, wenn unbekannt. */
@@ -89,7 +90,7 @@ internal fun AdressenDialog(vorschlaege: List<HausVorschlag>, fortschritt: Strin
                                     Text("${v.adresse}  ·  ${v.ort}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("→ ${v.name}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                Text(stringResource(Res.string.desk_places_addresses_events, v.fakten.size), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+                                Text(pluralStringResource(Res.plurals.desk_places_addresses_events, v.fakten.size, v.fakten.size), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
                             }
                             HorizontalDivider(color = farben.outlineVariant)
                         }

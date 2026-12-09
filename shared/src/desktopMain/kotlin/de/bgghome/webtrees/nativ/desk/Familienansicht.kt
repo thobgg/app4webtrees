@@ -89,6 +89,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource as StringResourceRef
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -271,7 +272,7 @@ private fun Familie(
             }
             if (familie != null) {
                 Text("  ·  ", style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
-                Text(stringResource(Res.string.desk_family_children, kinderZahl), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = farben.onSurface)
+                Text(pluralStringResource(Res.plurals.desk_family_children, kinderZahl, kinderZahl), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = farben.onSurface)
             }
         }
         // ── Zweite Leiste: Person hinzufuegen, Gehe zu, Zoom ──
@@ -388,7 +389,7 @@ private fun Familie(
 
             // ── Band 3, Kinder: links die Zahl, rechts Kind hinzufuegen, darunter die Kaesten in Reihen zu hoechstens vier ──
             Row(Modifier.fillMaxWidth().mittelLinie().padding(top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.desk_family_children, kinder.size), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(pluralStringResource(Res.plurals.desk_family_children, kinder.size, kinder.size), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
                 if (canEdit) {
                     // + Sohn / + Tochter: Kind dieser Partnerschaft mit vorbelegtem Geschlecht

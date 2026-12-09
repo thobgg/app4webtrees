@@ -213,4 +213,14 @@ class GedcomDateTest {
         assertEquals("5 MAY 1890", GedcomDate.fromInput("5 mai 1890"))
         assertEquals("III", GedcomDate.fromInput("iii"))
     }
+
+    @Test
+    fun zeitraumInFuenfSprachen() {
+        for (e in listOf("von 1816 bis 1945", "from 1816 to 1945", "de 1816 à 1945", "van 1816 tot 1945", "de 1816 a 1945")) {
+            assertEquals(e, "FROM 1816 TO 1945", GedcomDate.fromInput(e))
+        }
+        for (e in listOf("bis 1794", "until 1794", "jusqu’en 1794", "tot 1794", "hasta 1794")) {
+            assertEquals(e, "TO 1794", GedcomDate.fromInput(e))
+        }
+    }
 }

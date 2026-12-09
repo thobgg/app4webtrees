@@ -46,6 +46,7 @@ import de.bgghome.webtrees.nativ.ui.Field
 import de.bgghome.webtrees.nativ.ui.WtAlertDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -95,7 +96,7 @@ fun MedienWahlDialog(
                     return@Column
                 }
                 Field(suche, { suche = it }, Res.string.desk_media_pick_search)
-                Text(if (laden) stringResource(Res.string.desk_chart_loading_any) else stringResource(Res.string.desk_media_pick_count, treffer.size),
+                Text(if (laden) stringResource(Res.string.desk_chart_loading_any) else pluralStringResource(Res.plurals.desk_media_pick_count, treffer.size, treffer.size),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.fillMaxWidth().height(360.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)) {
                     LazyColumn(Modifier.fillMaxWidth()) {

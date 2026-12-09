@@ -42,6 +42,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,7 +87,7 @@ fun HomeSection(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                 HomeCard {
                     Text(tree?.title.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     val facts = listOfNotNull(
-                        tree?.individuals?.takeIf { it > 0 }?.let { stringResource(Res.string.tree_people_count, it) },
+                        tree?.individuals?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.tree_people_count, it, it) },
                         tree?.let { stringResource(Res.string.home_role, roleLabel(it.role)) },
                     )
                     Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -245,7 +246,7 @@ private fun AnniversaryRow(anniversary: Anniversary, onOpen: (String) -> Unit) {
     val whenText = when (anniversary.inDays) {
         0 -> stringResource(Res.string.anniv_today)
         1 -> stringResource(Res.string.anniv_tomorrow)
-        else -> stringResource(Res.string.anniv_in_days, anniversary.inDays)
+        else -> pluralStringResource(Res.plurals.anniv_in_days, anniversary.inDays, anniversary.inDays)
     }
     val whenColor = if (anniversary.inDays == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -254,7 +255,7 @@ private fun AnniversaryRow(anniversary: Anniversary, onOpen: (String) -> Unit) {
         overlineContent = { Text(whenText, color = whenColor) },
         headlineContent = { Text(anniversary.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
-            val zeile = stringResource(Res.string.anniv_line, anniversary.label, anniversary.years)
+            val zeile = pluralStringResource(Res.plurals.anniv_line, anniversary.years, anniversary.label, anniversary.years)
             val kalender = anniversary.date?.let { kalenderName(it.calendar) }
             val original = anniversary.date?.text.orEmpty()
             if (kalender != null && original.isNotBlank()) {
@@ -320,7 +321,7 @@ private fun DeskStart(state: UiState, viewModel: AppViewModel, teile: DeskTeile,
                 DeskKarte(tree?.title.orEmpty(), "baum", teile) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val facts = listOfNotNull(
-                            tree?.individuals?.takeIf { it > 0 }?.let { stringResource(Res.string.tree_people_count, it) },
+                            tree?.individuals?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.tree_people_count, it, it) },
                             tree?.let { stringResource(Res.string.home_role, roleLabel(it.role)) },
                         )
                         Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
@@ -445,7 +446,7 @@ private fun DeskJahrestagZeile(a: Anniversary, nummer: Int, onOpen: (String) -> 
     val colors = MaterialTheme.colorScheme
     val baum = treeColors
     val wer = a.person ?: a.couple.firstOrNull()
-    val wann = when (a.inDays) { 0 -> stringResource(Res.string.anniv_today); 1 -> stringResource(Res.string.anniv_tomorrow); else -> stringResource(Res.string.anniv_in_days, a.inDays) }
+    val wann = when (a.inDays) { 0 -> stringResource(Res.string.anniv_today); 1 -> stringResource(Res.string.anniv_tomorrow); else -> pluralStringResource(Res.plurals.anniv_in_days, a.inDays, a.inDays) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 28.dp).background(if (nummer % 2 == 1) colors.primary.copy(alpha = 0.06f) else Color.Transparent)
             .then(if (wer != null && !wer.isPrivate) Modifier.clickable { onOpen(wer.xref) } else Modifier).padding(horizontal = 10.dp, vertical = 3.dp),
@@ -456,6 +457,6 @@ private fun DeskJahrestagZeile(a: Anniversary, nummer: Int, onOpen: (String) -> 
         if (wer != null) Box(Modifier.size(10.dp).background(baum.fillForSex(wer.sex) ?: baum.forSex(wer.sex), CircleShape).border(1.dp, baum.forSex(wer.sex), CircleShape))
         Spacer(Modifier.width(8.dp))
         Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(stringResource(Res.string.anniv_line, a.label, a.years), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
+        Text(pluralStringResource(Res.plurals.anniv_line, a.years, a.label, a.years), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
     }
 }

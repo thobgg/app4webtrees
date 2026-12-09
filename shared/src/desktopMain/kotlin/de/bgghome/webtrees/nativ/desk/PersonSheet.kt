@@ -99,6 +99,7 @@ import de.bgghome.webtrees.nativ.api.IndividualDetail
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.*
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.time.LocalDate
 import de.bgghome.webtrees.deskui.Abschnitt
@@ -241,7 +242,7 @@ private fun SheetHeader(detail: IndividualDetail) {
                 UiText(person.xref, Modifier.padding(horizontal = 12.dp), stil = ui.schrift.klein, farbe = ui.farben.text)
             }
         }
-        age?.let { UiText(stringResource(Res.string.desk_age, it), farbe = ui.farben.text) }
+        age?.let { UiText(pluralStringResource(Res.plurals.desk_age, it, it), farbe = ui.farben.text) }
     }
 }
 

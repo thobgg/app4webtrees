@@ -43,8 +43,8 @@ object GedcomDate {
         listOf("um ", "ca. ", "ca ", "circa ", "etwa ", "about ", "around ", "abt. ", "vers ", "env. ", "environ ", "rond ", "omstreeks ", "ongeveer ", "hacia ", "sobre ", "aprox. ", "aproximadamente ") to "ABT",
         listOf("vor ", "before ", "avant ", "voor ", "vóór ", "antes de ", "antes ") to "BEF",
         listOf("nach ", "after ", "après ", "apres ", "na ", "después de ", "despues de ", "después ") to "AFT",
-        listOf("ab ", "seit ", "since ", "von ", "from ", "vanaf ", "desde ", "de ") to "FROM",
-        listOf("bis ", "until ", "to ", "tot ", "hasta ", "à ") to "TO",
+        listOf("ab ", "seit ", "since ", "von ", "from ", "vanaf ", "van ", "desde ", "de ") to "FROM",
+        listOf("bis ", "until ", "to ", "tot ", "hasta ", "jusqu’en ", "jusqu'en ", "jusqu’à ", "jusqu'à ", "à ") to "TO",
     )
 
     fun fromInput(input: String): String {
@@ -57,7 +57,7 @@ object GedcomDate {
         val lower = text.lowercase()
 
         // "von 1915 bis 1918" - auch so, wie webtrees FROM ... TO anzeigt
-        Regex("^(?:von|from|vanaf|desde|de) (.+) (?:bis|to|tot|hasta|à) (.+)$").find(lower)?.let {
+        Regex("^(?:von|from|vanaf|van|desde|de) (.+) (?:bis|to|tot|hasta|à|a) (.+)$").find(lower)?.let {
             return "FROM " + simple(it.groupValues[1]) + " TO " + simple(it.groupValues[2])
         }
         // "1865 (geschat)", "1865 estimadas": nachgestellt wie in der niederlaendischen und spanischen Anzeige von webtrees

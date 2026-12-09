@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import de.bgghome.webtrees.nativ.data.Kalender
 import de.bgghome.webtrees.nativ.data.Kirchenjahr
 import de.bgghome.webtrees.nativ.res.*
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -115,7 +116,7 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                     else {
                         val ab = Kalender.abstand(da, db)
                         Ergebnis((if (ab.negativ) "− " else "") + stringResource(Res.string.desk_date_result_diff, ab.jahre, ab.monate, ab.tage) +
-                            " · " + stringResource(Res.string.desk_date_days_total, ab.tageGesamt))
+                            " · " + pluralStringResource(Res.plurals.desk_date_days_total, ab.tageGesamt, ab.tageGesamt))
                         Text(beschreibung(da) + "  →  " + beschreibung(db), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

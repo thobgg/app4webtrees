@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
@@ -72,13 +73,13 @@ fun TreeTitleBar(state: UiState, viewModel: AppViewModel, openWeb: (String) -> U
                         if (canSwitch) Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(Res.string.menu_switch_tree))
                         // Wenig Hoehe: die Personenzahl kleiner rechts neben dem Namen statt in einer zweiten Zeile
                         if (flach && (tree?.individuals ?: 0) > 0) Text(
-                            stringResource(Res.string.tree_people_count, tree!!.individuals), Modifier.padding(start = 10.dp),
+                            pluralStringResource(Res.plurals.tree_people_count, tree!!.individuals, tree!!.individuals), Modifier.padding(start = 10.dp),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false,
                         )
                     }
                     if (!flach && (tree?.individuals ?: 0) > 0) {
                         Text(
-                            stringResource(Res.string.tree_people_count, tree!!.individuals),
+                            pluralStringResource(Res.plurals.tree_people_count, tree!!.individuals, tree!!.individuals),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )

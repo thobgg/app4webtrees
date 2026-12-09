@@ -3,6 +3,7 @@ package de.bgghome.webtrees.nativ.desk
 import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
+import de.bgghome.webtrees.nativ.api.LocWert
 import de.bgghome.webtrees.nativ.api.Info
 import de.bgghome.webtrees.nativ.api.hat
 import androidx.compose.foundation.background
@@ -156,6 +157,9 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
     val altKennung = loc?.adminIds?.lastOrNull()
     var kennung by remember { mutableStateOf(altKennung?.value.orEmpty()) }
     var kennArt by remember { mutableStateOf(altKennung?.type ?: kennungsArtVorschlag(de.bgghome.webtrees.nativ.Sprache.aktiv)) }
+    // Weitere Namen (ab Stufe 53): alle nach dem ersten - der erste ist der Name, unter dem der Ort im Baum steht
+    val altNamen = remember { loc?.names.orEmpty().drop(1) }
+    val namen = remember { androidx.compose.runtime.mutableStateListOf<OrtsName>().apply { addAll(altNamen.map { OrtsName(it.value, zeitraumVorbelegen(it.date), it) }) } }
     var region by remember { mutableStateOf(loc?.region.orEmpty()) }
     var land by remember { mutableStateOf(loc?.country.orEmpty()) }
     var notiz by remember { mutableStateOf(altNotiz) }
@@ -237,6 +241,17 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                     Box(Modifier.weight(1f)) { Field(land, { land = it }, Res.string.desk_place_country) }
                 }
                 if (!kennungVorn) kennungZeile()
+                if (info.hat(API_ADMIN_ID)) {
+                    Text(stringResource(Res.string.desk_place_other_names), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    namen.forEachIndexed { i, n ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.weight(1f)) { Field(n.name, { namen[i] = n.copy(name = it) }, Res.string.desk_place_other_name) }
+                            Box(Modifier.weight(1f)) { Field(n.zeitraum, { namen[i] = n.copy(zeitraum = it) }, Res.string.desk_place_name_period, hint = Res.string.desk_place_name_period_hint) }
+                            TextButton(onClick = { namen.removeAt(i) }) { Text(stringResource(Res.string.action_delete)) }
+                        }
+                    }
+                    TextButton(onClick = { namen.add(OrtsName("", "", null)) }) { Text(stringResource(Res.string.desk_place_name_add)) }
+                }
                 Field(notiz, { notiz = it }, Res.string.fact_note, minLines = 8)
                 if (unverknuepft > 0) Tipp(stringResource(Res.string.tipp_place_link_events)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -315,7 +330,9 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
         confirmButton = {
             val linkEvents = unverknuepft > 0 && verknuepfen
             val kennungGeaendert = info.hat(API_ADMIN_ID) && kennung.trim() != altKennung?.value.orEmpty()
-            val geaendert = linkEvents || kennungGeaendert || govTyp != altGovTyp || gov != altGov || notiz.trim() != altNotiz.trim() || koordGeaendert || art.trim() != loc?.type.orEmpty() ||
+            val neueNamen = ortsNamenAuftrag(namen)
+            val namenGeaendert = info.hat(API_ADMIN_ID) && neueNamen != altNamen.map { it.copy(date = it.date.orEmpty(), type = null, govType = null) }
+            val geaendert = linkEvents || kennungGeaendert || namenGeaendert || govTyp != altGovTyp || gov != altGov || notiz.trim() != altNotiz.trim() || koordGeaendert || art.trim() != loc?.type.orEmpty() ||
                 kurz.trim() != loc?.shortName.orEmpty() || plz.trim() != loc?.postalCode.orEmpty() || region.trim() != loc?.region.orEmpty() || land.trim() != loc?.country.orEmpty()
             DialogKnopf(enabled = geaendert && koordOk && !speichert, onClick = {
                 speichert = true; fehler = null
@@ -334,6 +351,7 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                     linkEvents = linkEvents,
                     adminId = kennung.trim().takeIf { kennungGeaendert },
                     adminIdType = (altKennung?.type ?: kennArt).trim(),
+                    otherNames = neueNamen.takeIf { namenGeaendert },
                 )
                 scope.launch {
                     runCatching { withContext(Dispatchers.IO) { client.savePlace(tree, anfrage) } }
@@ -397,6 +415,22 @@ private fun GovTypWahl(govTyp: String, onWahl: (String) -> Unit) {
 internal fun dezimalEinzeln(wert: Double): String = "%.6f".format(Locale.ROOT, wert).trimEnd('0').trimEnd('.')
 
 /** Welche Art einer neuen amtlichen Kennung vorgeschlagen wird: der Gemeindeschluessel des Sprachraums, sonst keine. */
+/** Eine Zeile unter „Weitere Namen“: Name, Zeitraum wie eingetippt und der gelesene Eintrag (Sprache, Kurzname bleiben). */
+internal data class OrtsName(val name: String, val zeitraum: String, val alt: LocWert?)
+
+/** Zeitraum im Feld: lesbar („von 1816 bis 1945“), wenn das beim Speichern wieder dasselbe GEDCOM-Datum ergibt, sonst roh. */
+internal fun zeitraumVorbelegen(datum: String?): String {
+    val gedcom = datum.orEmpty().trim()
+    if (gedcom.isEmpty()) return ""
+    val text = de.bgghome.webtrees.nativ.gedcom.GedcomDatum.anzeige(gedcom)
+    return if (datumGedcom(text) == gedcom) text else gedcom
+}
+
+/** Was an die API geht: Zeilen ohne Namen entfallen, der Zeitraum als GEDCOM-Datum, Sprache und Kurzname des gelesenen Eintrags. */
+internal fun ortsNamenAuftrag(namen: List<OrtsName>): List<LocWert> = namen.filter { it.name.isNotBlank() }.map {
+    LocWert(value = it.name.trim(), date = datumGedcom(it.zeitraum), lang = it.alt?.lang, abbr = it.alt?.abbr)
+}
+
 internal fun kennungsArtVorschlag(sprache: String): String = when (sprache) {
     "de" -> "AGS"
     "fr" -> "INSEE"
