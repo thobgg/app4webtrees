@@ -804,6 +804,7 @@ private fun PersonBox(
             if (viewModel.bookmarksSupported) ContextMenuItem(if (viewModel.isBookmarked(person.xref)) merkWeg else merken) { viewModel.toggleBookmark(person.xref) } else null,
             if (person.url.isNotBlank()) ContextMenuItem(web) { openWeb(person.url) } else null,
             ContextMenuItem(Texte.t(Res.string.desk_copy_text)) { personentextKopieren(viewModel, person.xref) },
+            if (GedcomAnsicht.erlaubt(viewModel)) ContextMenuItem(Texte.t(Res.string.desk_gedcom_show)) { GedcomAnsicht.xref = person.xref } else null,
             ContextMenuItem(Texte.t(Res.string.desk_meta_menu)) { MetaSuche.fuer(viewModel, person.xref) },
             if (darfLoeschen) ContextMenuItem(anfuegen) { Anfuegewahl.person = person } else null,
             if (darfLoeschen) ContextMenuItem(loeschen) { Loeschwahl.person = person.xref to person.name } else null,

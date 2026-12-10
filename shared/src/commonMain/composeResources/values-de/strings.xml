@@ -159,6 +159,7 @@
     <string name="msg_photo_uploaded">Foto hochgeladen</string>
     <string name="msg_pending">%1$s – wartet auf Freigabe durch einen Moderator</string>
     <string name="err_private">Diese Person ist durch die Datenschutz-Einstellungen geschützt.</string>
+    <string name="err_gedcom_hidden">Der GEDCOM-Text ist für Ihr Konto nicht freigegeben.</string>
     <string name="err_not_found">Dieser Datensatz existiert nicht (mehr).</string>
     <string name="err_not_editable">Dafür fehlt dir das Bearbeitungsrecht in diesem Stammbaum.</string>
     <string name="err_locked">Dieser Eintrag ist gesperrt und kann nur von Verwaltern geändert werden.</string>
@@ -653,6 +654,10 @@
     <string name="desk_history">Verlauf</string>
     <string name="desk_color_coding">Farbkodierung</string>
     <string name="desk_copy_text">Personentext kopieren</string>
+    <string name="desk_gedcom_show">GEDCOM-Text anzeigen …</string>
+    <string name="desk_gedcom_title">GEDCOM-Text</string>
+    <string name="desk_gedcom_hint">Der Datensatz, wie webtrees ihn speichert – nur zum Ansehen. Geändert wird er in den Formularen.</string>
+    <string name="desk_gedcom_loading">Lädt …</string>
     <string name="desk_copy_row">Zeile kopieren</string>
     <string name="desk_menu_webtrees">webtrees im Browser</string>
     <string name="desk_web_export">GEDCOM exportieren</string>

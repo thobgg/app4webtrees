@@ -164,6 +164,7 @@
     <string name="msg_photo_uploaded">Photo uploaded</string>
     <string name="msg_pending">%1$s – waiting for approval by a moderator</string>
     <string name="err_private">This person is protected by the privacy settings.</string>
+    <string name="err_gedcom_hidden">The GEDCOM text is not available to your account.</string>
     <string name="err_not_found">This record does not exist (any more).</string>
     <string name="err_not_editable">You do not have permission to edit this family tree.</string>
     <string name="err_locked">This entry is locked and can only be changed by managers.</string>
@@ -658,6 +659,10 @@
     <string name="desk_history">History</string>
     <string name="desk_color_coding">Colour coding</string>
     <string name="desk_copy_text">Copy person text</string>
+    <string name="desk_gedcom_show">Show GEDCOM text …</string>
+    <string name="desk_gedcom_title">GEDCOM text</string>
+    <string name="desk_gedcom_hint">The record as webtrees stores it – for viewing only. To change it, use the forms.</string>
+    <string name="desk_gedcom_loading">Loading …</string>
     <string name="desk_copy_row">Copy row</string>
     <string name="desk_menu_webtrees">webtrees in the browser</string>
     <string name="desk_web_export">Export GEDCOM</string>

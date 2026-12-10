@@ -529,6 +529,9 @@ class WtClient(
     /** Ab API-Stufe 18: alle sichtbaren Quellen des Baums. */
     suspend fun sources(tree: String): SourceList = get("Sources", tree, emptyMap(), SourceList.serializer())
 
+    /** Ab API-Stufe 60: der GEDCOM-Text eines Datensatzes, nur zum Ansehen (Fehler gedcom-hidden, wenn der Benutzer nicht darf). */
+    suspend fun gedcomText(tree: String, xref: String): GedcomRecord = get("Gedcom", tree, mapOf("xref" to xref), GedcomRecord.serializer())
+
     /** Ab API-Stufe 18: eine Quelle mit allem, was sie zitiert. */
     suspend fun source(tree: String, xref: String): SourceDetail = get("Source", tree, mapOf("xref" to xref), SourceDetail.serializer())
 

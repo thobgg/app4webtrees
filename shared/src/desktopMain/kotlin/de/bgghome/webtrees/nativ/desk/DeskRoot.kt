@@ -431,6 +431,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
         if (goTo) GoToDialog(state, viewModel, openWeb, onClose = { goTo = false })
         LoeschRueckfrage(viewModel)
         MetaSucheDialog()
+        GedcomAnsicht.xref?.let { x -> state.tree?.let { t -> GedcomTextFenster(viewModel, t.name, x, onClose = { GedcomAnsicht.xref = null }) } }
         Anfuegewahl.person?.let { z -> state.tree?.let { t -> if (t.canEdit) AnfuegenDialog(z, viewModel, t.name, onClose = { Anfuegewahl.person = null }) } }
         listeF.Vorn { liste?.let { art -> ListenFenster(art, state, viewModel, onClose = { liste = null }) } }
         HilfeFenster()
@@ -561,6 +562,7 @@ private fun FrameWindowScope.DeskMenuBar(
                 // Sonstiges
                 Item(stringResource(Res.string.chip_open_web), enabled = selected?.person?.url?.isNotBlank() == true, onClick = { selected?.let { openWeb(it.person.url) } })
                 Item(stringResource(Res.string.desk_copy_text), enabled = state.detail != null, shortcut = KeyShortcut(Key.C, ctrl = true, shift = true), onClick = { state.detail?.let(::personentextKopieren) })
+                if (GedcomAnsicht.erlaubt(state)) Item(stringResource(Res.string.desk_gedcom_show), enabled = selected != null, onClick = { selected?.let { GedcomAnsicht.xref = it.person.xref } })
                 Item(stringResource(Res.string.desk_meta_menu), enabled = state.detail != null && state.detail.person.isPrivate == false, onClick = { state.detail?.let(MetaSuche::fuer) })
             }
             Menu(stringResource(Res.string.desk_menu_create), enabled = main) {
@@ -1200,6 +1202,7 @@ private fun IndexRow(person: Person, nummer: Int, selected: Boolean, root: Boole
     val merken = stringResource(Res.string.desk_bookmark_add); val merkWeg = stringResource(Res.string.desk_bookmark_remove)
     val anfuegen = stringResource(Res.string.desk_link_existing)
     val kopieren = stringResource(Res.string.desk_copy_text)
+    val gedcomText = stringResource(Res.string.desk_gedcom_show)
     val meta = stringResource(Res.string.desk_meta_menu)
     ContextMenuArea(items = {
         if (person.isPrivate) emptyList() else listOf(
@@ -1208,6 +1211,7 @@ private fun IndexRow(person: Person, nummer: Int, selected: Boolean, root: Boole
             if (viewModel.bookmarksSupported) ContextMenuItem(if (viewModel.isBookmarked(person.xref)) merkWeg else merken) { viewModel.toggleBookmark(person.xref) } else null,
             if (person.url.isNotBlank()) ContextMenuItem(web) { openWeb(person.url) } else null,
             ContextMenuItem(kopieren) { personentextKopieren(viewModel, person.xref) },
+            if (GedcomAnsicht.erlaubt(viewModel)) ContextMenuItem(gedcomText) { GedcomAnsicht.xref = person.xref } else null,
             ContextMenuItem(meta) { MetaSuche.fuer(viewModel, person.xref) },
             if (viewModel.uiState.value.tree?.canEdit == true) ContextMenuItem(anfuegen) { Anfuegewahl.person = person } else null,
         ).filterNotNull()

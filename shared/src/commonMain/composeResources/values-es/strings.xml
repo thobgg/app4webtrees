@@ -159,6 +159,7 @@
     <string name="msg_photo_uploaded">Foto subida</string>
     <string name="msg_pending">%1$s – pendiente de aprobación por un moderador</string>
     <string name="err_private">Esta persona está protegida por la configuración de privacidad.</string>
+    <string name="err_gedcom_hidden">El texto GEDCOM no está disponible para su cuenta.</string>
     <string name="err_not_found">Este registro no existe (o ya no existe).</string>
     <string name="err_not_editable">No tiene permiso para editar este árbol genealógico.</string>
     <string name="err_locked">Esta entrada está bloqueada y solo los administradores pueden cambiarla.</string>
@@ -653,6 +654,10 @@
     <string name="desk_history">Historial</string>
     <string name="desk_color_coding">Código de colores</string>
     <string name="desk_copy_text">Copiar texto de la persona</string>
+    <string name="desk_gedcom_show">Mostrar texto GEDCOM …</string>
+    <string name="desk_gedcom_title">Texto GEDCOM</string>
+    <string name="desk_gedcom_hint">El registro tal como lo guarda webtrees: solo para verlo. Para cambiarlo, use los formularios.</string>
+    <string name="desk_gedcom_loading">Cargando …</string>
     <string name="desk_copy_row">Copiar fila</string>
     <string name="desk_menu_webtrees">webtrees en el navegador</string>
     <string name="desk_web_export">Exportar GEDCOM</string>

@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.lokal
 
+import de.bgghome.webtrees.nativ.api.hat
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.Socket
@@ -111,6 +112,14 @@ class LokaleEinrichtungTest {
                     val archiv = kotlinx.coroutines.runBlocking { client.archive(info.trees.single().name) }
                     println("Archiv: api=${archiv.api} darfHochladen=${archiv.darfHochladen}")
                     assertTrue(archiv.api >= 1, "Archiv-Route antwortet nicht: $archiv")
+                }
+                // GEDCOM-Text zum Ansehen (ab API-Stufe 60): am eigenen PC ist der Nutzer Verwalter und darf ihn sehen
+                if (info.hat(de.bgghome.webtrees.nativ.api.API_GEDCOM)) {
+                    assertTrue(info.trees.single().showGedcom, info.toString())
+                    val satz = kotlinx.coroutines.runBlocking { client.gedcomText(info.trees.single().name, "X1") }
+                    println("Gedcom: ${satz.type} ${satz.name}")
+                    assertEquals("INDI", satz.type)
+                    assertTrue(satz.gedcom.startsWith("0 @X1@ INDI") && "1 NAME Karl /MUSTERMANN/" in satz.gedcom, satz.gedcom)
                 }
                 // Zweiter Lauf (Neustart): nichts neu anlegen, derselbe Zugang.
                 server.beenden()

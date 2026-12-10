@@ -57,6 +57,7 @@ class UserMessageException(message: String) : Exception(message)
 fun explain(e: Exception): String = when (e) {
     is ApiException -> when (e.code) {
         "private" -> Texte.t(Res.string.err_private)
+        "gedcom-hidden" -> Texte.t(Res.string.err_gedcom_hidden)
         "not-found", "individual-not-found" -> Texte.t(Res.string.err_not_found)
         "not-member", "not-logged-in" -> Texte.t(Res.string.dna_err_members)
         // Schreib-Routen des Moduls dna4webtrees

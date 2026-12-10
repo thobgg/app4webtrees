@@ -159,6 +159,7 @@
     <string name="msg_photo_uploaded">Photo envoyée</string>
     <string name="msg_pending">%1$s – en attente d’approbation par un modérateur</string>
     <string name="err_private">Cette personne est protégée par les paramètres de confidentialité.</string>
+    <string name="err_gedcom_hidden">Le texte GEDCOM n’est pas accessible à votre compte.</string>
     <string name="err_not_found">Cet enregistrement n’existe pas (ou plus).</string>
     <string name="err_not_editable">Vous n’avez pas le droit de modifier cet arbre généalogique.</string>
     <string name="err_locked">Cette fiche est verrouillée et ne peut être modifiée que par les gestionnaires.</string>
@@ -653,6 +654,10 @@
     <string name="desk_history">Historique</string>
     <string name="desk_color_coding">Code couleur</string>
     <string name="desk_copy_text">Copier le texte de la personne</string>
+    <string name="desk_gedcom_show">Afficher le texte GEDCOM …</string>
+    <string name="desk_gedcom_title">Texte GEDCOM</string>
+    <string name="desk_gedcom_hint">L’enregistrement tel que webtrees le conserve – en lecture seule. Pour le modifier, utilisez les formulaires.</string>
+    <string name="desk_gedcom_loading">Chargement …</string>
     <string name="desk_copy_row">Copier la ligne</string>
     <string name="desk_menu_webtrees">webtrees dans le navigateur</string>
     <string name="desk_web_export">Exporter en GEDCOM</string>

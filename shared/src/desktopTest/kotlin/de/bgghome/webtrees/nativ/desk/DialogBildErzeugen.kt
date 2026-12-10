@@ -102,6 +102,29 @@ class DialogBildErzeugen {
             }
         }
     }
+    /** Das Fenster "GEDCOM-Text" mit einem erfundenen Datensatz und mit der Meldung fuer Konten ohne Freigabe. WT_DIALOGBILD wie oben. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun gedcomText() {
+        val ziel = System.getenv("WT_DIALOGBILD")?.let(::File) ?: return
+        ziel.mkdirs()
+        val satz = de.bgghome.webtrees.nativ.api.GedcomRecord("I7", "INDI", "Anton Muster", true,
+            "0 @I7@ INDI\n1 NAME Anton /Muster/\n2 GIVN Anton\n2 SURN Muster\n1 SEX M\n1 BIRT\n2 DATE 3 MAR 1890\n2 PLAC Musterdorf, Beispielkreis, Deutschland\n1 FAMC @F3@\n1 CHAN\n2 DATE 10 DEC 2026")
+        val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
+        for (b in bausaetze) {
+            if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
+            for ((name, inhalt) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
+                "gedcom" to { GedcomTextInhalt(satz, null) {} },
+                "gedcom-fehler" to { GedcomTextInhalt(null, de.bgghome.webtrees.nativ.ui.meldung(de.bgghome.webtrees.nativ.api.ApiException("gedcom-hidden", 403))) {} },
+            )) {
+                ImageComposeScene(width = 760, height = 420, density = Density(1f)) { DeskTheme { inhalt() } }.use { scene ->
+                    scene.render(); (1..10).forEach { scene.render(it * 50_000_000L) }
+                    File(ziel, "dialog-$name" + (if (b.isEmpty()) "" else "-$b") + ".png").writeBytes(scene.render(600_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                }
+            }
+        }
+    }
+
     /** Der Dialog "Verwandte hinzufuegen" am PC mit aufgeklappten weiteren Angaben (Vater eines Verstorbenen). WT_DIALOGBILD wie oben. */
     @OptIn(ExperimentalComposeUiApi::class)
     @Test

@@ -158,6 +158,7 @@
     <string name="msg_photo_uploaded">Foto geüpload</string>
     <string name="msg_pending">%1$s – wacht op goedkeuring door een moderator</string>
     <string name="err_private">Deze persoon is beschermd door de privacy-instellingen.</string>
+    <string name="err_gedcom_hidden">De GEDCOM-tekst is niet beschikbaar voor uw account.</string>
     <string name="err_not_found">Dit record bestaat niet (meer).</string>
     <string name="err_not_editable">U hebt geen bewerkingsrechten in deze stamboom.</string>
     <string name="err_locked">Dit record is vergrendeld en kan alleen door beheerders worden gewijzigd.</string>
@@ -645,6 +646,10 @@
     <string name="desk_history">Geschiedenis</string>
     <string name="desk_color_coding">Kleurcodering</string>
     <string name="desk_copy_text">Persoonstekst kopiëren</string>
+    <string name="desk_gedcom_show">GEDCOM-tekst tonen …</string>
+    <string name="desk_gedcom_title">GEDCOM-tekst</string>
+    <string name="desk_gedcom_hint">Het record zoals webtrees het opslaat – alleen om te bekijken. Wijzigen doet u in de formulieren.</string>
+    <string name="desk_gedcom_loading">Laden …</string>
     <string name="desk_copy_row">Regel kopiëren</string>
     <string name="desk_menu_webtrees">webtrees in de browser</string>
     <string name="desk_web_export">GEDCOM exporteren</string>

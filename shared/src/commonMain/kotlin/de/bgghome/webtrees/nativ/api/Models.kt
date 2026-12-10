@@ -86,6 +86,8 @@ data class TreeInfo(
     val defaultXref: String = "",
     /** Nummer der letzten Aenderung im Baum (ab API-Stufe 17), null bei aelteren Modulen. Nur auf Gleichheit vergleichen. */
     val lastChange: Long? = null,
+    /** Ob dieser Benutzer den GEDCOM-Text der Datensaetze dieses Baums ansehen darf (ab API-Stufe 60; Regel von webtrees). */
+    val showGedcom: Boolean = false,
     /** Mit wem webtrees fuer diesen Benutzer startet (ab API-Stufe 24): eigene Standardperson, "Das bin ich",
      *  Standardperson des Stammbaums, sonst die erste Person; leer, wenn er sie nicht sehen darf. */
     val startXref: String = "",
@@ -965,6 +967,13 @@ const val API_NICKNAME_ADD = 49
 
 /** Ab dieser Stufe: Route Extract - ein Ausschnitt des Baums als GEDCOM oder GEDZIP mit Bildern. */
 const val API_EXTRACT = 50
+
+/** Ab dieser Stufe: Route Gedcom - der GEDCOM-Text eines Datensatzes zum Ansehen; wer darf, sagt TreeInfo.showGedcom. */
+const val API_GEDCOM = 60
+
+/** Ein Datensatz als GEDCOM-Text, vom Server fuer den Benutzer gefiltert; [type] ist die Datensatzart (INDI, FAM, SOUR ...). */
+@Serializable
+data class GedcomRecord(val xref: String = "", val type: String = "", val name: String = "", val canEdit: Boolean = false, val gedcom: String = "")
 
 /**
  * Ausschnitt als GEDCOM (Route Extract, Stufe 50): die Personen und Familien in [xrefs], die verbindenden Familien und was
