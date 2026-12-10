@@ -696,10 +696,14 @@ private fun FactTable(
 private fun geburtJd(detail: IndividualDetail): Int =
     (detail.person.birth?.date?.jd?.takeIf { it > 0 } ?: detail.person.chr?.date?.jd?.takeIf { it > 0 }) ?: 0
 
-/** Alter in vollen Jahren am Tag des Ereignisses; null ohne beide Daten, bei Geburt/Taufe selbst oder vor der Geburt. */
-internal fun alterBeiEreignis(geburtJd: Int, fact: FactJson): Int? {
+/**
+ * Alter in vollen Jahren am Tag des Ereignisses; null ohne beide Daten, bei Geburt/Taufe selbst, vor der Geburt, nach
+ * dem Tod ([todJd], 0 = unbekannt) und bei Verwaltungsangaben wie dem Anlagedatum des Datensatzes (_CREA).
+ */
+internal fun alterBeiEreignis(geburtJd: Int, fact: FactJson, todJd: Int = 0): Int? {
     val jd = fact.date?.jd ?: 0
-    if (geburtJd <= 0 || jd <= 0 || fact.tag in setOf("BIRT", "CHR", "BAPM", "NAME", "SEX")) return null
+    if (geburtJd <= 0 || jd <= 0 || fact.tag in setOf("BIRT", "CHR", "BAPM", "NAME", "SEX", "CHAN", "_CREA")) return null
+    if (todJd in 1 until jd) return null
     return ((jd - geburtJd) / 365.2425).toInt().takeIf { it >= 0 }
 }
 
@@ -716,6 +720,7 @@ private fun EreignisTabelle(
     /** Weiteren Namen anlegen (nur an der Person, Server ab API-Stufe 48); null = kein Knopf. */
     onNewName: (() -> Unit)? = null,
 ) {
+    val todJd = detail?.person?.death?.date?.jd ?: 0
     val vorwahl = LocalBlattVorwahl.current
     var selected by remember(schluessel) { mutableStateOf(vorwahl.zeile) }
     var sortierung by remember { mutableStateOf<EreignisSortierung?>(null) }
@@ -728,7 +733,7 @@ private fun EreignisTabelle(
             EreignisSortierung.Art -> r.label.lowercase()
             EreignisSortierung.Datum -> r.fact.date?.jd?.takeIf { it > 0 }
             EreignisSortierung.Ort -> r.fact.place?.name?.takeIf { it.isNotBlank() }?.lowercase()
-            EreignisSortierung.Alter -> alterBeiEreignis(geburtJd, r.fact)
+            EreignisSortierung.Alter -> alterBeiEreignis(geburtJd, r.fact, todJd)
         }
         val (mit, ohne) = alleZeilen.partition { schluesselVon(it) != null }
         @Suppress("UNCHECKED_CAST")
@@ -759,7 +764,7 @@ private fun EreignisTabelle(
                 val metaSuche = stringResource(Res.string.desk_meta_menu)
                 // Rechtsklick (Issue 14): die Zeile als Text in die Zwischenablage, oder gleich der ganze Personentext
                 ContextMenuArea(items = { listOf(
-                    ContextMenuItem(zeileKopieren) { selected = i; inZwischenablage(listOf(row.label, f.date?.text.orEmpty(), where, alterBeiEreignis(geburtJd, f)?.toString().orEmpty()).filter(String::isNotBlank).joinToString("\t")) },
+                    ContextMenuItem(zeileKopieren) { selected = i; inZwischenablage(listOf(row.label, f.date?.text.orEmpty(), where, alterBeiEreignis(geburtJd, f, todJd)?.toString().orEmpty()).filter(String::isNotBlank).joinToString("\t")) },
                     ContextMenuItem(textKopieren) { detail?.let(::personentextKopieren) },
                     ContextMenuItem(metaSuche) { detail?.let(MetaSuche::fuer) },
                 ) }) {
@@ -767,7 +772,7 @@ private fun EreignisTabelle(
                     Zelle(row.label, 0.26f)
                     Zelle(f.date?.text.orEmpty(), 0.2f)
                     Zelle(where, 0.44f, zeilen = 2)
-                    Zelle(alterBeiEreignis(geburtJd, f)?.toString().orEmpty(), 0.06f, zweit = true)
+                    Zelle(alterBeiEreignis(geburtJd, f, todJd)?.toString().orEmpty(), 0.06f, zweit = true)
                     MerkerWert(f.notizenOhnePaten().isNotEmpty())
                     MerkerWert(f.sources.isNotEmpty())
                 }
@@ -797,6 +802,7 @@ private fun EreignisTabelle(
  */
 @Composable
 private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, canEdit: Boolean = false, detail: IndividualDetail? = null, viewModel: AppViewModel? = null) {
+    val todJd = detail?.person?.death?.date?.jd ?: 0
     var reiter by remember { mutableStateOf(0) }
     val colors = MaterialTheme.colorScheme
     val f = row?.fact
@@ -830,7 +836,7 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                                 UiText(wert) }
                         }
                         UiText(row.label, stil = Ui.aktuell.schrift.betont)
-                        val alter = alterBeiEreignis(geburtJd, f)
+                        val alter = alterBeiEreignis(geburtJd, f, todJd)
                         Zeile(stringResource(Res.string.desk_col_date), f.date?.text.orEmpty() + (alter?.let { "   (" + stringResource(Res.string.desk_detail_age, it) + ")" } ?: ""))
                         val ortOeffnen = de.bgghome.webtrees.nativ.ui.LocalPlaceOpener.current
                         val ort = f.place?.name.orEmpty()

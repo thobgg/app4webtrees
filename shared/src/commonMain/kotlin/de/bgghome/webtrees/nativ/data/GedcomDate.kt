@@ -106,13 +106,13 @@ object GedcomDate {
     private fun simple(text: String): String {
         val t = text.trim()
 
-        // 12.3.1890 / 12-3-1890
-        Regex("^(\\d{1,2})[.-](\\d{1,2})[.-](\\d{3,4})$").find(t)?.let { m ->
+        // 12.3.1890 / 12-3-1890 / 12/3/1890 - immer Tag vor Monat
+        Regex("^(\\d{1,2})[./-](\\d{1,2})[./-](\\d{3,4})$").find(t)?.let { m ->
             val month = m.groupValues[2].toInt()
             if (month in 1..12) return "${m.groupValues[1].toInt()} ${months[month - 1]} ${m.groupValues[3]}"
         }
-        // 3.1890
-        Regex("^(\\d{1,2})[.-](\\d{3,4})$").find(t)?.let { m ->
+        // 3.1890 / 3/1890
+        Regex("^(\\d{1,2})[./-](\\d{3,4})$").find(t)?.let { m ->
             val month = m.groupValues[1].toInt()
             if (month in 1..12) return "${months[month - 1]} ${m.groupValues[2]}"
         }
