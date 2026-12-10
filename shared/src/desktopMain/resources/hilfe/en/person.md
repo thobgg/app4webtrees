@@ -32,7 +32,7 @@ Name, dates and picture on top. Below, the tabs:
 
 Editing needs edit rights in webtrees. Changes go to webtrees immediately; depending on the tree's settings they apply at once or wait for a moderator's approval.
 
-- **Change an event:** double-click the row (or Edit). Date and place are selected, not typed: exact, about, before, after, between; day, month, year. Places are suggested from the tree as you type.
+- **Change an event:** double-click the row (or Edit). Date and place are selected, not typed: exact, about, before, after, between; day, month, year. The month can also be typed: as a number (3), as an abbreviation (MAR) or with the first letters of its name. Places are suggested from the tree as you type.
 - **Add event**, including family events such as marriage. The list shows the common types first; **More …** holds all the others webtrees knows (adoption, first communion, will, property, marriage contract …). A death can carry the **cause of death**, events the **age** (“72” or “72 y 3 m”).
 - **Further name:** if a person has several names, such as birth name and married name, **Further name** in the data table adds another one. The **type of name** (birth name, married name, also known as, estate name …) can be chosen for every name, also for the existing one via Edit. The first name is the main name shown in lists and charts: when adding, the checkbox **Put first as the main name** places the new name there; for an existing name use **Make main name** in the edit dialog. A further name can be deleted, the last one cannot.
 - **Relationship to parents:** in the Parents/siblings tab, **Change** chooses between birth, adopted and foster child.

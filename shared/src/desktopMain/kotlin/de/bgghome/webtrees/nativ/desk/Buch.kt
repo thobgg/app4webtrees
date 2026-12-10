@@ -346,24 +346,29 @@ internal fun zeitraumText(gruppe: List<FactJson>): String {
     return if (jahre.isEmpty()) texte.joinToString(", ") else "${Texte.t(Res.string.desk_book_from)} ${jahre.min()} ${Texte.t(Res.string.desk_book_to)} ${jahre.max()}"
 }
 
-/** Notizen: Leerzeile = neuer Absatz, einfacher Zeilenumbruch = Leerzeichen (api4webtrees ab 1.9.1 liefert beide). */
+/**
+ * Notizen wie in webtrees: Leerzeile = neuer Absatz (mit etwas Abstand), einfacher Zeilenwechsel = neue Zeile -
+ * mit und ohne Markdown.
+ */
 internal fun notizBloecke(t: PersonText, o: BuchOptionen): List<Block> = if (!o.notizen) emptyList() else buildList {
     fun notiz(text: String) {
         if (!NotizFormat.markdown) {
-            text.split(Regex("\\n\\s*\\n")).map { it.trim().replace(Regex("\\s*\\n\\s*"), " ") }.filter(String::isNotBlank)
-                .forEach { add(Absatz(listOf(Lauf(it, Stil.Kursiv)), einzug = 1)) }
+            text.split(Regex("\\n\\s*\\n")).map { a -> a.lines().map(String::trim).filter(String::isNotBlank) }.filter { it.isNotEmpty() }
+                .forEachIndexed { k, zeilen -> zeilen.forEachIndexed { z, zeile -> add(Absatz(listOf(Lauf(zeile, Stil.Kursiv)), einzug = 1, abstandVor = k > 0 && z == 0)) } }
             return
         }
         // Markdown wie in webtrees: Absaetze, fette Stellen und Ueberschriften fett, Punkte eingerueckt, Links mit Adresse
         fun laeufe(l: List<MdLauf>) = l.map { r -> Lauf(Markdown.text(listOf(r)), if (r.fett) Stil.Fett else Stil.Kursiv) }
-        fun zeilen(z: List<List<MdLauf>>) = z.flatMapIndexed { i, l -> (if (i > 0) listOf(Lauf(" ", Stil.Kursiv)) else emptyList()) + laeufe(l) }
+        var erster = true
         Markdown.bloecke(text).forEach { b ->
             when (b) {
-                is MdBlock.Absatz -> add(Absatz(zeilen(b.zeilen), einzug = 1))
-                is MdBlock.Ueberschrift -> add(Absatz(b.laeufe.map { Lauf(Markdown.text(listOf(it)), Stil.Fett) }, einzug = 1))
-                is MdBlock.Punkt -> add(Absatz(listOf(Lauf(b.marke + " ", Stil.Kursiv)) + zeilen(b.zeilen), einzug = 2 + b.tiefe))
+                is MdBlock.Absatz -> b.zeilen.forEachIndexed { z, l -> add(Absatz(laeufe(l), einzug = 1, abstandVor = !erster && z == 0)) }
+                is MdBlock.Ueberschrift -> add(Absatz(b.laeufe.map { Lauf(Markdown.text(listOf(it)), Stil.Fett) }, einzug = 1, abstandVor = !erster))
+                is MdBlock.Punkt -> b.zeilen.forEachIndexed { z, l ->
+                    add(Absatz((if (z == 0) listOf(Lauf(b.marke + " ", Stil.Kursiv)) else emptyList()) + laeufe(l), einzug = 2 + b.tiefe)) }
                 MdBlock.Trenner -> {}
             }
+            erster = false
         }
     }
     t.fakten.filter { it.tag == "NOTE" && it.value.isNotBlank() }.forEach { notiz(it.notizAnzeige) }

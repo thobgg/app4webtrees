@@ -107,6 +107,27 @@ data class DatePart(val day: String = "", val month: Int = 0, val year: String =
         val MONTHS = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
         private val DAYS_IN_MONTH = listOf(31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
+        /**
+         * Der getippte Monat: Zahl ("3", "03"), GEDCOM-Kuerzel ("MAR") oder der Anfang bzw. eine uebliche Kuerzung
+         * ("mrt") eines Namens aus [namen] (die zwoelf Monate in der Sprache der Oberflaeche). 0 = leer, null = (noch)
+         * nicht eindeutig.
+         */
+        fun monatAus(eingabe: String, namen: List<String>): Int? {
+            fun form(s: String) = java.text.Normalizer.normalize(s.trim().trimEnd('.').lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+            val t = form(eingabe)
+            if (t.isEmpty()) return 0
+            if (t.all(Char::isDigit)) return t.toIntOrNull()?.takeIf { it in 1..12 }
+            val formen = namen.map(::form)
+            formen.indexOf(t).takeIf { it >= 0 }?.let { return it + 1 }
+            MONTHS.indexOf(t.uppercase()).takeIf { it >= 0 }?.let { return it + 1 }
+            val anfang = formen.indices.filter { formen[it].startsWith(t) }
+            if (anfang.isNotEmpty()) return anfang.singleOrNull()?.plus(1)
+            if (t.length < 3) return null
+            // Kuerzung ohne Selbstlaute ("mrt" fuer maart): gleicher Anfangsbuchstabe, die uebrigen in dieser Reihenfolge
+            fun enthaelt(name: String): Boolean { var i = 0; for (c in name) if (i < t.length && c == t[i]) i++; return i == t.length }
+            return formen.indices.filter { formen[it].firstOrNull() == t[0] && enthaelt(formen[it]) }.singleOrNull()?.plus(1)
+        }
+
         // [[Tag] Monat] Jahr - ein Tag ohne Monat ist in GEDCOM nicht vorgesehen.
         private val pattern = Regex("^(?:(?:(\\d{1,2}) )?(${MONTHS.joinToString("|")}) )?(\\d{1,4})$")
 

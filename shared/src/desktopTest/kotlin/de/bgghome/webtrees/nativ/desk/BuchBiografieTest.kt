@@ -66,6 +66,24 @@ class BuchBiografieTest {
         return t.laeufe.joinToString("") { it.text } to notizBloecke(t, o).map { b -> (b as Absatz).laeufe.joinToString("") { it.text } }
     }
 
+    /** Einfacher Zeilenwechsel in der Notiz = neue Zeile im Buch (wie webtrees), Leerzeile = Absatz mit Abstand. */
+    @Test
+    fun buchBehaeltZeilenwechsel() {
+        fun bloecke(text: String): List<Absatz> {
+            val d = IndividualDetail(person = Person("I8", name = "Berta Muster", surname = "Muster", isDead = true),
+                facts = listOf(FactJson("g", tag = "EVEN", label = "Biografie", notes = listOf(text))))
+            return notizBloecke(personText(d.person, d, BuchOptionen(), 1, BuchRegister()), BuchOptionen()).map { it as Absatz }
+        }
+        val text = "1901 Geburt in Musterdorf\n1907 Schule\n\n1925 Heirat\n- Kind eins\n  zweite Zeile"
+        for (markdown in listOf(true, false)) {
+            NotizFormat.markdown = markdown
+            val b = bloecke(text)
+            val zeilen = b.map { a -> a.laeufe.joinToString("") { it.text } }
+            assertEquals(listOf("1901 Geburt in Musterdorf", "1907 Schule", "1925 Heirat"), zeilen.take(3), "markdown=$markdown")
+            assertEquals(listOf(false, false, true), b.take(3).map { it.abstandVor }, "markdown=$markdown")
+        }
+    }
+
     @Test
     fun buchZeigtBiografieUndQuellentext() {
         val (text, notizen) = buch(BuchOptionen())

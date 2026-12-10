@@ -156,6 +156,9 @@ private object BausatzTeile : de.bgghome.webtrees.nativ.ui.DeskTeile {
     @Composable
     override fun Auswahl(text: String, onClick: () -> Unit, modifier: androidx.compose.ui.Modifier) = de.bgghome.webtrees.deskui.Auswahl(text, onClick, modifier)
     @Composable
+    override fun AuswahlFeld(wert: String, onWert: (String) -> Unit, onPfeil: () -> Unit, modifier: androidx.compose.ui.Modifier, platzhalter: String) =
+        de.bgghome.webtrees.deskui.AuswahlFeld(wert, onWert, onPfeil, modifier, platzhalter)
+    @Composable
     override fun Symbol(name: String, groesse: Int) {
         Symbole.bild(name)?.let { androidx.compose.foundation.Image(it, null, androidx.compose.ui.Modifier.size(groesse.dp)) }
     }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -410,7 +411,7 @@ private fun DeskDatum(state: DateInputState, label: StringResource, teile: DeskT
     }
 }
 
-/** Tag · Monat · Jahr am PC: schmale Felder, der Monat als Auswahl. */
+/** Tag · Monat · Jahr am PC: schmale Felder; der Monat laesst sich tippen (Zahl, Kuerzel, Name) oder aus der Liste waehlen. */
 @Composable
 private fun DeskDatumTeil(part: DatePart, teile: DeskTeile, onChange: (DatePart) -> Unit) {
     val names = stringArrayResource(Res.array.date_months)
@@ -418,7 +419,13 @@ private fun DeskDatumTeil(part: DatePart, teile: DeskTeile, onChange: (DatePart)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         teile.Feld(part.day, { onChange(part.copy(day = it.filter(Char::isDigit).take(2))) }, Modifier.width(52.dp), 1)
         Box {
-            teile.Auswahl(if (part.month in 1..12) names[part.month - 1] else stringResource(Res.string.date_month), { open = true }, Modifier.width(150.dp))
+            val name = if (part.month in 1..12) names[part.month - 1] else ""
+            // Solange getippt wird, bleibt das Getippte stehen ("1" kann noch "12" werden); beim Verlassen steht der Name da.
+            var getippt by remember { mutableStateOf<String?>(null) }
+            teile.AuswahlFeld(getippt ?: name, { t ->
+                getippt = t
+                DatePart.monatAus(t, names)?.let { m -> if (m != part.month) onChange(part.copy(month = m)) }
+            }, { getippt = null; open = true }, Modifier.width(150.dp).onFocusChanged { if (!it.hasFocus) getippt = null }, stringResource(Res.string.date_month))
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 DropdownMenuItem(text = { Text(stringResource(Res.string.date_month_unknown)) }, onClick = { onChange(part.copy(month = 0)); open = false })
                 names.forEachIndexed { index, name -> DropdownMenuItem(text = { Text(name) }, onClick = { onChange(part.copy(month = index + 1)); open = false }) }

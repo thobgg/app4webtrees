@@ -186,6 +186,22 @@ class PruefungStufe2Test {
     }
 
     @Test
+    fun unscharfeDubletteNichtBeiWiderspruch() {
+        fun paar(vn1: String, vn2: String, d1: String? = null, d2: String? = null, b1: String = "1801", b2: String = "1802") = pruefen(TreeExport(1, mapOf(
+            "I1" to p("I1", vn1, "Müller", "F", emptyList(), emptyList(), *listOfNotNull(f("b", "BIRT", b1), d1?.let { f("d", "DEAT", it) }).toTypedArray()),
+            "I2" to p("I2", vn2, "Mueller", "F", emptyList(), emptyList(), *listOfNotNull(f("b", "BIRT", b2), d2?.let { f("d", "DEAT", it) }).toTypedArray()),
+        ), emptyMap()), PruefOptionen(aus = emptySet(), jetzt = 2026)).treffer["228"].orEmpty().size
+        assertEquals(1, paar("Maria", "Maria"))
+        assertEquals(1, paar("Maria Anna", "Maria"))                                   // einer ohne weiteren Vornamen
+        assertEquals(1, paar("Maria Anna Josefa", "Maria Josepha"))                     // ein weiterer Vorname stimmt
+        assertEquals(0, paar("Maria Antonia", "Maria Anna"))                            // weitere Vornamen widersprechen sich
+        assertEquals(0, paar("Maria", "Maria", "3 MAY 1860", "17 JUN 1871"))            // zwei verschiedene Sterbetage
+        assertEquals(1, paar("Maria", "Maria", "3 MAY 1860", "1860"))                   // nur ein voller Sterbetag
+        assertEquals(1, paar("Maria", "Maria", "3 MAY 1860", "3 MAY 1860"))
+        assertEquals(1, paar("Maria", "Maria", b1 = "4 FEB 1801", b2 = "9 NOV 1802"))   // verschiedene Geburtstage bleiben gemeldet
+    }
+
+    @Test
     fun dubletteOrteNamenLebende() {
         val b = TreeExport(1, mapOf(
             "I1" to p("I1", "Catharina", "Müller", "F", emptyList(), emptyList(), f("b", "BIRT", "1801", "Hermannsburg, Celle, Niedersachsen", 52.83, 10.08), f("d", "DEAT", "1860")),

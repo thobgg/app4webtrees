@@ -70,6 +70,9 @@ interface DeskTeile {
     /** Auswahlfeld mit Pfeil; die Liste oeffnet der Aufrufer. */
     @androidx.compose.runtime.Composable
     fun Auswahl(text: String, onClick: () -> Unit, modifier: androidx.compose.ui.Modifier)
+    /** Auswahlfeld, in das man auch tippen kann; die Liste oeffnet der Aufrufer ueber [onPfeil]. */
+    @androidx.compose.runtime.Composable
+    fun AuswahlFeld(wert: String, onWert: (String) -> Unit, onPfeil: () -> Unit, modifier: androidx.compose.ui.Modifier, platzhalter: String)
     /** Farbiges Symbol in [groesse] dp, wenn es eines mit diesem Namen gibt. */
     @androidx.compose.runtime.Composable
     fun Symbol(name: String, groesse: Int)

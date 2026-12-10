@@ -147,37 +147,37 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
     val search = remember { FocusRequester() }
     var about by remember { mutableStateOf(false) }
     var layout by remember { mutableStateOf(DeskLayout.load()) }
-    var sheetOpen by remember { mutableStateOf(false) }
+    val sheetOpenF = remember { FensterZustand<Boolean>(false) }; var sheetOpen by sheetOpenF
     var goTo by remember { mutableStateOf(false) }
-    var suche by remember { mutableStateOf(false) }
+    val sucheF = remember { FensterZustand<Boolean>(false) }; var suche by sucheF
     var tabelleAuswahl by remember { mutableStateOf<Set<String>?>(null) }
-    var liste by remember { mutableStateOf<ListenArt?>(null) }
-    var merkliste by remember { mutableStateOf(false) }
+    val listeF = remember { FensterZustand<ListenArt?>(null) }; var liste by listeF
+    val merklisteF = remember { FensterZustand<Boolean>(false) }; var merkliste by merklisteF
     // Tafelfenster: null = zu, sonst die Tafelart, mit der es oeffnet
-    var tafel by remember { mutableStateOf<TafelArt?>(null) }
-    var buch by remember { mutableStateOf(false) }
-    var pruefung by remember { mutableStateOf(false) }
+    val tafelF = remember { FensterZustand<TafelArt?>(null) }; var tafel by tafelF
+    val buchF = remember { FensterZustand<Boolean>(false) }; var buch by buchF
+    val pruefungF = remember { FensterZustand<Boolean>(false) }; var pruefung by pruefungF
     var startperson by remember { mutableStateOf(false) }
     var ortsanzeige by remember { mutableStateOf(false) }
-    var tabelle by remember { mutableStateOf(false) }
+    val tabelleF = remember { FensterZustand<Boolean>(false) }; var tabelle by tabelleF
     // Quellenverwaltung: null = zu, "" = offen ohne Auswahl, sonst die Quelle, mit der sie oeffnet
-    var quellen by remember { mutableStateOf<String?>(null) }
+    val quellenF = remember { FensterZustand<String?>(null) }; var quellen by quellenF
     val quellenApi = state.info.hat(de.bgghome.webtrees.nativ.api.API_SOURCES)
-    var orte by remember { mutableStateOf<String?>(null) }
+    val orteF = remember { FensterZustand<String?>(null) }; var orte by orteF
     // Orte bereinigen sofort oeffnen (aus der Pruefung)
     var orteBereinigen by remember { mutableStateOf(false) }
     val orteApi = state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_LIST)
     // Personen zusammenfuehren: nur Verwalter des Stammbaums, wie in webtrees selbst
     val mergeApi = state.tree?.role == "manager" && state.info.hat(de.bgghome.webtrees.nativ.api.API_MERGE)
-    var zusammen by remember { mutableStateOf<String?>(null) }
+    val zusammenF = remember { FensterZustand<String?>(null) }; var zusammen by zusammenF
     // Stufe 30: Aufgaben, Letzte Aenderungen, Aufgabe aus Pruefung/Menue
     val stufe30 = viewModel.tasksSupported
-    var aufgaben by remember { mutableStateOf(false) }
-    var aenderungen by remember { mutableStateOf(false) }
-    var dna by remember { mutableStateOf(false) }
+    val aufgabenF = remember { FensterZustand<Boolean>(false) }; var aufgaben by aufgabenF
+    val aenderungenF = remember { FensterZustand<Boolean>(false) }; var aenderungen by aenderungenF
+    val dnaF = remember { FensterZustand<Boolean>(false) }; var dna by dnaF
     var aufgabeNeu by remember { mutableStateOf<AufgabeZiel?>(null) }
     // Archiv des Moduls Sammlungen als eigenes Fenster (nur wenn das Modul laeuft und der Nutzer es sehen darf)
-    var archiv by remember { mutableStateOf(false) }
+    val archivF = remember { FensterZustand<Boolean>(false) }; var archiv by archivF
     val archivDa = state.archiveStatus == de.bgghome.webtrees.nativ.ui.ArchiveStatus.Ready && state.archive != null
     // Stammbaum und Archiv sichern (nur Stammbaum auf diesem PC): laufende Sicherung und Meldung
     var sicherung by remember { mutableStateOf(false) }
@@ -187,9 +187,9 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
     val updateScope = rememberCoroutineScope()
     LaunchedEffect(Unit) { UpdatePruefung.beimStart(updateScope, viewModel.versionName, viewModel.client.userAgent) }
     // Werkzeuge (Menue Extras)
-    var datumsrechner by remember { mutableStateOf(false) }
-    var kirchenjahr by remember { mutableStateOf(false) }
-    var gedcomPruefen by remember { mutableStateOf(false) }
+    val datumsrechnerF = remember { FensterZustand<Boolean>(false) }; var datumsrechner by datumsrechnerF
+    val kirchenjahrF = remember { FensterZustand<Boolean>(false) }; var kirchenjahr by kirchenjahrF
+    val gedcomPruefenF = remember { FensterZustand<Boolean>(false) }; var gedcomPruefen by gedcomPruefenF
     var zusammenPaar by remember { mutableStateOf<de.bgghome.webtrees.nativ.data.Dublette?>(null) }
     val openSheet: (String) -> Unit = { xref -> viewModel.select(xref); sheetOpen = true }
 
@@ -282,9 +282,9 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
             if ((state.screen == Screen.Setup || state.screen == Screen.Login) && LokalBetrieb.verfuegbar) DeskStart(viewModel) else AppRoot(viewModel)
             // Hilfe und "Ueber" stehen im Menue schon vor der Anmeldung
             HilfeFenster()
-            if (datumsrechner) DatumsrechnerFenster(onClose = { datumsrechner = false })
-            if (kirchenjahr) KirchenjahrFenster(onClose = { kirchenjahr = false })
-            if (gedcomPruefen) GedcomPruefenFenster(onClose = { gedcomPruefen = false })
+            datumsrechnerF.Vorn { if (datumsrechner) DatumsrechnerFenster(onClose = { datumsrechner = false }) }
+            kirchenjahrF.Vorn { if (kirchenjahr) KirchenjahrFenster(onClose = { kirchenjahr = false }) }
+            gedcomPruefenF.Vorn { if (gedcomPruefen) GedcomPruefenFenster(onClose = { gedcomPruefen = false }) }
             if (about) UeberDialog(state, viewModel, appName, onClose = { about = false })
             if (Entwuerfe.beendenAnfrage) UngespeichertDialog(viewModel, onWeiter = { Entwuerfe.beendenAnfrage = false; onQuit() }, onAbbrechen = { Entwuerfe.beendenAnfrage = false })
             return@Umgebung
@@ -423,43 +423,43 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
             val imBlatt = sheetOpen && state.detail != null && Verwandtenwahl.imBlatt
             if (!imBlatt) verwandtenDialog()
 
-            if (sheetOpen && state.detail != null) PersonSheet(state, viewModel, openWeb, onClose = { sheetOpen = false }, onQuelle = if (quellenApi) ({ quellen = it }) else null,
-                dialoge = { if (imBlatt) verwandtenDialog() })
+            sheetOpenF.Vorn { if (sheetOpen && state.detail != null) PersonSheet(state, viewModel, openWeb, onClose = { sheetOpen = false }, onQuelle = if (quellenApi) ({ quellen = it }) else null,
+                dialoge = { if (imBlatt) verwandtenDialog() }) }
         }
-        quellen?.let { start -> if (state.tree != null) QuellenFenster(state, viewModel, start, openWeb, onClose = { quellen = null }) }
-        orte?.let { start -> if (state.tree != null) OrteFenster(state, viewModel, start, openWeb, onClose = { orte = null; orteBereinigen = false }, onBlatt = openSheet, bereinigen = orteBereinigen) }
+        quellenF.Vorn { quellen?.let { start -> if (state.tree != null) QuellenFenster(state, viewModel, start, openWeb, onClose = { quellen = null }) } }
+        orteF.Vorn { orte?.let { start -> if (state.tree != null) OrteFenster(state, viewModel, start, openWeb, onClose = { orte = null; orteBereinigen = false }, onBlatt = openSheet, bereinigen = orteBereinigen) } }
         if (goTo) GoToDialog(state, viewModel, openWeb, onClose = { goTo = false })
         LoeschRueckfrage(viewModel)
         MetaSucheDialog()
         Anfuegewahl.person?.let { z -> state.tree?.let { t -> if (t.canEdit) AnfuegenDialog(z, viewModel, t.name, onClose = { Anfuegewahl.person = null }) } }
-        liste?.let { art -> ListenFenster(art, state, viewModel, onClose = { liste = null }) }
+        listeF.Vorn { liste?.let { art -> ListenFenster(art, state, viewModel, onClose = { liste = null }) } }
         HilfeFenster()
         if (startperson) StartpersonDialog(state, viewModel, onClose = { startperson = false })
         if (ortsanzeige) OrtsanzeigeDialog(onDismiss = { ortsanzeige = false })
         if (startFrage) StartpersonFrage(state, viewModel, onClose = {
             startFrage = false; state.tree?.let { DeskLayout.prefs.putBoolean("startfrage_" + it.name, true) }
         })
-        if (merkliste) MerklisteFenster(state, viewModel, openSheet, onClose = { merkliste = false })
-        tafel?.let { art -> if (state.root != null) TafelFenster(state, viewModel, art, onClose = { tafel = null }) }
-        if (buch && state.root != null) BuchFenster(state, viewModel, onClose = { buch = false })
-        if (pruefung && state.tree != null) PruefFenster(state, viewModel, openSheet, onClose = { pruefung = false },
+        merklisteF.Vorn { if (merkliste) MerklisteFenster(state, viewModel, openSheet, onClose = { merkliste = false }) }
+        tafelF.Vorn { tafel?.let { art -> if (state.root != null) TafelFenster(state, viewModel, art, onClose = { tafel = null }) } }
+        buchF.Vorn { if (buch && state.root != null) BuchFenster(state, viewModel, onClose = { buch = false }) }
+        pruefungF.Vorn { if (pruefung && state.tree != null) PruefFenster(state, viewModel, openSheet, onClose = { pruefung = false },
             onOrteBereinigen = if (orteApi && state.tree?.canEdit == true && state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_RENAME)) ({ orteBereinigen = true; orte = "" }) else null,
             onZusammenfuehren = if (mergeApi) ({ zusammenPaar = it }) else null,
-            onAufgabe = if (stufe30 && state.tree?.canEdit == true) ({ aufgabeNeu = it }) else null)
-        if (aufgaben && state.tree != null) AufgabenFenster(state, viewModel, openSheet, onClose = { aufgaben = false })
-        if (aenderungen && state.tree != null) AenderungenFenster(state, viewModel, openSheet, onClose = { aenderungen = false })
-        if (dna && state.tree != null && state.root != null) DnaFenster(state, viewModel, openWeb, onClose = { dna = false })
-        if (archiv && archivDa) ArchivFenster(state, viewModel, openWeb, onClose = { archiv = false })
+            onAufgabe = if (stufe30 && state.tree?.canEdit == true) ({ aufgabeNeu = it }) else null) }
+        aufgabenF.Vorn { if (aufgaben && state.tree != null) AufgabenFenster(state, viewModel, openSheet, onClose = { aufgaben = false }) }
+        aenderungenF.Vorn { if (aenderungen && state.tree != null) AenderungenFenster(state, viewModel, openSheet, onClose = { aenderungen = false }) }
+        dnaF.Vorn { if (dna && state.tree != null && state.root != null) DnaFenster(state, viewModel, openWeb, onClose = { dna = false }) }
+        archivF.Vorn { if (archiv && archivDa) ArchivFenster(state, viewModel, openWeb, onClose = { archiv = false }) }
         if (sicherung) SicherungDialog(onClose = { sicherung = false })
         if (gedcomSpeichern) state.tree?.name?.let { GedcomSpeichernDialog(viewModel, it, onClose = { gedcomSpeichern = false }) }
-        if (datumsrechner) DatumsrechnerFenster(onClose = { datumsrechner = false })
-        if (kirchenjahr) KirchenjahrFenster(onClose = { kirchenjahr = false })
-        if (gedcomPruefen) GedcomPruefenFenster(onClose = { gedcomPruefen = false })
+        datumsrechnerF.Vorn { if (datumsrechner) DatumsrechnerFenster(onClose = { datumsrechner = false }) }
+        kirchenjahrF.Vorn { if (kirchenjahr) KirchenjahrFenster(onClose = { kirchenjahr = false }) }
+        gedcomPruefenF.Vorn { if (gedcomPruefen) GedcomPruefenFenster(onClose = { gedcomPruefen = false }) }
         aufgabeNeu?.let { z -> state.tree?.let { t -> AufgabeDialog(z, viewModel, t.name, onClose = { ok -> aufgabeNeu = null; if (ok) viewModel.setRoot(z.xref, remember = false) }) } }
-        if (suche && state.tree != null) SuchFenster(state, viewModel, openSheet, onTabelle = { tabelleAuswahl = it; tabelle = true }, onClose = { suche = false })
-        if (tabelle && state.tree != null) PersonenTabelle(state, viewModel, openSheet, openWeb, onClose = { tabelle = false; tabelleAuswahl = null }, vorauswahl = tabelleAuswahl,
-            onZusammenfuehren = if (mergeApi) ({ zusammen = it }) else null)
-        zusammen?.let { s -> if (state.tree != null) ZusammenfuehrenFenster(state, viewModel, s, openSheet, onClose = { zusammen = null }) }
+        sucheF.Vorn { if (suche && state.tree != null) SuchFenster(state, viewModel, openSheet, onTabelle = { tabelleAuswahl = it; tabelle = true }, onClose = { suche = false }) }
+        tabelleF.Vorn { if (tabelle && state.tree != null) PersonenTabelle(state, viewModel, openSheet, openWeb, onClose = { tabelle = false; tabelleAuswahl = null }, vorauswahl = tabelleAuswahl,
+            onZusammenfuehren = if (mergeApi) ({ zusammen = it }) else null) }
+        zusammenF.Vorn { zusammen?.let { s -> if (state.tree != null) ZusammenfuehrenFenster(state, viewModel, s, openSheet, onClose = { zusammen = null }) } }
         zusammenPaar?.let { p -> state.tree?.let { t -> ZusammenfuehrenDialog(p, viewModel, t.name, onClose = { geaendert -> zusammenPaar = null; if (geaendert) viewModel.refresh() }) } }
 
         if (about) UeberDialog(state, viewModel, appName, onClose = { about = false })

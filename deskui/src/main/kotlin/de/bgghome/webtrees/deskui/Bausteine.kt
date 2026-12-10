@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -217,6 +218,34 @@ fun Auswahl(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, ak
         Box(Modifier.width(26.dp).fillMaxHeight().background(ui.knopf.fuer(if (aktiv) Zustand.Normal else Zustand.Gesperrt).grund)
             .drawWithContent { drawContent(); drawRect(f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f)), Offset(0f, 0f), Size(1f, size.height)) },
             contentAlignment = Alignment.Center) { UiText("▾", farbe = if (aktiv) f.text else f.textGesperrt) }
+    }
+}
+
+/** Auswahlfeld zum Hineintippen: links der Text, rechts der Pfeilknopf; [onPfeil] öffnet die Liste des Aufrufers. */
+@Composable
+fun AuswahlFeld(wert: String, onWert: (String) -> Unit, onPfeil: () -> Unit, modifier: Modifier = Modifier, platzhalter: String = "") {
+    val ui = Ui.aktuell
+    val f = ui.farben
+    val gnome = ui.bausatz == Bausatz.GnomeKlassisch
+    val form = RoundedCornerShape(ui.masse.eckeKlein)
+    val quelle = remember { MutableInteractionSource() }
+    val fokus by quelle.collectIsFocusedAsState()
+    val rahmen = f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f))
+    Row(
+        modifier.height(if (gnome) 29.dp else 32.dp).clip(form).background(if (fokus) f.feldGrundAktiv else f.feldGrund, form)
+            .border(1.dp, if (fokus) f.akzent else rahmen, form),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicTextField(
+            value = wert, onValueChange = onWert, singleLine = true, textStyle = ui.schrift.text.copy(color = f.text),
+            cursorBrush = SolidColor(f.text), interactionSource = quelle,
+            modifier = Modifier.weight(1f).padding(horizontal = if (gnome) 6.dp else 11.dp),
+            decorationBox = { feld -> Box { if (wert.isEmpty() && platzhalter.isNotEmpty()) UiText(platzhalter, farbe = f.textZweit, zeilen = 1); feld() } },
+        )
+        Box(Modifier.width(26.dp).fillMaxHeight().background(ui.knopf.fuer(Zustand.Normal).grund)
+            .drawWithContent { drawContent(); drawRect(rahmen, Offset(0f, 0f), Size(1f, size.height)) }
+            .focusProperties { canFocus = false }.clickable(role = Role.DropdownList, onClick = onPfeil),
+            contentAlignment = Alignment.Center) { UiText("▾", farbe = f.text) }
     }
 }
 
