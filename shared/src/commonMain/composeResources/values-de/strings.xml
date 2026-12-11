@@ -656,8 +656,9 @@
     <string name="desk_copy_text">Personentext kopieren</string>
     <string name="desk_gedcom_show">GEDCOM-Text anzeigen …</string>
     <string name="desk_gedcom_title">GEDCOM-Text</string>
-    <string name="desk_gedcom_hint">Der Datensatz, wie webtrees ihn speichert – nur zum Ansehen. Geändert wird er in den Formularen.</string>
+    <string name="desk_gedcom_hint">Der Datensatz, wie webtrees ihn speichert – nur zum Ansehen. Geändert wird er in den Formularen; den Rohtext selbst ändert nur webtrees.</string>
     <string name="desk_gedcom_loading">Lädt …</string>
+    <string name="desk_gedcom_edit_web">In webtrees bearbeiten</string>
     <string name="desk_copy_row">Zeile kopieren</string>
     <string name="desk_menu_webtrees">webtrees im Browser</string>
     <string name="desk_web_export">GEDCOM exportieren</string>

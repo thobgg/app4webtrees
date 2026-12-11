@@ -431,7 +431,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
         if (goTo) GoToDialog(state, viewModel, openWeb, onClose = { goTo = false })
         LoeschRueckfrage(viewModel)
         MetaSucheDialog()
-        GedcomAnsicht.xref?.let { x -> state.tree?.let { t -> GedcomTextFenster(viewModel, t.name, x, onClose = { GedcomAnsicht.xref = null }) } }
+        GedcomAnsicht.xref?.let { x -> state.tree?.let { t -> GedcomTextFenster(viewModel, t.name, x, openWeb, onClose = { GedcomAnsicht.xref = null }) } }
         Anfuegewahl.person?.let { z -> state.tree?.let { t -> if (t.canEdit) AnfuegenDialog(z, viewModel, t.name, onClose = { Anfuegewahl.person = null }) } }
         listeF.Vorn { liste?.let { art -> ListenFenster(art, state, viewModel, onClose = { liste = null }) } }
         HilfeFenster()

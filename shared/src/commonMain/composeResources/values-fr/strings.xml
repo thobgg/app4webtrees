@@ -656,8 +656,9 @@
     <string name="desk_copy_text">Copier le texte de la personne</string>
     <string name="desk_gedcom_show">Afficher le texte GEDCOM …</string>
     <string name="desk_gedcom_title">Texte GEDCOM</string>
-    <string name="desk_gedcom_hint">L’enregistrement tel que webtrees le conserve – en lecture seule. Pour le modifier, utilisez les formulaires.</string>
+    <string name="desk_gedcom_hint">L’enregistrement tel que webtrees le conserve – en lecture seule. Pour le modifier, utilisez les formulaires ; le texte brut lui-même ne se modifie que dans webtrees.</string>
     <string name="desk_gedcom_loading">Chargement …</string>
+    <string name="desk_gedcom_edit_web">Modifier dans webtrees</string>
     <string name="desk_copy_row">Copier la ligne</string>
     <string name="desk_menu_webtrees">webtrees dans le navigateur</string>
     <string name="desk_web_export">Exporter en GEDCOM</string>

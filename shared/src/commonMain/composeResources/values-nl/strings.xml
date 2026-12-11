@@ -648,8 +648,9 @@
     <string name="desk_copy_text">Persoonstekst kopiëren</string>
     <string name="desk_gedcom_show">GEDCOM-tekst tonen …</string>
     <string name="desk_gedcom_title">GEDCOM-tekst</string>
-    <string name="desk_gedcom_hint">Het record zoals webtrees het opslaat – alleen om te bekijken. Wijzigen doet u in de formulieren.</string>
+    <string name="desk_gedcom_hint">Het record zoals webtrees het opslaat – alleen om te bekijken. Wijzigen doet u in de formulieren; de ruwe tekst zelf kunt u alleen in webtrees bewerken.</string>
     <string name="desk_gedcom_loading">Laden …</string>
+    <string name="desk_gedcom_edit_web">Bewerken in webtrees</string>
     <string name="desk_copy_row">Regel kopiëren</string>
     <string name="desk_menu_webtrees">webtrees in de browser</string>
     <string name="desk_web_export">GEDCOM exporteren</string>

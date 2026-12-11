@@ -114,8 +114,8 @@ class DialogBildErzeugen {
         for (b in bausaetze) {
             if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
             for ((name, inhalt) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
-                "gedcom" to { GedcomTextInhalt(satz, null) {} },
-                "gedcom-fehler" to { GedcomTextInhalt(null, de.bgghome.webtrees.nativ.ui.meldung(de.bgghome.webtrees.nativ.api.ApiException("gedcom-hidden", 403))) {} },
+                "gedcom" to { GedcomTextInhalt(satz, null, {}, {}) },
+                "gedcom-fehler" to { GedcomTextInhalt(null, de.bgghome.webtrees.nativ.ui.meldung(de.bgghome.webtrees.nativ.api.ApiException("gedcom-hidden", 403)), {}) },
             )) {
                 ImageComposeScene(width = 760, height = 420, density = Density(1f)) { DeskTheme { inhalt() } }.use { scene ->
                     scene.render(); (1..10).forEach { scene.render(it * 50_000_000L) }
