@@ -286,12 +286,13 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
                 3 -> NotesTab(detail, openWeb, darfSchreiben = canEdit && state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_RENAME),
                     viewModel = viewModel, onLoeschen = { f -> dialog = ProfileDialog.DeleteFact(f, null) })
                 4 -> SourcesTab(detail, openWeb)
-                6 -> Timeline(
+                // Lebenslauf, Notizen und Quellen lassen sich mit der Maus markieren und mit Strg+C kopieren (Issue 57)
+                6 -> androidx.compose.foundation.text.selection.SelectionContainer { Timeline(
                     detail, canEdit,
                     onEdit = { fact, record -> dialog = ProfileDialog.EditFact(fact, record) },
                     onDelete = { fact, record -> dialog = ProfileDialog.DeleteFact(fact, record) },
                     onPerson = viewModel::select,
-                )
+                ) }
                 5 -> PersonMedien(detail, viewModel, state, openWeb, darfSchreiben = canEdit && state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_RENAME))
                 else -> LifeMap(mapFacts(detail))
             }
@@ -519,16 +520,16 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
     Column(Modifier.fillMaxSize()) {
         val list = rememberLazyListState()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            LazyColumn(Modifier.fillMaxSize(), state = list) {
+            androidx.compose.foundation.text.selection.SelectionContainer { LazyColumn(Modifier.fillMaxSize(), state = list) {
                 if (eigene.isEmpty() && anEreignissen.isEmpty()) item { UiText(stringResource(Res.string.desk_notes_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit) }
                 items(eigene, key = { it.id }) { f ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                         de.bgghome.webtrees.nativ.ui.NotizText(f.notizAnzeige, style = Ui.aktuell.schrift.text)
-                        if (darfSchreiben) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand), verticalAlignment = Alignment.CenterVertically) {
+                        if (darfSchreiben) androidx.compose.foundation.text.selection.DisableSelection { Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand), verticalAlignment = Alignment.CenterVertically) {
                             if (f.noteXref == null) Knopf(stringResource(Res.string.desk_media_edit), { bearbeiten = f })
                             else UiText(stringResource(Res.string.desk_note_shared), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
                             Knopf(stringResource(Res.string.action_delete), { onLoeschen(f) })
-                        }
+                        } }
                     }
                     de.bgghome.webtrees.deskui.Trenner()
                 }
@@ -539,7 +540,7 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
                     }
                     de.bgghome.webtrees.deskui.Trenner()
                 }
-            }
+            } }
             ListenLeiste(list)
         }
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
@@ -651,7 +652,7 @@ private fun SourcesTab(detail: IndividualDetail, openWeb: (String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         val list = rememberLazyListState()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            LazyColumn(Modifier.fillMaxSize(), state = list) {
+            androidx.compose.foundation.text.selection.SelectionContainer { LazyColumn(Modifier.fillMaxSize(), state = list) {
                 if (quellen.isEmpty()) item { UiText(stringResource(Res.string.desk_sources_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit) }
                 items(quellen) { q ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
@@ -661,7 +662,7 @@ private fun SourcesTab(detail: IndividualDetail, openWeb: (String) -> Unit) {
                     }
                     de.bgghome.webtrees.deskui.Trenner()
                 }
-            }
+            } }
             ListenLeiste(list)
         }
         if (detail.person.url.isNotBlank()) SchlichtKnopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) }, Modifier.padding(horizontal = 12.dp, vertical = 10.dp))

@@ -27,7 +27,8 @@ import kotlin.test.Test
  *
  * WT_XREF (Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1100:820), WT_REITER="0 1 2" (je Reiter ein Bild, Vorgabe 0),
  * WT_ZEILE (gewaehlte Tabellenzeile, Vorgabe keine), WT_EINFACH=1 (Reiter Daten als Formular).
- * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath).
+ * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath). WT_ZIEHEN="x1:y1:x2:y2": vor dem Bild mit gedrueckter Maustaste
+ * von Punkt 1 nach Punkt 2 ziehen (Markieren von Text); die Zwischenablage ist dabei eine eigene, nicht die des Systems.
  */
 class PersonenblattBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -84,6 +85,14 @@ class PersonenblattBildErzeugen {
                     } }
                 }.use { scene ->
                     scene.render(); (1..40).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
+                    System.getenv("WT_ZIEHEN")?.split(':')?.map(String::toFloat)?.let { (x1, y1, x2, y2) ->
+                        val an = androidx.compose.ui.input.pointer.PointerButtons(isPrimaryPressed = true)
+                        val von = androidx.compose.ui.geometry.Offset(x1, y1); val bis = androidx.compose.ui.geometry.Offset(x2, y2)
+                        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, von)
+                        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, von, buttons = an, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
+                        (1..10).forEach { i -> scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, von + (bis - von) * (i / 10f), buttons = an); scene.render(2_000_000_000L + i) }
+                        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, bis, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
+                    }
                     val datei = name + (if (b.isEmpty()) "" else "-$b") + (if (reiterListe.size > 1) "-r$r" else "") + ".png"
                     File(ziel, datei).writeBytes(scene.render(2_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
                 }

@@ -15,7 +15,7 @@
 | Alt+Left / Alt+Right | Atrás / adelante en el historial |
 | Ctrl+D | Añadir marcador / quitar marcador |
 | Ctrl+B | Marcadores |
-| Ctrl+C, Ctrl+Shift+C | Copiar texto de la persona, con identificador (Ctrl+C solo fuera de los campos de entrada; también con clic derecho sobre una persona; igual en la hoja de persona, donde el clic derecho sobre un evento copia también la fila) |
+| Ctrl+C, Ctrl+Shift+C | Copiar texto de la persona, con identificador (Ctrl+C solo fuera de los campos de entrada; también con clic derecho sobre una persona; igual en la hoja de persona, donde el clic derecho sobre un evento copia también la fila; en las pestañas Biografía, Notas y Fuentes el texto se puede seleccionar con el ratón, Ctrl+C copia entonces la selección) |
 | Ctrl+P | Imprimir ficha personal |
 | Ctrl+T | Gráfico de descendientes |
 | Ctrl+Shift+T | Gráfico de antepasados |

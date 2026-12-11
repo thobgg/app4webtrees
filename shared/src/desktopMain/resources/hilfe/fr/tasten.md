@@ -15,7 +15,7 @@
 | Alt+Left / Alt+Right | Reculer / avancer dans l'historique |
 | Ctrl+D | Ajouter aux favoris / retirer des favoris |
 | Ctrl+B | Favoris |
-| Ctrl+C, Ctrl+Shift+C | Copier le texte de la personne, avec l’identifiant (Ctrl+C seulement hors des champs de saisie ; aussi par clic droit sur une personne ; de même dans la fiche de personne, où le clic droit sur un événement copie aussi la ligne) |
+| Ctrl+C, Ctrl+Shift+C | Copier le texte de la personne, avec l’identifiant (Ctrl+C seulement hors des champs de saisie ; aussi par clic droit sur une personne ; de même dans la fiche de personne, où le clic droit sur un événement copie aussi la ligne ; dans les onglets Biographie, Notes et Sources, le texte se sélectionne à la souris, Ctrl+C copie alors la sélection) |
 | Ctrl+P | Imprimer la fiche individuelle |
 | Ctrl+T | Tableau de descendance |
 | Ctrl+Shift+T | Tableau d'ascendance |
