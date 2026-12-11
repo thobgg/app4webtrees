@@ -1,0 +1,1 @@
+Version 2.1: Datum als Text auch als 05/04/1852 (Tag/Monat/Jahr) und im französischen Revolutionskalender (12 vendémiaire an III). Zählangaben in Einzahl und Mehrzahl (1 Person, 2 Personen). Die Ortsansicht zeigt die amtliche Kennung eines Orts (braucht api4webtrees 1.34 auf dem Server).

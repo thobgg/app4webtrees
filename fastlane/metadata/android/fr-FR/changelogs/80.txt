@@ -1,0 +1,1 @@
+Version 2.1 : dates en texte aussi sous la forme 05/04/1852 (jour/mois/année) et dans le calendrier républicain (12 vendémiaire an III). Nombres au singulier et au pluriel (1 personne, 2 personnes). La vue d’un lieu affiche son identifiant officiel (nécessite api4webtrees 1.34 sur le serveur).
