@@ -1291,6 +1291,16 @@
     <string name="desk_repo_none">aucun dépôt</string>
     <string name="desk_repo_new">Nouveau dépôt d’archives …</string>
     <string name="desk_repo_name">Nom du dépôt d’archives</string>
+    <string name="desk_repos_button">Dépôts d’archives …</string>
+    <string name="desk_repos_title">Dépôts d’archives</string>
+    <string name="desk_repos_none">Cet arbre n’a pas encore de dépôt d’archives.</string>
+    <string name="desk_repo_edit">Modifier le dépôt d’archives</string>
+    <string name="desk_repo_address">Adresse</string>
+    <string name="desk_repo_phone">Téléphone</string>
+    <string name="desk_repo_email">E-mail</string>
+    <string name="desk_repo_www">Adresse web</string>
+    <string name="desk_repo_sources">Sources de ce dépôt (%1$d)</string>
+    <string name="desk_repo_needs_api">L’adresse, le téléphone, l’e-mail et l’adresse web ne peuvent être modifiés qu’avec une version plus récente d’api4webtrees sur le serveur.</string>
     <string name="desk_source_new">Nouvelle source</string>
     <string name="desk_source_edit">Modifier la source</string>
     <string name="desk_source_title">Titre</string>

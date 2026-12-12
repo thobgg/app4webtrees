@@ -1280,6 +1280,16 @@
     <string name="desk_repo_none">geen bewaarplaats</string>
     <string name="desk_repo_new">Nieuwe bewaarplaats …</string>
     <string name="desk_repo_name">Naam van de bewaarplaats</string>
+    <string name="desk_repos_button">Bewaarplaatsen …</string>
+    <string name="desk_repos_title">Bewaarplaatsen</string>
+    <string name="desk_repos_none">Deze stamboom heeft nog geen bewaarplaatsen.</string>
+    <string name="desk_repo_edit">Bewaarplaats bewerken</string>
+    <string name="desk_repo_address">Adres</string>
+    <string name="desk_repo_phone">Telefoon</string>
+    <string name="desk_repo_email">E-mail</string>
+    <string name="desk_repo_www">Webadres</string>
+    <string name="desk_repo_sources">Bronnen in deze bewaarplaats (%1$d)</string>
+    <string name="desk_repo_needs_api">Adres, telefoon, e-mail en webadres kunnen pas met een nieuwere api4webtrees op de server worden gewijzigd.</string>
     <string name="desk_source_new">Nieuwe bron</string>
     <string name="desk_source_edit">Bron wijzigen</string>
     <string name="desk_source_title">Titel</string>

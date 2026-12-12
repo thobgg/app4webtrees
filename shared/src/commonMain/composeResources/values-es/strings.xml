@@ -1291,6 +1291,16 @@
     <string name="desk_repo_none">sin repositorio</string>
     <string name="desk_repo_new">Nuevo repositorio …</string>
     <string name="desk_repo_name">Nombre del repositorio</string>
+    <string name="desk_repos_button">Repositorios …</string>
+    <string name="desk_repos_title">Repositorios</string>
+    <string name="desk_repos_none">Este árbol aún no tiene repositorios.</string>
+    <string name="desk_repo_edit">Editar repositorio</string>
+    <string name="desk_repo_address">Dirección</string>
+    <string name="desk_repo_phone">Teléfono</string>
+    <string name="desk_repo_email">Correo electrónico</string>
+    <string name="desk_repo_www">Dirección web</string>
+    <string name="desk_repo_sources">Fuentes de este repositorio (%1$d)</string>
+    <string name="desk_repo_needs_api">La dirección, el teléfono, el correo y la dirección web solo se pueden cambiar con una versión más reciente de api4webtrees en el servidor.</string>
     <string name="desk_source_new">Nueva fuente</string>
     <string name="desk_source_edit">Cambiar fuente</string>
     <string name="desk_source_title">Título</string>

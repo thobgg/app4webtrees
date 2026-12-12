@@ -1214,7 +1214,36 @@ data class SourceRequest(
 )
 
 @Serializable
-data class RepositoryRequest(val name: String)
+data class RepositoryRequest(
+    val name: String? = null,
+    /** Adresse, Telefon, E-Mail, Webadresse (ab API_REPOSITORY_FIELDS): gesendet = setzen, "" = entfernen, null = nicht anfassen. */
+    val address: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+    val www: String? = null,
+)
+
+/** Ein Archiv mit allen Angaben und den Quellen, die darauf verweisen (GET Repository, ab API_REPOSITORY). */
+@Serializable
+data class RepositoryDetail(
+    val xref: String = "",
+    val name: String = "",
+    val address: String = "",
+    val phone: String = "",
+    val email: String = "",
+    val www: String = "",
+    val notes: List<String> = emptyList(),
+    val sources: List<SourceSummary> = emptyList(),
+    val moreSources: Int = 0,
+    val canEdit: Boolean = false,
+    val url: String = "",
+)
+
+/** GET Repository: ein Archiv mit Adresse, Telefon, E-Mail, Webadresse, Notizen und Quellen. */
+const val API_REPOSITORY = 55
+
+/** POST Repository nimmt auch Adresse, Telefon, E-Mail und Webadresse. */
+const val API_REPOSITORY_FIELDS = 63
 
 @Serializable
 data class RepositorySummary(val xref: String, val name: String = "", val address: String = "", val canEdit: Boolean = false, val uses: Int = 0)

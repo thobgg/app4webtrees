@@ -551,8 +551,12 @@ class WtClient(
 
     suspend fun repositories(tree: String): RepositoryList = get("Repositories", tree, emptyMap(), RepositoryList.serializer())
 
-    suspend fun saveRepository(tree: String, xref: String?, name: String): WriteResult =
-        post("Repository", tree, if (xref == null) emptyMap() else mapOf("xref" to xref), jsonBody(RepositoryRequest.serializer(), RepositoryRequest(name)))
+    suspend fun saveRepository(tree: String, xref: String?, name: String): WriteResult = saveRepository(tree, xref, RepositoryRequest(name))
+
+    suspend fun saveRepository(tree: String, xref: String?, request: RepositoryRequest): WriteResult =
+        post("Repository", tree, if (xref == null) emptyMap() else mapOf("xref" to xref), jsonBody(RepositoryRequest.serializer(), request))
+
+    suspend fun repository(tree: String, xref: String): RepositoryDetail = get("Repository", tree, mapOf("xref" to xref), RepositoryDetail.serializer())
 
     /** [alle]: ab API-Stufe 48 die ganze Liste von webtrees (common = false für "Weitere …") samt Namensarten und Verhältnissen. */
     suspend fun tags(tree: String, type: String, alle: Boolean = false): TagList =

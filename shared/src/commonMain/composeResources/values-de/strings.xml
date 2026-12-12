@@ -1291,6 +1291,16 @@
     <string name="desk_repo_none">kein Archiv</string>
     <string name="desk_repo_new">Neues Archiv …</string>
     <string name="desk_repo_name">Name des Archivs</string>
+    <string name="desk_repos_button">Archive (Aufbewahrungsorte) …</string>
+    <string name="desk_repos_title">Archive (Aufbewahrungsorte)</string>
+    <string name="desk_repos_none">Dieser Stammbaum hat noch keine Archive.</string>
+    <string name="desk_repo_edit">Archiv bearbeiten</string>
+    <string name="desk_repo_address">Adresse</string>
+    <string name="desk_repo_phone">Telefon</string>
+    <string name="desk_repo_email">E-Mail</string>
+    <string name="desk_repo_www">Webadresse</string>
+    <string name="desk_repo_sources">Quellen in diesem Archiv (%1$d)</string>
+    <string name="desk_repo_needs_api">Adresse, Telefon, E-Mail und Webadresse lassen sich erst mit einem neueren api4webtrees auf dem Server ändern.</string>
     <string name="desk_source_new">Neue Quelle</string>
     <string name="desk_source_edit">Quelle ändern</string>
     <string name="desk_source_title">Titel</string>

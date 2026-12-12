@@ -141,8 +141,9 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (canEdit && alle.any { it.uses == 0 }) TextButton(onClick = { dialog = QuellenDialog.Unbenutzte }) { Text(stringResource(Res.string.desk_sources_unused), style = MaterialTheme.typography.labelMedium) }
                     }
-                    if (canEdit) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_new), { dialog = QuellenDialog.Neu }, symbol = Symbole.bild("neu"))
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (canEdit) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_new), { dialog = QuellenDialog.Neu }, symbol = Symbole.bild("neu"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_repos_button), { dialog = QuellenDialog.Archive })
                     }
                     HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Box(Modifier.weight(1f)) {
@@ -199,6 +200,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                     archive = state.archive, rechteXref = dlg.quelle.xref) { m ->
                     scope.launch { runCatching { viewModel.client.saveSource(t, dlg.quelle.xref, de.bgghome.webtrees.nativ.api.SourceRequest(media = (dlg.quelle.media.map { it.xref } + m.xref).distinct())) }.onSuccess { neuLaden() }.onFailure { fehler = meldung(it) } }
                 }
+                QuellenDialog.Archive -> ArchiveDialog(t, viewModel, canEdit, openWeb, onQuelle = { gewaehlt = it }, onDismiss = { dialog = null })
                 QuellenDialog.Unbenutzte -> UnbenutzteDialog(t, liste?.getOrNull()?.sources.orEmpty(), viewModel, onDismiss = { dialog = null }, onFertig = { gewaehlt = null; neuLaden() })
             }
         } }
@@ -239,6 +241,7 @@ private sealed interface QuellenDialog {
     data class Bearbeiten(val quelle: SourceDetail) : QuellenDialog
     data class Loeschen(val quelle: SourceDetail) : QuellenDialog
     data object Unbenutzte : QuellenDialog
+    data object Archive : QuellenDialog
     data class Medium(val quelle: SourceDetail) : QuellenDialog
 }
 
