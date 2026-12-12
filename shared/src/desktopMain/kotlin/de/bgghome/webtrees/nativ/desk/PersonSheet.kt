@@ -277,7 +277,7 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
                             Umschalter(listOf(stringResource(Res.string.desk_mode_simple), stringResource(Res.string.desk_mode_full)), if (einfach) 0 else 1, { onEinfach(it == 0) })
                         }
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth()) { if (einfach) EinfachDaten(formular, canEdit, viewModel) else FactTable(detail, canEdit, viewModel, onEdit = { r -> dialog = ProfileDialog.EditFact(r.fact, r.record) }, onDelete = { r -> dialog = ProfileDialog.DeleteFact(r.fact, r.record) }, onNew = { dialog = ProfileDialog.NewFact },
+                    Box(Modifier.weight(1f).fillMaxWidth()) { if (einfach) EinfachDaten(formular, canEdit, viewModel) else FactTable(detail, canEdit, viewModel, onEdit = { r -> dialog = if (r.fact.tag == "SEX") ProfileDialog.Sex else ProfileDialog.EditFact(r.fact, r.record) }, onDelete = { r -> dialog = ProfileDialog.DeleteFact(r.fact, r.record) }, onNew = { dialog = ProfileDialog.NewFact },
                         onNewName = if (state.info.hat(de.bgghome.webtrees.nativ.api.API_NAMES_EVENTS)) ({ dialog = ProfileDialog.NewName }) else null) }
                 }
                 1 -> ParentsTab(detail, viewModel, state.pedigrees, canEdit, onPedigree = { family -> dialog = ProfileDialog.Pedigree(family) })
@@ -289,7 +289,7 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
                 // Lebenslauf, Notizen und Quellen lassen sich mit der Maus markieren und mit Strg+C kopieren (Issue 57)
                 6 -> androidx.compose.foundation.text.selection.SelectionContainer { Timeline(
                     detail, canEdit,
-                    onEdit = { fact, record -> dialog = ProfileDialog.EditFact(fact, record) },
+                    onEdit = { fact, record -> dialog = if (fact.tag == "SEX") ProfileDialog.Sex else ProfileDialog.EditFact(fact, record) },
                     onDelete = { fact, record -> dialog = ProfileDialog.DeleteFact(fact, record) },
                     onPerson = viewModel::select,
                 ) }
