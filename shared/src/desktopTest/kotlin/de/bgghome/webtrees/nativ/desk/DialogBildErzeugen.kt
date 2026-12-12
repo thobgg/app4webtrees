@@ -74,6 +74,30 @@ class DialogBildErzeugen {
         }
     }
 
+    /** Der Dialog "Paten bearbeiten" mit einem Eintrag nur als Text. WT_DIALOGBILD wie oben, WT_SPRACHE=fr. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun paten() {
+        val ziel = System.getenv("WT_DIALOGBILD")?.let(::File) ?: return
+        ziel.mkdirs()
+        System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)); de.bgghome.webtrees.nativ.Sprache.setzen(it) }
+        val taufe = de.bgghome.webtrees.nativ.api.FactJson(id = "x", tag = "CHR", label = "Taufe",
+            freeAssociates = listOf(de.bgghome.webtrees.nativ.api.FreeAssociate(role = "godparent", text = "Friedrich Plate, Anbauer zu Celle"), de.bgghome.webtrees.nativ.api.FreeAssociate(role = "godparent", text = "")))
+        val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
+        for (b in bausaetze) {
+            if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
+            ImageComposeScene(width = 760, height = 620, density = Density(1f)) {
+                DeskTheme {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                    PatenDialog(taufe, "I1", "Taufe", suche = { emptyList() }, onSpeichern = { _, _ -> }, onDismiss = {})
+                }
+            }.use { scene ->
+                scene.render(); (1..20).forEach { scene.render(it * 50_000_000L) }
+                File(ziel, "dialog-paten" + (if (b.isEmpty()) "" else "-$b") + ".png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            }
+        }
+    }
+
     /** "Verwandte hinzufuegen" fuer einen Partner und "Neue Person ohne Verbindung". WT_DIALOGBILD wie oben, WT_SPRACHE=fr. */
     @OptIn(ExperimentalComposeUiApi::class)
     @Test

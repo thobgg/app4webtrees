@@ -175,7 +175,7 @@ internal fun PatenDialog(
                         ) {
                             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                                 Text(
-                                    if (z.xref == null) z.text.ifBlank { "…" } else z.name,
+                                    if (z.xref == null) z.text.ifBlank { stringResource(Res.string.assoc_free_new) } else z.name,
                                     style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal,
                                     fontStyle = if (z.privat) FontStyle.Italic else null,
@@ -220,7 +220,7 @@ internal fun PatenDialog(
                         }
                     }
                     if (z.xref == null) {
-                        Field(z.text, { setzen(z.copy(text = it)) }, Res.string.assoc_add_free, hint = Res.string.assoc_free_hint)
+                        Field(z.text, { setzen(z.copy(text = it)) }, Res.string.assoc_free_field, hint = Res.string.assoc_free_hint)
                     } else if (!z.privat && (!z.level1 || uebernehmen)) {
                         if (z.role == "other") Field(z.rela, { setzen(z.copy(rela = it)) }, Res.string.assoc_rela_hint)
                         Field(z.note, { setzen(z.copy(note = it)) }, Res.string.assoc_note_hint, minLines = 2)
