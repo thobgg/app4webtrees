@@ -58,6 +58,20 @@ fun AppViewModel.toggleTreeBookmark(xref: String) {
     }
 }
 
+/** Kinder einer Familie neu ordnen, ohne die Auswahl zu wechseln (aus der Pruefung, ab Stufe 30). */
+fun AppViewModel.reorderChildren(family: String, order: List<String>, onDone: () -> Unit = {}) {
+    val tree = uiState.value.tree ?: return
+    viewModelScope.launch {
+        try {
+            client.reorder(tree.name, family, "children", order)
+            uiState.update { it.copy(pedigree = null, descendants = null) }
+            onDone()
+        } catch (e: Exception) {
+            fail(e)
+        }
+    }
+}
+
 /** Reihenfolge aendern und die Person danach neu laden (ab Stufe 30). */
 fun AppViewModel.reorder(xref: String, type: String, order: List<String>, reload: String, onDone: () -> Unit = {}) {
     val tree = uiState.value.tree ?: return

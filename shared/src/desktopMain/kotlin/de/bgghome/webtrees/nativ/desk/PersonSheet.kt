@@ -167,11 +167,13 @@ fun PersonSheet(
         onKeyEvent = { e -> personKopierTaste(e, viewModel) },
     ) {
         DeskTheme {
-            PersonSheetInhalt(
-                state, viewModel, openWeb, onQuelle, einfach, onEinfach = { einfach = it; DeskLayout.prefs.putBoolean("blatt_einfach", it) },
-                canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
-                onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = schliessen,
-            )
+            MitBetrachter(openWeb) {
+                PersonSheetInhalt(
+                    state, viewModel, openWeb, onQuelle, einfach, onEinfach = { einfach = it; DeskLayout.prefs.putBoolean("blatt_einfach", it) },
+                    canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
+                    onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = schliessen,
+                )
+            }
             dialoge()
             if (schliessenFragen) UngespeichertDialog(viewModel, onWeiter = { schliessenFragen = false; onClose() }, onAbbrechen = { schliessenFragen = false })
         }
@@ -442,11 +444,40 @@ private fun PartnersTab(
         // Familienstand nach GEDCOM-L (1 _STAT) als Auswahl, ab API-Stufe 35 mit Bearbeitungsrecht; dann nicht noch einmal in der Tabelle
         val standWaehlbar = familie != null && canEdit && viewModel.state.value.info.hat(de.bgghome.webtrees.nativ.api.API_GEDCOML_WRITE)
         if (familie != null && standWaehlbar) Familienstand(familie, viewModel)
+        if (familie != null) FamilienMedien(familie, detail, viewModel, canEdit && viewModel.state.value.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_RENAME))
         if (familie != null) {
             val rows = familie.facts.filter { it.known && !(standWaehlbar && it.tag == "_STAT") }.map { FactRow(it, familie.xref, faktLabelMitArt(it)) }
             EreignisTabelle(rows, familie.xref, canEdit, onEdit, onDelete, onNew = { onNewFact(familie.xref) }, Modifier.weight(1f).fillMaxWidth(), geburtJd(detail), detail, viewModel)
         } else {
             UiText(stringResource(Res.string.desk_partner_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit)
+        }
+    }
+}
+
+/**
+ * Medien der gewaehlten Partnerschaft (Heiratseintrag aus dem Kirchenbuch, Hochzeitsfoto): zeigen, eine Datei anhaengen,
+ * die Verknuepfung loesen. Ohne Medien und ohne Schreibrecht bleibt die Zeile weg.
+ */
+@Composable
+private fun FamilienMedien(familie: de.bgghome.webtrees.nativ.api.FamilyJson, detail: IndividualDetail, viewModel: AppViewModel, darfSchreiben: Boolean) {
+    // Die Familien im Personenblatt tragen ihre Medien nicht mit: eigens holen, nach jedem Speichern (neues detail) erneut
+    val baum = viewModel.state.value.tree?.name
+    val medien by androidx.compose.runtime.produceState(familie.media, familie.xref, detail) {
+        if (baum != null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { viewModel.client.family(baum, familie.xref).media }.getOrDefault(familie.media)
+        }
+    }
+    if (medien.isEmpty() && !darfSchreiben) return
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        UiText(stringResource(Res.string.desk_family_media), Modifier.width(130.dp).padding(top = 6.dp), farbe = Ui.aktuell.farben.textZweit)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (medien.isNotEmpty()) MedienReihe(medien, LocalOpenWeb.current,
+                onLoesen = if (darfSchreiben) ({ m -> viewModel.unlinkFamilyMedia(familie.xref, m.xref) }) else null)
+            if (darfSchreiben) Knopf(stringResource(Res.string.desk_source_add_file), {
+                dateiOeffnen(scanDialogTitel())?.let { datei ->
+                    viewModel.uploadFamilyMediaFile(familie.xref, datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei))
+                }
+            }, symbol = Symbole.bild("neu"))
         }
     }
 }

@@ -1773,6 +1773,8 @@
     <string name="desk_bookmark_tree_remove">Remove from the tree’s favourites</string>
     <string name="desk_reorder_up">Move up</string>
     <string name="desk_reorder_down">Move down</string>
+    <string name="desk_family_media">Family media</string>
+    <string name="desk_check_sort_children">Sort children by birth</string>
     <string name="desk_add_person">Add person</string>
     <plurals name="desk_status_persons">
         <item quantity="one">%1$d individual</item>

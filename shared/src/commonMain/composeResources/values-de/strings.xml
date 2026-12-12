@@ -1768,6 +1768,8 @@
     <string name="desk_bookmark_tree_remove">Aus den Stammbaum-Favoriten entfernen</string>
     <string name="desk_reorder_up">Nach oben</string>
     <string name="desk_reorder_down">Nach unten</string>
+    <string name="desk_family_media">Medien der Familie</string>
+    <string name="desk_check_sort_children">Kinder nach Geburt ordnen</string>
     <string name="desk_add_person">Person hinzufügen</string>
     <plurals name="desk_status_persons">
         <item quantity="one">%1$d Person</item>

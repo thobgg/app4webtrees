@@ -190,7 +190,7 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
         val verweise = meldung
         // Erfolgsmeldungen (Gespeichert, Verweise) verschwinden nach einigen Sekunden von selbst
         LaunchedEffect(meldung) { if (meldung != null) { kotlinx.coroutines.delay(8000); meldung = null } }
-        DeskTheme {
+        DeskTheme { MitBetrachter(openWeb) {
             fehlerDialog?.let { f -> de.bgghome.webtrees.nativ.ui.MeldungDialog(meldung(f), (f as? Exception)?.let(::details), onClose = { fehlerDialog = null }) }
             OrteInhalt(liste, detail, gewaehlt, { gewaehlt = it }, suche, { suche = it }, viewModel, openWeb,
                 onBearbeiten = if (darf) ({ bearbeiten = it }) else null, meldung = verweise,
@@ -244,7 +244,7 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
                     neu++
                 }
             }
-        }
+        } }
     }
 }
 

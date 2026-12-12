@@ -1749,6 +1749,8 @@
     <string name="desk_bookmark_tree_remove">Uit de stamboomfavorieten verwijderen</string>
     <string name="desk_reorder_up">Omhoog</string>
     <string name="desk_reorder_down">Omlaag</string>
+    <string name="desk_family_media">Media van het gezin</string>
+    <string name="desk_check_sort_children">Kinderen op geboorte sorteren</string>
     <string name="desk_add_person">Persoon toevoegen</string>
     <plurals name="desk_status_persons">
         <item quantity="one">%1$d persoon</item>

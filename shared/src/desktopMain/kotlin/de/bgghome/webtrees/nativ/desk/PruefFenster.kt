@@ -90,8 +90,10 @@ import de.bgghome.webtrees.nativ.ui.FactDialog
 import de.bgghome.webtrees.nativ.ui.LocalAppName
 import de.bgghome.webtrees.nativ.ui.UiState
 import de.bgghome.webtrees.nativ.ui.placeSuggestions
+import de.bgghome.webtrees.nativ.ui.reorderChildren
 import de.bgghome.webtrees.nativ.ui.saveFact
 import de.bgghome.webtrees.nativ.ui.select
+import de.bgghome.webtrees.nativ.ui.tasksSupported
 import de.bgghome.webtrees.nativ.ui.setRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -391,7 +393,8 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                                     LazyColumn(Modifier.fillMaxSize(), state = trefferListe) {
                                         itemsIndexed(zeilen) { nummer, t ->
                                             TrefferZeile(t, b, r == null, schwereVon(t.regel), t.schluessel in abgehakt, state.root, state.tree?.canEdit == true,
-                                                viewModel, openSheet, onAbhaken = { abhaken(t) }, onBearbeiten = { bearbeiten = it }, onZusammenfuehren = onZusammenfuehren, onAufgabe = onAufgabe, nummer = nummer)
+                                                viewModel, openSheet, onAbhaken = { abhaken(t) }, onBearbeiten = { bearbeiten = it }, onZusammenfuehren = onZusammenfuehren, onAufgabe = onAufgabe, nummer = nummer,
+                                                onKinderOrdnen = { fam, order -> viewModel.reorderChildren(fam, order) { neu++ } })
                                         }
                                     }
                                     ListenLeiste(trefferListe)
@@ -493,6 +496,7 @@ private fun TrefferZeile(
     onZusammenfuehren: ((de.bgghome.webtrees.nativ.data.Dublette) -> Unit)? = null,
     onAufgabe: ((AufgabeZiel) -> Unit)? = null,
     nummer: Int = 0,
+    onKinderOrdnen: ((String, List<String>) -> Unit)? = null,
 ) {
     val xref = trefferPerson(t, b)
     val p = b.person(xref)
@@ -520,6 +524,11 @@ private fun TrefferZeile(
                 Text("  " + listOfNotNull(xref, t.familie).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = blass))
             }
             Text(t.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = blass), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        // Kinder in falscher Folge (023): mit einem Klick nach der Geburt ordnen, statt ein Datum zu aendern (ab API-Stufe 30)
+        val ordnung = if (t.regel == "023" && darfBearbeiten && onKinderOrdnen != null && viewModel.tasksSupported) t.familie?.let { f -> de.bgghome.webtrees.nativ.pruefung.kinderNachGeburt(b, f)?.let { f to it } } else null
+        if (ordnung != null) androidx.compose.material3.TextButton(onClick = { onKinderOrdnen!!(ordnung.first, ordnung.second) }) {
+            Text(stringResource(Res.string.desk_check_sort_children), style = MaterialTheme.typography.labelMedium)
         }
         // Stift: das betroffene Ereignis bearbeiten (bei mehreren eine Auswahl)
         val fakten = t.fakten.mapNotNull { ref -> faktAus(b, ref.record, ref.fakt)?.let { ref to it } }

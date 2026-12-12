@@ -546,6 +546,9 @@ class WtClient(
     suspend fun mediaFromFile(tree: String, xref: String, file: String, title: String, type: String = "document"): WriteResult =
         post("MediaFromFile", tree, mapOf("xref" to xref), jsonBody(MediaFromFileRequest.serializer(), MediaFromFileRequest(file, title, type)))
 
+    /** Eine Familie mit ihren Medien - die Familien im Personenblatt (spouseFamilies) tragen keine. */
+    suspend fun family(tree: String, xref: String): FamilyJson = get("Family", tree, mapOf("xref" to xref), FamilyJson.serializer())
+
     suspend fun repositories(tree: String): RepositoryList = get("Repositories", tree, emptyMap(), RepositoryList.serializer())
 
     suspend fun saveRepository(tree: String, xref: String?, name: String): WriteResult =

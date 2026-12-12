@@ -73,6 +73,14 @@ fun AppViewModel.uploadMediaFile(bytes: ByteArray, name: String, mime: String, t
     client.uploadMedia(tree, xref, bytes, name, mime, title)
 }
 
+/** Datei an eine Familie der gewaehlten Person haengen (Heiratseintrag, Hochzeitsfoto); danach laedt die Person neu. */
+fun AppViewModel.uploadFamilyMediaFile(family: String, bytes: ByteArray, name: String, mime: String, title: String) = write(Res.string.msg_photo_uploaded) { tree, _ ->
+    client.uploadMedia(tree, family, bytes, name, mime, title)
+}
+
+/** Verknuepfung einer Familie mit einem Medium loesen. */
+fun AppViewModel.unlinkFamilyMedia(family: String, media: String) = write(Res.string.msg_saved) { tree, _ -> client.unlinkMedia(tree, family, media) }
+
 /** Vorhandenes Medienobjekt an die gewaehlte Person haengen (ab API-Stufe 23). */
 fun AppViewModel.linkMedia(media: String) = write(Res.string.msg_saved) { tree, xref -> client.linkMedia(tree, xref, media) }
 

@@ -114,7 +114,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
         state = arbeitsfenster("fenster_quellen", 1180, 800),
         onPreviewKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
     ) {
-        DeskTheme {
+        DeskTheme { MitBetrachter(openWeb) {
             // Breite der Liste: am Trennstrich ziehen, gemerkt
             var listeBreite by remember { mutableStateOf(DeskLayout.prefs.getString("quellen_liste", null)?.toFloatOrNull() ?: 380f) }
             val dichte = androidx.compose.ui.platform.LocalDensity.current.density
@@ -201,7 +201,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                 }
                 QuellenDialog.Unbenutzte -> UnbenutzteDialog(t, liste?.getOrNull()?.sources.orEmpty(), viewModel, onDismiss = { dialog = null }, onFertig = { gewaehlt = null; neuLaden() })
             }
-        }
+        } }
     }
 }
 
@@ -320,6 +320,7 @@ private fun Abschnitt(titel: StringResource) {
 @Composable
 fun MedienReihe(media: List<MediaJson>, openWeb: (String) -> Unit, onLoesen: ((MediaJson) -> Unit)? = null, onBearbeiten: ((MediaJson) -> Unit)? = null,
                 onOeffnen: ((MediaJson) -> Unit)? = null, onHauptbild: ((MediaJson) -> Unit)? = null) {
+    val imFenster = LocalMedienOeffnen.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         media.forEach { m ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -328,7 +329,9 @@ fun MedienReihe(media: List<MediaJson>, openWeb: (String) -> Unit, onLoesen: ((M
                 val tipp = (listOf(m.title, m.path?.substringAfterLast('/').orEmpty(), listOfNotNull(m.format?.uppercase(), m.type).joinToString(" · ")) + m.info + hervor)
                     .filter(String::isNotBlank).distinct().joinToString("\n")
                 Tipp(tipp) {
-                    Box(Modifier.size(96.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant).clickable { if (onOeffnen != null) onOeffnen(m) else openWeb(m.file.ifBlank { m.url }) },
+                    Box(Modifier.size(96.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant).clickable {
+                        if (onOeffnen != null) onOeffnen(m) else if (imFenster != null) imFenster(media, m) else openWeb(m.file.ifBlank { m.url })
+                    },
                         contentAlignment = Alignment.Center) {
                         if (m.thumb != null) AsyncImage(model = m.thumb, contentDescription = m.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         else Text(m.title, Modifier.padding(6.dp), style = MaterialTheme.typography.labelSmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
