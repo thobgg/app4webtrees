@@ -495,6 +495,15 @@ fun RelativeDialog(
                 DateInput(birthDate, Res.string.field_birth_date)
                 PlaceField(birthPlace, { birthPlace = it }, Res.string.field_birth_place, suggestPlaces)
 
+                // In der Reihenfolge des Lebens: Geburt, Taufe, Heirat, Tod
+                if (weitereAngaben) {
+                    DateInput(baptismDate, Res.string.field_baptism_date)
+                    PlaceField(baptismPlace, { baptismPlace = it }, Res.string.field_baptism_place, suggestPlaces)
+                }
+                if (relation == "spouse") {
+                    DateInput(marriageDate, Res.string.field_marriage_date)
+                    PlaceField(marriagePlace, { marriagePlace = it }, Res.string.field_marriage_place, suggestPlaces)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = dead, onCheckedChange = { dead = it })
                     Text(stringResource(Res.string.field_deceased))
@@ -503,17 +512,11 @@ fun RelativeDialog(
                     DateInput(deathDate, Res.string.field_death_date)
                     PlaceField(deathPlace, { deathPlace = it }, Res.string.field_death_place, suggestPlaces)
                 }
-                if (relation == "spouse") {
-                    DateInput(marriageDate, Res.string.field_marriage_date)
-                    PlaceField(marriagePlace, { marriagePlace = it }, Res.string.field_marriage_place, suggestPlaces)
-                }
                 if (weitereAngaben) {
                     TextButton(onClick = { WeitereAngaben.offen = !WeitereAngaben.offen }) {
                         Text((if (WeitereAngaben.offen) "▾ " else "▸ ") + stringResource(Res.string.relative_more))
                     }
                     if (WeitereAngaben.offen) {
-                        DateInput(baptismDate, Res.string.field_baptism_date)
-                        PlaceField(baptismPlace, { baptismPlace = it }, Res.string.field_baptism_place, suggestPlaces)
                         Field(occupation, { occupation = it }, Res.string.desk_ev_occupation)
                         if (dead) {
                             ChipRow(listOf("BURI" to stringResource(Res.string.desk_ev_burial), "CREM" to stringResource(Res.string.desk_ev_cremation)), burialTag) { burialTag = it }

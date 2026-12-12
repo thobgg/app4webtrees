@@ -69,12 +69,20 @@ private data class PatenEingabe(
     val level1: Boolean = false,
 )
 
-/** Welche Rolle ein neuer Eintrag bekommt: Taufe Pate, Heirat Zeuge, sonst Andere (frei: Zeuge). */
-private fun vorgabeRolle(tag: String, frei: Boolean): String = when (tag) {
-    "CHR", "BAPM" -> "godparent"
-    "MARR" -> "witness"
-    else -> if (frei) "witness" else "other"
-}
+/** Welche Rolle ein neuer Eintrag bekommt: Taufe Pate, sonst Zeuge. */
+private fun vorgabeRolle(tag: String): String = if (tag in TAUFEN) "godparent" else "witness"
+
+private val TAUFEN = setOf("CHR", "BAPM")
+
+/** Ereignisse, an denen webtrees Beteiligte (`2 _ASSO`) vorsieht - dort gibt es den Knopf zum Bearbeiten. */
+internal val EREIGNISSE_MIT_BETEILIGTEN = setOf(
+    "ADOP", "BAPL", "BAPM", "BARM", "BASM", "BIRT", "BURI", "CENS", "CHR", "CHRA", "CONF", "CONL", "CREM", "DEAT", "EDUC", "EMIG", "ENDL", "EVEN", "GRAD",
+    "IMMI", "NATU", "OCCU", "ORDN", "PROB", "PROP", "RESI", "RETI", "SLGC", "TITL", "WILL",
+    "ANUL", "DIV", "DIVF", "ENGA", "MARB", "MARC", "MARL", "MARR", "MARS", "SLGS",
+)
+
+/** Beteiligte nur als Text (`2 _GODP`, `2 _WITN`) kennt webtrees an Taufe und Heirat; anderswo bleibt, was schon da ist, neu gibt es dort nur Personen aus dem Baum. */
+private fun textErlaubt(fact: FactJson): Boolean = fact.tag in TAUFEN || fact.tag == "MARR" || fact.freeAssociates.isNotEmpty()
 
 /** Titel des Knopfs im Detailbereich, je nach Ereignis. */
 @Composable
@@ -230,13 +238,13 @@ internal fun PatenDialog(
                 // ── Hinzufuegen ──
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { suchen = !suchen }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.assoc_add_person)) }
-                    OutlinedButton(onClick = {
-                        zeilen.add(PatenEingabe(null, "", role = vorgabeRolle(fact.tag, true))); gewaehlt = zeilen.lastIndex; suchen = false
+                    if (textErlaubt(fact)) OutlinedButton(onClick = {
+                        zeilen.add(PatenEingabe(null, "", role = vorgabeRolle(fact.tag))); gewaehlt = zeilen.lastIndex; suchen = false
                     }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.assoc_add_free)) }
                 }
                 if (suchen) {
                     PersonSuche(null, { p ->
-                        zeilen.add(PatenEingabe(p.xref, p.name, p.isPrivate, vorgabeRolle(fact.tag, false))); gewaehlt = zeilen.lastIndex; suchen = false
+                        zeilen.add(PatenEingabe(p.xref, p.name, p.isPrivate, vorgabeRolle(fact.tag))); gewaehlt = zeilen.lastIndex; suchen = false
                     }) { q -> suche(q).filter { it.xref != record } }
                 }
 

@@ -860,9 +860,9 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                             ?.let { Zeile(stringResource(Res.string.desk_detail_type), it) }
                         // Paten und Trauzeugen (ab API-Stufe 19): anklickbar, mit Notiz (i) und Quelle; "an der Person erfasst" nur fuer Redakteure
                         PatenZeilen(f, onPerson = { x -> viewModel?.select(x) }, zeigeLevel1 = canEdit, modifier = Modifier.padding(top = 4.dp))
-                        // Paten/Trauzeugen bearbeiten (Server ab API-Stufe 20): bei Taufe und Heirat immer, sonst wenn es schon Beteiligte gibt
+                        // Paten, Trauzeugen, Beteiligte bearbeiten (Server ab API-Stufe 20): an jedem Ereignis, an dem webtrees Beteiligte vorsieht
                         if (canEdit && viewModel != null && viewModel.state.value.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE) &&
-                            (f.tag in setOf("CHR", "BAPM", "MARR") || f.associates.isNotEmpty() || f.freeAssociates.isNotEmpty())) {
+                            (f.tag in EREIGNISSE_MIT_BETEILIGTEN || f.associates.isNotEmpty() || f.freeAssociates.isNotEmpty())) {
                             Knopf(patenKnopfText(f.tag), { patenFuer = f }, Modifier.padding(top = 4.dp))
                         }
                     }
