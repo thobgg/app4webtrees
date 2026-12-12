@@ -1397,6 +1397,7 @@
     <string name="place_format_city_iso3">Plaats en landcode (NLD)</string>
     <string name="place_home_country">Thuisland</string>
     <string name="place_home_country_hint">Plaatsen in het thuisland tonen alleen de plaatsnaam. Landnaam of code, leeg = geen.</string>
+    <string name="place_home_country_effect">%1$s – plaatsen in dit land tonen alleen de plaatsnaam, zonder land.</string>
     <string name="place_display_example">Voorbeeld</string>
     <string name="language_system">Zoals het systeem</string>
     <string name="lokal_import_progress">„%1$s“ wordt ingelezen … %2$s records</string>

@@ -51,7 +51,7 @@ fun OrtsanzeigeDialog(onDismiss: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 val erkannt = Laender.iso2(heimat)
                 OutlinedTextField(heimat, { heimat = it }, label = { Text(stringResource(Res.string.place_home_country)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    supportingText = { Text(if (heimat.isBlank()) stringResource(Res.string.place_home_country_hint) else erkannt?.let { "$it – ${Ortsanzeige.landName(it)}" } ?: "?") },
+                    supportingText = { Text(if (heimat.isBlank()) stringResource(Res.string.place_home_country_hint) else erkannt?.let { stringResource(Res.string.place_home_country_effect, "$it – ${Ortsanzeige.landName(it)}") } ?: "?") },
                     isError = heimat.isNotBlank() && erkannt == null)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(Res.string.place_display_example) + ":", style = MaterialTheme.typography.labelMedium)

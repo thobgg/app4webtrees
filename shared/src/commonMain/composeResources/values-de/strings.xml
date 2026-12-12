@@ -1412,6 +1412,7 @@
     <string name="place_format_city_iso3">Ort und Länderkürzel (NLD)</string>
     <string name="place_home_country">Heimatland</string>
     <string name="place_home_country_hint">Orte im Heimatland nur mit dem Ortsnamen. Landesname oder Kürzel, leer = kein Heimatland.</string>
+    <string name="place_home_country_effect">%1$s – Orte in diesem Land erscheinen nur mit dem Ortsnamen, ohne Land.</string>
     <string name="place_display_example">Beispiel</string>
     <string name="language_system">Wie das System</string>
     <string name="lokal_import_progress">„%1$s“ wird eingelesen … %2$s Datensätze</string>

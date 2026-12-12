@@ -1417,6 +1417,7 @@
     <string name="place_format_city_iso3">City and country code (NLD)</string>
     <string name="place_home_country">Home country</string>
     <string name="place_home_country_hint">Places in the home country show the city name only. Country name or code, empty = none.</string>
+    <string name="place_home_country_effect">%1$s – places in this country show the city name only, without the country.</string>
     <string name="place_display_example">Example</string>
     <string name="language_system">Like the system</string>
     <string name="lokal_import_progress">Reading “%1$s” … %2$s records</string>

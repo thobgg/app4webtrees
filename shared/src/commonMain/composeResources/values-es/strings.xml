@@ -1412,6 +1412,7 @@
     <string name="place_format_city_iso3">Ciudad y código de país (NLD)</string>
     <string name="place_home_country">País de origen</string>
     <string name="place_home_country_hint">Los lugares del país de origen muestran solo la ciudad. Nombre o código del país, vacío = ninguno.</string>
+    <string name="place_home_country_effect">%1$s – los lugares de este país muestran solo la ciudad, sin el país.</string>
     <string name="place_display_example">Ejemplo</string>
     <string name="language_system">Como el sistema</string>
     <string name="lokal_import_progress">Leyendo «%1$s» … %2$s registros</string>
