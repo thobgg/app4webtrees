@@ -621,7 +621,7 @@ private fun SammlungenListe(
             Tipp(stringResource(Res.string.tipp_archive_free)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
                     Text(stringResource(Res.string.archive_free), style = MaterialTheme.typography.labelLarge, color = farben.onSurfaceVariant)
-                    Text(stringResource(Res.string.archive_free_text, archive.frei.dateien, archive.frei.gesamt), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+                    Text(stringResource(Res.string.archive_free_text, archive.frei.gesamt, archive.frei.dateien), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
                 }
             }
         }
