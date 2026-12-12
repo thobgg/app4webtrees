@@ -35,6 +35,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Text
+import de.bgghome.webtrees.nativ.ui.DialogKnopf
+import de.bgghome.webtrees.nativ.api.hat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -308,6 +310,25 @@ private fun Familie(
                 }
             }
             onSuche?.let { de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_goto) + " …", it, symbol = Symbole.bild("suchen")) }
+            // Bilder und Urkunden, die an der Familie haengen (Hochzeitsfoto, Heiratsurkunde): ansehen, anhaengen, loesen
+            if (familie != null) {
+                var medienOffen by remember(familie.xref) { mutableStateOf(false) }
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_family_media) + " …", { medienOffen = true }, symbol = Symbole.bild("fotos"))
+                if (medienOffen) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { medienOffen = false },
+                    title = { Text(stringResource(Res.string.desk_family_media)) },
+                    text = {
+                        MitBetrachter(openWeb) {
+                            Column(Modifier.width(560.dp)) {
+                                val schreiben = canEdit && state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_RENAME)
+                                if (familie.media.isEmpty() && !schreiben) Text(stringResource(Res.string.media_none), style = MaterialTheme.typography.bodyMedium)
+                                FamilienMedien(familie, state, viewModel, schreiben)
+                            }
+                        }
+                    },
+                    confirmButton = { DialogKnopf(onClick = { medienOffen = false }, text = stringResource(Res.string.action_close), haupt = true) },
+                )
+            }
             Spacer(Modifier.weight(1f))
             Text("${(zoomAkt.value * 100).roundToInt()} %", Modifier.clickable { zoomWahl = null }, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))

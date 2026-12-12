@@ -459,7 +459,7 @@ private fun PartnersTab(
  * die Verknuepfung loesen. Ohne Medien und ohne Schreibrecht bleibt die Zeile weg.
  */
 @Composable
-private fun FamilienMedien(familie: de.bgghome.webtrees.nativ.api.FamilyJson, detail: IndividualDetail, viewModel: AppViewModel, darfSchreiben: Boolean) {
+internal fun FamilienMedien(familie: de.bgghome.webtrees.nativ.api.FamilyJson, detail: Any?, viewModel: AppViewModel, darfSchreiben: Boolean) {
     // Die Familien im Personenblatt tragen ihre Medien nicht mit: eigens holen, nach jedem Speichern (neues detail) erneut
     val baum = viewModel.state.value.tree?.name
     val medien by androidx.compose.runtime.produceState(familie.media, familie.xref, detail) {
