@@ -178,7 +178,9 @@ internal fun PersonSuche(gewaehlt: de.bgghome.webtrees.nativ.api.Person?, onWahl
     Box {
         OutlinedTextField(text, { text = it }, singleLine = true, placeholder = { Text(stringResource(Res.string.desk_chart_way_search)) },
             modifier = Modifier.fillMaxWidth())
-        DropdownMenu(expanded = treffer.isNotEmpty(), onDismissRequest = { treffer = emptyList() }) {
+        // Nicht fokussierbar: sonst nimmt die Liste dem Feld die Eingabe weg, sobald sie aufklappt
+        DropdownMenu(expanded = treffer.isNotEmpty(), onDismissRequest = { treffer = emptyList() },
+            properties = androidx.compose.ui.window.PopupProperties(focusable = false)) {
             treffer.forEach { p ->
                 de.bgghome.webtrees.nativ.ui.DropdownMenuItem(text = { Text(p.name + p.lifespan.takeIf(String::isNotBlank)?.let { " ($it)" }.orEmpty()) },
                     onClick = { treffer = emptyList(); text = p.name; onWahl(p) })

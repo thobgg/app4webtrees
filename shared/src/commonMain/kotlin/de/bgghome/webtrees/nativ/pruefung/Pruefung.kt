@@ -46,6 +46,8 @@ class PruefOptionen(
     val texte: ((String) -> String)? = null,
     /** Was nur die Datei zeigt (gedaudit, GedcomLeser): Regeln 610-612 und 616-618; null im Export von webtrees. */
     val datei: DateiBefund? = null,
+    /** GOV-Kennung je Ortsname, soweit bekannt (Ortsliste des Servers): Regel 510 meldet Orte mit verschiedener Kennung nicht. */
+    val ortsKennung: Map<String, String> = emptyMap(),
 )
 
 /** Ein Verweis auf einen Datensatz, den es nicht gibt: an welchem Datensatz, mit welchem Tag, auf welche Kennung. */
@@ -203,8 +205,8 @@ internal fun modellAus(b: TreeExport, schaetzen: Boolean): PModell {
  */
 fun pruefen(baum: TreeExport, o: PruefOptionen = PruefOptionen()): PruefErgebnis {
     val m = modellAus(baum, o.schaetzen)
-    val de = Regeln(m, o.jetzt, BAUSTEINE_DE::getValue, o.datei)
-    val en = o.texte?.let { Regeln(m, o.jetzt, it, o.datei) }
+    val de = Regeln(m, o.jetzt, BAUSTEINE_DE::getValue, o.datei, o.ortsKennung)
+    val en = o.texte?.let { Regeln(m, o.jetzt, it, o.datei, o.ortsKennung) }
     val ergebnis = LinkedHashMap<String, List<Treffer>>()
     for (regel in Regelkatalog.alle) {
         if (regel.id in o.aus) continue
@@ -356,7 +358,13 @@ internal val BAUSTEINE_DE: Map<String, String> = mapOf(
     "geschlecht_unbekannt" to "Geschlecht unbekannt",
 )
 
-private class Regeln(val m: PModell, val jetzt: Int, val texte: (String) -> String, val datei: DateiBefund? = null) {
+/** Ab dieser Entfernung gelten zwei aehnlich geschriebene Orte mit Koordinaten als verschieden (wie in der Ortsliste). */
+private const val ORTE_GETRENNT_KM = 2.0
+
+private class Regeln(
+    val m: PModell, val jetzt: Int, val texte: (String) -> String, val datei: DateiBefund? = null,
+    val ortsKennung: Map<String, String> = emptyMap(),
+) {
     fun w(schluessel: String) = texte(schluessel)
     fun d(x: PruefDatum?) = x?.text ?: "?"
     fun n(p: PPerson) = p.name.ifBlank { "?" }
@@ -762,17 +770,17 @@ private class Regeln(val m: PModell, val jetzt: Int, val texte: (String) -> Stri
 
     // ── Orte ──
 
-    class Ort(val anzahl: Int, val lat: Double?, val person: String?, val familie: String?, val beispiel: FaktRef?)
+    class Ort(val anzahl: Int, val lat: Double?, val person: String?, val familie: String?, val beispiel: FaktRef?, val lng: Double? = null)
 
     private val ortListe: Map<String, Ort> by lazy {
-        val zahl = HashMap<String, Int>(); val erst = HashMap<String, Triple<Double?, Pair<String?, String?>, FaktRef?>>()
+        val zahl = HashMap<String, Int>(); val erst = HashMap<String, Triple<Pair<Double?, Double?>, Pair<String?, String?>, FaktRef?>>()
         personen.forEach { p -> p.fakten.forEach { fa -> fa.place?.name?.takeIf(String::isNotBlank)?.let { o ->
-            zahl.merge(o, 1, Int::plus); erst.putIfAbsent(o, Triple(fa.place.lat, p.xref to null, ref(p.xref, fa)))
+            zahl.merge(o, 1, Int::plus); erst.putIfAbsent(o, Triple(fa.place.lat to fa.place.lng, p.xref to null, ref(p.xref, fa)))
         } } }
         familien.forEach { f -> f.fakten.forEach { fa -> fa.place?.name?.takeIf(String::isNotBlank)?.let { o ->
-            zahl.merge(o, 1, Int::plus); erst.putIfAbsent(o, Triple(fa.place.lat, (f.vater ?: f.mutter) to f.xref, ref(f.xref, fa)))
+            zahl.merge(o, 1, Int::plus); erst.putIfAbsent(o, Triple(fa.place.lat to fa.place.lng, (f.vater ?: f.mutter) to f.xref, ref(f.xref, fa)))
         } } }
-        zahl.keys.sorted().associateWith { o -> val (lat, wer, bsp) = erst.getValue(o); Ort(zahl.getValue(o), lat, wer.first, wer.second, bsp) }
+        zahl.keys.sorted().associateWith { o -> val (wo, wer, bsp) = erst.getValue(o); Ort(zahl.getValue(o), wo.first, wer.first, wer.second, bsp, wo.second) }
     }
 
     fun orte() = ortListe
@@ -787,16 +795,25 @@ private class Regeln(val m: PModell, val jetzt: Int, val texte: (String) -> Stri
             val a = namensform(teile(gruppe[i]).first()); val b = namensform(teile(gruppe[j]).first())
             if (a.isEmpty() || b.isEmpty()) continue
             val gleich = a == b || (minOf(a.length, b.length) >= 5 && levenshtein(a, b) <= 1)
-            if (gleich) out += ortTreffer(gruppe[i], gruppe[j])
+            if (gleich && !verschiedeneOrte(gruppe[i], gruppe[j])) out += ortTreffer(gruppe[i], gruppe[j])
         }
         // "Hermannsburg" neben "Hermannsburg, Celle, Niedersachsen": der kurze ist wohl derselbe Ort ohne Gliederung
         val nachErstem = namen.groupBy { namensform(teile(it).first()) }
         for (gruppe in nachErstem.values) {
             val kurz = gruppe.filter { teile(it).size == 1 }
             val lang = gruppe.filter { teile(it).size > 1 }
-            if (lang.size == 1) kurz.forEach { out += ortTreffer(it, lang.single()) }
+            if (lang.size == 1) kurz.filter { !verschiedeneOrte(it, lang.single()) }.forEach { out += ortTreffer(it, lang.single()) }
         }
         return out
+    }
+
+    /** Belegt verschieden: beide Orte tragen eine GOV-Kennung und sie stimmt nicht ueberein, oder beide haben Koordinaten und liegen auseinander. */
+    private fun verschiedeneOrte(a: String, b: String): Boolean {
+        val ga = ortsKennung[a]?.trim()?.lowercase().orEmpty(); val gb = ortsKennung[b]?.trim()?.lowercase().orEmpty()
+        if (ga.isNotEmpty() && gb.isNotEmpty()) return ga != gb
+        val oa = ortListe.getValue(a); val ob = ortListe.getValue(b)
+        if (oa.lat == null || oa.lng == null || ob.lat == null || ob.lng == null) return false
+        return entfernungKm(oa.lat, oa.lng, ob.lat, ob.lng) >= ORTE_GETRENNT_KM
     }
 
     private fun ortTreffer(a: String, b: String): T {

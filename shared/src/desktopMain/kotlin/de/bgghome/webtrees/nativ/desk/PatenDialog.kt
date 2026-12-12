@@ -115,6 +115,20 @@ internal fun PatenDialog(fact: FactJson, record: String, titel: String, tree: St
 }
 
 /**
+ * Ob jemand an einem Ereignis vom [datum] (GEDCOM-Form) beteiligt gewesen sein kann: nicht, wer sicher vorher gestorben
+ * oder sicher erst danach geboren ist. Fehlt eine der Angaben oder laesst sie sich nicht lesen, bleibt die Person zur Wahl.
+ */
+internal fun kannBeteiligtSein(p: de.bgghome.webtrees.nativ.api.Person, datum: String?): Boolean {
+    fun lies(g: String?) = g?.takeIf(String::isNotBlank)?.let { de.bgghome.webtrees.nativ.pruefung.PruefDatum.aus(it) }
+    val wann = lies(datum) ?: return true
+    val tod = lies(p.death?.date?.gedcom ?: p.lifespanGedcom?.death)
+    val geburt = lies(p.birth?.date?.gedcom ?: p.lifespanGedcom?.birth)
+    if (tod != null && tod.max < wann.min) return false
+    if (geburt != null && geburt.min > wann.max) return false
+    return true
+}
+
+/**
  * Der Dialog. [record]: Person oder Familie, an der das Ereignis haengt; [titel]: Ereignis wie im Blatt ("Taufe").
  * [suche] findet Personen nach Namen, [onSpeichern] schreibt und meldet, ob es geklappt hat.
  */
@@ -245,7 +259,7 @@ internal fun PatenDialog(
                 if (suchen) {
                     PersonSuche(null, { p ->
                         zeilen.add(PatenEingabe(p.xref, p.name, p.isPrivate, vorgabeRolle(fact.tag))); gewaehlt = zeilen.lastIndex; suchen = false
-                    }) { q -> suche(q).filter { it.xref != record } }
+                    }) { q -> suche(q).filter { it.xref != record && kannBeteiligtSein(it, fact.date?.gedcom) } }
                 }
 
                 if (level1Anzahl > 0) {

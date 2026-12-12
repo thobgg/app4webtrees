@@ -250,9 +250,19 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
             }
         }
     }
-    val ergebnis by produceState<PruefErgebnis?>(null, baum, aus, grenzwerte, schaetzen) {
+    // GOV-Kennungen aus der Ortsliste: aehnlich geschriebene Orte mit verschiedener Kennung sind keine Schreibvarianten
+    val ortsKennung by produceState<Map<String, String>?>(null, baum) {
+        value = null
+        val name = state.tree?.name
+        if (baum?.getOrNull() == null || name == null) return@produceState
+        value = withContext(Dispatchers.IO) {
+            runCatching { viewModel.client.placeList(name).places.mapNotNull { o -> o.gov?.takeIf(String::isNotBlank)?.let { o.name to it } }.toMap() }.getOrDefault(emptyMap())
+        }
+    }
+    val ergebnis by produceState<PruefErgebnis?>(null, baum, aus, grenzwerte, schaetzen, ortsKennung) {
         val b = baum?.getOrNull() ?: run { value = null; return@produceState }
-        value = withContext(Dispatchers.Default) { pruefen(b, PruefOptionen(grenzwerte, aus, schaetzen, texte = PruefTexte.ausRessourcen(Sprache.aktiv))) }
+        val kennung = ortsKennung ?: return@produceState
+        value = withContext(Dispatchers.Default) { pruefen(b, PruefOptionen(grenzwerte, aus, schaetzen, texte = PruefTexte.ausRessourcen(Sprache.aktiv), ortsKennung = kennung)) }
     }
     LaunchedEffect(aus) { PruefWahl.aus(aus) }
     // Nach dem Speichern eines Ereignisses: warten, bis das Programm fertig geschrieben hat, dann neu pruefen
@@ -345,8 +355,10 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                 // ── Treffer ──
                 Column(Modifier.weight(1f).fillMaxHeight().padding(start = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val r = gewaehlt?.let { Regelkatalog.nachId[it] }
-                    Text(r?.let { "${it.id}  ${PruefTexte.frageText(it)}" } ?: stringResource(Res.string.desk_check_title, baumTitel),
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(r?.let { "${it.id}  ${PruefTexte.frageText(it)}" } ?: stringResource(Res.string.desk_check_title, baumTitel),
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    }
                     val e = ergebnis
                     val b = baum?.getOrNull()
                     if (e != null) Row(verticalAlignment = Alignment.CenterVertically) {

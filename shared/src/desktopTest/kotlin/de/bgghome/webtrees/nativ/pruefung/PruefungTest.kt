@@ -202,6 +202,23 @@ class PruefungStufe2Test {
     }
 
     @Test
+    fun aehnlicheOrteMitVerschiedenerKennungSindKeineSchreibvarianten() {
+        val b = TreeExport(1, mapOf(
+            "I1" to p("I1", "Anna", "Probe", "F", emptyList(), emptyList(), f("b", "BIRT", "1801", "Altenweiler, Kreis Muster, Land"), f("d", "DEAT", "1860", "Ultenweiler, Kreis Muster, Land")),
+            "I2" to p("I2", "Bert", "Probe", "M", emptyList(), emptyList(), f("b", "BIRT", "1802", "Neudorf, Kreis Muster, Land", 48.10, 9.60), f("d", "DEAT", "1870", "Neudorff, Kreis Muster, Land", 48.20, 9.80)),
+            "I3" to p("I3", "Carl", "Probe", "M", emptyList(), emptyList(), f("b", "BIRT", "1803", "Kirchberg, Kreis Muster, Land", 48.10, 9.60), f("d", "DEAT", "1871", "Kirchbergg, Kreis Muster, Land", 48.101, 9.601)),
+        ), emptyMap())
+        fun orte(kennung: Map<String, String>) = pruefen(b, PruefOptionen(aus = emptySet(), jetzt = 2026, ortsKennung = kennung)).treffer.getValue("510").map { it.text }
+        // ohne Kennung: Altenweiler/Ultenweiler gemeldet; Neudorf/Neudorff liegen ueber 2 km auseinander, Kirchberg/Kirchbergg nicht
+        assertEquals(2, orte(emptyMap()).size)
+        assertTrue(orte(emptyMap()).none { "Neudorf" in it })
+        // verschiedene GOV-Kennung: kein Treffer mehr; dieselbe oder nur eine Kennung: weiter gemeldet
+        assertEquals(1, orte(mapOf("Altenweiler, Kreis Muster, Land" to "ALTLER_W1", "Ultenweiler, Kreis Muster, Land" to "ULTLER_W2")).size)
+        assertEquals(2, orte(mapOf("Altenweiler, Kreis Muster, Land" to "ALTLER_W1", "Ultenweiler, Kreis Muster, Land" to "altler_w1")).size)
+        assertEquals(2, orte(mapOf("Altenweiler, Kreis Muster, Land" to "ALTLER_W1")).size)
+    }
+
+    @Test
     fun dubletteOrteNamenLebende() {
         val b = TreeExport(1, mapOf(
             "I1" to p("I1", "Catharina", "Müller", "F", emptyList(), emptyList(), f("b", "BIRT", "1801", "Hermannsburg, Celle, Niedersachsen", 52.83, 10.08), f("d", "DEAT", "1860")),

@@ -162,9 +162,17 @@ class DateInputState(gedcom: String, displayText: String) {
         get() = if (textMode) GedcomDate.fromInput(text) else form.toGedcom()
 
     private val initialResult = result
+    private val anfangsText = text
+    private val anfangsTextMode = textMode
+    private val gespeichert = gedcom.trim()
 
-    /** Beim Aendern wird das Datum nur gesendet, wenn es sich wirklich geaendert hat. */
-    val changed: Boolean get() = result != initialResult
+    /**
+     * Beim Aendern wird das Datum nur gesendet, wenn es sich wirklich geaendert hat. Steht auf dem Server eine Form,
+     * die kein GEDCOM ist ("JUNI 1882"), und wurde das Feld angefasst, zaehlt auch die bereinigte Schreibweise
+     * ("JUN 1882") als Aenderung - sonst liesse sich ein solches Datum nie richtigstellen.
+     */
+    val changed: Boolean get() = result != initialResult ||
+        (gespeichert.isNotEmpty() && (text != anfangsText || textMode != anfangsTextMode) && result != null && result != gespeichert)
 
     /** Tag, den es im Kalender nicht gibt (31. April, 29. Februar ohne Schaltjahr) - Hinweis, kein Verbot. */
     val unmoeglich: Boolean get() = datumUnmoeglich(result)

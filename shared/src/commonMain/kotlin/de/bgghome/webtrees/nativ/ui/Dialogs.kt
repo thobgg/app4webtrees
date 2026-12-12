@@ -368,6 +368,8 @@ data class RelativeTarget(
     val relations: List<String>,
     /** Verbindungen, aus denen ein Kind stammen kann: Familien-XREF -> Name des Partners (null = unbekannt) */
     val families: List<Pair<String, String?>> = emptyList(),
+    /** Nachname, den ein Kind aus der Verbindung wohl traegt (der des Vaters): Familien-XREF -> Name; fehlt die Familie, gilt die alte Regel. */
+    val kindNamen: Map<String, String> = emptyMap(),
 ) {
     companion object {
         fun of(detail: IndividualDetail): RelativeTarget {
@@ -382,7 +384,17 @@ data class RelativeTarget(
                 detail.person,
                 relations,
                 detail.spouseFamilies.map { it.xref to it.spouse?.name },
+                detail.spouseFamilies.filter { it.spouse != null }.associate { it.xref to kindName(detail.person, it.spouse!!) },
             )
+        }
+
+        private fun nachname(p: Person) = p.surname.ifBlank { p.sortName.substringBefore(',', "").trim() }
+
+        /** Das Kind heisst meist wie der Vater: der Mann des Paars; ist kein Geschlecht bekannt, der Partner einer Frau. */
+        internal fun kindName(person: Person, partner: Person): String = when {
+            person.sex == "M" -> nachname(person)
+            partner.sex == "M" || person.sex == "F" -> if (partner.isPrivate) "" else nachname(partner)
+            else -> nachname(person)
         }
     }
 }
@@ -414,8 +426,12 @@ fun RelativeDialog(
     var family by remember { mutableStateOf(target.families.firstOrNull { it.first == initialFamily }?.first ?: target.families.firstOrNull()?.first) }
     var given by remember { mutableStateOf("") }
     // Naheliegender Nachname: der Vater heisst meist wie das Kind, das Kind meist wie der Vater.
-    var surname by remember(relation) {
-        mutableStateOf(if (relation == "father" || (relation == "child" && person.sex != "F")) ownSurname else "")
+    var surname by remember(relation, family) {
+        mutableStateOf(when {
+            relation == "father" -> ownSurname
+            relation == "child" -> target.kindNamen[family] ?: if (person.sex != "F") ownSurname else ""
+            else -> ""
+        })
     }
     // Ohne eigene Wahl: der Partner hat meist das andere Geschlecht; die Wahl bleibt frei.
     var sexWahl by remember { mutableStateOf(initialSex) }
