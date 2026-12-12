@@ -1,1 +1,0 @@
-Version 2.1: dates as text also as 05/04/1852 (day/month/year) and in the French Republican calendar (12 vendémiaire an III). Counts in singular and plural (1 person, 2 persons). The place view shows the official identifier of a place (needs api4webtrees 1.34 on the server).
