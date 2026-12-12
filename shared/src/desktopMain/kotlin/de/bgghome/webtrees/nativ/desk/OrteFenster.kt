@@ -588,11 +588,13 @@ private fun Daten(o: PlaceDetail, onWahl: (String) -> Unit, openWeb: (String) ->
         }
         if (o.children.isNotEmpty()) Zeile(Res.string.desk_place_children) {
             o.children.sortedWith(compareBy(de.bgghome.webtrees.nativ.data.Ortsnamen.NATUERLICH) { it.name }).forEach { c ->
-                val zusatz = listOfNotNull(c.type, c.events.takeIf { it > 0 }?.toString()).joinToString(", ").let { if (it.isEmpty()) "" else "  ($it)" }
+                val zusatz = listOfNotNull(c.type, (c.eventsBelow ?: c.events).takeIf { it > 0 }?.toString()).joinToString(", ").let { if (it.isEmpty()) "" else "  ($it)" }
                 Verweis(de.bgghome.webtrees.nativ.data.Ortsnamen.blatt(c.name) + zusatz) { onWahl(c.name) }
             }
         }
-        Zeile(Res.string.desk_place_events) { Text("${o.events}", style = MaterialTheme.typography.bodyMedium) }
+        // Mit Orten darunter: neben der Zahl des Orts selbst die Summe ueber alle Ebenen
+        val darunter = o.eventsBelow?.takeIf { it > o.events }
+        Zeile(Res.string.desk_place_events) { Text(if (darunter != null) stringResource(Res.string.desk_place_events_below, o.events, darunter) else "${o.events}", style = MaterialTheme.typography.bodyMedium) }
         Zeile(Res.string.desk_place_record) {
             if (loc == null) Text(stringResource(Res.string.desk_place_no_record), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
             else Text(listOf(loc.name, loc.xref).filter(String::isNotBlank).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
@@ -888,14 +890,16 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
     }
     // Kacheln: Ereignisse nach Art
     val kacheln: @Composable (Int) -> Unit = { jeZeile -> o.eventCounts?.let { z ->
-        listOf(z.birth to Res.string.desk_place_births, z.marriage to Res.string.desk_place_marriages,
-            z.death to Res.string.desk_place_deaths, z.other to Res.string.desk_place_other_events).chunked(jeZeile).forEach { reihe ->
+        val u = o.eventCountsBelow
+        listOf(Triple(z.birth, u?.birth, Res.string.desk_place_births), Triple(z.marriage, u?.marriage, Res.string.desk_place_marriages),
+            Triple(z.death, u?.death, Res.string.desk_place_deaths), Triple(z.other, u?.other, Res.string.desk_place_other_events)).chunked(jeZeile).forEach { reihe ->
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            reihe.forEach { (n, t) ->
+            reihe.forEach { (n, mit, t) ->
                 Column(Modifier.weight(1f).border(1.dp, farben.outlineVariant, MaterialTheme.shapes.small).padding(vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$n", style = MaterialTheme.typography.headlineSmall, color = if (n > 0) farben.primary else farben.outline)
                     Text(stringResource(t), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+                    if (mit != null && mit > n) Text(stringResource(Res.string.desk_place_with_below, mit), style = MaterialTheme.typography.labelMedium, color = farben.onSurface)
                 }
             }
         }

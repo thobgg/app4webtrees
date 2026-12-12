@@ -42,9 +42,10 @@ data class TreeBox(
 
 /**
  * Ein Linienzug (Eckpunkte in dp). Gezeichnet wird er mit runden Ecken. spouse: die Linie zwischen Partnern (Ehe-Symbol);
- * [ring] ist die Stelle der Ringe, ohne Angabe die Mitte zwischen Anfang und Ende.
+ * [ring] ist die Stelle der Ringe, ohne Angabe die Mitte zwischen Anfang und Ende. [heirat]: Datum und Ort der Heirat
+ * dieses Paars, soweit bekannt - erscheint als Hinweis, wenn der Zeiger auf den Ringen steht.
  */
-data class Connector(val points: List<Pair<Float, Float>>, val spouse: Boolean = false, val ring: Pair<Float, Float>? = null) {
+data class Connector(val points: List<Pair<Float, Float>>, val spouse: Boolean = false, val ring: Pair<Float, Float>? = null, val heirat: de.bgghome.webtrees.nativ.api.EventJson? = null) {
     val ringMitte: Pair<Float, Float> get() = ring ?: ((points.first().first + points.last().first) / 2 to (points.first().second + points.last().second) / 2)
 }
 
@@ -65,6 +66,11 @@ class TreeLayout private constructor(
 ) {
 
     val focus: TreeBox get() = boxes.first { it.isFocus }
+
+    /** Die Ehelinie, auf deren Ringen der Punkt liegt und deren Heirat bekannt ist. */
+    fun heiratAt(x: Float, y: Float): Connector? = connectors.firstOrNull { c ->
+        c.spouse && c.heirat != null && c.ringMitte.let { (rx, ry) -> kotlin.math.abs(x - rx) <= 12f && kotlin.math.abs(y - ry) <= 12f }
+    }
 
     fun boxAt(x: Float, y: Float): TreeBox? = boxes.lastOrNull { it.contains(x, y) }
 
@@ -146,6 +152,7 @@ class TreeLayout private constructor(
         val connectors = mutableListOf<Connector>()
         val ancestors = pedigree.ancestors.associate { it.n to it.person }
         val hasParents = pedigree.ancestors.filter { it.hasParents }.map { it.n }.toSet()
+        val elternHeirat = pedigree.ancestors.mapNotNull { a -> a.parentsMarriage?.let { a.n to it } }.toMap()
         val generations = pedigree.generations
         lateinit var focusBox: TreeBox
         /** Wie weit Partner links neben der Mittelperson stehen (bei zwei und mehr Ehen) - die Geschwister ruecken so weiter nach links. */
@@ -290,7 +297,7 @@ class TreeLayout private constructor(
                 val ankerY: Float
                 if (family.spouse != null && pm != null) {
                     val spouseBox = TreeBox(person = family.spouse, x = centerX + pm - BOX_W / 2, y = y).also { boxes += it }
-                    connectors += ehelinie(personBox, spouseBox)
+                    connectors += ehelinie(personBox, spouseBox).copy(heirat = family.marriage)
                     ankerY = spouseBox.centerY
                 } else ankerY = personBox.bottom
                 val railY = y + BOX_H + V_GAP / 2 - plan.stufe[i] * RAIL_STEP
@@ -446,7 +453,7 @@ class TreeLayout private constructor(
             val knoten = when (parentCenters.size) {
                 2 -> {
                     val parentY = y - (BOX_H + V_GAP) + BOX_H / 2
-                    connectors += Connector(listOf(parentCenters[0] + BOX_W / 2 to parentY, parentCenters[1] - BOX_W / 2 to parentY), spouse = true)
+                    connectors += Connector(listOf(parentCenters[0] + BOX_W / 2 to parentY, parentCenters[1] - BOX_W / 2 to parentY), spouse = true, heirat = elternHeirat[n])
                     (parentCenters[0] + parentCenters[1]) / 2 to parentY
                 }
                 1 -> parentCenters[0] to y - V_GAP

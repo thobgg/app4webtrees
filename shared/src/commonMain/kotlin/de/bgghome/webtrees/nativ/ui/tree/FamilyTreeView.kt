@@ -194,6 +194,9 @@ fun FamilyTreeView(
             }
         }
 
+        // Zeiger auf den Ringen eines Paars: Hinweis mit Datum und Ort der Heirat (nur mit Maus)
+        var ringHinweis by remember(layout) { mutableStateOf<Pair<Connector, Offset>?>(null) }
+
         fun boxAtScreen(p: Offset): TreeBox? =
             layout.boxAt((p.x - offset.x) / (scale * density), (p.y - offset.y) / (scale * density))?.takeIf { !it.person.isPrivate }
 
@@ -213,6 +216,12 @@ fun FamilyTreeView(
                                     if (dy != 0f) zoomBy(if (dy < 0) 1.12f else 1 / 1.12f, change.position)
                                     change.consume()
                                 }
+                                event.type == PointerEventType.Move || event.type == PointerEventType.Enter -> {
+                                    val p = change.position
+                                    val c = layout.heiratAt((p.x - offset.x) / (scale * density), (p.y - offset.y) / (scale * density))
+                                    if (c != ringHinweis?.first) ringHinweis = c?.let { it to p }
+                                }
+                                event.type == PointerEventType.Exit -> ringHinweis = null
                                 event.type == PointerEventType.Press && event.buttons.isSecondaryPressed && onSecondary != null -> {
                                     boxAtScreen(change.position)?.let { onSecondary(it.person, change.position) }
                                     change.consume()
@@ -316,6 +325,17 @@ fun FamilyTreeView(
                     TreeCard(box, level, isSelected = box.person.xref == selected, showPlus = layout.hasPlus(box), expandDownDx = layout.expandDownDx(box))
                 }
             }
+        }
+
+        ringHinweis?.let { (c, wo) ->
+            val h = c.heirat ?: return@let
+            val text = listOf(h.date?.text.orEmpty(), de.bgghome.webtrees.nativ.data.Ortsanzeige.text(h.place?.name)).filter(String::isNotBlank).joinToString(", ")
+            if (text.isNotBlank()) Text(
+                stringResource(Res.string.desk_family_status_married) + ": " + text,
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface, maxLines = 1,
+                modifier = Modifier.graphicsLayer { translationX = wo.x + 14f * density; translationY = wo.y + 16f * density }
+                    .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+            )
         }
 
         // Am PC eine Reglerleiste oben rechts mit beschrifteten Knoepfen, am Handy die schwebenden Knoepfe unten rechts

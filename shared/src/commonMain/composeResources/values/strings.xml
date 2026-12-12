@@ -1562,6 +1562,8 @@
     <string name="desk_place_parent">Part of</string>
     <string name="desk_place_children">Places within</string>
     <string name="desk_place_events">Events</string>
+    <string name="desk_place_events_below">%1$d here · %2$d including the places below</string>
+    <string name="desk_place_with_below">with places below: %1$d</string>
     <string name="desk_place_record">Location record</string>
     <string name="desk_place_no_record">none – notes, GOV identifier and coordinates are kept in a webtrees location record (_LOC).</string>
     <string name="desk_place_gov">GOV identifier</string>

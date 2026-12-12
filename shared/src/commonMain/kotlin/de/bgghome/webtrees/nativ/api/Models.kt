@@ -598,7 +598,9 @@ data class PlaceUseFamily(
 
 /** Ort darunter; [location] und [type] (Hof, Haus ...) aus dem _LOC, ab Stufe 27. */
 @Serializable
-data class PlaceChild(val name: String, val events: Int = 0, val location: String? = null, val type: String? = null, val govType: String? = null)
+data class PlaceChild(val name: String, val events: Int = 0, val location: String? = null, val type: String? = null, val govType: String? = null,
+    /** Ereignisse am Unterort samt seinen Unterorten (ab API-Stufe 64; vorher null). */
+    val eventsBelow: Int? = null)
 
 /** Quellenangabe am _LOC: Quelle (xref null bei Text-Quelle) und Seite. */
 @Serializable
@@ -672,6 +674,9 @@ data class PlaceDetail(
     val parent: String? = null,
     val children: List<PlaceChild> = emptyList(),
     val events: Int = 0,
+    /** Ereignisse hier und an allen Orten darunter, gesamt und nach Art (ab API-Stufe 64; vorher null). */
+    val eventsBelow: Int? = null,
+    val eventCountsBelow: PlaceEventCounts? = null,
     /** Ereignisse hier ohne Verweis "3 _LOC" (ab Stufe 32; vorher null). */
     val unlinked: Int? = null,
     val lat: Double? = null,
@@ -700,6 +705,8 @@ data class Ancestor(
     val hasParents: Boolean = false,
     /** Nur mit siblings=1 ab API-Stufe 15: die anderen Kinder der Elternfamilie (ohne Halbgeschwister); sonst null. */
     val siblings: List<Person>? = null,
+    /** Heirat der Eltern dieses Ahns (ab API-Stufe 64; vorher und ohne Heirat null). */
+    val parentsMarriage: EventJson? = null,
 )
 
 @Serializable

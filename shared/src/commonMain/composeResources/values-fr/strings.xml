@@ -1557,6 +1557,8 @@
     <string name="desk_place_parent">Fait partie de</string>
     <string name="desk_place_children">Lieux inclus</string>
     <string name="desk_place_events">Événements</string>
+    <string name="desk_place_events_below">%1$d ici · %2$d avec les lieux inclus</string>
+    <string name="desk_place_with_below">avec les lieux inclus : %1$d</string>
     <string name="desk_place_record">Fiche de lieu</string>
     <string name="desk_place_no_record">aucune – notes, identifiant GOV et coordonnées se trouvent dans une fiche de lieu webtrees (_LOC).</string>
     <string name="desk_place_gov">Identifiant GOV</string>

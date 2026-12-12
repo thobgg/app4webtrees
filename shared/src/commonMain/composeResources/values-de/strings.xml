@@ -1557,6 +1557,8 @@
     <string name="desk_place_parent">Gehört zu</string>
     <string name="desk_place_children">Orte darunter</string>
     <string name="desk_place_events">Ereignisse</string>
+    <string name="desk_place_events_below">%1$d hier · %2$d mit den Orten darunter</string>
+    <string name="desk_place_with_below">mit Orten darunter: %1$d</string>
     <string name="desk_place_record">Ortsdatensatz</string>
     <string name="desk_place_no_record">keiner – Notiz, GOV-Kennung und Koordinaten stehen in webtrees in einem Ortsdatensatz (_LOC).</string>
     <string name="desk_place_gov">GOV-Kennung</string>

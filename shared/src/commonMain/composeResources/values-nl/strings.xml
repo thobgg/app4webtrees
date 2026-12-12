@@ -1538,6 +1538,8 @@
     <string name="desk_place_parent">Hoort bij</string>
     <string name="desk_place_children">Plaatsen hieronder</string>
     <string name="desk_place_events">Gebeurtenissen</string>
+    <string name="desk_place_events_below">%1$d hier · %2$d met de onderliggende plaatsen</string>
+    <string name="desk_place_with_below">met onderliggende plaatsen: %1$d</string>
     <string name="desk_place_record">Locatierecord</string>
     <string name="desk_place_no_record">geen – notities, GOV-code en coördinaten staan in een webtrees-locatierecord (_LOC).</string>
     <string name="desk_place_gov">GOV-code</string>
