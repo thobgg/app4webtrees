@@ -79,12 +79,12 @@ class EinfachFeld(val key: String, val tag: String, val record: String?, val art
         get() = datum != datumAlt || ort != ortAlt || wert != wertAlt || vornamen != vornamenAlt || familienname != familiennameAlt
 
     /** Stand vom Server uebernehmen; eigene, ungespeicherte Eingaben bleiben stehen. */
-    fun uebernehmen(f: FactJson?, anzahl: Int) {
+    fun uebernehmen(f: FactJson?, anzahl: Int, wertVorgabe: String? = null) {
         val warGeaendert = geaendert
         fact = f; weitere = (anzahl - 1).coerceAtLeast(0)
         val n = GedcomName.aus(f?.value.orEmpty())
         datumAlt = datumVorbelegen(f?.date); ortAlt = f?.place?.name.orEmpty()
-        wertAlt = if (art == FeldArt.Angabe) f?.value.orEmpty() else ""
+        wertAlt = wertVorgabe ?: if (art == FeldArt.Angabe) f?.value.orEmpty() else ""
         vornamenAlt = n.vornamen; familiennameAlt = n.familienname; zusatz = n.zusatz
         if (!warGeaendert) verwerfen()
     }
@@ -168,6 +168,7 @@ class EinfachFormular(val xref: String) {
         }
         val soll = buildList {
             add(Triple("NAME", null as String?, erstes("NAME")) to FeldArt.Name)
+            add(Triple("SEX", null, erstes("SEX")) to FeldArt.Angabe)
             add(Triple("BIRT", null, erstes("BIRT")) to FeldArt.Ereignis)
             add(Triple("CHR", null, erstes("CHR", "BAPM")) to FeldArt.Ereignis)
             add(Triple("RELI", null, erstes("RELI")) to FeldArt.Angabe)
@@ -183,7 +184,10 @@ class EinfachFormular(val xref: String) {
             val (key, record, gefunden) = t
             val (tag, liste) = gefunden
             val partner = record?.let { r -> detail.spouseFamilies.firstOrNull { it.xref == r }?.spouse?.name }
-            (alt[key]?.takeIf { it.tag == tag } ?: EinfachFeld(key, tag, record, art, partner)).also { it.uebernehmen(liste.firstOrNull(), liste.size) }
+            (alt[key]?.takeIf { it.tag == tag } ?: EinfachFeld(key, tag, record, art, partner)).also {
+                // Geschlecht: der Code (M, F, U) aus den Personendaten, nicht der uebersetzte Text des Ereignisses
+                it.uebernehmen(liste.firstOrNull(), liste.size, if (tag == "SEX") detail.person.sex.trim().uppercase().ifEmpty { "U" } else null)
+            }
         }
         // Eine Partnerschaft, die es nicht mehr gibt, aber noch Eingaben hat, bleibt stehen
         val verwaist = felder.filter { f -> f.geaendert && neu.none { it.key == f.key } }
@@ -268,6 +272,7 @@ fun UngespeichertDialog(viewModel: AppViewModel, onWeiter: () -> Unit, onAbbrech
 
 private fun titel(tag: String): StringResource = when (tag) {
     "NAME" -> Res.string.desk_ev_name
+    "SEX" -> Res.string.desk_chart_field_sex
     "BIRT" -> Res.string.desk_ev_birth
     "CHR", "BAPM" -> Res.string.desk_ev_baptism
     "RELI" -> Res.string.desk_ev_religion
@@ -298,14 +303,19 @@ fun EinfachDaten(formular: EinfachFormular, canEdit: Boolean, viewModel: AppView
                             if (f.geaendert) Text("●", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
                         if (!canEdit) {
-                            Text(listOf(f.vornamen, f.familienname, f.datum, f.ort, f.wert).filter(String::isNotBlank).joinToString("  ·  ").ifEmpty { "–" },
+                            Text(listOf(f.vornamen, f.familienname, f.datum, f.ort, if (f.tag == "SEX") de.bgghome.webtrees.nativ.ui.sexText(f.wert) else f.wert).filter(String::isNotBlank).joinToString("  ·  ").ifEmpty { "–" },
                                 Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodyMedium)
                         } else when (f.art) {
                             FeldArt.Name -> Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.weight(1f)) { Field(f.familienname, { f.familienname = it }, Res.string.field_family_name) }
                                 Box(Modifier.weight(1f)) { Field(f.vornamen, { f.vornamen = it }, Res.string.field_given) }
                             }
-                            FeldArt.Angabe -> Box(Modifier.weight(1f)) { Field(f.wert, { f.wert = it }, titel(f.tag)) }
+                            // Geschlecht als Auswahl; gespeichert wird gleich beim Klick
+                            FeldArt.Angabe -> if (f.tag == "SEX") Box(Modifier.weight(1f).padding(top = 10.dp)) {
+                                val codes = listOf("M", "F", "U")
+                                de.bgghome.webtrees.deskui.Umschalter(codes.map { de.bgghome.webtrees.nativ.ui.sexText(it) }, codes.indexOf(f.wert),
+                                    { i -> f.wert = codes[i]; formular.feldSpeichern(f, viewModel) })
+                            } else Box(Modifier.weight(1f)) { Field(f.wert, { f.wert = it }, titel(f.tag)) }
                             FeldArt.Ereignis -> Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(Modifier.width(230.dp)) {
                                     Field(f.datum, { f.datum = it; f.datumAlsText = false }, Res.string.fact_date)

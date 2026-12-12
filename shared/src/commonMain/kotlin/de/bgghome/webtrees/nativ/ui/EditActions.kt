@@ -39,8 +39,21 @@ fun AppViewModel.placeSuggestions(): PlaceSuggest? {
     return lookup
 }
 
+/**
+ * Ein neues Ereignis Tod meint denselben Tod wie die blosse Angabe "verstorben" (1 DEAT Y, ohne Datum und Ort): dann wird
+ * dieser Eintrag ergaenzt, statt einen zweiten anzulegen. Gibt es schon einen Tod mit Datum oder Ort, bleibt es beim neuen.
+ * Braucht den Rohwert des Ereignisses (API-Stufe 35); aeltere Server: unveraendert.
+ */
+internal fun todErgaenzen(request: FactRequest, facts: List<de.bgghome.webtrees.nativ.api.FactJson>): FactRequest {
+    if (request.factId != null || request.tag != "DEAT") return request
+    val tode = facts.filter { it.tag == "DEAT" }
+    val nurVerstorben = tode.singleOrNull()?.takeIf { it.gedcomValue?.trim()?.uppercase() == "Y" && it.date == null && it.place == null } ?: return request
+    return request.copy(factId = nurVerstorben.id)
+}
+
 fun AppViewModel.saveFact(request: FactRequest, record: String? = null) = write(Res.string.msg_saved) { tree, xref ->
-    client.saveFact(tree, record ?: xref, request)
+    val anfrage = if (record == null) todErgaenzen(request, uiState.value.detail?.takeIf { it.person.xref == xref }?.facts.orEmpty()) else request
+    client.saveFact(tree, record ?: xref, anfrage)
 }
 
 /**
@@ -60,10 +73,11 @@ fun AppViewModel.saveFactMitZitat(request: FactRequest, record: String?, zitat: 
         var meldung: String? = null
         try {
             val vorher = ereignisKennungen(tree.name, xref, ziel)
-            var wartet = client.saveFact(tree.name, ziel, request).pending
+            val anfrage = if (record == null) todErgaenzen(request, uiState.value.detail?.takeIf { it.person.xref == xref }?.facts.orEmpty()) else request
+            var wartet = client.saveFact(tree.name, ziel, anfrage).pending
             val nachher = ereignisKennungen(tree.name, xref, ziel)
             val neu = nachher - vorher
-            val id = neu.singleOrNull() ?: request.factId?.takeIf { neu.isEmpty() && it in nachher }
+            val id = neu.singleOrNull() ?: anfrage.factId?.takeIf { neu.isEmpty() && it in nachher }
             if (id == null) {
                 meldung = text(Res.string.fact_source_not_attached)
             } else {
