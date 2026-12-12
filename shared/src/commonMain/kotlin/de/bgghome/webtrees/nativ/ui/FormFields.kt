@@ -375,7 +375,9 @@ internal fun DeskGruppe(titel: String) {
     Text(titel, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
 }
 
-/** Datum am PC: Genauigkeit als Auswahl, darunter Tag, Monat, Jahr in einer Zeile und daneben, was gespeichert wird. */
+private const val DESK_GENAUIGKEIT = 130
+
+/** Datum am PC: Genauigkeit als Auswahl und Tag, Monat, Jahr in einer Zeile, darunter, was gespeichert wird. */
 @Composable
 private fun DeskDatum(state: DateInputState, label: StringResource, teile: DeskTeile) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -387,18 +389,23 @@ private fun DeskDatum(state: DateInputState, label: StringResource, teile: DeskT
                 }
             }
         } else {
-            DeskZeile(stringResource(Res.string.date_precision)) {
-                var open by remember { mutableStateOf(false) }
-                Box {
-                    teile.Auswahl(qualifierLabel(state.form.qualifier), { open = true }, Modifier.width(170.dp))
-                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                        DateQualifier.entries.forEach { q -> DropdownMenuItem(text = { Text(qualifierLabel(q)) }, onClick = { state.form = state.form.copy(qualifier = q); open = false }) }
+            // Genauigkeit und Datum in einer Zeile: so ist klar, wozu die Genauigkeit gehoert
+            DeskZeile(stringResource(label)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    var open by remember { mutableStateOf(false) }
+                    Box {
+                        teile.Auswahl(qualifierLabel(state.form.qualifier), { open = true }, Modifier.width(DESK_GENAUIGKEIT.dp))
+                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            DateQualifier.entries.forEach { q -> DropdownMenuItem(text = { Text(qualifierLabel(q)) }, onClick = { state.form = state.form.copy(qualifier = q); open = false }) }
+                        }
                     }
+                    DeskDatumTeil(state.form.first, teile) { state.form = state.form.copy(first = it) }
                 }
             }
-            DeskZeile(stringResource(label)) { DeskDatumTeil(state.form.first, teile) { state.form = state.form.copy(first = it) } }
             if (state.form.qualifier.zweiDaten)
-                DeskZeile(stringResource(if (state.form.qualifier == DateQualifier.FROM_TO) Res.string.date_to else Res.string.date_and)) { DeskDatumTeil(state.form.second, teile) { state.form = state.form.copy(second = it) } }
+                DeskZeile(stringResource(if (state.form.qualifier == DateQualifier.FROM_TO) Res.string.date_to else Res.string.date_and)) {
+                    Row { androidx.compose.foundation.layout.Spacer(Modifier.width((DESK_GENAUIGKEIT + 6).dp)); DeskDatumTeil(state.form.second, teile) { state.form = state.form.copy(second = it) } }
+                }
         }
         Row(Modifier.fillMaxWidth().padding(start = DESK_FELD_BESCHRIFTUNG.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
