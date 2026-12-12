@@ -363,7 +363,7 @@ private fun describe(part: DatePart): String {
 internal fun DeskZeile(label: String, oben: Boolean = false, inhalt: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = if (oben) Alignment.Top else Alignment.CenterVertically) {
         Text(label.trimEnd(':') + ":", Modifier.width(DESK_FELD_BESCHRIFTUNG.dp).padding(end = 8.dp, top = if (oben) 5.dp else 0.dp),
-            style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+            style = MaterialTheme.typography.bodyMedium, maxLines = 3)
         Box(Modifier.weight(1f)) { inhalt() }
     }
 }

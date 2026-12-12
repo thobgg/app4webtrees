@@ -1763,6 +1763,9 @@
     <string name="field_cremation_date">Crematiedatum</string>
     <string name="field_cremation_place">Crematieplaats</string>
     <string name="desk_link_existing">Bestaande persoon koppelen …</string>
+    <string name="desk_new_unlinked">Nieuwe persoon zonder koppeling …</string>
+    <string name="relative_title_unlinked">Nieuwe persoon zonder koppeling</string>
+    <string name="relative_unlinked_hint">De persoon is nog aan niemand gekoppeld. U vindt deze via Zoeken en koppelt deze later via Persoon › Bestaande persoon koppelen.</string>
     <string name="desk_link_title">Bestaande persoon aan %1$s koppelen</string>
     <string name="desk_link_who">Welke persoon?</string>
     <string name="desk_link_hint">De persoon blijft zoals hij is; alleen de koppeling ontstaat – als kind in de gekozen relatie, als partner een nieuw gezin, als vader of moeder het oudergezin.</string>

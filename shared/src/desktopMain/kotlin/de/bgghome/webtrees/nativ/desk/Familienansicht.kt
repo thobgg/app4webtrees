@@ -239,6 +239,18 @@ private fun Familie(
     val quer = rememberScrollState()
     val farben = MaterialTheme.colorScheme
     val kinder = familie?.children.orEmpty()
+    // Fehlt in einer bestehenden Familie ein Elternteil, laesst er sich ueber ein Kind ergaenzen, dessen erste Herkunftsfamilie
+    // diese Familie ist - so kommt er in dieselbe Familie und es entsteht keine zweite.
+    val fehlend by androidx.compose.runtime.produceState<Pair<String, String>?>(null, familie?.xref, familie?.husband?.xref, familie?.wife?.xref, kinder.map { it.xref }, canEdit) {
+        value = null
+        val f = familie ?: return@produceState
+        val baum = state.tree?.name ?: return@produceState
+        if (!canEdit || (f.husband != null) == (f.wife != null)) return@produceState
+        for (k in kinder.filter { !it.isPrivate }.take(3)) {
+            val d = runCatching { viewModel.client.individual(baum, k.xref) }.getOrNull() ?: continue
+            if (d.canEdit && d.parentFamilies.firstOrNull()?.xref == f.xref) { value = k.xref to (if (f.husband == null) "father" else "mother"); break }
+        }
+    }
 
     // Zoom: null = einpassen (Inhalt fuellt die Fensterhoehe, hoechstens 1,8-fach), sonst vom Benutzer per Strg+Mausrad
     var zoomWahl by remember { mutableStateOf<Float?>(null) }
@@ -367,7 +379,7 @@ private fun Familie(
             }
 
             // ── Band 2, das Paar: zwei gleich grosse Karten, dazwischen das Heiratszeichen ──
-            PaarReihe(seite, mitte, mann, frau, unbekannterPartner("F"), unbekannterPartner("M"), karte, if (familie == null) p.xref else null, ::geschwisterVon) {
+            PaarReihe(seite, mitte, mann, frau, unbekannterPartner("F"), unbekannterPartner("M"), karte, if (familie == null) p.xref else null, ::geschwisterVon, fehlend) {
                 if (familie != null) {
                     val rund = farben.primary; val flaeche = farben.surface
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -621,14 +633,14 @@ private fun LeereKarte(hoehe: Dp?, leer: String, a: KartenAktionen, ergaenzenFue
  */
 @Composable
 private fun PaarReihe(seite: Dp, mitte: Dp, links: Person?, rechts: Person?, leerLinks: String, leerRechts: String, a: KartenAktionen, ergaenzenFuer: String?,
-    geschwister: (Person) -> List<Pair<Person, Boolean>>, zeichen: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    geschwister: (Person) -> List<Pair<Person, Boolean>>, fehlend: Pair<String, String>?, zeichen: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val teile = listOf(links to leerLinks, rechts to leerRechts).flatMap { (person, leer) ->
         listOf<@Composable () -> Unit>(
             { Box(propagateMinConstraints = true) {
                 // Ohne Partnerschaft: ein kleiner Platzhalter oben statt einer leeren Karte in voller Groesse
                 if (person == null && ergaenzenFuer != null) Box(contentAlignment = Alignment.TopStart) {
                     LeereKarte(96.dp, stringResource(Res.string.desk_partner_none), a, ergaenzenFuer, "spouse", knopfText = stringResource(Res.string.desk_partner_add))
-                } else if (person == null) LeereKarte(null, leer, a, ergaenzenFuer, "spouse") else PaarGrund(person, a)
+                } else if (person == null) LeereKarte(null, leer, a, fehlend?.first, fehlend?.second) else PaarGrund(person, a)
             } },
             { Box(propagateMinConstraints = true) { if (person != null) PaarInhalt(person, a, if (person.isPrivate) emptyList() else geschwister(person)) } },
             { Box(propagateMinConstraints = true) { if (person != null && !person.isPrivate) PaarKnoepfe(person, a) } },

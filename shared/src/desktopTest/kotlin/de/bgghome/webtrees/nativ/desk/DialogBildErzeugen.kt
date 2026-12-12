@@ -74,6 +74,36 @@ class DialogBildErzeugen {
         }
     }
 
+    /** "Verwandte hinzufuegen" fuer einen Partner und "Neue Person ohne Verbindung". WT_DIALOGBILD wie oben, WT_SPRACHE=fr. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun partnerUndOhneVerbindung() {
+        val ziel = System.getenv("WT_DIALOGBILD")?.let(::File) ?: return
+        ziel.mkdirs()
+        System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)); de.bgghome.webtrees.nativ.Sprache.setzen(it) }
+        val mann = de.bgghome.webtrees.nativ.api.Person(xref = "I1", name = "Hector DUPOND", sortName = "DUPOND, Hector", sex = "M")
+        val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
+        for (b in bausaetze) {
+            if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
+            de.bgghome.webtrees.nativ.ui.WeitereAngaben.offen = true
+            for ((name, inhalt) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
+                "partner" to { de.bgghome.webtrees.nativ.ui.RelativeDialog(de.bgghome.webtrees.nativ.ui.RelativeTarget(mann, listOf("child", "spouse", "mother")), null, onDismiss = {}, onSave = {}, initialRelation = "spouse", weitereAngaben = true, spitzname = true) },
+                "ohne-verbindung" to { de.bgghome.webtrees.nativ.ui.RelativeDialog(de.bgghome.webtrees.nativ.ui.RelativeTarget(de.bgghome.webtrees.nativ.api.Person(xref = ""), listOf("none")), null, onDismiss = {}, onSave = {}, weitereAngaben = true, spitzname = true) },
+            )) {
+                ImageComposeScene(width = 700, height = 980, density = Density(1f)) {
+                    DeskTheme {
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                        inhalt()
+                    }
+                }.use { scene ->
+                    scene.render(); (1..20).forEach { scene.render(it * 50_000_000L) }
+                    File(ziel, "dialog-$name" + (if (b.isEmpty()) "" else "-$b") + ".png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                }
+            }
+            de.bgghome.webtrees.nativ.ui.WeitereAngaben.offen = false
+        }
+    }
+
     /** Die Dialoge "Weiterer Name" (mit Art des Namens) und "Tod" (mit Todesursache und Alter). WT_DIALOGBILD wie oben. */
     @OptIn(ExperimentalComposeUiApi::class)
     @Test

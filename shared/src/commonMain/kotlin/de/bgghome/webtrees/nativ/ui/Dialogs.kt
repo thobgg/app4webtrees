@@ -406,7 +406,9 @@ fun RelativeDialog(
     spitzname: Boolean = false,
 ) {
     val person = target.person
-    val ownSurname = person.sortName.substringBefore(',', "").trim()
+    // Neue Person ohne Verbindung: keine Bezugsperson, keine Beziehung zur Wahl
+    val frei = target.relations == listOf("none")
+    val ownSurname = if (frei) "" else person.sortName.substringBefore(',', "").trim()
 
     var relation by remember { mutableStateOf(initialRelation?.takeIf { it in target.relations } ?: target.relations.first()) }
     var family by remember { mutableStateOf(target.families.firstOrNull { it.first == initialFamily }?.first ?: target.families.firstOrNull()?.first) }
@@ -415,7 +417,9 @@ fun RelativeDialog(
     var surname by remember(relation) {
         mutableStateOf(if (relation == "father" || (relation == "child" && person.sex != "F")) ownSurname else "")
     }
-    var sex by remember { mutableStateOf(initialSex ?: "U") }
+    // Ohne eigene Wahl: der Partner hat meist das andere Geschlecht; die Wahl bleibt frei.
+    var sexWahl by remember { mutableStateOf(initialSex) }
+    val sex = sexWahl ?: when { relation != "spouse" -> "U"; person.sex == "M" -> "F"; person.sex == "F" -> "M"; else -> "U" }
     // Gibt es die Person vielleicht schon? Nach kurzer Pause beim Tippen suchen (gleicher Vor- und Nachname).
     var dubletten by remember { mutableStateOf(emptyList<Person>()) }
     if (suche != null) LaunchedEffect(given, surname) {
@@ -448,12 +452,14 @@ fun RelativeDialog(
         title = {
             val only = target.relations.singleOrNull()
             Text(
-                if (only != null) stringResource(Res.string.relative_title_single, relationLabel(only), person.name)
+                if (frei) stringResource(Res.string.relative_title_unlinked)
+                else if (only != null) stringResource(Res.string.relative_title_single, relationLabel(only), person.name)
                 else stringResource(Res.string.relative_title, person.name)
             )
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (frei) Text(stringResource(Res.string.relative_unlinked_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (target.relations.size > 1) ChipRow(target.relations.map { it to relationLabel(it) }, relation) { relation = it }
 
                 // Kind bei mehreren Partnerschaften: aus welcher Verbindung?
@@ -465,6 +471,7 @@ fun RelativeDialog(
 
                 Field(given, { given = it }, Res.string.field_given)
                 Field(surname, { surname = it }, Res.string.field_surname)
+                if (weitereAngaben && spitzname) Field(nickname, { nickname = it }, Res.string.name_part_nickname)
                 if (dubletten.isNotEmpty()) {
                     Text(stringResource(Res.string.relative_exists), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
                     dubletten.forEach { d ->
@@ -482,7 +489,7 @@ fun RelativeDialog(
                         "F" to stringResource(Res.string.sex_female),
                         "U" to stringResource(Res.string.sex_unknown),
                     )
-                    ChipRow(sexes, sex) { sex = it }
+                    ChipRow(sexes, sex) { sexWahl = it }
                 }
 
                 DateInput(birthDate, Res.string.field_birth_date)
@@ -505,7 +512,6 @@ fun RelativeDialog(
                         Text((if (WeitereAngaben.offen) "▾ " else "▸ ") + stringResource(Res.string.relative_more))
                     }
                     if (WeitereAngaben.offen) {
-                        if (spitzname) Field(nickname, { nickname = it }, Res.string.name_part_nickname)
                         DateInput(baptismDate, Res.string.field_baptism_date)
                         PlaceField(baptismPlace, { baptismPlace = it }, Res.string.field_baptism_place, suggestPlaces)
                         Field(occupation, { occupation = it }, Res.string.desk_ev_occupation)
@@ -527,7 +533,7 @@ fun RelativeDialog(
                     onSave(
                         AddIndividualRequest(
                             relation = relation,
-                            relativeTo = person.xref,
+                            relativeTo = person.xref.takeIf { !frei },
                             family = family.takeIf { relation == "child" },
                             given = given.trim(),
                             surname = surname.trim(),

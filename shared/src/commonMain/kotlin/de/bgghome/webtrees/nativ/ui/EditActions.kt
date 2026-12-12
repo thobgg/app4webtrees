@@ -278,6 +278,25 @@ fun AppViewModel.addRelative(request: AddIndividualRequest) = write(Res.string.m
     client.addIndividual(tree, request)
 }
 
+/** Neue Person ohne Verbindung zu anderen; danach ist sie gewaehlt, damit man gleich weiterarbeiten kann. */
+fun AppViewModel.addUnlinked(request: AddIndividualRequest) {
+    val tree = uiState.value.tree ?: return
+    uiState.update { it.copy(busy = true) }
+    viewModelScope.launch {
+        try {
+            val result = client.addIndividual(tree.name, request.copy(relation = "none", relativeTo = null, family = null))
+            val done = text(Res.string.msg_person_created)
+            uiState.update { it.copy(busy = false, message = if (result.pending) text(Res.string.msg_pending, done) else done) }
+            if (result.xref.isNotBlank() && !result.pending) setRoot(result.xref)
+            loadPeople(reset = true)
+            loadPending()
+        } catch (e: Exception) {
+            uiState.update { it.copy(busy = false) }
+            fail(e)
+        }
+    }
+}
+
 internal fun AppViewModel.write(done: StringResource, action: suspend (tree: String, xref: String) -> WriteResult) {
     val tree = uiState.value.tree ?: return
     val xref = uiState.value.selected ?: return

@@ -1782,6 +1782,9 @@
     <string name="field_cremation_date">Datum der Einäscherung</string>
     <string name="field_cremation_place">Ort der Einäscherung</string>
     <string name="desk_link_existing">Vorhandene Person anfügen …</string>
+    <string name="desk_new_unlinked">Neue Person ohne Verbindung …</string>
+    <string name="relative_title_unlinked">Neue Person ohne Verbindung</string>
+    <string name="relative_unlinked_hint">Die Person hängt zunächst an niemandem. Du findest sie über die Suche und verknüpfst sie später über Person › Vorhandene Person anfügen.</string>
     <string name="desk_link_title">Vorhandene Person an %1$s anfügen</string>
     <string name="desk_link_who">Welche Person?</string>
     <string name="desk_link_hint">Die Person bleibt, wie sie ist; es entsteht nur die Verknüpfung – als Kind in die gewählte Partnerschaft, als Partner eine neue Familie, als Vater oder Mutter die Elternfamilie.</string>

@@ -1787,6 +1787,9 @@
     <string name="field_cremation_date">Date of cremation</string>
     <string name="field_cremation_place">Place of cremation</string>
     <string name="desk_link_existing">Link existing person …</string>
+    <string name="desk_new_unlinked">New person without link …</string>
+    <string name="relative_title_unlinked">New person without link</string>
+    <string name="relative_unlinked_hint">The person is not linked to anyone yet. You find it with the search and link it later with Person › Link existing person.</string>
     <string name="desk_link_title">Link an existing person to %1$s</string>
     <string name="desk_link_who">Which person?</string>
     <string name="desk_link_hint">The person stays as they are; only the link is created – as a child into the chosen partnership, as a spouse a new family, as father or mother the parent family.</string>

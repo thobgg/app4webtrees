@@ -417,6 +417,15 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                     },
                 )
             } }
+            // Neue Person ohne Verbindung (Menue Person): derselbe Dialog ohne Bezugsperson
+            if (NeuePerson.offen && state.tree?.canEdit == true) RelativeDialog(
+                target = RelativeTarget(de.bgghome.webtrees.nativ.api.Person(xref = ""), listOf("none")),
+                suggestPlaces = viewModel.placeSuggestions(),
+                onDismiss = { NeuePerson.offen = false },
+                onSave = { NeuePerson.offen = false; viewModel.addUnlinked(it) },
+                weitereAngaben = true,
+                spitzname = state.info.hat(de.bgghome.webtrees.nativ.api.API_NICKNAME_ADD),
+            )
             // Keine Anfrage mehr offen: Herkunft vergessen, damit die naechste aus dem Hauptfenster dort erscheint
             androidx.compose.runtime.LaunchedEffect(state.addRelativeFor) { if (state.addRelativeFor == null) Verwandtenwahl.imBlatt = false }
             // Aus dem Personenblatt angefragt: Dialog im Blatt, sonst im Hauptfenster (er laege sonst verdeckt dahinter)
@@ -471,6 +480,11 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
 }
 
 // ── Menueleiste ──────────────────────────────────────────────────────
+
+/** Ob der Dialog "Neue Person ohne Verbindung" offen ist. */
+internal object NeuePerson {
+    var offen by mutableStateOf(false)
+}
 
 @Composable
 private fun FrameWindowScope.DeskMenuBar(
@@ -555,6 +569,7 @@ private fun FrameWindowScope.DeskMenuBar(
                 Item(stringResource(Res.string.action_add_relative), enabled = selected?.canEdit == true,
                     shortcut = KeyShortcut(Key.N, ctrl = true), onClick = { selected?.let { viewModel.requestAddRelative(it.person.xref) } })
                 Item(stringResource(Res.string.desk_link_existing), enabled = selected?.canEdit == true, onClick = { selected?.let { Anfuegewahl.person = it.person } })
+                Item(stringResource(Res.string.desk_new_unlinked), enabled = state.tree?.canEdit == true, onClick = { NeuePerson.offen = true })
                 onAufgabeNeu?.let { f -> Item(stringResource(Res.string.desk_task_add_menu), enabled = selected != null, onClick = { selected?.let { f(AufgabeZiel(it.person.xref, it.person.name)) } }) }
                 Item(stringResource(Res.string.action_delete_person), enabled = selected?.canEdit == true,
                     onClick = { selected?.let { Loeschwahl.person = it.person.xref to it.person.name } })

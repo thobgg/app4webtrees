@@ -1782,6 +1782,9 @@
     <string name="field_cremation_date">Date de crémation</string>
     <string name="field_cremation_place">Lieu de crémation</string>
     <string name="desk_link_existing">Rattacher une personne existante …</string>
+    <string name="desk_new_unlinked">Nouvelle personne sans lien …</string>
+    <string name="relative_title_unlinked">Nouvelle personne sans lien</string>
+    <string name="relative_unlinked_hint">La personne n’est encore rattachée à personne. Vous la retrouvez par la recherche et la rattachez plus tard par Personne › Rattacher une personne existante.</string>
     <string name="desk_link_title">Rattacher une personne existante à %1$s</string>
     <string name="desk_link_who">Quelle personne ?</string>
     <string name="desk_link_hint">La personne reste telle quelle ; seul le lien est créé – comme enfant dans l’union choisie, comme conjoint une nouvelle famille, comme père ou mère la famille des parents.</string>

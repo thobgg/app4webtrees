@@ -1782,6 +1782,9 @@
     <string name="field_cremation_date">Fecha de cremación</string>
     <string name="field_cremation_place">Lugar de cremación</string>
     <string name="desk_link_existing">Vincular persona existente …</string>
+    <string name="desk_new_unlinked">Nueva persona sin vínculo …</string>
+    <string name="relative_title_unlinked">Nueva persona sin vínculo</string>
+    <string name="relative_unlinked_hint">La persona aún no está vinculada a nadie. La encuentra con la búsqueda y la vincula más tarde con Persona › Vincular persona existente.</string>
     <string name="desk_link_title">Vincular una persona existente a %1$s</string>
     <string name="desk_link_who">¿Qué persona?</string>
     <string name="desk_link_hint">La persona se queda como está; solo se crea el vínculo – como hijo en la unión elegida, como cónyuge una nueva familia, como padre o madre la familia de los padres.</string>
