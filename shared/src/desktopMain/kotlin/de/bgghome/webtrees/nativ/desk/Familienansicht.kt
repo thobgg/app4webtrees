@@ -13,6 +13,7 @@ import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -393,10 +394,20 @@ private fun Familie(
                 }
             }
 
-            // ── Trauzeugen der Heiraten (ab API-Stufe 19), verlinkte anklickbar ──
-            val mitZeugen = familie?.facts?.filter { it.tag == "MARR" && it.hatPaten }.orEmpty()
-            if (mitZeugen.isNotEmpty()) Box(Modifier.fillMaxWidth().mittelLinie()) {
-                Column(Modifier.width(seite)) { mitZeugen.forEach { h -> PatenZeilen(h, onPerson = viewModel::select, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) } }
+            // ── Die Heiraten unter dem Heiratszeichen: Art, Datum und Ort, darunter ihre Trauzeugen (verlinkte anklickbar) ──
+            val heiraten = familie?.facts?.filter { it.tag == "MARR" }.orEmpty()
+            val kurz = if (heiraten.isEmpty()) listOf(familie?.marriage?.date?.text.orEmpty(), Ortsanzeige.text(familie?.marriage?.place?.name)).filter(String::isNotBlank).joinToString(", ") else ""
+            if (heiraten.isNotEmpty() || kurz.isNotBlank()) Box(Modifier.fillMaxWidth().mittelLinie(), contentAlignment = Alignment.TopCenter) {
+                val grund = treeColors.canvas ?: MaterialTheme.colorScheme.background
+                Column(Modifier.padding(top = 4.dp).widthIn(max = seite).background(grund).padding(horizontal = 10.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val stil = MaterialTheme.typography.bodySmall
+                    if (heiraten.isEmpty()) Text(stringResource(Res.string.desk_family_status_married) + ": " + kurz, style = stil, color = farben.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    heiraten.forEach { h ->
+                        Text(faktLabelMitArt(h) + ": " + listOf(h.date?.text.orEmpty(), Ortsanzeige.text(h.place?.name)).filter(String::isNotBlank).joinToString(", ").ifBlank { "–" },
+                            style = stil, color = farben.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (h.hatPaten) PatenZeilen(h, onPerson = viewModel::select)
+                    }
+                }
             }
 
             // ── Band 3, Kinder: links die Zahl, rechts Kind hinzufuegen, darunter die Kaesten in Reihen zu hoechstens vier ──
