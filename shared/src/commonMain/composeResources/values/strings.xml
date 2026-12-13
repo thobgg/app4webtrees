@@ -1211,6 +1211,9 @@
     <string name="vbild_add_start">Add as further start person</string>
     <string name="vbild_remove_start">Remove as start person</string>
     <string name="vbild_output">Output</string>
+    <string name="vbild_side_lines">Side lines (uncles, aunts, cousins)</string>
+    <string name="vbild_stop">Stop here</string>
+    <string name="vbild_unstop">Continue here</string>
     <string name="desk_ofb_empty">No families for this place. The place filter matches the beginning of the first place part.</string>
     <string name="desk_family_parents_of">Parents of %1$s</string>
     <plurals name="desk_family_children">

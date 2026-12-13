@@ -62,6 +62,8 @@ Au-dessus du schéma, vous réglez l'étendue : **Ascendants** et **Descendants*
 
 Les autres mariages des ascendants montrent aussi les enfants de ces mariages, pour les beaux-parents le mariage seul. Le programme interroge pour cela chaque ascendant séparément ; avec beaucoup de générations, le dessin prend plus de temps.
 
+Les **lignes collatérales** (sous Options, à partir de deux générations d'ascendants) montrent les descendants des grands-parents et des ascendants plus anciens jusqu'à la génération de la personne de départ : oncles et tantes avec leurs conjoints, cousins et cousines. Si le schéma devient trop grand, **Arrêter ici** dans le menu du bouton droit coupe une branche : la personne reste, avec trois points après le nom, et tout ce qui n'est accessible que par elle disparaît. **Continuer ici** le fait revenir.
+
 La disposition est calculée par le programme Graphviz fourni (Eclipse Public License 2.0) ; sans lui, la disposition n'apparaît pas dans le menu.
 
 ## Sources

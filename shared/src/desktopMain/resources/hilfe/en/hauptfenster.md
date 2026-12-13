@@ -62,6 +62,8 @@ Above the diagram you set the scope: **Ancestors** and **Descendants** in genera
 
 The further marriages of ancestors also show the children of those marriages, for step-parents the marriage alone. For this the program queries every ancestor separately; with many generations drawing takes correspondingly longer.
 
+The **side lines** (under Options, from two generations of ancestors) show the descendants of the grandparents and older ancestors down to the generation of the start person: uncles and aunts with their partners, and cousins. If the diagram gets too large, **Stop here** in the right mouse button menu cuts off a branch: the person stays, with three dots after the name, and everything that can only be reached through them is dropped. **Continue here** brings it back.
+
 The arrangement is computed by the bundled program Graphviz (Eclipse Public License 2.0); without it the layout is not in the menu.
 
 ## Sources

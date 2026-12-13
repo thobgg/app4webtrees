@@ -16,8 +16,10 @@ data class VbildWahl(
     val weitereEhen: Boolean = false,
     /** Zeit von oben nach unten statt von links nach rechts. */
     val hochkant: Boolean = false,
+    /** Die Nachkommen der Vorfahren bis zur Generation der Startperson: Onkel und Tanten mit Partnern, Cousins und Cousinen; je Vorfahr eine Abfrage. */
+    val seitenlinien: Boolean = false,
 ) {
-    fun sichern() = DeskLayout.prefs.putString("vbild_wahl", "$ahnen;$nachkommen;$geschwister;$eckig;$weitereEhen;$hochkant")
+    fun sichern() = DeskLayout.prefs.putString("vbild_wahl", "$ahnen;$nachkommen;$geschwister;$eckig;$weitereEhen;$hochkant;$seitenlinien")
 
     companion object {
         const val MAX_AHNEN = 6
@@ -34,6 +36,7 @@ data class VbildWahl(
                 eckig = t.getOrNull(3)?.toBooleanStrictOrNull() ?: false,
                 weitereEhen = t.getOrNull(4)?.toBooleanStrictOrNull() ?: false,
                 hochkant = t.getOrNull(5)?.toBooleanStrictOrNull() ?: false,
+                seitenlinien = t.getOrNull(6)?.toBooleanStrictOrNull() ?: false,
             )
         }
     }
@@ -43,10 +46,29 @@ data class VbildWahl(
 class VbildEhe(val id: String, val xref: String?, val partner: MutableList<String>, var heirat: EventJson?, val kinder: MutableList<String>)
 
 /** Personen und Ehen des Bilds, noch ohne Platz. */
-class VbildGraph(val mitte: String, val personen: Map<String, Person>, val ehen: List<VbildEhe>)
+class VbildGraph(val mitte: String, val personen: Map<String, Person>, val ehen: List<VbildEhe>) {
+    /**
+     * Das Bild ohne das, was nur ueber die Personen in [enden] zu erreichen ist: von den Startpersonen aus wird ueber
+     * Ehen und Kinder weitergegangen, an einer solchen Person aber nicht ueber sie hinaus. Sie selbst bleibt stehen.
+     */
+    fun gekappt(starts: List<String>, enden: Set<String>): VbildGraph {
+        if (enden.isEmpty()) return this
+        val beiPerson = HashMap<String, MutableList<VbildEhe>>()
+        for (e in ehen) for (x in e.partner + e.kinder) beiPerson.getOrPut(x) { ArrayList() } += e
+        val gesehen = LinkedHashSet<String>(); val behalten = HashSet<VbildEhe>()
+        val offen = ArrayDeque(starts.filter { it in personen })
+        gesehen += offen
+        while (offen.isNotEmpty()) {
+            val x = offen.removeFirst()
+            if (x in enden && x !in starts) continue
+            for (e in beiPerson[x].orEmpty()) if (behalten.add(e)) for (y in e.partner + e.kinder) if (gesehen.add(y)) offen += y
+        }
+        return VbildGraph(mitte, personen.filterKeys { it in gesehen }, ehen.filter { it in behalten })
+    }
+}
 
 /** Was ein Bild ausmacht: die Mittelperson, weitere Startpersonen mit demselben Umfang, und der Umfang selbst. */
-data class VbildAuftrag(val mitte: String, val weitere: List<String>, val wahl: VbildWahl) {
+data class VbildAuftrag(val mitte: String, val weitere: List<String>, val wahl: VbildWahl, val enden: Set<String> = emptySet()) {
     val starts: List<String> get() = (listOf(mitte) + weitere).distinct()
 }
 

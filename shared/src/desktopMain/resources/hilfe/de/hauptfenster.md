@@ -62,6 +62,8 @@ Mit **Person dazu** kommt die gerade gewählte Person als weitere Startperson in
 
 Die weiteren Ehen der Vorfahren zeigen auch die Kinder aus diesen Ehen, bei Stiefeltern die Ehe allein. Dafür fragt das Programm jeden Vorfahren einzeln ab; bei vielen Generationen dauert das Zeichnen entsprechend länger.
 
+Die **Seitenlinien** (unter Optionen, ab zwei Generationen Vorfahren) zeigen die Nachkommen der Großeltern und älteren Vorfahren bis zur Generation der Startperson: Onkel und Tanten mit ihren Partnern, Cousins und Cousinen. Wird das Bild zu groß, schneidet **Hier nicht weiter** im Menü der rechten Maustaste einen Zweig ab: die Person bleibt stehen, mit drei Punkten hinter dem Namen, alles, was nur über sie zu erreichen ist, fällt weg. **Hier wieder weiter** holt es zurück.
+
 Die Anordnung rechnet das mitgelieferte Programm Graphviz (Eclipse Public License 2.0); fehlt es, steht der Aufbau nicht im Menü.
 
 ## Quellen

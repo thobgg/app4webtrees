@@ -1195,6 +1195,9 @@
     <string name="vbild_add_start">Als extra startpersoon toevoegen</string>
     <string name="vbild_remove_start">Als startpersoon verwijderen</string>
     <string name="vbild_output">Uitvoer</string>
+    <string name="vbild_side_lines">Zijlijnen (ooms, tantes, neven en nichten)</string>
+    <string name="vbild_stop">Hier niet verder</string>
+    <string name="vbild_unstop">Hier weer verder</string>
     <string name="desk_ofb_empty">Geen families voor deze plaats. Het plaatsfilter vergelijkt het begin van het eerste plaatsdeel.</string>
     <string name="desk_family_parents_of">Ouders van %1$s</string>
     <plurals name="desk_family_children">

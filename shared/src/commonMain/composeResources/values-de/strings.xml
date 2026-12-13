@@ -1206,6 +1206,9 @@
     <string name="vbild_add_start">Als weitere Startperson dazunehmen</string>
     <string name="vbild_remove_start">Als Startperson entfernen</string>
     <string name="vbild_output">Ausgabe</string>
+    <string name="vbild_side_lines">Seitenlinien (Onkel, Tanten, Cousins)</string>
+    <string name="vbild_stop">Hier nicht weiter</string>
+    <string name="vbild_unstop">Hier wieder weiter</string>
     <string name="desk_ofb_empty">Keine Familien für diesen Ort. Der Ortsfilter vergleicht den Wortanfang des ersten Ortsteils.</string>
     <string name="desk_family_parents_of">Eltern von %1$s</string>
     <plurals name="desk_family_children">

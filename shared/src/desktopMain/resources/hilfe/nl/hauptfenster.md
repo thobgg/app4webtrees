@@ -62,6 +62,8 @@ Met **Persoon erbij** komt de geselecteerde persoon als extra startpersoon in he
 
 De verdere huwelijken van voorouders tonen ook de kinderen uit die huwelijken, bij stiefouders alleen het huwelijk. Daarvoor vraagt het programma elke voorouder afzonderlijk op; bij veel generaties duurt het tekenen overeenkomstig langer.
 
+De **zijlijnen** (onder Opties, vanaf twee generaties voorouders) tonen de nakomelingen van de grootouders en oudere voorouders tot aan de generatie van de startpersoon: ooms en tantes met hun partners, neven en nichten. Wordt het diagram te groot, dan snijdt **Hier niet verder** in het menu van de rechtermuisknop een tak af: de persoon blijft staan, met drie puntjes achter de naam, en alles wat alleen via deze persoon bereikbaar is, vervalt. **Hier weer verder** haalt het terug.
+
 De rangschikking wordt berekend door het meegeleverde programma Graphviz (Eclipse Public License 2.0); ontbreekt het, dan staat de indeling niet in het menu.
 
 ## Bronnen

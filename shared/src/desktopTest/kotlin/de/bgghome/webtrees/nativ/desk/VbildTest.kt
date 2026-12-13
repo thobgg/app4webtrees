@@ -109,6 +109,21 @@ class VbildTest {
     }
 
     @Test
+    fun hierNichtWeiterSchneidetNurAbWasDahinterLiegt() {
+        val g = graph()
+        // An der Schwester G enden: ihr Mann X faellt weg, sie selbst bleibt
+        val ohne = g.gekappt(listOf("K"), setOf("G"))
+        assertEquals(g.personen.keys - "X", ohne.personen.keys)
+        assertEquals(3, ohne.ehen.size)
+        // Am Vater V enden: seine zweite Frau S und deren Kind H fallen weg, die Ehe der Eltern bleibt ueber die Mittelperson
+        val ohneVater = g.gekappt(listOf("K"), setOf("V"))
+        assertEquals(g.personen.keys - setOf("S", "H"), ohneVater.personen.keys)
+        // Eine Startperson ist nie ein Ende
+        assertEquals(g.personen.keys, g.gekappt(listOf("K"), setOf("K")).personen.keys)
+        assertEquals(VbildWahl(seitenlinien = true), VbildWahl.lesen("2;2;true;false;false;false;true"))
+    }
+
+    @Test
     fun weitereEhenAeltererVorfahrenOhneEhenDerKinder() {
         val s = VbildSammler("K")
         // Grossvater O mit zweiter Frau Z und Kind T, T selbst verheiratet mit U

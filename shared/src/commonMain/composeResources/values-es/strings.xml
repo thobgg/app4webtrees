@@ -1206,6 +1206,9 @@
     <string name="vbild_add_start">Añadir como otra persona de partida</string>
     <string name="vbild_remove_start">Quitar como persona de partida</string>
     <string name="vbild_output">Salida</string>
+    <string name="vbild_side_lines">Líneas colaterales (tíos, tías, primos)</string>
+    <string name="vbild_stop">No seguir aquí</string>
+    <string name="vbild_unstop">Seguir aquí</string>
     <string name="desk_ofb_empty">No hay familias para este lugar. El filtro compara el inicio de la primera parte del nombre.</string>
     <string name="desk_family_parents_of">Padres de %1$s</string>
     <plurals name="desk_family_children">

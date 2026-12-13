@@ -62,6 +62,8 @@ Con **Añadir persona**, la persona seleccionada entra en el mismo diagrama como
 
 Los otros matrimonios de los antepasados muestran también los hijos de esos matrimonios, en los padrastros solo el matrimonio. Para ello el programa consulta cada antepasado por separado; con muchas generaciones el dibujo tarda más.
 
+Las **líneas colaterales** (en Opciones, a partir de dos generaciones de antepasados) muestran los descendientes de los abuelos y de los antepasados más antiguos hasta la generación de la persona de partida: tíos y tías con sus parejas, primos y primas. Si el diagrama se hace demasiado grande, **No seguir aquí** en el menú del botón derecho corta una rama: la persona permanece, con tres puntos tras el nombre, y desaparece todo lo que solo se alcanza a través de ella. **Seguir aquí** lo recupera.
+
 La disposición la calcula el programa Graphviz incluido (Eclipse Public License 2.0); sin él, la disposición no aparece en el menú.
 
 ## Fuentes
