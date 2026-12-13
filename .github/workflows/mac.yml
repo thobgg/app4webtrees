@@ -14,8 +14,8 @@ permissions:
 
 jobs:
   dmg:
-    # Releases mit Tag gedaudit-* gehoeren dem gedaudit-Repo, wtwin7-* (eingestellte Variante) nicht hierher
-    if: github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'gedaudit-') && !startsWith(github.event.release.tag_name, 'wtwin7-'))
+    # Releases mit Tag gedaudit-* gehoeren dem gedaudit-Repo, wtwin7-* (eingestellte Variante), graphviz-*/php-* (Bausteine) nicht hierher
+    if: github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'gedaudit-') && !startsWith(github.event.release.tag_name, 'wtwin7-') && !startsWith(github.event.release.tag_name, 'graphviz-') && !startsWith(github.event.release.tag_name, 'php-'))
     strategy:
       fail-fast: false
       matrix:
