@@ -211,8 +211,7 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
         val tree = state.tree ?: return@produceState
         value = withContext(Dispatchers.IO) {
             runCatching {
-                val b = BaumSpeicher.holen(viewModel.client, tree.name, Int.MAX_VALUE / 64) { a, n -> fortschritt = a to n }
-                    ?: throw IllegalStateException(Texte.t(Res.string.desk_list_needs_export))
+                val b = BaumSpeicher.ganz(viewModel.client, tree.name) { a, n -> fortschritt = a to n }
                 tabellenZeilen(b)
             }
         }

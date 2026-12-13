@@ -411,6 +411,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                     // Dublettenwarnung: gleichnamige Personen anzeigen und statt neu anzulegen anfuegen
                     suche = { q -> state.tree?.let { t -> runCatching { viewModel.client.individuals(t.name, q, 1).data }.getOrNull() }.orEmpty() },
                     weitereAngaben = true,
+                    geschlechtVorschlag = { vn -> GeschlechtVorschlag.fuer(state.tree?.name, vn) },
                     spitzname = state.info.hat(de.bgghome.webtrees.nativ.api.API_NICKNAME_ADD),
                     onLink = { p, rel, fam ->
                         Verwandtenwahl.leeren(); viewModel.addRelativeHandled()
@@ -426,7 +427,12 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                 onSave = { NeuePerson.offen = false; viewModel.addUnlinked(it) },
                 weitereAngaben = true,
                 spitzname = state.info.hat(de.bgghome.webtrees.nativ.api.API_NICKNAME_ADD),
+                geschlechtVorschlag = { vn -> GeschlechtVorschlag.fuer(state.tree?.name, vn) },
             )
+            // Vornamen des Baums zaehlen, sobald eine Person angelegt werden soll (Geschlecht vorschlagen)
+            if (state.tree?.canEdit == true && (NeuePerson.offen || state.addRelativeFor != null)) androidx.compose.runtime.LaunchedEffect(state.tree?.name) {
+                state.tree?.name?.let { t -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { GeschlechtVorschlag.vorbereiten(viewModel.client, t) } }
+            }
             // Keine Anfrage mehr offen: Herkunft vergessen, damit die naechste aus dem Hauptfenster dort erscheint
             androidx.compose.runtime.LaunchedEffect(state.addRelativeFor) { if (state.addRelativeFor == null) Verwandtenwahl.imBlatt = false }
             // Aus dem Personenblatt angefragt: Dialog im Blatt, sonst im Hauptfenster (er laege sonst verdeckt dahinter)
@@ -1331,6 +1337,9 @@ internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String)
                     if (canEdit) {
                         DropdownMenuItem(text = { Text(stringResource(Res.string.action_add_relative)) }, onClick = { menu = null; viewModel.requestAddRelative(person.xref) })
                     }
+                    // Merken wie im Navigator (Issue 84)
+                    if (viewModel.bookmarksSupported && !person.isPrivate)
+                        DropdownMenuItem(text = { Text(stringResource(if (viewModel.isBookmarked(person.xref)) Res.string.desk_bookmark_remove else Res.string.desk_bookmark_add)) }, onClick = { menu = null; viewModel.toggleBookmark(person.xref) })
                     if (person.url.isNotBlank()) DropdownMenuItem(text = { Text(stringResource(Res.string.chip_open_web)) }, onClick = { menu = null; openWeb(person.url) })
                 }
             }

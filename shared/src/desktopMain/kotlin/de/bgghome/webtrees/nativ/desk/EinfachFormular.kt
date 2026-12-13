@@ -78,6 +78,10 @@ class EinfachFeld(val key: String, val tag: String, val record: String?, val art
     val geaendert: Boolean
         get() = datum != datumAlt || ort != ortAlt || wert != wertAlt || vornamen != vornamenAlt || familienname != familiennameAlt
 
+    /** Die Eingabe, so wie sie zuletzt vergeblich gesendet wurde; bis sie sich aendert, wird sie nicht still erneut gesendet. */
+    var fehlgeschlagen by mutableStateOf<String?>(null)
+    val eingabe: String get() = listOf(datum, ort, wert, vornamen, familienname).joinToString("\u0000")
+
     /** Stand vom Server uebernehmen; eigene, ungespeicherte Eingaben bleiben stehen. */
     fun uebernehmen(f: FactJson?, anzahl: Int, wertVorgabe: String? = null) {
         val warGeaendert = geaendert
@@ -89,10 +93,10 @@ class EinfachFeld(val key: String, val tag: String, val record: String?, val art
         if (!warGeaendert) verwerfen()
     }
 
-    fun verwerfen() { datum = datumAlt; ort = ortAlt; wert = wertAlt; vornamen = vornamenAlt; familienname = familiennameAlt; datumAlsText = false }
+    fun verwerfen() { datum = datumAlt; ort = ortAlt; wert = wertAlt; vornamen = vornamenAlt; familienname = familiennameAlt; datumAlsText = false; fehlgeschlagen = null }
 
     /** Nach erfolgreichem Speichern: das Eingetippte ist jetzt der Stand. */
-    fun gespeichert() { datumAlt = datum; ortAlt = ort; wertAlt = wert; vornamenAlt = vornamen; familiennameAlt = familienname }
+    fun gespeichert() { datumAlt = datum; ortAlt = ort; wertAlt = wert; vornamenAlt = vornamen; familiennameAlt = familienname; fehlgeschlagen = null }
 
     /**
      * Die Anfrage an den Server - nur mit den geaenderten Teilen; null, wenn nichts zu senden ist. [namensteile]: der Server
@@ -192,6 +196,8 @@ class EinfachFormular(val xref: String) {
         // Eine Partnerschaft, die es nicht mehr gibt, aber noch Eingaben hat, bleibt stehen
         val verwaist = felder.filter { f -> f.geaendert && neu.none { it.key == f.key } }
         felder.clear(); felder.addAll(neu + verwaist)
+        // Steht nach dem neuen Stand nichts mehr aus (etwa im Reiter Vollständig nachgetragen), ist auch der Fehler erledigt
+        if (!geaendert) fehler = false
     }
 
     /** Alle geaenderten Felder mit gueltigem Datum speichern; ungueltige bleiben als Entwurf stehen. */
@@ -200,19 +206,30 @@ class EinfachFormular(val xref: String) {
         val auftraege = felder.filter { it.datumOk }.mapNotNull { f -> f.anfrage(namensteile)?.let { f to it } }
         if (auftraege.isEmpty()) { onFertig(false); return }
         speichert = true; fehler = false
+        val gesendet = auftraege.map { it.first.eingabe }
         viewModel.saveFacts(xref, auftraege.map { (f, r) -> f.record to r },
             onGespeichert = { i -> auftraege[i].first.gespeichert() },
-            onFertig = { f -> speichert = false; fehler = f; onFertig(f) })
+            onFertig = { f ->
+                speichert = false; fehler = f
+                if (f) auftraege.forEachIndexed { i, (feld, _) -> if (feld.geaendert) feld.fehlgeschlagen = gesendet[i] }
+                onFertig(f)
+            })
     }
 
-    fun verwerfen() = felder.forEach { it.verwerfen() }
+    fun verwerfen() { felder.forEach { it.verwerfen() }; fehler = false }
 
-    /** Ein Feld beim Verlassen speichern, wenn es geaendert und gueltig ist. */
+    /**
+     * Ein Feld beim Verlassen speichern, wenn es geaendert und gueltig ist. Ist genau diese Eingabe eben gescheitert, nicht
+     * still noch einmal - sonst kaeme dieselbe Fehlermeldung bei jedem Klick wieder (Issue 66); erneut geht es ueber den
+     * Knopf unten oder sobald die Eingabe geaendert wird.
+     */
     fun feldSpeichern(f: EinfachFeld, viewModel: AppViewModel) {
-        if (!f.geaendert || !f.datumOk || speichert) return
+        if (!f.geaendert || !f.datumOk || speichert || f.fehlgeschlagen == f.eingabe) return
         val anfrage = f.anfrage(viewModel.state.value.info.hat(API_NAME_PARTS_WRITE)) ?: run { f.gespeichert(); return }
         speichert = true; fehler = false
-        viewModel.saveFacts(xref, listOf(f.record to anfrage), onGespeichert = { f.gespeichert() }, onFertig = { e -> speichert = false; fehler = e })
+        val gesendet = f.eingabe
+        viewModel.saveFacts(xref, listOf(f.record to anfrage), onGespeichert = { f.gespeichert() },
+            onFertig = { e -> speichert = false; fehler = e; if (e && f.geaendert) f.fehlgeschlagen = gesendet })
     }
 }
 
@@ -347,7 +364,12 @@ fun EinfachDaten(formular: EinfachFormular, canEdit: Boolean, viewModel: AppView
                 when {
                     formular.speichert -> Text(stringResource(Res.string.desk_simple_saving), style = MaterialTheme.typography.bodySmall)
                     !formular.speicherbar -> Text(stringResource(Res.string.desk_date_check), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    formular.fehler -> Text(stringResource(Res.string.desk_simple_error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    formular.fehler -> {
+                        Text(stringResource(Res.string.desk_simple_error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        // Weiter ohne Sackgasse: noch einmal senden oder zum Stand des Servers zurueck
+                        TextButton(onClick = { formular.speichern(viewModel) }) { Text(stringResource(Res.string.desk_unsaved_save), style = MaterialTheme.typography.bodySmall) }
+                        TextButton(onClick = { formular.verwerfen() }) { Text(stringResource(Res.string.desk_unsaved_discard), style = MaterialTheme.typography.bodySmall) }
+                    }
                     formular.geaendert -> Text(stringResource(Res.string.desk_simple_unsaved), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     else -> Text(stringResource(Res.string.msg_saved), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

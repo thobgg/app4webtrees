@@ -89,7 +89,7 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
     val baum by produceState<Result<TreeExport>?>(null, tree, neu) {
         value = null
         value = withContext(Dispatchers.IO) {
-            runCatching { BaumSpeicher.holen(viewModel.client, tree, Int.MAX_VALUE / 64) ?: throw IllegalStateException(Texte.t(Res.string.desk_list_needs_export)) }
+            runCatching { BaumSpeicher.ganz(viewModel.client, tree) }
         }
     }
     val paare by produceState<List<Dublette>?>(null, baum) {

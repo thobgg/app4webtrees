@@ -285,6 +285,13 @@ private val MAENNLICH = setOf(
     "David", "Samuel", "Simon", "Jonas", "Diedrich", "Dietrich", "Bernhard", "Gerhard", "Hinrich", "Jürgen", "Lorenz", "Valentin",
     "John", "William", "James", "Charles", "George", "Henry", "Edward", "Frederick", "Robert", "Joseph",
 )
+/** Geschlecht nach der festen Vornamenliste der Regel 330: "M", "F" oder null. */
+fun geschlechtNachListe(rufname: String): String? = when (rufname) {
+    in MAENNLICH -> "M"
+    in WEIBLICH -> "F"
+    else -> null
+}
+
 private val PLATZHALTER = Regex("(?i)^(unbekannt|unknown|n\\.?\\s?n\\.?|\\?+|keine angaben?|ohne namen|namenlos|xx+)$")
 /** Ereignisse, die jeder Mensch nur einmal hat. */
 private val EINMALIG = setOf("BIRT", "CHR", "DEAT", "BURI", "CREM")

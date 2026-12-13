@@ -65,6 +65,9 @@ import de.bgghome.webtrees.nativ.api.EventJson
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
+import de.bgghome.webtrees.nativ.ui.bookmarksSupported
+import de.bgghome.webtrees.nativ.ui.isBookmarked
+import de.bgghome.webtrees.nativ.ui.toggleBookmark
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.Avatar
 import de.bgghome.webtrees.nativ.ui.LocalDeskTeile
@@ -318,6 +321,8 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
                     if (person.xref != mitte) DropdownMenuItem(
                         text = { Text(stringResource(if (person.xref in weitere) Res.string.vbild_remove_start else Res.string.vbild_add_start)) },
                         onClick = { menu = null; weitere = if (person.xref in weitere) weitere - person.xref else weitere + person.xref })
+                    if (viewModel.bookmarksSupported && !person.isPrivate)
+                        DropdownMenuItem(text = { Text(stringResource(if (viewModel.isBookmarked(person.xref)) Res.string.desk_bookmark_remove else Res.string.desk_bookmark_add)) }, onClick = { menu = null; viewModel.toggleBookmark(person.xref) })
                     if (state.tree?.canEdit == true) DropdownMenuItem(text = { Text(stringResource(Res.string.action_add_relative)) }, onClick = { menu = null; viewModel.requestAddRelative(person.xref) })
                     if (openSheet != null) DropdownMenuItem(text = { Text(stringResource(Res.string.desk_sheet)) }, onClick = { menu = null; openSheet(person.xref) })
                     if (person.url.isNotBlank()) DropdownMenuItem(text = { Text(stringResource(Res.string.chip_open_web)) }, onClick = { menu = null; openWeb(person.url) })

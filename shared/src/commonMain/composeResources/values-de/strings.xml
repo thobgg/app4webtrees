@@ -2387,4 +2387,5 @@
     <string name="action_change">Ändern</string>
     <string name="name_main_check">Als Hauptnamen an die erste Stelle setzen</string>
     <string name="name_make_main">Als Hauptnamen setzen</string>
+    <string name="relative_sex_suggested">Nach dem Vornamen vorgeschlagen – zum Ändern anklicken.</string>
 </resources>

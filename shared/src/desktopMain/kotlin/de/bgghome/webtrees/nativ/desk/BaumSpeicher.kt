@@ -7,6 +7,9 @@ import de.bgghome.webtrees.nativ.api.ExportCache
 import de.bgghome.webtrees.nativ.api.TreeExport
 import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.api.exportTree
+import de.bgghome.webtrees.nativ.Texte
+import de.bgghome.webtrees.nativ.res.Res
+import de.bgghome.webtrees.nativ.res.desk_list_needs_export
 import java.io.File
 
 /*
@@ -35,9 +38,38 @@ object BaumSpeicher {
         val key = c?.schluessel(client.baseUrl, tree, info.user.userName, t.role)
         if (c != null && key != null) c.laden(key, stand)?.let { return it }
         if (personen.toLong() * ANTEIL < t.individuals) return null
-        val baum = runCatching { client.exportTree(tree, fortschritt) }.getOrNull() ?: return null
+        val baum = runCatching { client.exportTree(tree, fortschritt) }.onFailure { letzterFehler = it }.getOrNull() ?: return null
         if (c != null && key != null) c.sichern(key, baum)
         return baum
+    }
+
+    /**
+     * Der ganze Baum fuer Statistiken: ein schon gespeicherter Stand, auch ein aelterer; sonst wird er einmal geladen
+     * (und gespeichert, wie fuer Listen und Prüfung). null, wenn der Server ihn nicht liefert.
+     */
+    suspend fun fuerStatistik(client: WtClient, tree: String): TreeExport? {
+        val info = runCatching { client.info() }.getOrNull() ?: return null
+        val t = info.trees.firstOrNull { it.name == tree } ?: return null
+        val c = cache
+        val key = c?.schluessel(client.baseUrl, tree, info.user.userName, t.role)
+        if (c != null && key != null) c.letzter(key)?.let { return it }
+        return holen(client, tree, Int.MAX_VALUE / 64)
+    }
+
+    /** Warum der letzte Export scheiterte - damit Fenster, die den ganzen Baum brauchen, den wahren Grund nennen. */
+    @Volatile private var letzterFehler: Throwable? = null
+
+    /**
+     * Der ganze Baum fuer Fenster, die ohne ihn nicht arbeiten (Prüfung, Personenliste, Suche, Zusammenführen). Scheitert
+     * das Laden, kommt der eigentliche Fehler (Verbindung, Server, Zeit) - der Hinweis auf eine zu alte Fassung von
+     * api4webtrees nur, wenn der Server die Route wirklich nicht hat (Issue 78: stand auch im Stammbaum auf diesem PC).
+     */
+    suspend fun ganz(client: WtClient, tree: String, fortschritt: (Int, Int) -> Unit = { _, _ -> }): TreeExport {
+        val info = client.info()
+        val t = info.trees.firstOrNull { it.name == tree } ?: error(Texte.t(Res.string.desk_list_needs_export))
+        if (!info.hat(API_EXPORT) || t.lastChange == null) error(Texte.t(Res.string.desk_list_needs_export))
+        letzterFehler = null
+        return holen(client, tree, Int.MAX_VALUE / 64, fortschritt) ?: throw (letzterFehler ?: IllegalStateException(Texte.t(Res.string.desk_list_needs_export)))
     }
 }
 

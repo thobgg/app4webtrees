@@ -970,9 +970,15 @@ class WtClient(
 
     /**
      * Fuer POSTs: KEINE stille Wiederholung. OkHttp wiederholt sonst eine Anfrage, deren Verbindung nach dem Senden
-     * abbrach - hat der Server sie schon verarbeitet, entstuende das Ereignis doppelt. Teilt Verbindungen und Cookies mit http.
+     * abbrach - hat der Server sie schon verarbeitet, entstuende das Ereignis doppelt. Teilt die Cookies mit http, aber
+     * nicht die Verbindungen: Ohne Wiederholung scheitert eine Anfrage auf einer ruhenden Verbindung, die der Server schon
+     * geschlossen hat ("unexpected end of stream", Issue 66) - viele Webserver schliessen nach wenigen Sekunden Pause.
+     * Darum geht jede Aenderung ueber eine frische Verbindung, die danach nicht aufgehoben wird.
      */
-    private val writeHttp: OkHttpClient = http.newBuilder().retryOnConnectionFailure(false).build()
+    private val writeHttp: OkHttpClient = http.newBuilder()
+        .retryOnConnectionFailure(false)
+        .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
+        .build()
 
     private suspend fun <T> get(action: String, tree: String?, params: Map<String, String>, deserializer: DeserializationStrategy<T>): T {
         if (action != "Info") sitzungPruefen()

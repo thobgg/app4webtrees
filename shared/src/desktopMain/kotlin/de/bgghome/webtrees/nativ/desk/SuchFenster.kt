@@ -135,8 +135,7 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
         val tree = state.tree ?: return@produceState
         value = withContext(Dispatchers.IO) {
             runCatching {
-                BaumSpeicher.holen(viewModel.client, tree.name, Int.MAX_VALUE / 64) { a, n -> fortschritt = a to n }
-                    ?: throw IllegalStateException(Texte.t(Res.string.desk_list_needs_export))
+                BaumSpeicher.ganz(viewModel.client, tree.name) { a, n -> fortschritt = a to n }
             }
         }
     }

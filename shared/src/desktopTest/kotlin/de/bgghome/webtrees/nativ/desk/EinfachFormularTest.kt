@@ -116,4 +116,20 @@ class EinfachFormularTest {
         val auftrag = ortsNamenAuftrag(listOf(OrtsName("Posen ", "bis 1919", alt), OrtsName(" ", "1900", null), OrtsName("Poznań", "", null)))
         assertEquals(listOf(de.bgghome.webtrees.nativ.api.LocWert(value = "Posen", date = "TO 1919", lang = "de"), de.bgghome.webtrees.nativ.api.LocWert(value = "Poznań", date = "")), auftrag)
     }
+
+    /** Issue 66: dieselbe gescheiterte Eingabe geht nicht bei jedem Klick still erneut hinaus; eine neue Eingabe schon. */
+    @Test
+    fun gescheiterteEingabeMerken() {
+        val f = formular().feld("BIRT")
+        f.datum = "17 FEB 1887"
+        f.fehlgeschlagen = f.eingabe
+        assertEquals(f.eingabe, f.fehlgeschlagen)
+        f.datum = "17. Februar 1887"
+        assertTrue(f.fehlgeschlagen != f.eingabe)
+        f.gespeichert()
+        assertNull(f.fehlgeschlagen)
+        f.datum = "1887"; f.fehlgeschlagen = f.eingabe
+        f.verwerfen()
+        assertNull(f.fehlgeschlagen)
+    }
 }

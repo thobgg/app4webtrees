@@ -22,7 +22,7 @@ import de.bgghome.webtrees.nativ.res.*
 
 /** Der ganze Baum; aeltere Server ohne Export: verstaendliche Meldung statt leerer Liste. */
 internal suspend fun ganzerBaum(client: WtClient, tree: String): TreeExport =
-    BaumSpeicher.holen(client, tree, Int.MAX_VALUE / 64) ?: throw IllegalStateException(Texte.t(Res.string.desk_list_needs_export))
+    BaumSpeicher.ganz(client, tree)
 
 private fun ortPasst(name: String?, filter: String): Boolean =
     filter.isBlank() || name?.split(',')?.first()?.trim()?.lowercase()?.startsWith(filter.trim().lowercase()) == true

@@ -6,6 +6,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import de.bgghome.webtrees.nativ.ui.bookmarksSupported
+import de.bgghome.webtrees.nativ.ui.isBookmarked
+import de.bgghome.webtrees.nativ.ui.toggleBookmark
 import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
@@ -572,6 +575,9 @@ private fun Anklickbar(person: Person, a: KartenAktionen, inhalt: @Composable (M
         buildList {
             add(ContextMenuItem(Texte.t(Res.string.action_make_root)) { a.viewModel.setRoot(person.xref) })
             a.openSheet?.let { s -> add(ContextMenuItem(Texte.t(Res.string.desk_sheet)) { s(person.xref) }) }
+            // Merken wie im Navigator (Issue 84)
+            if (a.viewModel.bookmarksSupported && !person.isPrivate)
+                add(ContextMenuItem(Texte.t(if (a.viewModel.isBookmarked(person.xref)) Res.string.desk_bookmark_remove else Res.string.desk_bookmark_add)) { a.viewModel.toggleBookmark(person.xref) })
             if (a.canEdit) add(ContextMenuItem(Texte.t(Res.string.action_add_relative)) { a.viewModel.requestAddRelative(person.xref) })
             if (a.canEdit) add(ContextMenuItem(Texte.t(Res.string.desk_link_existing)) { Anfuegewahl.person = person })
             if (person.url.isNotBlank()) add(ContextMenuItem(Texte.t(Res.string.chip_open_web)) { a.openWeb(person.url) })

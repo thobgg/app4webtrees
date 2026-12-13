@@ -174,6 +174,14 @@ class ExportCache(private val ordner: File) {
         return t
     }
 
+    /** Der zuletzt gespeicherte Baum, gleich zu welchem Stand - fuer Statistiken, die ein aelterer Stand nicht verfaelscht. */
+    @Synchronized
+    fun letzter(schluessel: String): TreeExport? {
+        zuletzt?.let { (k, t) -> if (k == schluessel) return t }
+        val datei = File(ordner, "$schluessel.json")
+        return runCatching { json.decodeFromString(TreeExport.serializer(), datei.readText()) }.getOrNull()
+    }
+
     @Synchronized
     fun sichern(schluessel: String, t: TreeExport) {
         zuletzt = schluessel to t

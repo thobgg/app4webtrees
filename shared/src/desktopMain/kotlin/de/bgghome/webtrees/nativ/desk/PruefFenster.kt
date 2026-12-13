@@ -247,8 +247,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
         val tree = state.tree ?: return@produceState
         value = withContext(Dispatchers.IO) {
             runCatching {
-                BaumSpeicher.holen(viewModel.client, tree.name, Int.MAX_VALUE / 64) { a, b -> fortschritt = a to b }
-                    ?: throw IllegalStateException(Texte.t(Res.string.desk_list_needs_export))
+                BaumSpeicher.ganz(viewModel.client, tree.name) { a, b -> fortschritt = a to b }
             }
         }
     }

@@ -2392,4 +2392,5 @@
     <string name="action_change">Change</string>
     <string name="name_main_check">Put first as the main name</string>
     <string name="name_make_main">Make main name</string>
+    <string name="relative_sex_suggested">Suggested from the given name – click to change.</string>
 </resources>

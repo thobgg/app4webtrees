@@ -416,6 +416,8 @@ fun RelativeDialog(
     weitereAngaben: Boolean = false,
     /** Spitzname in den weiteren Angaben - nur, wenn der Server ihn beim Anlegen schreibt (API-Stufe 49). */
     spitzname: Boolean = false,
+    /** Am PC: Geschlecht nach dem Vornamen vorschlagen ("M"/"F"/null); gilt nur, solange keins gewaehlt ist. */
+    geschlechtVorschlag: ((String) -> String?)? = null,
 ) {
     val person = target.person
     // Neue Person ohne Verbindung: keine Bezugsperson, keine Beziehung zur Wahl
@@ -435,7 +437,10 @@ fun RelativeDialog(
     }
     // Ohne eigene Wahl: der Partner hat meist das andere Geschlecht; die Wahl bleibt frei.
     var sexWahl by remember { mutableStateOf(initialSex) }
-    val sex = sexWahl ?: when { relation != "spouse" -> "U"; person.sex == "M" -> "F"; person.sex == "F" -> "M"; else -> "U" }
+    val sexBeziehung = when { relation != "spouse" -> "U"; person.sex == "M" -> "F"; person.sex == "F" -> "M"; else -> "U" }
+    // Nach dem Vornamen vorgeschlagen: nur ohne eigene Wahl und wenn die Beziehung nichts nahelegt
+    val sexVorschlag = if (sexWahl == null && sexBeziehung == "U") geschlechtVorschlag?.invoke(given) else null
+    val sex = sexWahl ?: sexVorschlag ?: sexBeziehung
     // Gibt es die Person vielleicht schon? Nach kurzer Pause beim Tippen suchen (gleicher Vor- und Nachname).
     var dubletten by remember { mutableStateOf(emptyList<Person>()) }
     if (suche != null) LaunchedEffect(given, surname) {
@@ -506,6 +511,7 @@ fun RelativeDialog(
                         "U" to stringResource(Res.string.sex_unknown),
                     )
                     ChipRow(sexes, sex) { sexWahl = it }
+                    if (sexVorschlag != null) Text(stringResource(Res.string.relative_sex_suggested), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
                 DateInput(birthDate, Res.string.field_birth_date)
