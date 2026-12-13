@@ -9,6 +9,9 @@ on:
     branches: [main]
     paths: ['shared/**', 'desktop/**', 'gradle.properties', '.github/workflows/tests-windows.yml']
 
+permissions:
+  contents: write
+
 jobs:
   desktop:
     runs-on: windows-latest
@@ -19,6 +22,15 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # Der Baustein liegt als Release im Repo; mit dem Zugang des Laufs geht das auch, solange es dort noch Entwurf ist
+      - name: Graphviz-Baustein bereitlegen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep '^lokal.graphviz=' gradle.properties | cut -d= -f2)
+          mkdir -p desktop/build/lokal-cache
+          [ -z "$v" ] || gh release download "graphviz-$v" -p graphviz-windows-x64.zip -O "desktop/build/lokal-cache/graphviz-$v-windows-x64.zip" || true
       - name: PHP und webtrees laden
         run: ./gradlew --no-daemon :desktop:lokalPaket
       - name: Pfade fuer die Tests
@@ -26,6 +38,7 @@ jobs:
         run: |
           $b = "$env:GITHUB_WORKSPACE\desktop\build\lokal"
           "WTAND_PHP=$b\windows-x64\php\php.exe" >> $env:GITHUB_ENV
+          if (Test-Path "$b\windows-x64\graphviz\dot.exe") { "WTAND_DOT=$b\windows-x64\graphviz\dot.exe" >> $env:GITHUB_ENV }
           "WTAND_WEBTREES_ZIP=$((Get-ChildItem "$b\common\webtrees\webtrees-*.zip").FullName)" >> $env:GITHUB_ENV
           "WTAND_API_ZIP=$((Get-ChildItem "$b\common\webtrees\api4webtrees-*.zip").FullName)" >> $env:GITHUB_ENV
           "WTAND_SAMMLUNGEN_ZIP=$((Get-ChildItem "$b\common\webtrees\sammlungen-*.zip").FullName)" >> $env:GITHUB_ENV

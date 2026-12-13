@@ -176,7 +176,9 @@ class VbildTest {
             quelle.listFiles().orEmpty().filter { it.isFile }.forEach { it.copyTo(java.io.File(paket, it.name)).setExecutable(false, false) }
             val daten = java.io.File(tmp, "daten")
             val prog = assertNotNull(VbildGraphviz.finden(vorgabe = null, ressourcen = java.io.File(tmp, "res").path, daten = daten, suchpfad = ""))
-            assertEquals(java.io.File(daten, "graphviz").canonicalPath, prog.parentFile.canonicalPath)
+            // Unter Windows gibt es kein Ausfuehrungsrecht: dort laeuft das Programm gleich aus dem Paket
+            val ort = if (java.io.File(paket, prog.name).canExecute()) paket else java.io.File(daten, "graphviz")
+            assertEquals(ort.canonicalPath, prog.parentFile.canonicalPath)
             assertTrue(prog.canExecute())
             assertTrue("\"objects\"" in VbildGraphviz.anordnen("digraph { a -> b }", prog = prog))
             // Ohne Programm im Paket und im Suchpfad: keins
