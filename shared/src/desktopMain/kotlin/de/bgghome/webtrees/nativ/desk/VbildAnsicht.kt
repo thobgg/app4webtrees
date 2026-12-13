@@ -70,6 +70,7 @@ import de.bgghome.webtrees.nativ.ui.LocalDeskTeile
 import de.bgghome.webtrees.nativ.ui.UiState
 import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.forSex
+import de.bgghome.webtrees.nativ.ui.requestAddRelative
 import de.bgghome.webtrees.nativ.ui.select
 import de.bgghome.webtrees.nativ.ui.setRoot
 import de.bgghome.webtrees.nativ.ui.setTreeFullscreen
@@ -117,10 +118,10 @@ internal fun vbildStufe(massstab: Float): VbildStufe = when {
 /** Aufbau „Verwandtschaftsbild“: die Verwandten der Mittelperson als Geflecht, jede Ehe mit eigenem Feld, die Zeit von links nach rechts. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)? = null, startMassstab: Float = 1f) {
+internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)? = null, startMassstab: Float = 1f, startWahl: VbildWahl? = null) {
     val tree = state.tree?.name
     val mitte = state.root
-    var wahl by remember { mutableStateOf(VbildWahl.laden()) }
+    var wahl by remember { mutableStateOf(startWahl ?: VbildWahl.laden()) }
     fun waehle(w: VbildWahl) { wahl = w; w.sichern() }
     // Nach dem Speichern (Verwandte hinzufuegen, Ereignis) neu laden
     var neu by remember { mutableIntStateOf(0) }
@@ -261,6 +262,7 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
             Box(Modifier.offset(wo.x, wo.y)) {
                 DropdownMenu(expanded = true, onDismissRequest = { menu = null }) {
                     DropdownMenuItem(text = { Text(stringResource(Res.string.action_make_root)) }, onClick = { menu = null; viewModel.setRoot(person.xref) })
+                    if (state.tree?.canEdit == true) DropdownMenuItem(text = { Text(stringResource(Res.string.action_add_relative)) }, onClick = { menu = null; viewModel.requestAddRelative(person.xref) })
                     if (openSheet != null) DropdownMenuItem(text = { Text(stringResource(Res.string.desk_sheet)) }, onClick = { menu = null; openSheet(person.xref) })
                     if (person.url.isNotBlank()) DropdownMenuItem(text = { Text(stringResource(Res.string.chip_open_web)) }, onClick = { menu = null; openWeb(person.url) })
                 }
