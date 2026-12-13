@@ -3,6 +3,7 @@ package de.bgghome.webtrees.nativ.desk
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +74,7 @@ import de.bgghome.webtrees.nativ.ui.select
 import de.bgghome.webtrees.nativ.ui.setRoot
 import de.bgghome.webtrees.nativ.ui.setTreeFullscreen
 import de.bgghome.webtrees.nativ.ui.treeColors
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import de.bgghome.webtrees.nativ.res.*
@@ -188,6 +190,9 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
             Box(Modifier.weight(1f))
             val mitteOrt = Offset(sichtB / 2, sichtH / 2)
             VbildKnopf("−", stringResource(Res.string.tree_zoom_out), false) { zoom(1 / 1.4f, mitteOrt) }
+            // Der Massstab in Prozent zwischen den beiden Knoepfen; ein Klick stellt 100 % her
+            Text("${(massstab * 100).roundToInt()} %", Modifier.align(Alignment.CenterVertically).width(52.dp).clickable { zoom(1f / massstab, mitteOrt) },
+                textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
             VbildKnopf("+", stringResource(Res.string.tree_zoom_in), false) { zoom(1.4f, mitteOrt) }
             VbildKnopf("", stringResource(Res.string.tree_fit), true) { p?.let(::allesZeigen) }
             VbildKnopf("", stringResource(Res.string.tree_center), true) { p?.let(::zurMitte) }
