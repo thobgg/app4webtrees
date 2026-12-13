@@ -85,6 +85,20 @@ class VbildTest {
     }
 
     @Test
+    fun zoomstufenUndKurzerOrt() {
+        assertEquals(listOf(VbildStufe.Mehr, VbildStufe.Voll, VbildStufe.Voll, VbildStufe.Name, VbildStufe.Rufname, VbildStufe.Kasten),
+            listOf(1.6f, 1f, 0.75f, 0.6f, 0.3f, 0.1f).map(::vbildStufe))
+        val form = de.bgghome.webtrees.nativ.data.Ortsanzeige.form.value; val heimat = de.bgghome.webtrees.nativ.data.Ortsanzeige.heimat.value
+        try {
+            de.bgghome.webtrees.nativ.data.Ortsanzeige.form.value = de.bgghome.webtrees.nativ.data.Ortsanzeige.Form.Voll; de.bgghome.webtrees.nativ.data.Ortsanzeige.heimat.value = ""
+            assertEquals("Celle", vbildOrtKurz("Celle, Niedersachsen, Deutschland"))
+            assertEquals("", vbildOrtKurz(null))
+            de.bgghome.webtrees.nativ.data.Ortsanzeige.form.value = de.bgghome.webtrees.nativ.data.Ortsanzeige.Form.OrtLand
+            assertEquals("Celle, Deutschland", vbildOrtKurz("Celle, Niedersachsen, Deutschland"))
+        } finally { de.bgghome.webtrees.nativ.data.Ortsanzeige.form.value = form; de.bgghome.webtrees.nativ.data.Ortsanzeige.heimat.value = heimat }
+    }
+
+    @Test
     fun wahlUebernimmtNurGueltigeWerte() {
         assertEquals(VbildWahl(3, 1, false, true), VbildWahl.lesen("3;1;false;true"))
         assertEquals(VbildWahl(), VbildWahl.lesen(null))

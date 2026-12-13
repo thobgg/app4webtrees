@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,7 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.DpOffset
@@ -95,10 +97,25 @@ internal suspend fun vbildLaden(client: WtClient, tree: String, mitte: String, w
 private const val VBILD_MIN = 0.08f
 private const val VBILD_MAX = 2.5f
 
+/**
+ * Zoom nach Bedeutung: die Karte zeigt, was bei diesem Massstab lesbar ist. Herangezoomt kommen Taufe, Begraebnis, Beruf
+ * und der volle Ortsname dazu (die Schrift wird im Bild kleiner gesetzt, am Schirm bleibt sie gleich gross);
+ * herausgezoomt fallen erst die Daten, dann Portraet und Nachname weg, zuletzt bleibt ein Kasten in der Geschlechtsfarbe.
+ */
+internal enum class VbildStufe(val schrift: Float) { Mehr(0.68f), Voll(1f), Name(1.5f), Rufname(2.3f), Kasten(1f) }
+
+internal fun vbildStufe(massstab: Float): VbildStufe = when {
+    massstab >= 1.45f -> VbildStufe.Mehr
+    massstab >= 0.75f -> VbildStufe.Voll
+    massstab >= 0.45f -> VbildStufe.Name
+    massstab >= 0.24f -> VbildStufe.Rufname
+    else -> VbildStufe.Kasten
+}
+
 /** Aufbau „Verwandtschaftsbild“: die Verwandten der Mittelperson als Geflecht, jede Ehe mit eigenem Feld, die Zeit von links nach rechts. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)? = null) {
+internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)? = null, startMassstab: Float = 1f) {
     val tree = state.tree?.name
     val mitte = state.root
     var wahl by remember { mutableStateOf(VbildWahl.laden()) }
@@ -128,11 +145,13 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
     val dichte = LocalDensity.current.density
     var menu by remember { mutableStateOf<Pair<Person, Offset>?>(null) }
 
-    var massstab by remember { mutableStateOf(1f) }
+    var massstab by remember { mutableStateOf(startMassstab) }
     var versatz by remember { mutableStateOf(Offset.Zero) }
     // Groesse der Zeichenflaeche unter der Leiste
     var sicht by remember { mutableStateOf(IntSize.Zero) }
     val p = plan
+    // Nur ein Stufenwechsel setzt die Karten neu zusammen, nicht jeder Zoom-Schritt
+    val stufe by remember { derivedStateOf { vbildStufe(massstab) } }
     Column(Modifier.fillMaxSize().background(farben.canvas ?: MaterialTheme.colorScheme.background)) {
         val sichtB = sicht.width.toFloat()
         val sichtH = sicht.height.toFloat()
@@ -221,8 +240,8 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
                         drawPath(weg, linie, style = strich)
                     }
                 }
-                p.ehen.forEach { VbildEheKarte(it) }
-                p.karten.forEach { VbildPersonKarte(it, istMitte = it.person.xref == mitte, gewaehlt = it.person.xref == state.selected) }
+                p.ehen.forEach { VbildEheKarte(it, stufe) }
+                p.karten.forEach { VbildPersonKarte(it, stufe, istMitte = it.person.xref == mitte, gewaehlt = it.person.xref == state.selected) }
             }
         }
 
@@ -269,55 +288,91 @@ private fun VbildZahl(text: String, bereich: IntRange, wert: Int, onWahl: (Int) 
     }
 }
 
-private fun ereignisText(zeichen: String, e: EventJson?): String {
-    val teile = listOf(e?.date?.text.orEmpty(), Ortsanzeige.text(e?.place?.name)).filter(String::isNotBlank)
+/** Ort fuer die enge Karte: nur der Ort selbst, solange unter Ansicht › Ortsanzeige nichts anderes gewaehlt ist, sonst nach dieser Wahl. */
+internal fun vbildOrtKurz(name: String?): String =
+    if (Ortsanzeige.form.value == Ortsanzeige.Form.Voll && Ortsanzeige.heimat.value.isEmpty()) de.bgghome.webtrees.nativ.data.Ortsnamen.blatt(name.orEmpty()) else Ortsanzeige.text(name)
+
+/** Zeichen, Datum und Ort eines Ereignisses; [voll] nimmt den Ortsnamen, wie die Ortsanzeige ihn sonst zeigt, sonst die Kurzform fuer Kaesten. */
+private fun ereignisText(zeichen: String, e: EventJson?, voll: Boolean): String {
+    val ort = if (voll) Ortsanzeige.text(e?.place?.name) else vbildOrtKurz(e?.place?.name)
+    val teile = listOf(e?.date?.text.orEmpty(), ort).filter(String::isNotBlank)
     return if (teile.isEmpty()) "" else zeichen + " " + teile.joinToString(" ")
 }
 
-/** Karte einer Person: Portraet, Name, Geburt und Tod mit Datum und Ort. */
+/** Karte einer Person; was sie zeigt, richtet sich nach der Zoomstufe. */
 @Composable
-private fun VbildPersonKarte(k: VbildKarte, istMitte: Boolean, gewaehlt: Boolean) {
+private fun VbildPersonKarte(k: VbildKarte, stufe: VbildStufe, istMitte: Boolean, gewaehlt: Boolean) {
     val farben = treeColors
     val person = k.person
     val fuellung = farben.fillForSex(person.sex) ?: MaterialTheme.colorScheme.surface
     val form = RoundedCornerShape(6.dp)
-    val rand = if (istMitte || gewaehlt) MaterialTheme.colorScheme.primary else farben.forSex(person.sex)
-    Row(
-        Modifier.offset(k.x.dp, k.y.dp).size(k.w.dp, k.h.dp)
-            .shadow(if (istMitte) 10.dp else 3.dp, form)
-            .background(Brush.verticalGradient(0f to lerp(fuellung, Color.White, 0.75f), 0.08f to lerp(fuellung, Color.White, 0.5f), 1f to fuellung), form)
-            .border(if (istMitte || gewaehlt) 2.5.dp else 1.5.dp, rand, form).clip(form).padding(start = 8.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Avatar(person, 42.dp)
-        Column {
-            Text(if (person.isPrivate) stringResource(Res.string.person_private) else person.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = farben.onFill)
-            if (!person.isPrivate) {
-                val geburt = ereignisText("*", person.birth)
-                val tod = ereignisText("†", person.death)
-                if (geburt.isEmpty() && tod.isEmpty()) {
-                    if (person.lifespan.isNotBlank()) Text(person.lifespan, maxLines = 1, style = MaterialTheme.typography.labelSmall, color = farben.onFillSecond)
-                } else {
-                    if (geburt.isNotEmpty()) Text(geburt, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = farben.onFillSecond)
-                    if (tod.isNotEmpty()) Text(tod, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = farben.onFillSecond)
+    val hervor = istMitte || gewaehlt
+    val rand = if (hervor) MaterialTheme.colorScheme.primary else farben.forSex(person.sex)
+    // Rahmen wachsen beim Herauszoomen mit, damit sie am Schirm sichtbar bleiben
+    val randBreite = (if (hervor) 2.5f else 1.5f) * (if (stufe == VbildStufe.Mehr) 1f else stufe.schrift)
+    val name = if (person.isPrivate) stringResource(Res.string.person_private) else person.name
+    val klein = MaterialTheme.typography.labelSmall
+    val mittel = MaterialTheme.typography.labelMedium
+    val grund = Modifier.offset(k.x.dp, k.y.dp).size(k.w.dp, k.h.dp)
+        .then(if (stufe == VbildStufe.Kasten) Modifier else Modifier.shadow(if (istMitte) 10.dp else 3.dp, form))
+        .then(if (stufe == VbildStufe.Kasten) Modifier.background(if (hervor) rand else farben.forSex(person.sex), form)
+            else Modifier.background(Brush.verticalGradient(0f to lerp(fuellung, Color.White, 0.75f), 0.08f to lerp(fuellung, Color.White, 0.5f), 1f to fuellung), form))
+        .border(randBreite.dp, rand, form).clip(form)
+    when (stufe) {
+        VbildStufe.Kasten -> Box(grund)
+        // Nur der Rufname, gross
+        VbildStufe.Rufname -> Box(grund.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+            Text(if (person.isPrivate) "" else person.call.ifBlank { de.bgghome.webtrees.nativ.ui.tree.givenName(person.name) }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                fontSize = mittel.fontSize * stufe.schrift, fontWeight = FontWeight.SemiBold, color = farben.onFill)
+        }
+        // Name in zwei Zeilen, darunter passt nichts mehr
+        VbildStufe.Name -> Box(grund.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fontSize = mittel.fontSize * stufe.schrift,
+                lineHeight = mittel.fontSize * stufe.schrift * 1.15f, fontWeight = FontWeight.SemiBold, color = farben.onFill)
+        }
+        else -> Row(grund.padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val mehr = stufe == VbildStufe.Mehr
+            Avatar(person, 42.dp)
+            Column {
+                @Composable fun zeile(text: String) {
+                    if (text.isNotEmpty()) Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = klein.fontSize * stufe.schrift,
+                        lineHeight = klein.lineHeight * stufe.schrift, color = farben.onFillSecond)
+                }
+                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = mittel.fontSize * stufe.schrift, lineHeight = mittel.lineHeight * stufe.schrift,
+                    fontWeight = FontWeight.SemiBold, color = farben.onFill)
+                if (!person.isPrivate) {
+                    val geburt = ereignisText("*", person.birth, mehr)
+                    val tod = ereignisText("†", person.death, mehr)
+                    if (geburt.isEmpty() && tod.isEmpty() && !mehr) zeile(person.lifespan)
+                    zeile(geburt)
+                    if (mehr) zeile(ereignisText("~", person.chr, true))
+                    zeile(tod)
+                    if (mehr) { zeile(ereignisText("▭", person.buri, true)); zeile(person.occupation.orEmpty()) }
                 }
             }
         }
     }
 }
 
-/** Feld einer Ehe: die Ringe, dazu Datum und Ort der Heirat, wenn bekannt. */
+/** Feld einer Ehe: die Ringe, dazu Datum und Ort der Heirat, wenn bekannt und bei diesem Massstab lesbar. */
 @Composable
-private fun VbildEheKarte(f: VbildEheFeld) {
+private fun VbildEheKarte(f: VbildEheFeld, stufe: VbildStufe) {
     val farben = treeColors
     val form = RoundedCornerShape(50)
     val gross = VbildAnordnung.eheGross(f.ehe)
-    Row(
-        Modifier.offset(f.x.dp, f.y.dp).size(f.w.dp, f.h.dp).background(MaterialTheme.colorScheme.surface, form).border(1.dp, farben.connector, form)
-            .padding(horizontal = if (gross) 8.dp else 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-    ) {
+    val grund = Modifier.offset(f.x.dp, f.y.dp).size(f.w.dp, f.h.dp).background(MaterialTheme.colorScheme.surface, form)
+        .border((if (stufe == VbildStufe.Mehr) 1f else stufe.schrift).dp, farben.connector, form)
+    if (stufe == VbildStufe.Kasten) { Box(grund); return }
+    val datum = f.ehe.heirat?.date?.text.orEmpty()
+    val jahr = f.ehe.heirat?.date?.year?.takeIf { it != 0 }?.toString().orEmpty()
+    val klein = MaterialTheme.typography.labelSmall
+    Row(grund.padding(horizontal = if (gross) 8.dp else 4.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        // Herausgezoomt traegt das Feld nur noch das Jahr der Heirat, sonst die Ringe mit Datum und Ort
+        if (gross && (stufe == VbildStufe.Name || stufe == VbildStufe.Rufname)) {
+            Text(jahr.ifEmpty { "⚭" }, maxLines = 1, fontSize = klein.fontSize * stufe.schrift, fontWeight = FontWeight.SemiBold)
+            return@Row
+        }
         Canvas(Modifier.size(20.dp, 12.dp)) {
             val r = size.height / 2 - density
             val ring = Stroke(1.3f * density)
@@ -325,10 +380,10 @@ private fun VbildEheKarte(f: VbildEheFeld) {
             drawCircle(farben.connector, r, Offset(size.width / 2 + r * 0.6f, size.height / 2), style = ring)
         }
         if (gross) Column {
-            val datum = f.ehe.heirat?.date?.text.orEmpty()
-            val ort = Ortsanzeige.text(f.ehe.heirat?.place?.name)
-            if (datum.isNotBlank()) Text(datum, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-            if (ort.isNotBlank()) Text(ort, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val ort = if (stufe == VbildStufe.Mehr) Ortsanzeige.text(f.ehe.heirat?.place?.name) else vbildOrtKurz(f.ehe.heirat?.place?.name)
+            if (datum.isNotBlank()) Text(datum, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = klein.fontSize * stufe.schrift, lineHeight = klein.lineHeight * stufe.schrift, fontWeight = FontWeight.SemiBold)
+            if (ort.isNotBlank()) Text(ort, maxLines = if (stufe == VbildStufe.Mehr) 2 else 1, overflow = TextOverflow.Ellipsis, fontSize = klein.fontSize * stufe.schrift,
+                lineHeight = klein.lineHeight * stufe.schrift, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
