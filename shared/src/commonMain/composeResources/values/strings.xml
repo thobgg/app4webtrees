@@ -1198,6 +1198,13 @@
     <string name="tipp_table_filter">Type into the fields below the column headers: text finds parts ("hann" finds Hannover). 1800-1850 under birth or death: years from–to. ! = field empty, * = field filled. Baptism is shown with ~ when the birth is missing, burial with □ when the death is missing.</string>
     <string name="desk_layout_family">Family view</string>
     <string name="desk_layout_ofb">Local heritage book</string>
+    <string name="desk_layout_kinship">Kinship diagram</string>
+    <string name="vbild_ancestors">Ancestors: %1$d</string>
+    <string name="vbild_descendants">Descendants: %1$d</string>
+    <string name="vbild_siblings">Siblings and half-siblings</string>
+    <string name="vbild_lines_curved">Curved lines</string>
+    <string name="vbild_lines_square">Square lines</string>
+    <string name="vbild_failed">The diagram could not be drawn: %1$s</string>
     <string name="desk_ofb_empty">No families for this place. The place filter matches the beginning of the first place part.</string>
     <string name="desk_family_parents_of">Parents of %1$s</string>
     <plurals name="desk_family_children">

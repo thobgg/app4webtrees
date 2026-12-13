@@ -72,6 +72,8 @@ val lokalPaket by tasks.registering {
         "$lokalPrefix.dna4webtrees", "$lokalPrefix.dna4webtreesSha256") +
         listOfNotNull(phpSystem?.let { "lokal.phpSha256.$it" })
     props.forEach { inputs.property(it, project.property(it) as String) }
+    listOf("lokal.graphviz", "lokal.graphvizArchiv", "lokal.graphvizSha256.linux-x64", "lokal.graphvizSha256.windows-x64")
+        .forEach { inputs.property(it, (project.findProperty(it) as String?).orEmpty()) }
     outputs.dir(lokalOrdner)
     doLast {
         val basis = lokalOrdner.get().asFile
@@ -124,6 +126,20 @@ val lokalPaket by tasks.registering {
                 into(File(basis, phpSystem))
             }
             File(basis, "$phpSystem/php/php").takeIf { it.isFile }?.setExecutable(true)
+        }
+        // Graphviz (Programm dot) fuer das Verwandtschaftsbild; leer = ohne, dann fehlt die Darstellung im Menue.
+        // -Plokal.graphvizArchiv=/pfad nimmt zum Entwickeln ein Archiv von der Platte statt des Downloads.
+        val gv = (project.findProperty("lokal.graphviz") as String?).orEmpty()
+        val gvVonPlatte = (project.findProperty("lokal.graphvizArchiv") as String?)?.takeIf { it.isNotBlank() }?.let(::File)
+        if (phpSystem != null && (gv.isNotBlank() || gvVonPlatte != null)) {
+            val endung = if (phpSystem.startsWith("windows")) "zip" else "tar.gz"
+            val archiv = gvVonPlatte ?: laden("https://github.com/thobgg/app4webtrees/releases/download/graphviz-$gv/graphviz-$phpSystem.$endung",
+                "graphviz-$gv-$phpSystem.$endung", project.property("lokal.graphvizSha256.$phpSystem") as String)
+            project.copy {
+                from(if (archiv.name.endsWith(".zip")) zipTree(archiv) else tarTree(resources.gzip(archiv)))
+                into(File(basis, phpSystem))
+            }
+            File(basis, "$phpSystem/graphviz/dot").takeIf { it.isFile }?.setExecutable(true)
         }
     }
 }

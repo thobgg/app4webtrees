@@ -1,6 +1,6 @@
 # La ventana principal
 
-En **Ver › Disposición** se elige entre cuatro disposiciones. Todas muestran el mismo árbol, ordenado de otra manera.
+En **Ver › Disposición** se elige entre cinco disposiciones. Todas muestran el mismo árbol, ordenado de otra manera.
 
 ## Navegador (predeterminado)
 
@@ -51,6 +51,14 @@ La [tabla de personas](hilfe:tabelle) (Ctrl+4) muestra a todos en forma de tabla
 
 
 El libro de familias como vista viva: a la izquierda el **filtro de lugar** (vacío = todas las familias) y las familias numeradas, alfabéticas o cronológicas; en el centro las entradas tal como en el libro impreso: cónyuges con referencia a la familia de los padres, matrimonio, hijos con referencia a su propia familia, fuentes, padrinos, notas. Las referencias <7>, [12] y H3 saltan a la entrada; un clic en un nombre muestra la persona en el panel derecho, un doble clic abre la hoja de persona; tras guardar, el libro se reconstruye. En pantalla, fuentes y padrinos aparecen solo a petición (casillas sobre la lista de familias); la impresión siempre los incluye. La lista de personas de la izquierda queda oculta en esta disposición; la lista de familias la sustituye. A la derecha las **casas y granjas** del lugar con historia, residentes y propietarios (desde api4webtrees 1.15). Así se lee el libro mientras se introducen datos y se ven las lagunas antes de imprimir. Imprimir y sitio web: **Crear › Crear libro › Libro de familias**.
+
+## Diagrama de parentesco
+
+Los parientes de la persona central como una red, con el tiempo de izquierda a derecha: a la izquierda los antepasados, a la derecha los descendientes. Cada matrimonio tiene su propio campo con la fecha y el lugar del matrimonio; de ahí salen las líneas hacia los hijos de ese matrimonio, uno debajo de otro por orden de nacimiento. Así, incluso las familias con varios matrimonios y muchos hijos se leen de un vistazo: todos los matrimonios de los padres con los medio hermanos, los hermanos con sus parejas, los hijos con sus parejas. Las tarjetas muestran nacimiento y defunción con fecha completa y lugar.
+
+Sobre el diagrama se ajusta el alcance: **Antepasados** y **Descendientes** en generaciones, **Hermanos y medio hermanos** sí o no, las **líneas** curvas o rectas. A la derecha: ampliar, reducir, **Mostrar todo**, **Ir a la persona central** y **Pantalla completa**; la rueda del ratón amplía, arrastrar mueve el diagrama. Un clic en una tarjeta muestra la persona a la derecha en el panel de la persona, un doble clic la convierte en persona central, el botón derecho abre un menú con la ficha personal. Tras guardar, el diagrama se reconstruye.
+
+La disposición la calcula el programa Graphviz incluido (Eclipse Public License 2.0); sin él, la disposición no aparece en el menú.
 
 ## Fuentes
 

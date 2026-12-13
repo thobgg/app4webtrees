@@ -42,7 +42,8 @@ import kotlin.test.Test
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*HauptfensterBildErzeugen*'
  *
  * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe[:Dichte]" (Vorgabe 1400:860:1), WT_BAUSATZ="windows11 gnome",
- * WT_AUFBAU=navigator|familie|ofb|start|fotos|vollbild (sonst Baum in der Mitte; vollbild = nur der Baum, ohne Liste und Personentafel).
+ * WT_AUFBAU=navigator|familie|ofb|start|fotos|vollbild|verwandt|verwandtvoll (sonst Baum in der Mitte; vollbild = nur der Baum, ohne Liste und
+ * Personentafel; verwandt = Verwandtschaftsbild zwischen Liste und Personentafel, verwandtvoll = nur das Bild, braucht dot bzw. WTAND_DOT).
  * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath).
  */
 class HauptfensterBildErzeugen {
@@ -110,6 +111,12 @@ class HauptfensterBildErzeugen {
                             else if (System.getenv("WT_AUFBAU") == "start") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.HomeSection(st, vm, {}) }
                             else if (System.getenv("WT_AUFBAU") == "fotos") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.PhotosSection(st, vm, {}) }
                             else if (System.getenv("WT_AUFBAU") == "vollbild") Box(Modifier.weight(1f).fillMaxWidth()) { DeskTree(st, vm, {}) }
+                            else if (System.getenv("WT_AUFBAU") == "verwandtvoll") Box(Modifier.weight(1f).fillMaxWidth()) { DeskVerwandtschaftsbild(st, vm, {}) }
+                            else if (System.getenv("WT_AUFBAU") == "verwandt") Row(Modifier.weight(1f).fillMaxWidth()) {
+                                PersonIndex(st, vm, {}, remember { FocusRequester() }, Modifier.width(280.dp).fillMaxHeight())
+                                Box(Modifier.weight(1f).fillMaxHeight()) { DeskVerwandtschaftsbild(st, vm, {}) }
+                                Box(Modifier.width(400.dp).fillMaxHeight()) { st.detail?.let { ProfilePanel(st, it, vm, {}, onClose = null) } }
+                            }
                             else Row(Modifier.weight(1f).fillMaxWidth()) {
                                 PersonIndex(st, vm, {}, remember { FocusRequester() }, Modifier.width(280.dp).fillMaxHeight())
                                 Box(Modifier.weight(1f).fillMaxHeight()) { DeskTree(st, vm, {}) }
@@ -119,7 +126,7 @@ class HauptfensterBildErzeugen {
                         }
                     }
                 }.use { scene ->
-                    scene.render(); (1..40).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
+                    scene.render(); (1..40).forEach { scene.render(it * 50_000_000L); Thread.sleep(if (System.getenv("WT_AUFBAU").orEmpty().startsWith("verwandt")) 300 else 50) }
                     // WT_KLICK=x:y (in dp): dort klicken, etwa um ein Menue der Leiste aufzuklappen
                     System.getenv("WT_KLICK")?.split(':')?.let { (x, y) ->
                         val ort = androidx.compose.ui.geometry.Offset(x.toFloat() * dichte, y.toFloat() * dichte)

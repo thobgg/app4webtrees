@@ -1,6 +1,6 @@
 # La fenêtre principale
 
-Sous **Affichage › Disposition**, vous choisissez entre quatre dispositions. Toutes montrent le même arbre, organisé différemment.
+Sous **Affichage › Disposition**, vous choisissez entre cinq dispositions. Toutes montrent le même arbre, organisé différemment.
 
 ## Navigateur (par défaut)
 
@@ -51,6 +51,14 @@ La [table des personnes](hilfe:tabelle) (Ctrl+4) montre tout le monde sous forme
 
 
 Le livre de familles comme vue vivante : à gauche le **filtre de lieu** (vide = toutes les familles) et les familles numérotées, par ordre alphabétique ou chronologique, au centre les entrées exactement comme dans le livre imprimé – époux avec renvoi à la famille des parents, mariage, enfants avec renvoi à leur propre famille, sources, parrains, notes. Les renvois <7>, [12] et H3 mènent à l’entrée, un clic sur un nom affiche la personne dans le panneau de droite, un double clic ouvre la fiche de personne ; après l’enregistrement, le livre se reconstruit. À l’écran, sources et parrains n’apparaissent que sur demande (cases au-dessus de la liste des familles) ; l’impression les a toujours. La liste des personnes à gauche reste masquée dans cette disposition, la liste des familles la remplace. À droite les **maisons et fermes** du lieu avec historique, habitants et propriétaires (à partir d’api4webtrees 1.15). Vous lisez ainsi le livre pendant la saisie et voyez les lacunes avant l’impression. Impression et site : **Créer › Créer un livre › Livre de familles**.
+
+## Schéma de parenté
+
+Les parents de la personne centrale sous forme de réseau, le temps allant de gauche à droite : à gauche les ascendants, à droite les descendants. Chaque mariage a son propre champ avec la date et le lieu du mariage ; de là partent les lignes vers les enfants de ce mariage, les uns sous les autres dans l'ordre des naissances. Ainsi, même les familles avec plusieurs mariages et de nombreux enfants restent lisibles d'un coup d'œil : tous les mariages des parents avec les demi-frères et demi-sœurs, les frères et sœurs avec leurs conjoints, les enfants avec leurs conjoints. Les cartes montrent la naissance et le décès avec la date complète et le lieu.
+
+Au-dessus du schéma, vous réglez l'étendue : **Ascendants** et **Descendants** en générations, **Frères et sœurs, demi-frères et demi-sœurs** oui ou non, les **lignes** courbes ou droites. À droite : agrandir, réduire, **Tout afficher**, **Aller à la personne centrale** et **Plein écran** ; la molette zoome, le glissement déplace le schéma. Un clic sur une carte affiche la personne à droite dans le panneau de la personne, un double-clic en fait la personne centrale, le bouton droit ouvre un menu avec la fiche individuelle. Après l'enregistrement, le schéma se reconstruit.
+
+La disposition est calculée par le programme Graphviz fourni (Eclipse Public License 2.0) ; sans lui, la disposition n'apparaît pas dans le menu.
 
 ## Sources
 

@@ -1,6 +1,6 @@
 # Het hoofdvenster
 
-Onder **Beeld › Indeling** kiest u uit vier indelingen. Alle tonen dezelfde stamboom, alleen anders gerangschikt.
+Onder **Beeld › Indeling** kiest u uit vijf indelingen. Alle tonen dezelfde stamboom, alleen anders gerangschikt.
 
 ## Navigator (standaard)
 
@@ -51,6 +51,14 @@ De [personentabel](hilfe:tabelle) (Ctrl+4) toont iedereen als tabel.
 
 
 Het familieboek als levende weergave: links het **plaatsfilter** (leeg = alle families) en de genummerde families, alfabetisch of chronologisch, in het midden de vermeldingen precies zoals in het gedrukte familieboek – echtelieden met verwijzing naar het oudergezin, huwelijk, kinderen met verwijzing naar hun eigen gezin, bronnen, doopgetuigen, notities. De verwijzingen <7>, [12] en H3 springen naar de vermelding, een klik op een naam toont de persoon rechts in het paneel, een dubbelklik opent het persoonsblad; na het opslaan wordt het boek opnieuw opgebouwd. Op het scherm verschijnen bronnen en doopgetuigen alleen op verzoek (vinkjes boven de gezinslijst); de afdruk heeft ze altijd. De personenlijst links blijft in deze indeling weg, de gezinslijst neemt het over. Rechts de **huizen en boerderijen** van de plaats met geschiedenis, bewoners en eigenaren (vanaf api4webtrees 1.15). Zo leest u het familieboek mee tijdens het invoeren en ziet u hiaten voordat het gedrukt wordt. Afdrukken en website: **Maken › Boek maken › Familieboek**.
+
+## Verwantschapsdiagram
+
+De verwanten van de centrale persoon als een netwerk, waarbij de tijd van links naar rechts loopt: links de voorouders, rechts de nakomelingen. Elk huwelijk heeft een eigen veld met datum en plaats van het huwelijk; van daaruit lopen de lijnen naar de kinderen uit dat huwelijk, onder elkaar in volgorde van geboorte. Zo blijven ook gezinnen met meerdere huwelijken en veel kinderen in één oogopslag leesbaar: alle huwelijken van de ouders met de halfbroers en halfzussen, de broers en zussen met hun partners, de kinderen met hun partners. De kaarten tonen geboorte en overlijden met volledige datum en plaats.
+
+Boven het diagram stelt u de omvang in: **Voorouders** en **Nakomelingen** in generaties, **Broers en zussen, halfbroers en halfzussen** aan of uit, de **lijnen** gebogen of recht. Rechts daarvan vergroten, verkleinen, **Alles tonen**, **Naar de proband** en **Volledig scherm**; het muiswiel zoomt, slepen verschuift het diagram. Een klik op een kaart toont de persoon rechts in het persoonspaneel, een dubbelklik maakt die persoon tot centrale persoon, de rechtermuisknop opent een menu met het persoonsblad. Na het opslaan wordt het diagram opnieuw opgebouwd.
+
+De rangschikking wordt berekend door het meegeleverde programma Graphviz (Eclipse Public License 2.0); ontbreekt het, dan staat de indeling niet in het menu.
 
 ## Bronnen
 

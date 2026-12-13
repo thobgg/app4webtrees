@@ -1,6 +1,6 @@
 # Das Hauptfenster
 
-Unter **Ansicht › Aufbau** wählst du zwischen vier Aufbauten. Alle zeigen denselben Stammbaum, nur anders angeordnet.
+Unter **Ansicht › Aufbau** wählst du zwischen fünf Aufbauten. Alle zeigen denselben Stammbaum, nur anders angeordnet.
 
 ## Navigator (Standard)
 
@@ -51,6 +51,14 @@ Alle Personen als Tabelle zeigt die [Personentabelle](hilfe:tabelle) (Strg+4).
 
 
 Das Familienbuch als lebende Ansicht: links der **Ortsfilter** (leer = alle Familien) und die nummerierten Familien, alphabetisch oder chronologisch, in der Mitte die Einträge genau wie im gedruckten Familienbuch – Eheleute mit Verweis auf die Elternfamilie, Heirat, Kinder mit Verweis auf ihre eigene Familie, Quellen, Paten, Notizen. Die Verweise <7>, [12] und H3 springen zum Eintrag, ein Klick auf einen Namen zeigt die Person rechts in der Personentafel, ein Doppelklick öffnet das Personenblatt; nach dem Speichern baut sich das Buch neu. Am Bildschirm sind Quellen und Paten erst auf Wunsch dabei (Haken über der Familienliste), der Druck hat sie immer. Die Personenliste links bleibt in diesem Aufbau weg, die Familienliste übernimmt. Rechts die **Häuser und Höfe** des Orts mit Geschichte, Bewohnern und Besitzern (ab api4webtrees 1.15). So liest du das Ortsfamilienbuch beim Erfassen mit und siehst Lücken, bevor es gedruckt wird. Drucken und Website: **Erstellen › Buch erstellen › Familienbuch**.
+
+## Verwandtschaftsbild
+
+Die Verwandten der Mittelperson als Geflecht, die Zeit läuft von links nach rechts: links die Vorfahren, rechts die Nachkommen. Jede Ehe hat ein eigenes Feld mit Datum und Ort der Heirat; von dort gehen die Linien zu den Kindern dieser Ehe, untereinander in der Reihenfolge der Geburt. So bleiben auch Familien mit mehreren Ehen und vielen Kindern auf einen Blick lesbar: alle Ehen der Eltern mit den Halbgeschwistern, die Geschwister mit ihren Partnern, die Kinder mit ihren Partnern. Die Karten zeigen Geburt und Tod mit vollem Datum und Ort.
+
+Über dem Bild stellst du den Umfang ein: **Vorfahren** und **Nachkommen** in Generationen, **Geschwister und Halbgeschwister** an oder aus, die **Linien** geschwungen oder eckig. Rechts daneben Vergrößern, Verkleinern, **Alles zeigen**, **Zum Probanden** und **Vollbild**; das Mausrad zoomt, Ziehen verschiebt das Bild. Ein Klick auf eine Karte zeigt die Person rechts in der Personentafel, ein Doppelklick macht sie zur Mittelperson, die rechte Maustaste öffnet ein Menü mit dem Personenblatt. Nach dem Speichern baut sich das Bild neu.
+
+Die Anordnung rechnet das mitgelieferte Programm Graphviz (Eclipse Public License 2.0); fehlt es, steht der Aufbau nicht im Menü.
 
 ## Quellen
 

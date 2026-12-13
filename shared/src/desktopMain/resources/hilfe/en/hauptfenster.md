@@ -1,6 +1,6 @@
 # The main window
 
-Under **View › Layout** you choose between four layouts. All show the same tree, arranged differently.
+Under **View › Layout** you choose between five layouts. All show the same tree, arranged differently.
 
 ## Navigator (default)
 
@@ -51,6 +51,14 @@ The [person table](hilfe:tabelle) (Ctrl+4) shows everyone as a table.
 
 
 The family book as a live view: on the left the **place filter** (empty = all families) and the numbered families, alphabetical or chronological, in the middle the entries exactly as in the printed family book – spouses with a pointer to their parents’ family, marriage, children with a pointer to their own family, sources, godparents, notes. The pointers <7>, [12] and H3 jump to the entry, a click on a name shows the person in the panel on the right, a double click opens the person sheet; after saving, the book is rebuilt. On screen, sources and godparents appear only on request (checkboxes above the family list); print always has them. The person list on the left stays hidden in this layout, the family list takes over. On the right the **houses and farms** of the place with history, residents and owners (api4webtrees 1.15 or later). So you read the local heritage book while entering data and see gaps before it is printed. Print and website: **Create › Create book › Family book**.
+
+## Kinship diagram
+
+The relatives of the focus person as a web, with time running from left to right: ancestors on the left, descendants on the right. Every marriage has its own field with date and place of the marriage; from there the lines lead to the children of that marriage, one below the other in order of birth. That keeps families with several marriages and many children readable at a glance: all marriages of the parents with the half-siblings, the siblings with their partners, the children with their partners. The cards show birth and death with full date and place.
+
+Above the diagram you set the scope: **Ancestors** and **Descendants** in generations, **Siblings and half-siblings** on or off, the **lines** curved or square. To the right of that: zoom in, zoom out, **Show everything**, **Go to focus person** and **Full screen**; the mouse wheel zooms, dragging moves the diagram. A click on a card shows the person in the person panel on the right, a double click makes them the focus person, the right mouse button opens a menu with the person sheet. After saving, the diagram is rebuilt.
+
+The arrangement is computed by the bundled program Graphviz (Eclipse Public License 2.0); without it the layout is not in the menu.
 
 ## Sources
 

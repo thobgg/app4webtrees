@@ -341,7 +341,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                     } else Row(Modifier.weight(1f).fillMaxWidth()) {
                         // Vollbild (Knopf im Baum oder Esc zurueck): nur der Baum, ohne Personenliste und Personentafel.
                         // Fotos/Archiv brauchen die ganze Breite (wie im Aufbau Navigator) - dort ebenfalls ohne Seitenleisten.
-                        val vollbild = (layout == DeskLayout.TreeCentre && state.treeFullscreen && state.section != Section.Home && state.section != Section.Photos) ||
+                        val vollbild = ((layout == DeskLayout.TreeCentre || layout == DeskLayout.Kinship) && state.treeFullscreen && state.section != Section.Home && state.section != Section.Photos) ||
                             state.section == Section.Photos
                         // Breite der Seitenleisten: am Griff ziehbar, bleibt gespeichert
                         var linksBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_links", null)?.toFloatOrNull() ?: 330f) }
@@ -359,6 +359,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                                 else -> when (layout) {
                                     DeskLayout.Family -> DeskFamilie(state, viewModel, openWeb, openSheet, onSuche = { goTo = true })
                                     DeskLayout.Ofb -> DeskOfb(state, viewModel, openWeb, openSheet)
+                                    DeskLayout.Kinship -> DeskVerwandtschaftsbild(state, viewModel, openWeb, openSheet)
                                     else -> DeskTree(state, viewModel, openWeb)
                                 }
                             }
@@ -634,6 +635,7 @@ private fun FrameWindowScope.DeskMenuBar(
                     RadioButtonItem(stringResource(Res.string.desk_layout_tree), selected = layout == DeskLayout.TreeCentre, onClick = { onLayout(DeskLayout.TreeCentre) })
                     RadioButtonItem(stringResource(Res.string.desk_layout_family), selected = layout == DeskLayout.Family, onClick = { onLayout(DeskLayout.Family) })
                     RadioButtonItem(stringResource(Res.string.desk_layout_ofb), selected = layout == DeskLayout.Ofb, onClick = { onLayout(DeskLayout.Ofb) })
+                    if (VbildGraphviz.programm != null) RadioButtonItem(stringResource(Res.string.desk_layout_kinship), selected = layout == DeskLayout.Kinship, onClick = { onLayout(DeskLayout.Kinship) })
                 }
                 CheckboxItem(stringResource(Res.string.desk_toolbar_labels), checked = symboltexte, enabled = layout == DeskLayout.Navigator, onCheckedChange = onSymboltexte)
                 Separator()
@@ -768,11 +770,12 @@ internal fun Ziehgriff(onZiehen: (Float) -> Unit, onEnde: () -> Unit) {
 
 /** Die waehlbaren Aufbauten des Hauptfensters; die Wahl bleibt in den Desktop-Einstellungen. */
 enum class DeskLayout {
-    Navigator, TreeCentre, Family, Ofb;
+    Navigator, TreeCentre, Family, Ofb, Kinship;
 
     companion object {
         val prefs = de.bgghome.webtrees.nativ.data.DesktopAblage("desk")
-        fun load(): DeskLayout = entries.firstOrNull { it.name == prefs.getString("layout", null) } ?: Navigator
+        // Das Verwandtschaftsbild braucht das Anordnungsprogramm; fehlt es, gilt der Navigator
+        fun load(): DeskLayout = entries.firstOrNull { it.name == prefs.getString("layout", null) }?.takeIf { it != Kinship || VbildGraphviz.programm != null } ?: Navigator
         fun save(layout: DeskLayout) = prefs.putString("layout", layout.name)
     }
 }
@@ -848,7 +851,7 @@ internal fun ClassicToolbar(
         add(Knopf(DruckerIcon, stringResource(Res.string.desk_print), "drucken", enabled = state.root != null, onClick = drucke::personenblatt))
         add(Trenner)
         add(Knopf(Icons.Default.Home, stringResource(Res.string.nav_home), "start", active = state.section == Section.Home) { viewModel.setSection(Section.Home) })
-        add(Knopf(TreeIcon, stringResource(when (layout) { DeskLayout.Family -> Res.string.nav_family; DeskLayout.Ofb -> Res.string.desk_layout_ofb; DeskLayout.Navigator -> Res.string.desk_layout_navigator; else -> Res.string.nav_tree }), "baum",
+        add(Knopf(TreeIcon, stringResource(when (layout) { DeskLayout.Family -> Res.string.nav_family; DeskLayout.Ofb -> Res.string.desk_layout_ofb; DeskLayout.Kinship -> Res.string.desk_layout_kinship; DeskLayout.Navigator -> Res.string.desk_layout_navigator; else -> Res.string.nav_tree }), "baum",
             active = state.section == Section.Tree || state.section == Section.Search) { viewModel.setSection(Section.Tree) })
         add(Knopf(PhotoIcon, stringResource(Res.string.nav_photos), "fotos", active = state.section == Section.Photos) { viewModel.setSection(Section.Photos) })
         if (onArchiv != null) add(Knopf(de.bgghome.webtrees.nativ.ui.ArchiveIcon, stringResource(Res.string.desk_archive_window), "archiv", onClick = onArchiv))
