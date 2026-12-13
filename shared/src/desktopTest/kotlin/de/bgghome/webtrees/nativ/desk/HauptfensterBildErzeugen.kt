@@ -43,7 +43,7 @@ import kotlin.test.Test
  *
  * WT_XREF (gewaehlte Person, Vorgabe I1), WT_BILD="Breite:Hoehe[:Dichte]" (Vorgabe 1400:860:1), WT_BAUSATZ="windows11 gnome",
  * WT_AUFBAU=navigator|familie|ofb|start|fotos|vollbild|verwandt|verwandtvoll (sonst Baum in der Mitte; vollbild = nur der Baum, ohne Liste und
- * Personentafel; verwandt = Verwandtschaftsbild zwischen Liste und Personentafel, verwandtvoll = nur das Bild, braucht dot bzw. WTAND_DOT; WT_ZOOM = Massstab am Anfang, WT_VBILD = "Vorfahren;Nachkommen;Geschwister;eckig", etwa "3;2;true;true").
+ * Personentafel; verwandt = Verwandtschaftsbild zwischen Liste und Personentafel, verwandtvoll = nur das Bild, braucht dot bzw. WTAND_DOT; WT_ZOOM = Massstab am Anfang, WT_VBILD = "Vorfahren;Nachkommen;Geschwister;eckig;weitere Ehen;hochkant", etwa "3;2;true;false;true;false", WT_VBILD_WEITERE = weitere Startpersonen).
  * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath).
  */
 class HauptfensterBildErzeugen {
@@ -111,10 +111,10 @@ class HauptfensterBildErzeugen {
                             else if (System.getenv("WT_AUFBAU") == "start") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.HomeSection(st, vm, {}) }
                             else if (System.getenv("WT_AUFBAU") == "fotos") Box(Modifier.weight(1f).fillMaxWidth()) { de.bgghome.webtrees.nativ.ui.PhotosSection(st, vm, {}) }
                             else if (System.getenv("WT_AUFBAU") == "vollbild") Box(Modifier.weight(1f).fillMaxWidth()) { DeskTree(st, vm, {}) }
-                            else if (System.getenv("WT_AUFBAU") == "verwandtvoll") Box(Modifier.weight(1f).fillMaxWidth()) { DeskVerwandtschaftsbild(st, vm, {}, startMassstab = System.getenv("WT_ZOOM")?.toFloatOrNull() ?: 1f, startWahl = System.getenv("WT_VBILD")?.let(VbildWahl::lesen)) }
+                            else if (System.getenv("WT_AUFBAU") == "verwandtvoll") Box(Modifier.weight(1f).fillMaxWidth()) { DeskVerwandtschaftsbild(st, vm, {}, startMassstab = System.getenv("WT_ZOOM")?.toFloatOrNull() ?: 1f, startWahl = System.getenv("WT_VBILD")?.let(VbildWahl::lesen), startWeitere = System.getenv("WT_VBILD_WEITERE")?.split(' ')?.filter(String::isNotBlank).orEmpty()) }
                             else if (System.getenv("WT_AUFBAU") == "verwandt") Row(Modifier.weight(1f).fillMaxWidth()) {
                                 PersonIndex(st, vm, {}, remember { FocusRequester() }, Modifier.width(280.dp).fillMaxHeight())
-                                Box(Modifier.weight(1f).fillMaxHeight()) { DeskVerwandtschaftsbild(st, vm, {}, startMassstab = System.getenv("WT_ZOOM")?.toFloatOrNull() ?: 1f, startWahl = System.getenv("WT_VBILD")?.let(VbildWahl::lesen)) }
+                                Box(Modifier.weight(1f).fillMaxHeight()) { DeskVerwandtschaftsbild(st, vm, {}, startMassstab = System.getenv("WT_ZOOM")?.toFloatOrNull() ?: 1f, startWahl = System.getenv("WT_VBILD")?.let(VbildWahl::lesen), startWeitere = System.getenv("WT_VBILD_WEITERE")?.split(' ')?.filter(String::isNotBlank).orEmpty()) }
                                 Box(Modifier.width(400.dp).fillMaxHeight()) { st.detail?.let { ProfilePanel(st, it, vm, {}, onClose = null) } }
                             }
                             else Row(Modifier.weight(1f).fillMaxWidth()) {

@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,22 +78,38 @@ import de.bgghome.webtrees.nativ.ui.setTreeFullscreen
 import de.bgghome.webtrees.nativ.ui.treeColors
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import de.bgghome.webtrees.nativ.res.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Holt, was das Bild zeigt: Ahnen mit Geschwistern, alle Ehen der Eltern mit ihren Kindern, Nachkommen mit Partnern. */
-internal suspend fun vbildLaden(client: WtClient, tree: String, mitte: String, wahl: VbildWahl): VbildGraph {
-    val s = VbildSammler(mitte)
-    val ahnen = client.pedigree(tree, mitte, wahl.ahnen + 1, siblings = wahl.geschwister && wahl.ahnen > 0)
-    s.ahnen(ahnen, wahl.geschwister)
-    // Der Server laesst die Familien der letzten Generation leer: eine mehr holen, damit auch die Juengsten ihre Partner zeigen
-    s.nachkommen(client.descendants(tree, mitte, (wahl.nachkommen + 2).coerceAtMost(10)).tree, wahl.nachkommen)
-    if (wahl.geschwister && wahl.ahnen > 0) {
-        // Alle Ehen von Vater und Mutter: Geschwister und Halbgeschwister mit ihren Partnern
-        ahnen.ancestors.filter { it.n == 2 || it.n == 3 }.filter { !it.person.isPrivate }.forEach { e ->
-            s.nachkommen(client.descendants(tree, e.person.xref, 3).tree, 1)
+/**
+ * Holt, was das Bild zeigt: je Startperson die Ahnen mit Geschwistern, alle Ehen der Eltern mit ihren Kindern und die
+ * Nachkommen mit Partnern. Mit [VbildWahl.weitereEhen] auch die uebrigen Ehen der aelteren Vorfahren und die weiteren
+ * Ehen von Stiefeltern - je Person eine Abfrage, darum nur auf Wunsch.
+ */
+internal suspend fun vbildLaden(client: WtClient, tree: String, auftrag: VbildAuftrag): VbildGraph {
+    val wahl = auftrag.wahl
+    val s = VbildSammler(auftrag.mitte)
+    val geholt = HashSet<String>()
+    for (start in auftrag.starts) {
+        val ahnen = client.pedigree(tree, start, wahl.ahnen + 1, siblings = wahl.geschwister && wahl.ahnen > 0)
+        s.ahnen(ahnen, wahl.geschwister)
+        // Der Server laesst die Familien der letzten Generation leer: eine mehr holen, damit auch die Juengsten ihre Partner zeigen
+        s.nachkommen(client.descendants(tree, start, (wahl.nachkommen + 2).coerceAtMost(10)).tree, wahl.nachkommen)
+        if (wahl.ahnen == 0) continue
+        val eltern = ahnen.ancestors.filter { it.n == 2 || it.n == 3 }.map { it.person }
+        if (wahl.geschwister) for (e in eltern.filter { !it.isPrivate && geholt.add(it.xref) }) {
+            // Alle Ehen von Vater und Mutter: Geschwister und Halbgeschwister mit ihren Partnern
+            val zweig = client.descendants(tree, e.xref, 3).tree
+            s.nachkommen(zweig, 1)
+            // Stiefeltern: ihre weiteren Ehen, ohne deren Kinder
+            if (wahl.weitereEhen) zweig.families.mapNotNull { it.spouse }.filter { p -> !p.isPrivate && eltern.none { it.xref == p.xref } && geholt.add(p.xref) }
+                .forEach { s.nachkommen(client.descendants(tree, it.xref, 2).tree, 0) }
         }
+        // Aeltere Vorfahren: alle ihre Ehen mit den Kindern daraus, die Kinder ohne eigene Ehen
+        if (wahl.weitereEhen) ahnen.ancestors.filter { it.n >= 4 && !it.person.isPrivate && geholt.add(it.person.xref) }
+            .forEach { s.nachkommen(client.descendants(tree, it.person.xref, 2).tree, 1, ehenDerJuengsten = false) }
     }
     return s.fertig()
 }
@@ -118,7 +135,7 @@ internal fun vbildStufe(massstab: Float): VbildStufe = when {
 /** Aufbau „Verwandtschaftsbild“: die Verwandten der Mittelperson als Geflecht, jede Ehe mit eigenem Feld, die Zeit von links nach rechts. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)? = null, startMassstab: Float = 1f, startWahl: VbildWahl? = null) {
+internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)? = null, startMassstab: Float = 1f, startWahl: VbildWahl? = null, startWeitere: List<String> = emptyList()) {
     val tree = state.tree?.name
     val mitte = state.root
     var wahl by remember { mutableStateOf(startWahl ?: VbildWahl.laden()) }
@@ -128,16 +145,20 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
     var warBeschaeftigt by remember { mutableStateOf(false) }
     LaunchedEffect(state.busy) { if (warBeschaeftigt && !state.busy) neu++; warBeschaeftigt = state.busy }
 
+    // Weitere Startpersonen: gelten, bis man sie entfernt oder den Stammbaum wechselt
+    var weitere by remember(tree) { mutableStateOf(startWeitere) }
+    val auftrag = mitte?.let { VbildAuftrag(it, weitere.filter { w -> w != it }, wahl) }
+    val scope = rememberCoroutineScope()
     var plan by remember(tree) { mutableStateOf<VbildPlan?>(null) }
     var fehler by remember { mutableStateOf<String?>(null) }
     var laedt by remember { mutableStateOf(false) }
-    LaunchedEffect(tree, mitte, wahl, neu) {
-        if (tree == null || mitte == null) { plan = null; return@LaunchedEffect }
+    LaunchedEffect(tree, auftrag, neu) {
+        if (tree == null || auftrag == null) { plan = null; return@LaunchedEffect }
         laedt = true
         val ergebnis = withContext(Dispatchers.IO) {
             runCatching {
-                val g = vbildLaden(viewModel.client, tree, mitte, wahl)
-                VbildAnordnung.lesen(VbildGraphviz.anordnen(VbildAnordnung.dot(g, wahl.eckig)), g)
+                val g = vbildLaden(viewModel.client, tree, auftrag)
+                VbildAnordnung.lesen(VbildGraphviz.anordnen(VbildAnordnung.dot(g, wahl.eckig, wahl.hochkant)), g)
             }
         }
         laedt = false
@@ -182,11 +203,48 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             VbildZahl(stringResource(Res.string.vbild_ancestors, wahl.ahnen), 0..VbildWahl.MAX_AHNEN, wahl.ahnen) { waehle(wahl.copy(ahnen = it)) }
             VbildZahl(stringResource(Res.string.vbild_descendants, wahl.nachkommen), 0..VbildWahl.MAX_NACHKOMMEN, wahl.nachkommen) { waehle(wahl.copy(nachkommen = it)) }
-            Box(Modifier.align(Alignment.CenterVertically)) {
-                de.bgghome.webtrees.deskui.Haken(wahl.geschwister, { waehle(wahl.copy(geschwister = it)) }, stringResource(Res.string.vbild_siblings), aktiv = wahl.ahnen > 0)
+            // Seltener Gebrauchtes in einem Menue, damit die Leiste auch neben Liste und Personentafel in eine Zeile passt
+            VbildMenue(stringResource(Res.string.vbild_options)) { zu ->
+                @Composable fun haken(text: String, an: Boolean, aktiv: Boolean = true, wechsel: () -> Unit) =
+                    DropdownMenuItem(text = { Text((if (an) "✓  " else "     ") + text) }, enabled = aktiv, onClick = { wechsel(); zu() })
+                haken(stringResource(Res.string.vbild_siblings), wahl.geschwister, wahl.ahnen > 0) { waehle(wahl.copy(geschwister = !wahl.geschwister)) }
+                haken(stringResource(Res.string.vbild_more_marriages), wahl.weitereEhen, wahl.ahnen > 0) { waehle(wahl.copy(weitereEhen = !wahl.weitereEhen)) }
+                haken(stringResource(Res.string.vbild_lines_square), wahl.eckig) { waehle(wahl.copy(eckig = !wahl.eckig)) }
+                haken(stringResource(Res.string.vbild_top_down), wahl.hochkant) { waehle(wahl.copy(hochkant = !wahl.hochkant)) }
             }
-            de.bgghome.webtrees.deskui.Umschalter(listOf(stringResource(Res.string.vbild_lines_curved), stringResource(Res.string.vbild_lines_square)),
-                if (wahl.eckig) 1 else 0, { waehle(wahl.copy(eckig = it == 1)) }, Modifier.align(Alignment.CenterVertically))
+            // Weitere Startperson: die in Liste oder Bild gewaehlte Person kommt mit demselben Umfang dazu
+            val dazu = state.selected?.takeIf { it != mitte && it !in weitere }
+            LocalDeskTeile.current?.Knopf(stringResource(Res.string.vbild_add_person), { dazu?.let { weitere = weitere + it } }, dazu != null)
+            weitere.filter { it != mitte }.forEach { x ->
+                val name = p?.karten?.firstOrNull { it.person.xref == x }?.person?.name?.takeIf(String::isNotBlank) ?: x
+                LocalDeskTeile.current?.KnopfInhalt(0, { weitere = weitere - x }, Modifier, true, PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
+                    Text("$name  ✕", style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+                }
+            }
+            VbildMenue(stringResource(Res.string.vbild_output), aktiv = p != null) { zu ->
+                val titelPng = stringResource(Res.string.desk_chart_png); val titelPdf = stringResource(Res.string.desk_save_pdf)
+                val vorschlag = stringResource(Res.string.desk_layout_kinship) + " " + (p?.mitte?.person?.name ?: "")
+                fun ausgeben(pdf: Boolean) {
+                    val pl = p ?: return
+                    val ziel = vbildZiel(if (pdf) titelPdf else titelPng, vorschlag.trim(), if (pdf) "pdf" else "png") ?: return
+                    val starts = auftrag?.starts.orEmpty()
+                    scope.launch {
+                        laedt = true
+                        val r = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val png = vbildPng(pl, starts)
+                                if (pdf) vbildPdf(png, pl).use { it.save(ziel) } else ziel.writeBytes(png)
+                                runCatching { java.awt.Desktop.getDesktop().open(ziel) }
+                            }
+                        }
+                        laedt = false
+                        r.onFailure { fehler = it.message ?: it.toString() }
+                    }
+                }
+                DropdownMenuItem(text = { Text(titelPng) }, onClick = { zu(); ausgeben(false) })
+                DropdownMenuItem(text = { Text(titelPdf) }, onClick = { zu(); ausgeben(true) })
+            }
+            if (p != null && fehler != null && !laedt) Text(stringResource(Res.string.vbild_failed, fehler.orEmpty()), Modifier.align(Alignment.CenterVertically), color = MaterialTheme.colorScheme.error, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (laedt && p != null) CircularProgressIndicator(Modifier.size(20.dp).align(Alignment.CenterVertically), strokeWidth = 2.dp)
             Box(Modifier.weight(1f))
             val mitteOrt = Offset(sichtB / 2, sichtH / 2)
@@ -231,23 +289,7 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
                 Modifier.graphicsLayer { scaleX = massstab; scaleY = massstab; translationX = versatz.x; translationY = versatz.y; transformOrigin = TransformOrigin(0f, 0f) }
                     .wrapContentSize(align = Alignment.TopStart, unbounded = true).requiredSize(p.breite.dp, p.hoehe.dp),
             ) {
-                val linie = farben.connector
-                Canvas(Modifier.fillMaxSize()) {
-                    // Beim Herauszoomen bleiben die Linien sichtbar
-                    val strich = Stroke(width = (1.3f * density / massstab).coerceIn(1.3f * density, 6f * density), cap = StrokeCap.Round)
-                    for (l in p.linien) {
-                        val weg = Path()
-                        weg.moveTo(l[0].x * density, l[0].y * density)
-                        var i = 1
-                        while (i + 2 < l.size) {
-                            weg.cubicTo(l[i].x * density, l[i].y * density, l[i + 1].x * density, l[i + 1].y * density, l[i + 2].x * density, l[i + 2].y * density)
-                            i += 3
-                        }
-                        drawPath(weg, linie, style = strich)
-                    }
-                }
-                p.ehen.forEach { VbildEheKarte(it, stufe) }
-                p.karten.forEach { VbildPersonKarte(it, stufe, istMitte = it.person.xref == mitte, gewaehlt = it.person.xref == state.selected) }
+                VbildFlaeche(p, stufe, massstab, auftrag?.starts.orEmpty(), state.selected)
             }
         }
 
@@ -262,6 +304,9 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
             Box(Modifier.offset(wo.x, wo.y)) {
                 DropdownMenu(expanded = true, onDismissRequest = { menu = null }) {
                     DropdownMenuItem(text = { Text(stringResource(Res.string.action_make_root)) }, onClick = { menu = null; viewModel.setRoot(person.xref) })
+                    if (person.xref != mitte) DropdownMenuItem(
+                        text = { Text(stringResource(if (person.xref in weitere) Res.string.vbild_remove_start else Res.string.vbild_add_start)) },
+                        onClick = { menu = null; weitere = if (person.xref in weitere) weitere - person.xref else weitere + person.xref })
                     if (state.tree?.canEdit == true) DropdownMenuItem(text = { Text(stringResource(Res.string.action_add_relative)) }, onClick = { menu = null; viewModel.requestAddRelative(person.xref) })
                     if (openSheet != null) DropdownMenuItem(text = { Text(stringResource(Res.string.desk_sheet)) }, onClick = { menu = null; openSheet(person.xref) })
                     if (person.url.isNotBlank()) DropdownMenuItem(text = { Text(stringResource(Res.string.chip_open_web)) }, onClick = { menu = null; openWeb(person.url) })
@@ -272,11 +317,87 @@ internal fun DeskVerwandtschaftsbild(state: UiState, viewModel: AppViewModel, op
     }
 }
 
+/** Linien, Ehefelder und Karten des Bilds in dessen eigenem Mass; am Schirm und fuer die Ausgabe als Bild. */
+@Composable
+internal fun VbildFlaeche(p: VbildPlan, stufe: VbildStufe, massstab: Float, starts: List<String>, gewaehlt: String?) {
+    val linie = treeColors.connector
+    Canvas(Modifier.fillMaxSize()) {
+        // Beim Herauszoomen bleiben die Linien sichtbar
+        val strich = Stroke(width = (1.3f * density / massstab).coerceIn(1.3f * density, 6f * density), cap = StrokeCap.Round)
+        for (l in p.linien) {
+            val weg = Path()
+            weg.moveTo(l[0].x * density, l[0].y * density)
+            var i = 1
+            while (i + 2 < l.size) {
+                weg.cubicTo(l[i].x * density, l[i].y * density, l[i + 1].x * density, l[i + 1].y * density, l[i + 2].x * density, l[i + 2].y * density)
+                i += 3
+            }
+            drawPath(weg, linie, style = strich)
+        }
+    }
+    p.ehen.forEach { VbildEheKarte(it, stufe) }
+    p.karten.forEach { VbildPersonKarte(it, stufe, istMitte = it.person.xref in starts, gewaehlt = it.person.xref == gewaehlt) }
+}
+
+/**
+ * Das ganze Bild als PNG, unabhaengig vom Ausschnitt am Schirm: volle Karten, so scharf, wie es der Speicher erlaubt
+ * (hoechstens 40 Millionen Bildpunkte).
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+internal fun vbildPng(p: VbildPlan, starts: List<String>): ByteArray {
+    val dichte = minOf(2.5f, kotlin.math.sqrt(40_000_000f / (p.breite * p.hoehe)))
+    val szene = androidx.compose.ui.ImageComposeScene((p.breite * dichte).toInt(), (p.hoehe * dichte).toInt(), androidx.compose.ui.unit.Density(dichte)) {
+        DeskTheme {
+            Box(Modifier.fillMaxSize().background(treeColors.canvas ?: MaterialTheme.colorScheme.background)) { VbildFlaeche(p, VbildStufe.Voll, 1f, starts, null) }
+        }
+    }
+    try {
+        // Ein paar Durchgaenge, damit die Portraets aus dem Zwischenspeicher da sind
+        szene.render(); (1..12).forEach { szene.render(it * 50_000_000L); Thread.sleep(60) }
+        return szene.render(1_000_000_000L).encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes
+    } finally { szene.close() }
+}
+
+/** Das Bild als PDF mit einer Seite in der Groesse des Bilds (1 dp = 1 Punkt), fuer Plotter oder Copyshop. */
+internal fun vbildPdf(png: ByteArray, p: VbildPlan): org.apache.pdfbox.pdmodel.PDDocument {
+    val doc = org.apache.pdfbox.pdmodel.PDDocument()
+    // Eine PDF-Seite ist hoechstens 14400 Punkte lang: groessere Bilder entsprechend verkleinern
+    val f = minOf(1f, 14400f / maxOf(p.breite, p.hoehe))
+    val seite = org.apache.pdfbox.pdmodel.PDPage(org.apache.pdfbox.pdmodel.common.PDRectangle(p.breite * f, p.hoehe * f))
+    doc.addPage(seite)
+    val bild = org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(doc, javax.imageio.ImageIO.read(png.inputStream()))
+    org.apache.pdfbox.pdmodel.PDPageContentStream(doc, seite).use { it.drawImage(bild, 0f, 0f, p.breite * f, p.hoehe * f) }
+    return doc
+}
+
+/** Speichern-Dialog mit Vorschlag; null, wenn abgebrochen. */
+private fun vbildZiel(titel: String, vorschlag: String, endung: String): java.io.File? {
+    val dialog = java.awt.FileDialog(null as java.awt.Frame?, titel, java.awt.FileDialog.SAVE).apply {
+        file = vorschlag.replace(Regex("[\\\\/:*?\"<>|]"), "_") + "." + endung
+        isVisible = true
+    }
+    val name = dialog.file ?: return null
+    return java.io.File(dialog.directory, if (name.endsWith(".$endung", true)) name else "$name.$endung")
+}
+
 @Composable
 private fun VbildKnopf(zeichen: String, text: String, mitText: Boolean, onClick: () -> Unit) {
     val teile = LocalDeskTeile.current ?: return
     teile.KnopfInhalt(0, onClick, Modifier, true, PaddingValues(horizontal = if (mitText) 10.dp else 4.dp, vertical = 3.dp)) {
         Text(if (mitText) text else zeichen, style = if (mitText) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Knopf, der ein Menue aufklappt; [inhalt] bekommt die Funktion zum Schliessen. */
+@Composable
+private fun VbildMenue(text: String, aktiv: Boolean = true, inhalt: @Composable (zu: () -> Unit) -> Unit) {
+    val teile = LocalDeskTeile.current ?: return
+    var offen by remember { mutableStateOf(false) }
+    Box {
+        teile.KnopfInhalt(0, { offen = true }, Modifier, aktiv, PaddingValues(horizontal = 10.dp, vertical = 3.dp)) {
+            Text("$text ▾", style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+        }
+        DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) { inhalt { offen = false } }
     }
 }
 

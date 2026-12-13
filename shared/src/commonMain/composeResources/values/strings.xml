@@ -1202,9 +1202,15 @@
     <string name="vbild_ancestors">Ancestors: %1$d</string>
     <string name="vbild_descendants">Descendants: %1$d</string>
     <string name="vbild_siblings">Siblings and half-siblings</string>
-    <string name="vbild_lines_curved">Curved lines</string>
     <string name="vbild_lines_square">Square lines</string>
     <string name="vbild_failed">The diagram could not be drawn: %1$s</string>
+    <string name="vbild_options">Options</string>
+    <string name="vbild_more_marriages">Further marriages of ancestors and step-parents</string>
+    <string name="vbild_top_down">From top to bottom</string>
+    <string name="vbild_add_person">Add person</string>
+    <string name="vbild_add_start">Add as further start person</string>
+    <string name="vbild_remove_start">Remove as start person</string>
+    <string name="vbild_output">Output</string>
     <string name="desk_ofb_empty">No families for this place. The place filter matches the beginning of the first place part.</string>
     <string name="desk_family_parents_of">Parents of %1$s</string>
     <plurals name="desk_family_children">

@@ -10,8 +10,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Umfang und Linienform des Verwandtschaftsbilds; bleibt gespeichert. */
-data class VbildWahl(val ahnen: Int = 2, val nachkommen: Int = 2, val geschwister: Boolean = true, val eckig: Boolean = false) {
-    fun sichern() = DeskLayout.prefs.putString("vbild_wahl", "$ahnen;$nachkommen;$geschwister;$eckig")
+data class VbildWahl(
+    val ahnen: Int = 2, val nachkommen: Int = 2, val geschwister: Boolean = true, val eckig: Boolean = false,
+    /** Auch die uebrigen Ehen der aelteren Vorfahren mit ihren Kindern und die weiteren Ehen von Stiefeltern; kostet je Vorfahr eine Abfrage. */
+    val weitereEhen: Boolean = false,
+    /** Zeit von oben nach unten statt von links nach rechts. */
+    val hochkant: Boolean = false,
+) {
+    fun sichern() = DeskLayout.prefs.putString("vbild_wahl", "$ahnen;$nachkommen;$geschwister;$eckig;$weitereEhen;$hochkant")
 
     companion object {
         const val MAX_AHNEN = 6
@@ -26,6 +32,8 @@ data class VbildWahl(val ahnen: Int = 2, val nachkommen: Int = 2, val geschwiste
                 nachkommen = t.getOrNull(1)?.toIntOrNull()?.coerceIn(0, MAX_NACHKOMMEN) ?: 2,
                 geschwister = t.getOrNull(2)?.toBooleanStrictOrNull() ?: true,
                 eckig = t.getOrNull(3)?.toBooleanStrictOrNull() ?: false,
+                weitereEhen = t.getOrNull(4)?.toBooleanStrictOrNull() ?: false,
+                hochkant = t.getOrNull(5)?.toBooleanStrictOrNull() ?: false,
             )
         }
     }
@@ -36,6 +44,11 @@ class VbildEhe(val id: String, val xref: String?, val partner: MutableList<Strin
 
 /** Personen und Ehen des Bilds, noch ohne Platz. */
 class VbildGraph(val mitte: String, val personen: Map<String, Person>, val ehen: List<VbildEhe>)
+
+/** Was ein Bild ausmacht: die Mittelperson, weitere Startpersonen mit demselben Umfang, und der Umfang selbst. */
+data class VbildAuftrag(val mitte: String, val weitere: List<String>, val wahl: VbildWahl) {
+    val starts: List<String> get() = (listOf(mitte) + weitere).distinct()
+}
 
 /**
  * Traegt aus den Antworten des Servers zusammen, wer ins Bild kommt. Dieselbe Ehe kommt aus mehreren Abfragen
@@ -74,13 +87,17 @@ class VbildSammler(private val mitte: String) {
         }
     }
 
-    /** Die Ehen einer Person mit ihren Partnern; die Kinder und deren Ehen bis [tiefe] Generationen darunter. */
-    fun nachkommen(k: DescendantNode, tiefe: Int) {
+    /**
+     * Die Ehen einer Person mit ihren Partnern; die Kinder und deren Ehen bis [tiefe] Generationen darunter.
+     * Ohne [ehenDerJuengsten] stehen die Kinder der letzten Generation allein, ohne ihre eigenen Ehen.
+     */
+    fun nachkommen(k: DescendantNode, tiefe: Int, ehenDerJuengsten: Boolean = true) {
         person(k.person)
+        if (tiefe == 0 && !ehenDerJuengsten) return
         for (f in k.families) {
             val kinder = if (tiefe > 0) f.children else emptyList()
             ehe(f.xref, listOfNotNull(k.person, f.spouse), f.marriage, kinder.map { it.person })
-            kinder.forEach { nachkommen(it, tiefe - 1) }
+            kinder.forEach { nachkommen(it, tiefe - 1, ehenDerJuengsten) }
         }
     }
 
@@ -123,10 +140,10 @@ object VbildAnordnung {
 
     fun eheGross(e: VbildEhe): Boolean = e.heirat?.date?.text?.isNotBlank() == true || e.heirat?.place?.name?.isNotBlank() == true
 
-    /** Die Beschreibung in der Sprache DOT: Zeit von links nach rechts, Kinder in der gegebenen Reihenfolge untereinander. */
-    fun dot(g: VbildGraph, eckig: Boolean): String = buildString {
+    /** Die Beschreibung in der Sprache DOT: Zeit von links nach rechts ([hochkant]: von oben nach unten), Kinder in der gegebenen Reihenfolge. */
+    fun dot(g: VbildGraph, eckig: Boolean, hochkant: Boolean = false): String = buildString {
         fun zoll(punkte: Float) = "%.4f".format(java.util.Locale.ROOT, punkte / 72f)
-        append("digraph G {\nrankdir=LR; ranksep=0.55; nodesep=0.14; splines=").append(if (eckig) "ortho" else "spline").append("; ordering=out;\n")
+        append("digraph G {\nrankdir=").append(if (hochkant) "TB" else "LR").append("; ranksep=0.55; nodesep=0.14; splines=").append(if (eckig) "ortho" else "spline").append("; ordering=out;\n")
         append("node [shape=box, fixedsize=true, label=\"\"]; edge [dir=none];\n")
         val nummer = g.personen.keys.withIndex().associate { (i, x) -> x to "p$i" }
         nummer.values.forEach { append(it).append(" [width=").append(zoll(KARTE_W)).append(", height=").append(zoll(KARTE_H)).append("];\n") }

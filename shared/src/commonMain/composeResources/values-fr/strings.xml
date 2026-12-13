@@ -1197,9 +1197,15 @@
     <string name="vbild_ancestors">Ascendants : %1$d</string>
     <string name="vbild_descendants">Descendants : %1$d</string>
     <string name="vbild_siblings">Frères et sœurs, demi-frères et demi-sœurs</string>
-    <string name="vbild_lines_curved">Lignes courbes</string>
     <string name="vbild_lines_square">Lignes droites</string>
     <string name="vbild_failed">Le schéma n’a pas pu être dessiné : %1$s</string>
+    <string name="vbild_options">Options</string>
+    <string name="vbild_more_marriages">Autres mariages des ascendants et des beaux-parents</string>
+    <string name="vbild_top_down">De haut en bas</string>
+    <string name="vbild_add_person">Ajouter</string>
+    <string name="vbild_add_start">Ajouter comme autre personne de départ</string>
+    <string name="vbild_remove_start">Retirer comme personne de départ</string>
+    <string name="vbild_output">Sortie</string>
     <string name="desk_ofb_empty">Aucune famille pour ce lieu. Le filtre compare le début de la première partie du nom de lieu.</string>
     <string name="desk_family_parents_of">Parents de %1$s</string>
     <plurals name="desk_family_children">

@@ -1197,9 +1197,15 @@
     <string name="vbild_ancestors">Vorfahren: %1$d</string>
     <string name="vbild_descendants">Nachkommen: %1$d</string>
     <string name="vbild_siblings">Geschwister und Halbgeschwister</string>
-    <string name="vbild_lines_curved">Linien geschwungen</string>
     <string name="vbild_lines_square">Linien eckig</string>
     <string name="vbild_failed">Das Bild konnte nicht gezeichnet werden: %1$s</string>
+    <string name="vbild_options">Optionen</string>
+    <string name="vbild_more_marriages">Weitere Ehen der Vorfahren und Stiefeltern</string>
+    <string name="vbild_top_down">Von oben nach unten</string>
+    <string name="vbild_add_person">Person dazu</string>
+    <string name="vbild_add_start">Als weitere Startperson dazunehmen</string>
+    <string name="vbild_remove_start">Als Startperson entfernen</string>
+    <string name="vbild_output">Ausgabe</string>
     <string name="desk_ofb_empty">Keine Familien für diesen Ort. Der Ortsfilter vergleicht den Wortanfang des ersten Ortsteils.</string>
     <string name="desk_family_parents_of">Eltern von %1$s</string>
     <plurals name="desk_family_children">

@@ -1186,9 +1186,15 @@
     <string name="vbild_ancestors">Voorouders: %1$d</string>
     <string name="vbild_descendants">Nakomelingen: %1$d</string>
     <string name="vbild_siblings">Broers en zussen, halfbroers en halfzussen</string>
-    <string name="vbild_lines_curved">Gebogen lijnen</string>
     <string name="vbild_lines_square">Rechte lijnen</string>
     <string name="vbild_failed">Het diagram kon niet worden getekend: %1$s</string>
+    <string name="vbild_options">Opties</string>
+    <string name="vbild_more_marriages">Verdere huwelijken van voorouders en stiefouders</string>
+    <string name="vbild_top_down">Van boven naar beneden</string>
+    <string name="vbild_add_person">Persoon erbij</string>
+    <string name="vbild_add_start">Als extra startpersoon toevoegen</string>
+    <string name="vbild_remove_start">Als startpersoon verwijderen</string>
+    <string name="vbild_output">Uitvoer</string>
     <string name="desk_ofb_empty">Geen families voor deze plaats. Het plaatsfilter vergelijkt het begin van het eerste plaatsdeel.</string>
     <string name="desk_family_parents_of">Ouders van %1$s</string>
     <plurals name="desk_family_children">

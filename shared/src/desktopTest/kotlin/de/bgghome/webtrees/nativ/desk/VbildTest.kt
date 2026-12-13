@@ -103,6 +103,52 @@ class VbildTest {
         assertEquals(VbildWahl(3, 1, false, true), VbildWahl.lesen("3;1;false;true"))
         assertEquals(VbildWahl(), VbildWahl.lesen(null))
         assertEquals(VbildWahl(ahnen = VbildWahl.MAX_AHNEN), VbildWahl.lesen("99;x"))
+        // Aeltere gespeicherte Wahl ohne die beiden neuen Schalter bleibt gueltig
+        assertEquals(VbildWahl(2, 2, true, false, weitereEhen = true, hochkant = true), VbildWahl.lesen("2;2;true;false;true;true"))
+        assertEquals(listOf("A", "B"), VbildAuftrag("A", listOf("B", "A"), VbildWahl()).starts)
+    }
+
+    @Test
+    fun weitereEhenAeltererVorfahrenOhneEhenDerKinder() {
+        val s = VbildSammler("K")
+        // Grossvater O mit zweiter Frau Z und Kind T, T selbst verheiratet mit U
+        s.nachkommen(DescendantNode(p("O"), listOf(DescendantFamily("F7", p("Z", "F"), null,
+            listOf(DescendantNode(p("T", tag = 5), listOf(DescendantFamily("F8", p("U", "F"), null))))))), 1, ehenDerJuengsten = false)
+        val g = s.fertig()
+        assertEquals(setOf("O", "Z", "T"), g.personen.keys)
+        assertEquals(listOf("T"), g.ehen.single().kinder)
+    }
+
+    /** Von oben nach unten: Eltern ueber der Mittelperson, das Kind darunter. Nur mit Anordnungsprogramm. */
+    @Test
+    fun hochkantStehtDieZeitVonObenNachUnten() {
+        val g = graph()
+        assertTrue("rankdir=TB" in VbildAnordnung.dot(g, eckig = false, hochkant = true))
+        if (VbildGraphviz.programm == null) return
+        val plan = VbildAnordnung.lesen(VbildGraphviz.anordnen(VbildAnordnung.dot(g, eckig = false, hochkant = true)), g)
+        fun y(xref: String) = plan.karten.single { it.person.xref == xref }.y
+        assertTrue(y("V") < y("K") && y("K") < y("E"))
+        for (a in plan.karten) for (b in plan.karten) if (a !== b) assertTrue(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)
+    }
+
+    /** Die Ausgabe zeigt das ganze Bild: PNG im Seitenverhaeltnis des Plans, PDF mit einer Seite in dessen Groesse. Nur mit Anordnungsprogramm. */
+    @Test
+    fun ausgabeAlsBildUndPdf() {
+        if (VbildGraphviz.programm == null) return
+        val g = graph()
+        val plan = VbildAnordnung.lesen(VbildGraphviz.anordnen(VbildAnordnung.dot(g, eckig = false)), g)
+        val png = vbildPng(plan, listOf("K"))
+        val bild = javax.imageio.ImageIO.read(png.inputStream())
+        assertEquals((plan.breite * 2.5f).toInt(), bild.width)
+        assertEquals((plan.hoehe * 2.5f).toInt(), bild.height)
+        // Nicht leer: die Karte der Mittelperson hebt sich vom Grund ab
+        val k = plan.mitte!!
+        assertTrue(bild.getRGB((k.mitteX * 2.5f).toInt(), (k.y * 2.5f).toInt() + 3) != bild.getRGB(2, 2))
+        vbildPdf(png, plan).use { doc ->
+            assertEquals(1, doc.numberOfPages)
+            assertEquals(plan.breite, doc.getPage(0).mediaBox.width, 0.01f)
+            System.getenv("WT_VBILD_AUSGABE")?.let { java.io.File(it).apply { mkdirs() } }?.let { o -> java.io.File(o, "bild.png").writeBytes(png); doc.save(java.io.File(o, "bild.pdf")) }
+        }
     }
 
     /** Im Paket fehlt dem Programm das Ausfuehrungsrecht: es wird in den Datenordner kopiert und laeuft von dort. Nur mit mitgelieferter Fassung (WTAND_DOT). */
