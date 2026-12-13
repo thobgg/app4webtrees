@@ -12,16 +12,30 @@ import java.util.concurrent.TimeUnit
 object VbildGraphviz {
     val programm: File? by lazy { finden() }
 
-    private fun finden(): File? {
+    internal fun finden(
+        vorgabe: String? = System.getenv("WTAND_DOT"), ressourcen: String? = System.getProperty("compose.application.resources.dir"),
+        daten: File = de.bgghome.webtrees.nativ.lokal.LokalOrte.basis, suchpfad: String = System.getenv("PATH").orEmpty(),
+    ): File? {
         val name = if (System.getProperty("os.name").orEmpty().startsWith("Windows")) "dot.exe" else "dot"
-        System.getenv("WTAND_DOT")?.takeIf { it.isNotBlank() }?.let { return File(it).takeIf(File::canExecute) }
-        System.getProperty("compose.application.resources.dir")?.let { File(it, "graphviz/$name") }?.takeIf(File::canExecute)?.let { return it }
-        return System.getenv("PATH").orEmpty().split(File.pathSeparatorChar).filter { it.isNotBlank() }.map { File(it, name) }.firstOrNull { it.isFile && it.canExecute() }
+        vorgabe?.takeIf { it.isNotBlank() }?.let { return File(it).takeIf(File::canExecute) }
+        ressourcen?.let { File(it, "graphviz/$name") }?.takeIf(File::isFile)?.let { paket ->
+            if (paket.canExecute()) return paket
+            // Beim Paketbau geht das Ausfuehrungsrecht verloren (wie beim mitgelieferten PHP): den Ordner einmalig
+            // in den eigenen Datenordner kopieren und das Programm dort ausfuehrbar machen.
+            val ziel = File(daten, "graphviz")
+            val kopie = File(ziel, name)
+            if (!kopie.isFile || kopie.length() != paket.length() || kopie.lastModified() < paket.lastModified()) {
+                ziel.mkdirs()
+                paket.parentFile.listFiles().orEmpty().filter(File::isFile).forEach { it.copyTo(File(ziel, it.name), overwrite = true) }
+            }
+            kopie.setExecutable(true)
+            if (kopie.canExecute()) return kopie
+        }
+        return suchpfad.split(File.pathSeparatorChar).filter { it.isNotBlank() }.map { File(it, name) }.firstOrNull { it.isFile && it.canExecute() }
     }
 
     /** Ordnet den Graphen an und gibt die Antwort im Format json0 zurueck. */
-    fun anordnen(dot: String, sekunden: Long = 60): String {
-        val prog = programm ?: error("dot fehlt")
+    fun anordnen(dot: String, sekunden: Long = 60, prog: File = programm ?: error("dot fehlt")): String {
         val pb = ProcessBuilder(prog.path, "-Tjson0").redirectError(ProcessBuilder.Redirect.DISCARD)
         // Die mitgelieferte Fassung bringt Bibliotheken und Plugin-Liste im eigenen Ordner mit
         prog.parentFile?.takeIf { File(it, "config8").isFile }?.let { ordner ->

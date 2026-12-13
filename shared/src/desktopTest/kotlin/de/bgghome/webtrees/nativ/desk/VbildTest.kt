@@ -91,6 +91,24 @@ class VbildTest {
         assertEquals(VbildWahl(ahnen = VbildWahl.MAX_AHNEN), VbildWahl.lesen("99;x"))
     }
 
+    /** Im Paket fehlt dem Programm das Ausfuehrungsrecht: es wird in den Datenordner kopiert und laeuft von dort. Nur mit mitgelieferter Fassung (WTAND_DOT). */
+    @Test
+    fun mitgeliefertesProgrammOhneAusfuehrungsrechtLaeuftAusDemDatenordner() {
+        val quelle = VbildGraphviz.programm?.parentFile?.takeIf { java.io.File(it, "config8").isFile } ?: return
+        val tmp = kotlin.io.path.createTempDirectory("vbild").toFile()
+        try {
+            val paket = java.io.File(tmp, "res/graphviz").apply { mkdirs() }
+            quelle.listFiles().orEmpty().filter { it.isFile }.forEach { it.copyTo(java.io.File(paket, it.name)).setExecutable(false, false) }
+            val daten = java.io.File(tmp, "daten")
+            val prog = assertNotNull(VbildGraphviz.finden(vorgabe = null, ressourcen = java.io.File(tmp, "res").path, daten = daten, suchpfad = ""))
+            assertEquals(java.io.File(daten, "graphviz").canonicalPath, prog.parentFile.canonicalPath)
+            assertTrue(prog.canExecute())
+            assertTrue("\"objects\"" in VbildGraphviz.anordnen("digraph { a -> b }", prog = prog))
+            // Ohne Programm im Paket und im Suchpfad: keins
+            assertEquals(null, VbildGraphviz.finden(vorgabe = null, ressourcen = java.io.File(tmp, "leer").path, daten = daten, suchpfad = ""))
+        } finally { tmp.deleteRecursively() }
+    }
+
     /** Laeuft nur, wenn das Anordnungsprogramm da ist (WTAND_DOT oder im Suchpfad). */
     @Test
     fun anordnenLiefertJedePersonUndJedeEhe() {
