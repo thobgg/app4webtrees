@@ -72,7 +72,7 @@ class BuchBiografieTest {
         fun bloecke(text: String): List<Absatz> {
             val d = IndividualDetail(person = Person("I8", name = "Berta Muster", surname = "Muster", isDead = true),
                 facts = listOf(FactJson("g", tag = "EVEN", label = "Biografie", notes = listOf(text))))
-            return notizBloecke(personText(d.person, d, BuchOptionen(), 1, BuchRegister()), BuchOptionen()).map { it as Absatz }
+            return notizBloecke(personText(d.person, d, BuchOptionen(inZeilen = false), 1, BuchRegister()), BuchOptionen(inZeilen = false)).map { it as Absatz }
         }
         val text = "1901 Geburt in Musterdorf\n1907 Schule\n\n1925 Heirat\n- Kind eins\n  zweite Zeile"
         for (markdown in listOf(true, false)) {
@@ -86,7 +86,7 @@ class BuchBiografieTest {
 
     @Test
     fun buchZeigtBiografieUndQuellentext() {
-        val (text, notizen) = buch(BuchOptionen())
+        val (text, notizen) = buch(BuchOptionen(inZeilen = false))
         assertTrue("Anton Muster wurde als drittes Kind geboren." in notizen, notizen.toString())
         assertTrue("Spaeter arbeitete er als Knecht." in notizen, notizen.toString())
         assertTrue("Kirchenbuch Musterdorf, Taufen 1890, Nr. 12, " in text && ": Getauft am 5. März" in text, text)
@@ -98,7 +98,7 @@ class BuchBiografieTest {
 
     @Test
     fun ohneQuellenKeinQuellentext() {
-        val (text, notizen) = buch(BuchOptionen(quellen = false))
+        val (text, notizen) = buch(BuchOptionen(quellen = false, inZeilen = false))
         assertFalse("Getauft" in text || "F 235" in text, text)
         assertTrue("Anton Muster wurde als drittes Kind geboren." in notizen, notizen.toString())
     }
@@ -106,10 +106,10 @@ class BuchBiografieTest {
     @Test
     fun nurBelegtesEreignisMitQuelle() {
         val d = detail().let { it.copy(facts = it.facts.map { f -> if (f.id == "g") f.copy(sources = listOf(SourceRef("S3", "Gedenkbuch"))) else f }) }
-        val t = personText(d.person, d, BuchOptionen(), 1, BuchRegister())
+        val t = personText(d.person, d, BuchOptionen(inZeilen = false), 1, BuchRegister())
         val text = t.laeufe.joinToString("") { it.text }
         assertTrue(", Biografie (" in text && "Gedenkbuch" in text, text)
-        val ohne = personText(d.person, d, BuchOptionen(quellen = false), 1, BuchRegister()).laeufe.joinToString("") { it.text }
+        val ohne = personText(d.person, d, BuchOptionen(quellen = false, inZeilen = false), 1, BuchRegister()).laeufe.joinToString("") { it.text }
         assertFalse("Biografie" in ohne, ohne)
     }
 }

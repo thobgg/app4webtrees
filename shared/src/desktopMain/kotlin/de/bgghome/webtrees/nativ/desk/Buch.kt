@@ -83,7 +83,7 @@ data class BuchOptionen(
      * Angaben je Person in Zeilen (Issue 89): Name mit Geburt und Tod, darunter Religion, Beruf und Wohnort, darunter die
      * uebrigen Ereignisse. Aus = alles fortlaufend in einem Absatz.
      */
-    val inZeilen: Boolean = false,
+    val inZeilen: Boolean = true,
     /** Doppelte Vorfahren (Ahnenschwund) ganz darstellen statt nur zu verweisen. */
     val doppelteZeigen: Boolean = false,
     val titel: String = "",

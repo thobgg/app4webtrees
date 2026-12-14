@@ -20,7 +20,7 @@ class BuchReligionTest {
                 FactJson("d", tag = "DEAT", label = "Tod", date = DateJson("1942", 1942)),
             ),
         )
-        return personText(d.person, d, BuchOptionen(), 1, BuchRegister()).laeufe.joinToString("") { it.text }
+        return personText(d.person, d, BuchOptionen(inZeilen = false), 1, BuchRegister()).laeufe.joinToString("") { it.text }
     }
 
     @Test
@@ -53,7 +53,7 @@ class BuchZeilenTest {
                 FactJson("d", tag = "DEAT", label = "Tod", date = DateJson("1920", 1920)),
             ),
         )
-        val t = personText(d.person, d, BuchOptionen(inZeilen = true), 1, BuchRegister())
+        val t = personText(d.person, d, BuchOptionen(), 1, BuchRegister())
         val erste = t.laeufe.joinToString("") { it.text }
         assertTrue("1850" in erste && "1920" in erste && "Bauer" !in erste, erste)
         val zeilen = t.zeilen.map { z -> z.joinToString("") { it.text } }
@@ -61,7 +61,7 @@ class BuchZeilenTest {
         assertTrue(zeilen[0].startsWith("evangelisch, Bauer") && "Testdorf" in zeilen[0], zeilen[0])
         assertTrue("Feldzug" in zeilen[1], zeilen[1])
         // ohne Haken alles in einem Absatz wie bisher
-        val fort = personText(d.person, d, BuchOptionen(), 1, BuchRegister())
+        val fort = personText(d.person, d, BuchOptionen(inZeilen = false), 1, BuchRegister())
         assertTrue(fort.zeilen.isEmpty())
         assertTrue(fort.laeufe.joinToString("") { it.text }.contains(", evangelisch, Bauer, "))
     }

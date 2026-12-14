@@ -105,7 +105,7 @@ private object BuchWahl {
         generationen = (prefs.getString("buch_gen", null)?.toIntOrNull() ?: 7).coerceIn(2, 12),
         bilder = prefs.getBoolean("buch_bilder", true), farbkodierung = prefs.getBoolean("buch_farbe", true),
         notizen = prefs.getBoolean("buch_notizen", true), quellen = prefs.getBoolean("buch_quellen", true),
-        orteKuerzen = prefs.getBoolean("buch_orte_kurz", true), inZeilen = prefs.getBoolean("buch_zeilen", false), doppelteZeigen = prefs.getBoolean("buch_doppelt", false),
+        orteKuerzen = prefs.getBoolean("buch_orte_kurz", true), inZeilen = prefs.getBoolean("buch_zeilen", true), doppelteZeigen = prefs.getBoolean("buch_doppelt", false),
         tafel = prefs.getBoolean("buch_tafel", false),
         namen = prefs.getBoolean("buch_reg_namen", true), orte = prefs.getBoolean("buch_reg_orte", true),
         berufe = prefs.getBoolean("buch_reg_berufe", true), quellenVerzeichnis = prefs.getBoolean("buch_reg_quellen", true),
