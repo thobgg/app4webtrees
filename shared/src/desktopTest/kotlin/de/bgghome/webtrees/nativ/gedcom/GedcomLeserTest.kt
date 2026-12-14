@@ -221,4 +221,40 @@ class GedcomLeserTest {
         assertEquals("Anni", f.nameParts?.nickname)
         assertNull(json.decodeFromString<de.bgghome.webtrees.nativ.api.FactJson>("""{"id":"x","tag":"NAME"}""").nameParts)
     }
+
+    /** Issue 86: Daten im Revolutionskalender und im juedischen Kalender sind lesbar (613 schweigt), Fehlformen nicht. */
+    @Test
+    fun andereKalenderSindLesbar() {
+        val roh = """
+            0 HEAD
+            1 SOUR TEST
+            1 SUBM @U1@
+            1 GEDC
+            2 VERS 5.5.1
+            2 FORM LINEAGE-LINKED
+            1 CHAR UTF-8
+            0 @U1@ SUBM
+            1 NAME Test
+            0 @I1@ INDI
+            1 NAME Jean /Rev/
+            1 BIRT
+            2 DATE @#DFRENCH R@ 12 VEND 3
+            1 CHR
+            2 DATE ABT @#DFRENCH R@ BRUM 5
+            1 DEAT
+            2 DATE BET @#DFRENCH R@ 1 GERM 10 AND @#DFRENCH R@ 30 FLOR 10
+            1 BURI
+            2 DATE @#DHEBREW@ 5 TSH 5620
+            0 @I2@ INDI
+            1 NAME Paul /Rev/
+            1 BIRT
+            2 DATE @#DFRENCH R@ 12 JANV 3
+            0 TRLR
+        """.trimIndent()
+        val (b, form) = GedcomLeser.auswerten(GedcomLeser.lesen(roh.toByteArray(Charsets.UTF_8)), jetzt = 2026)
+        val e = pruefen(b, PruefOptionen(aus = emptySet(), jetzt = 2026, datei = form))
+        val t613 = e.treffer["613"].orEmpty()
+        assertEquals(listOf("I2"), t613.map { it.person }, t613.toString())
+        assertEquals(0, e.treffer["620"].orEmpty().size, e.treffer["620"].toString())
+    }
 }

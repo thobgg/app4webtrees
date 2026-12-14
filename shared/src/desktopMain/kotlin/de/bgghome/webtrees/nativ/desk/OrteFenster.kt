@@ -820,6 +820,21 @@ internal data class OrtAussen(
     val wiki: OrtWikimedia = OrtWikimedia(null, null, null), val genWiki: String? = null, val extern: List<Pair<String, String>> = emptyList(),
 )
 
+/**
+ * Bilder aus Wikimedia Commons, die nicht zum Ort passen (gleichnamiger Ort anderswo, Issue 88): je Ort ausgeblendet,
+ * nur auf diesem PC - im Stammbaum steht von diesen Bildern ohnehin nichts.
+ */
+internal object OrtBilderWeg {
+    private const val KEY = "ortbilder_weg"
+    var stand by mutableStateOf(0); private set
+    private fun alle(): Set<String> = DeskLayout.prefs.getString(KEY, null).orEmpty().split('\n').filter(String::isNotBlank).toSet()
+    private fun eintrag(ort: String, seite: String) = ort.lowercase() + "\t" + seite
+    fun ist(ort: String, seite: String): Boolean { stand; return eintrag(ort, seite) in alle() }
+    fun weg(ort: String, seite: String) { DeskLayout.prefs.putString(KEY, (alle() + eintrag(ort, seite)).joinToString("\n")); stand++ }
+    fun hat(ort: String): Boolean { stand; return alle().any { it.startsWith(ort.lowercase() + "\t") } }
+    fun zurueck(ort: String) { DeskLayout.prefs.putString(KEY, alle().filterNot { it.startsWith(ort.lowercase() + "\t") }.joinToString("\n")); stand++ }
+}
+
 internal fun ortAussen(o: PlaceDetail, userAgent: String?): OrtAussen {
     userAgent?.let { OrtExtern.userAgent = it }
     val gov = o.location?.gov
@@ -840,9 +855,17 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
     val leaf = o.levels.firstOrNull() ?: o.name
     // Titelbild: ein eigenes Foto am Ortsdatensatz geht vor, sonst der Vorschlag aus Wikimedia Commons
     val eigenes = o.location?.media?.firstOrNull { it.isImage && it.thumb != null }
-    val vorschlag = aussen?.wiki?.bild
+    // Ausgeblendete Bilder (passen nicht zu diesem Ort) fallen weg
+    val vorschlag = aussen?.wiki?.bild?.takeIf { !OrtBilderWeg.ist(o.name, it.seite) }
+    val galerieAlle = aussen?.wiki?.galerie.orEmpty().filter { !OrtBilderWeg.ist(o.name, it.seite) }
     // Bilder aus Wikimedia Commons zum Grossansehen: der Vorschlag (wenn er oben steht) und die Galerie darunter
-    val commons = listOfNotNull(vorschlag.takeIf { eigenes == null }) + aussen?.wiki?.galerie.orEmpty()
+    val commons = listOfNotNull(vorschlag.takeIf { eigenes == null }) + galerieAlle
+    val wegMenue: (OrtBild) -> List<androidx.compose.foundation.ContextMenuItem> = { b ->
+        listOfNotNull(
+            androidx.compose.foundation.ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_place_image_hide)) { OrtBilderWeg.weg(o.name, b.seite) },
+            if (OrtBilderWeg.hat(o.name)) androidx.compose.foundation.ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_place_images_unhide)) { OrtBilderWeg.zurueck(o.name) } else null,
+        )
+    }
     var gross by remember(o.name) { mutableStateOf<Int?>(null) }
     // Wer bearbeiten darf, haengt ein Commons-Bild als Medienobjekt an den Ortsdatensatz - mit Urheber, Lizenz und Quelle
     // in der Notiz, wie die Lizenzen es verlangen. Danach steht es oben als eigenes Bild.
@@ -857,8 +880,9 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
             pf.onGeaendert()
         }
     }
-    gross?.let { i -> CommonsBetrachter(commons, i, openWeb, uebernehmen) { gross = null } }
+    gross?.let { i -> CommonsBetrachter(commons, i, openWeb, uebernehmen, verbergen = { b -> OrtBilderWeg.weg(o.name, b.seite) }) { gross = null } }
     val bild: @Composable () -> Unit = { if (eigenes != null || vorschlag != null) {
+        androidx.compose.foundation.ContextMenuArea(items = { if (eigenes == null && vorschlag != null) wegMenue(vorschlag) else emptyList() }) {
         Box(Modifier.fillMaxWidth().height(200.dp).border(1.dp, farben.outlineVariant)
             .then(if (eigenes == null && vorschlag != null) Modifier.clickable { gross = 0 } else Modifier)) {
             coil3.compose.AsyncImage(model = eigenes?.thumb ?: vorschlag?.bild, contentDescription = o.name,
@@ -869,9 +893,14 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
                     .padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        }
+    } else if (OrtBilderWeg.hat(o.name)) {
+        // Alle Vorschlaege ausgeblendet: der Weg zurueck bleibt sichtbar
+        Text(stringResource(Res.string.desk_place_images_unhide), Modifier.clickable { OrtBilderWeg.zurueck(o.name) }.padding(vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium, color = farben.primary)
     }
     // Galerie: weitere Bilder aus Wikimedia Commons, nur angezeigt (nichts davon steht im Stammbaum)
-    val galerie = aussen?.wiki?.galerie.orEmpty()
+    val galerie = galerieAlle
     if (galerie.isNotEmpty()) {
         Text(stringResource(Res.string.desk_place_gallery), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -879,9 +908,11 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
             (0 until 6).forEach { i ->
                 val b = galerie.getOrNull(i)
                 Box(Modifier.weight(1f).aspectRatio(1f)) {
-                    if (b != null) Tipp(listOfNotNull(b.urheber?.let { "© $it" }, b.lizenz).joinToString(" · ").ifBlank { null }) {
-                        coil3.compose.AsyncImage(model = b.bild, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().border(1.dp, farben.outlineVariant).clickable { gross = commons.indexOf(b).coerceAtLeast(i) })
+                    if (b != null) androidx.compose.foundation.ContextMenuArea(items = { wegMenue(b) }) {
+                        Tipp(listOfNotNull(b.urheber?.let { "© $it" }, b.lizenz).joinToString(" · ").ifBlank { null }) {
+                            coil3.compose.AsyncImage(model = b.bild, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().border(1.dp, farben.outlineVariant).clickable { gross = commons.indexOf(b).coerceAtLeast(i) })
+                        }
                     }
                 }
             }
@@ -1134,7 +1165,8 @@ internal fun MediumDialog(m: de.bgghome.webtrees.nativ.api.MediaJson, onDismiss:
 
 /** Grossansicht der Bilder aus Wikimedia Commons: blaettern mit Knoepfen oder Pfeiltasten, Bildnachweis, Link zur Quelle. */
 @Composable
-private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (String) -> Unit, uebernehmen: (suspend (OrtBild) -> Unit)? = null, onClose: () -> Unit) {
+private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (String) -> Unit, uebernehmen: (suspend (OrtBild) -> Unit)? = null,
+                              verbergen: ((OrtBild) -> Unit)? = null, onClose: () -> Unit) {
     if (bilder.isEmpty()) return
     var i by remember { mutableStateOf(start.coerceIn(0, bilder.lastIndex)) }
     val b = bilder[i]
@@ -1175,6 +1207,7 @@ private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (Strin
                     laeuft = true; fehler = null
                     scope.launch { runCatching { uebernehmen(b) }.onSuccess { onClose() }.onFailure { fehler = meldung(it) }; laeuft = false }
                 }, text = stringResource(Res.string.desk_place_image_take))
+                if (verbergen != null) DialogKnopf(onClick = { verbergen(b); onClose() }, text = stringResource(Res.string.desk_place_image_hide))
                 DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true)
             }
         },

@@ -215,7 +215,7 @@ fun familienbuch(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: Stri
             if (familienDesKindes.isNotEmpty()) {
                 reg.name(c, n)
                 laeufe += Lauf("${c.vornamen.ifBlank { c.name }} ${geschlechtZeichen(c)}", Stil.Fett, xref = x)
-                kurzdaten(c, o).takeIf(String::isNotBlank)?.let { laeufe += Lauf(", $it") }
+                kurzdaten(c, o, juedisch(b.individuals[x]?.facts)).takeIf(String::isNotBlank)?.let { laeufe += Lauf(", $it") }
                 laeufe += Lauf(" [")
                 familienDesKindes.forEachIndexed { j, fn -> if (j > 0) laeufe += Lauf(", "); laeufe += Lauf("$fn", ziel = "n$fn") }
                 laeufe += Lauf("]")

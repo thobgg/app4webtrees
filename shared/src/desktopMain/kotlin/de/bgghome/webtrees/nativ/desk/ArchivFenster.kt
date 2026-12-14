@@ -943,7 +943,13 @@ internal fun GedcomSpeichernDialog(viewModel: de.bgghome.webtrees.nativ.ui.AppVi
         val gedzip = name.endsWith(".gdz", ignoreCase = true)
         val f = File(dialog.directory, if (gedzip || name.endsWith(".ged", ignoreCase = true)) name else "$name.ged")
         ziel = f
-        ergebnis = withContext(Dispatchers.IO) { runCatching { f.writeBytes(viewModel.client.exportGedcom(tree, gedzip)); f } }
+        ergebnis = withContext(Dispatchers.IO) {
+            runCatching {
+                if (de.bgghome.webtrees.nativ.lokal.LokalBetrieb.istLokal(viewModel.client.baseUrl)) de.bgghome.webtrees.nativ.lokal.LokalBetrieb.gedcomExport(tree, gedzip, f)
+                else f.writeBytes(viewModel.client.exportGedcom(tree, gedzip))
+                f
+            }
+        }
     }
     if (ziel == null) return
     WtAlertDialog(

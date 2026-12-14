@@ -205,6 +205,19 @@ internal fun ortText(name: String?, kurz: Boolean): String {
 
 private val EREIGNIS_ZEICHEN = mapOf("BIRT" to "*", "CHR" to "~", "BAPM" to "~", "DEAT" to "†", "BURI" to "▭", "CREM" to "▭")
 
+/*
+ * Juedische Personen (Issue 89): das Kreuz ist ein christliches Zeichen - bei ihnen steht der Tod als Wort ("gest.").
+ * Erkannt an der Religion (RELI) in den Sprachen der Oberflaeche und ueblichen Abkuerzungen.
+ */
+private val JUEDISCH = Regex("(?i)(jüd|jued|israelit|isr\\.|mosai|mos\\.|jew|juda|juif|juive|jood|joods|judí|judio|judía|hebr)")
+
+internal fun juedisch(fakten: List<FactJson>?): Boolean = fakten.orEmpty().any { it.tag == "RELI" && JUEDISCH.containsMatchIn(it.value) }
+
+private fun todZeichen(juedisch: Boolean) = if (juedisch) Texte.t(Res.string.desk_book_died_word) else "†"
+
+/** Beruf, der nur ein Platzhalter ist ("-", "?") - steht nicht im Buch. Echte Angaben wie "ohne" bleiben. */
+private fun leererBeruf(v: String) = v.trim().all { it in "-–—?.…/ " }
+
 /** Grosseltern-Linien wie in den Tafeln (Farbkodierung): Vater des Vaters blau, dessen Frau gruen, dann rot, gelb. */
 private val LINIEN_FARBE = listOf(Color(0x5B, 0x8F, 0xD0), Color(0x62, 0xB0, 0x5A), Color(0xD8, 0x6A, 0x5E), Color(0xE0, 0xB8, 0x3A))
 
@@ -254,7 +267,8 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
     reg.name(p, n)
     val fakten = det.facts.filter { it.known }
     fakten.firstOrNull { it.tag == "RELI" }?.value?.takeIf(String::isNotBlank)?.let { laeufe += Lauf(", $it") }
-    fakten.filter { it.tag == "OCCU" && it.value.isNotBlank() }.forEach { f ->
+    val jued = juedisch(fakten)
+    fakten.filter { it.tag == "OCCU" && it.value.isNotBlank() && !leererBeruf(it.value) }.forEach { f ->
         laeufe += Lauf(", ${f.value}")
         // Im Verzeichnis einzelne Berufe: "Maurer (1882), später Polizeidiener (1914)" -> Maurer, Polizeidiener
         de.bgghome.webtrees.nativ.data.berufe(f.value).ifEmpty { listOf(f.value) }.forEach { reg.berufe.getOrPut(it) { sortedSetOf() } += n }
@@ -264,7 +278,7 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
     fun ereignis(f: FactJson): String {
         val ort = ortText(f.place?.name, o.orteKuerzen)
         if (ort.isNotBlank()) reg.orte.getOrPut(ort) { sortedMapOf(String.CASE_INSENSITIVE_ORDER) }.getOrPut(p.surname.ifBlank { "?" }) { sortedSetOf() } += n
-        val zeichen = EREIGNIS_ZEICHEN[f.tag] ?: "${f.label}:"
+        val zeichen = if (f.tag == "DEAT") todZeichen(jued) else EREIGNIS_ZEICHEN[f.tag] ?: "${f.label}:"
         val wert = if (EREIGNIS_ZEICHEN.containsKey(f.tag)) "" else f.value.takeIf(String::isNotBlank)?.let { " $it" }.orEmpty()
         // Paten ab API-Stufe 19 aus den verlinkten und freien Eintraegen, sonst aus der Notiz "Paten: ..."
         val paten = if (o.paten && f.tag in setOf("CHR", "BAPM")) (patenZeilenText(f).takeIf { it.isNotEmpty() }?.joinToString("; ") ?: f.notes.firstOrNull { it.startsWith("Paten") })?.let { " ($it)" }.orEmpty() else ""
@@ -376,9 +390,9 @@ internal fun notizBloecke(t: PersonText, o: BuchOptionen): List<Block> = if (!o.
 }
 
 /** Kurzdaten fuer Partner und Kinder: "* 1839 Celle, † 1912 Celle". */
-internal fun kurzdaten(p: Person, o: BuchOptionen): String = listOfNotNull(
+internal fun kurzdaten(p: Person, o: BuchOptionen, juedisch: Boolean = false): String = listOfNotNull(
     p.birth?.let { e -> listOf(buchDatum(e.date), ortText(e.place?.name, o.orteKuerzen)).filter(String::isNotBlank).joinToString(" ").takeIf(String::isNotBlank)?.let { "* $it" } },
-    p.death?.let { e -> listOf(buchDatum(e.date), ortText(e.place?.name, o.orteKuerzen)).filter(String::isNotBlank).joinToString(" ").takeIf(String::isNotBlank)?.let { "† $it" } },
+    p.death?.let { e -> listOf(buchDatum(e.date), ortText(e.place?.name, o.orteKuerzen)).filter(String::isNotBlank).joinToString(" ").takeIf(String::isNotBlank)?.let { todZeichen(juedisch) + " $it" } },
 ).joinToString(", ")
 
 internal fun geschlechtZeichen(p: Person) = when (p.sex) { "M" -> "♂"; "F" -> "♀"; else -> "" }

@@ -2388,4 +2388,7 @@
     <string name="name_main_check">Poner primero como nombre principal</string>
     <string name="name_make_main">Establecer como nombre principal</string>
     <string name="relative_sex_suggested">Propuesto según el nombre de pila – haga clic para cambiarlo.</string>
+    <string name="desk_place_image_hide">No mostrar más esta imagen aquí</string>
+    <string name="desk_place_images_unhide">Volver a mostrar las imágenes ocultas</string>
+    <string name="desk_book_died_word">fall.</string>
 </resources>

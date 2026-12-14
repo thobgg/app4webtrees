@@ -2393,4 +2393,7 @@
     <string name="name_main_check">Put first as the main name</string>
     <string name="name_make_main">Make main name</string>
     <string name="relative_sex_suggested">Suggested from the given name – click to change.</string>
+    <string name="desk_place_image_hide">Don’t show this picture here</string>
+    <string name="desk_place_images_unhide">Show hidden pictures again</string>
+    <string name="desk_book_died_word">d.</string>
 </resources>

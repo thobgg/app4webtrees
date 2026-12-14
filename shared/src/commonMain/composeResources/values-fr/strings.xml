@@ -2388,4 +2388,7 @@
     <string name="name_main_check">Placer en premier comme nom principal</string>
     <string name="name_make_main">Définir comme nom principal</string>
     <string name="relative_sex_suggested">Proposé d’après le prénom – cliquez pour modifier.</string>
+    <string name="desk_place_image_hide">Ne plus afficher cette image ici</string>
+    <string name="desk_place_images_unhide">Réafficher les images masquées</string>
+    <string name="desk_book_died_word">déc.</string>
 </resources>

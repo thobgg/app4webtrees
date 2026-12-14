@@ -134,6 +134,26 @@ class LokaleEinrichtungTest {
         }
     }
 
+    /** Als GEDCOM speichern ueber die Kommandozeile (Issue 90): dieselben Datensaetze wie der Export ueber den Server. */
+    @Test fun gedcomExportOhneServer() {
+        val ged = File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
+        if (!php.canExecute() || zip?.isFile != true || !ged.isFile) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("falkenrath", ged)
+        try {
+            val ziel = File(basis, "export.ged")
+            LokaleEinrichtung(php, zip, api).gedcomExport(zugang.baum, false, ziel)
+            val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+            client.baseUrl = server.adresse
+            val web = kotlinx.coroutines.runBlocking { client.login(zugang.benutzer, zugang.passwort); client.exportGedcom(zugang.baum) }.decodeToString()
+            fun saetze(s: String) = s.lines().filter { it.startsWith("0 @") }.map { it.trim() }.sorted()
+            assertTrue(saetze(web).size > 400)
+            assertEquals(saetze(web), saetze(ziel.readText()))
+            assertTrue(File(basis, "export.ged").length() > 100_000)
+            assertTrue(!File(LokalOrte.webtrees, zugang.baum + ".ged").exists(), "Zwischendatei bleibt liegen")
+        } finally { server.beenden() }
+    }
+
     /** Mitgeliefertes Modul dna4webtrees: eingeschaltet, die App findet es in der Modulliste, Linien und Reiter antworten. */
     @Test fun dnaImStammbaumAufDiesemPc() {
         val dna = System.getenv("WTAND_DNA_ZIP")?.let(::File)

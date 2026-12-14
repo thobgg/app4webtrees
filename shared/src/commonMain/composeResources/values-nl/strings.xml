@@ -2369,4 +2369,7 @@
     <string name="name_main_check">Vooraan zetten als hoofdnaam</string>
     <string name="name_make_main">Als hoofdnaam instellen</string>
     <string name="relative_sex_suggested">Voorgesteld op basis van de voornaam – klik om te wijzigen.</string>
+    <string name="desk_place_image_hide">Deze afbeelding hier niet meer tonen</string>
+    <string name="desk_place_images_unhide">Verborgen afbeeldingen weer tonen</string>
+    <string name="desk_book_died_word">overl.</string>
 </resources>

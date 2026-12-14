@@ -274,6 +274,23 @@ class LokaleEinrichtung(
         php("-r", "\$d=new PDO('sqlite:data/webtrees.sqlite');\$d->prepare(\$argv[1])->execute(array_slice(\$argv,2));", anweisung, *werte)
     }
 
+    /**
+     * Stammbaum als GEDCOM (oder GEDZIP mit Bildern) nach [ziel] - ueber die webtrees-Kommandozeile (tree-export), nicht
+     * ueber den eingebauten Server: unter Windows brach die lange Antwort des Servers oft mit "Connection reset" ab
+     * (Issue 90). Ohne Datenschutz-Filter, wie der Export eines Verwalters. Blockiert.
+     */
+    fun gedcomExport(baum: String, gedzip: Boolean, ziel: File) {
+        val datei = File(LokalOrte.webtrees, baum + if (gedzip) ".gdz" else ".ged")
+        try {
+            cli("tree-export", "--format=" + (if (gedzip) "gedzip" else "gedcom"), "--privacy=none", baum, pruefen = true)
+            check(datei.isFile) { "tree-export: keine Datei" }
+            ziel.delete()
+            if (!datei.renameTo(ziel)) datei.copyTo(ziel, overwrite = true)
+        } finally {
+            datei.delete()
+        }
+    }
+
     /** webtrees-Kommandozeile (index.php mit Argumenten), wie wt() im nas4webtrees-Image. */
     private fun cli(vararg args: String, pruefen: Boolean = false): String =
         php("index.php", "--no-interaction", *args, pruefen = pruefen)

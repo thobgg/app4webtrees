@@ -292,6 +292,17 @@ fun geschlechtNachListe(rufname: String): String? = when (rufname) {
     else -> null
 }
 
+/*
+ * Daten im franzoesischen Revolutionskalender und im juedischen Kalender (GEDCOM 5.5.1, DATE_FREN und DATE_HEBR, mit den
+ * Monatskuerzeln der Spezifikation). Die Pruefung rechnet mit ihnen nicht, aber sie sind lesbar - Regel 613 meldet sie nicht.
+ */
+private const val FREN_MONATE = "VEND|BRUM|FRIM|NIVO|PLUV|VENT|GERM|FLOR|PRAI|MESS|THER|FRUC|COMP"
+private const val HEBR_MONATE = "TSH|CSH|KSL|TVT|SHV|ADR|ADS|NSN|IYR|SVN|TMZ|AAV|ELL"
+private const val ANDERER_PUNKT = "(?:@#DFRENCH R@ (?:(?:\\d{1,2} )?(?:$FREN_MONATE) )?\\d{1,4}|@#DHEBREW@ (?:(?:\\d{1,2} )?(?:$HEBR_MONATE) )?\\d{1,4})"
+private val ANDERER_KALENDER = Regex(
+    "^(?:(?:ABT|CAL|EST|BEF|AFT|FROM|TO) )?$ANDERER_PUNKT(?: TO $ANDERER_PUNKT)?$|^BET $ANDERER_PUNKT AND $ANDERER_PUNKT$"
+)
+
 private val PLATZHALTER = Regex("(?i)^(unbekannt|unknown|n\\.?\\s?n\\.?|\\?+|keine angaben?|ohne namen|namenlos|xx+)$")
 /** Ereignisse, die jeder Mensch nur einmal hat. */
 private val EINMALIG = setOf("BIRT", "CHR", "DEAT", "BURI", "CREM")
@@ -672,7 +683,7 @@ private class Regeln(
     private fun unlesbar(fa: FactJson): String? {
         val g = fa.date?.gedcom?.trim().orEmpty()
         if (g.isEmpty() || g.startsWith("(") || g.uppercase().startsWith("INT ")) return null
-        return if (PruefDatum.aus(g) == null) g else null
+        return if (PruefDatum.aus(g) == null && !ANDERER_KALENDER.matches(g.uppercase().replace(Regex("\\s+"), " "))) g else null
     }
 
     private fun zeichensatzPasst(angabe: String, erkannt: String): Boolean {

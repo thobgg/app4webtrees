@@ -2388,4 +2388,7 @@
     <string name="name_main_check">Als Hauptnamen an die erste Stelle setzen</string>
     <string name="name_make_main">Als Hauptnamen setzen</string>
     <string name="relative_sex_suggested">Nach dem Vornamen vorgeschlagen – zum Ändern anklicken.</string>
+    <string name="desk_place_image_hide">Bild hier nicht mehr zeigen</string>
+    <string name="desk_place_images_unhide">Ausgeblendete Bilder wieder zeigen</string>
+    <string name="desk_book_died_word">gest.</string>
 </resources>

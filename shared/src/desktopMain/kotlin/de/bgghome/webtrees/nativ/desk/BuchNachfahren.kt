@@ -130,7 +130,7 @@ fun nachfahrenbuch(d: NachfahrenDaten, o: BuchOptionen, baum: String, app: Strin
                 zeile += Lauf("∞ " + (if (heirat.isNotBlank()) "$heirat " else "") + Texte.t(Res.string.desk_book_with) + " ")
                 if (sp != null) {
                     zeile += Lauf(registerName(sp), Stil.Fett)
-                    if (o.partner) kurzdaten(sp, o).takeIf(String::isNotBlank)?.let { zeile += Lauf(" ($it)") }
+                    if (o.partner) kurzdaten(sp, o, juedisch(d.details[sp.xref]?.facts)).takeIf(String::isNotBlank)?.let { zeile += Lauf(" ($it)") }
                     reg.name(sp, schluessel(i))
                 } else zeile += Lauf(Texte.t(Res.string.desk_unknown_partner))
             }

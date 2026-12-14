@@ -149,6 +149,9 @@ object LokalBetrieb : WtClient.LokalerDienst {
         }
     }
 
+    /** Datei › Als GEDCOM speichern: ueber die webtrees-Kommandozeile statt den Server (siehe LokaleEinrichtung.gedcomExport). */
+    fun gedcomExport(baum: String, gedzip: Boolean, ziel: File) = einrichtung().gedcomExport(baum, gedzip, ziel)
+
     /** Zugang und webtrees-Standard auf einen vorhandenen Baum richten, falls der gemerkte weg ist. */
     private fun nachAufraeumen(e: LokaleEinrichtung, zugang: LokalerZugang, uebrig: List<LokalerBaum>): String {
         if (uebrig.isEmpty() || uebrig.any { it.name == zugang.baum }) return zugang.baum
