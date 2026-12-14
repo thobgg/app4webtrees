@@ -1,5 +1,7 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.saveFacts
+import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.data.notizRoh
 import de.bgghome.webtrees.nativ.data.notizAnzeige
 import androidx.compose.ui.draw.drawBehind
@@ -127,6 +129,20 @@ import de.bgghome.webtrees.deskui.zellFarbe
 
 /** Eine Zeile der Datentabelle: das Ereignis und, bei Familienereignissen, der Datensatz der Familie. */
 private data class FactRow(val fact: FactJson, val record: String?, val label: String)
+
+/** Name einer Ereignisart fuer "Aendern in …"; Taufe gibt es zweimal (CHR, BAPM), darum dort mit dem Kuerzel. */
+private fun artName(tag: String): String = when (tag) {
+    "BIRT" -> Texte.t(Res.string.desk_ev_birth)
+    "CHR" -> Texte.t(Res.string.desk_ev_baptism) + " (CHR)"
+    "BAPM" -> Texte.t(Res.string.desk_ev_baptism) + " (BAPM)"
+    "DEAT" -> Texte.t(Res.string.desk_ev_death)
+    "BURI" -> Texte.t(Res.string.desk_ev_burial)
+    "CREM" -> Texte.t(Res.string.desk_ev_cremation)
+    "MARR" -> Texte.t(Res.string.desk_ev_marriage)
+    "ENGA" -> Texte.t(Res.string.desk_ev_engagement)
+    "MARB" -> Texte.t(Res.string.desk_ev_banns)
+    else -> tag
+}
 
 @Composable
 fun PersonSheet(
@@ -794,12 +810,19 @@ private fun EreignisTabelle(
                 val zeileKopieren = stringResource(Res.string.desk_copy_row)
                 val textKopieren = stringResource(Res.string.desk_copy_text)
                 val metaSuche = stringResource(Res.string.desk_meta_menu)
+                // Ereignisart aendern (Taufe -> Geburt, Begraebnis -> Tod ...): nur die Art, alles darunter bleibt
+                val wechsel = if (canEdit && viewModel != null && detail != null && viewModel.state.value.info.hat(de.bgghome.webtrees.nativ.api.API_FACT_TAG))
+                    de.bgghome.webtrees.nativ.api.artWechsel(f.tag).map { neu -> Texte.t(Res.string.desk_fact_change_to, artName(neu)) to neu } else emptyList()
                 // Rechtsklick (Issue 14): die Zeile als Text in die Zwischenablage, oder gleich der ganze Personentext
                 ContextMenuArea(items = { listOf(
                     ContextMenuItem(zeileKopieren) { selected = i; inZwischenablage(listOf(row.label, f.date?.text.orEmpty(), where, alterBeiEreignis(geburtJd, f, todJd)?.toString().orEmpty()).filter(String::isNotBlank).joinToString("\t")) },
                     ContextMenuItem(textKopieren) { detail?.let(::personentextKopieren) },
                     ContextMenuItem(metaSuche) { detail?.let(MetaSuche::fuer) },
-                ) }) {
+                ) + wechsel.map { (text, neu) ->
+                    ContextMenuItem(text) {
+                        viewModel?.saveFacts(detail!!.person.xref, listOf(row.record to de.bgghome.webtrees.nativ.api.FactRequest(factId = f.id, tag = neu)), onGespeichert = {}, onFertig = {})
+                    }
+                } }) {
                 TabellenZeile(i == selected, i, Modifier.fokusRahmen(), onClick = { selected = i }, onDoppel = { if (canEdit) onEdit(row) }) {
                     Zelle(row.label, 0.26f)
                     Zelle(f.date?.text.orEmpty(), 0.2f)

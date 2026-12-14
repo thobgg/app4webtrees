@@ -2391,4 +2391,6 @@
     <string name="desk_place_image_hide">Ne plus afficher cette image ici</string>
     <string name="desk_place_images_unhide">Réafficher les images masquées</string>
     <string name="desk_book_died_word">déc.</string>
+    <string name="desk_fact_change_to">Changer en : %1$s</string>
+    <string name="desk_ev_banns">Publication des bans</string>
 </resources>

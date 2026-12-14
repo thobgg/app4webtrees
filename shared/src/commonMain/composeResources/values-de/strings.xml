@@ -2391,4 +2391,6 @@
     <string name="desk_place_image_hide">Bild hier nicht mehr zeigen</string>
     <string name="desk_place_images_unhide">Ausgeblendete Bilder wieder zeigen</string>
     <string name="desk_book_died_word">gest.</string>
+    <string name="desk_fact_change_to">Ändern in: %1$s</string>
+    <string name="desk_ev_banns">Aufgebot</string>
 </resources>

@@ -1252,6 +1252,18 @@ const val API_REPOSITORY = 55
 /** POST Repository nimmt auch Adresse, Telefon, E-Mail und Webadresse. */
 const val API_REPOSITORY_FIELDS = 63
 
+/**
+ * Ab dieser Stufe wechselt POST Fact mit factId und [FactRequest.tag] die Ereignisart, alles darunter bleibt (Issue 53).
+ * Nur innerhalb der Gruppen in [ART_GRUPPEN]; sonst antwortet der Server invalid-tag.
+ */
+const val API_FACT_TAG = 65
+
+/** Ereignisarten, die sich ineinander umwandeln lassen (wie api4webtrees Stufe 65). */
+val ART_GRUPPEN: List<List<String>> = listOf(listOf("BIRT", "CHR", "BAPM"), listOf("DEAT", "BURI", "CREM"), listOf("MARR", "ENGA", "MARB"))
+
+/** Die Arten, in die sich [tag] umwandeln laesst (ohne [tag] selbst); leer, wenn keine. */
+fun artWechsel(tag: String): List<String> = ART_GRUPPEN.firstOrNull { tag in it }?.minus(tag).orEmpty()
+
 @Serializable
 data class RepositorySummary(val xref: String, val name: String = "", val address: String = "", val canEdit: Boolean = false, val uses: Int = 0)
 

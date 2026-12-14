@@ -2396,4 +2396,6 @@
     <string name="desk_place_image_hide">Don’t show this picture here</string>
     <string name="desk_place_images_unhide">Show hidden pictures again</string>
     <string name="desk_book_died_word">d.</string>
+    <string name="desk_fact_change_to">Change to: %1$s</string>
+    <string name="desk_ev_banns">Marriage banns</string>
 </resources>
