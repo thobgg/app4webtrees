@@ -1,0 +1,1 @@
+Version 2.3 : sur PC, le type d’un événement peut être changé (baptême en naissance, inhumation en décès), les livres présentent les données d’une personne sur plusieurs lignes, « Choisir un arbre généalogique » a le nouvel aspect. Sur téléphone et PC : les modifications passent par une connexion neuve, contre le rare message « Pas de connexion » après une pause.

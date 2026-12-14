@@ -1,0 +1,1 @@
+Version 2.3: on the PC the kind of an event can be changed (baptism to birth, burial to death), books set a person’s details in lines, “Choose a family tree” has the new look. On phone and PC: changes go over a fresh connection, against the rare message “No connection” after a pause.

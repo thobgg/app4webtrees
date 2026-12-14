@@ -1,0 +1,1 @@
+Version 2.3: Am PC lässt sich die Art eines Ereignisses ändern (Taufe in Geburt, Begräbnis in Tod), Bücher setzen die Angaben einer Person in Zeilen, „Stammbaum wählen“ hat das neue Aussehen. Auf dem Handy und am PC: Änderungen gehen über eine frische Verbindung, gegen die seltene Meldung „Keine Verbindung“ nach einer Pause.

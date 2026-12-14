@@ -1,0 +1,1 @@
+Versión 2.3: en el PC se puede cambiar el tipo de un evento (bautismo a nacimiento, entierro a defunción), los libros ponen los datos de una persona en líneas, «Elegir un árbol genealógico» tiene el nuevo aspecto. En el teléfono y el PC: los cambios van por una conexión nueva, contra el raro mensaje «Sin conexión» tras una pausa.
