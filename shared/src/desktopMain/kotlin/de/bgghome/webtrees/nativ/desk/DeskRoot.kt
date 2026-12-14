@@ -279,7 +279,8 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
         if (state.screen != Screen.Main) {
             // Erster Start und nach dem Abmelden: daneben der Weg zum Stammbaum auf diesem PC (Stufe 4) - sonst war er nach
             // dem Abmelden von einem Server nur noch ueber "Andere Adresse" zu finden (Issue 31).
-            if ((state.screen == Screen.Setup || state.screen == Screen.Login) && LokalBetrieb.verfuegbar) DeskStart(viewModel) else AppRoot(viewModel)
+            if ((state.screen == Screen.Setup || state.screen == Screen.Login) && LokalBetrieb.verfuegbar) DeskStart(viewModel)
+            else if (state.screen == Screen.Trees) DeskBaumwahl(viewModel) else AppRoot(viewModel)
             // Hilfe und "Ueber" stehen im Menue schon vor der Anmeldung
             HilfeFenster()
             datumsrechnerF.Vorn { if (datumsrechner) DatumsrechnerFenster(onClose = { datumsrechner = false }) }

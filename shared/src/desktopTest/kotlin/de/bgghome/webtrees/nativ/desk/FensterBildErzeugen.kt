@@ -29,6 +29,7 @@ import de.bgghome.webtrees.nativ.ui.login
 import de.bgghome.webtrees.nativ.ui.select
 import de.bgghome.webtrees.nativ.ui.setRoot
 import de.bgghome.webtrees.nativ.ui.setSection
+import de.bgghome.webtrees.nativ.ui.showTreePicker
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -44,7 +45,7 @@ import kotlin.test.Test
  *
  * WT_FENSTER="quellen orte" (Auswahl), WT_QUELLE (Vorgabe S1), WT_ORT (Vorgabe Celle), WT_BILD="Breite:Hoehe[:Dichte]" (Vorgabe 1200:780:1), WT_BAUSATZ=gnome|windows11,
  * WT_TAFEL (Art der Tafel, etwa Kreis oder Stamm; Vorgabe Ahnen). Das Fenster "tabelle" (Personentabelle) entsteht nur auf ausdrueckliche Wahl.
- * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath).
+ * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath). "baumwahl" zeichnet die Seite „Stammbaum wählen“.
  */
 class FensterBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -119,6 +120,7 @@ class FensterBildErzeugen {
                 "ort" to { _ -> OrteInhalt(ortListe, ortDetail, ortName, {}, "", {}, null, {}, reiterStart = ortReiter, onClose = {}) },
                 "karte" to { _ -> OrteInhalt(ortListe, ortDetail, ortName, {}, System.getenv("WT_ORTSUCHE").orEmpty(), {}, null, {}, onClose = {}, karteStart = true) },
                 "hilfe" to { _ -> HilfeFenster() },
+                "baumwahl" to { _ -> androidx.compose.runtime.LaunchedEffect(Unit) { vm.showTreePicker() }; DeskBaumwahl(vm) },
                 // Gesichter auf einem Bild aus dem Medienordner (WT_BILDDATEI), braucht WT_MEDIEN
                 "gesichter" to { _ -> gesichtBild?.let { GesichterFenster(it, baumName, vm, false, {}, {}) } },
             )

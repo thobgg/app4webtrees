@@ -166,7 +166,7 @@ fun LoginScreen(state: UiState, appVersion: String, onLogin: (String, String) ->
     StartFrame(
         title = stringResource(Res.string.action_sign_in),
         subtitle = state.baseUrl + (info?.let { "\n" + stringResource(Res.string.login_server_info, it.webtrees, it.module, LocalAppName.current + " " + appVersion) } ?: "") +
-            (if (WtClient.isCleartext(state.baseUrl)) "\n" + stringResource(Res.string.http_home_hint) else ""),
+            (if (heimnetzHinweis(state.baseUrl)) "\n" + stringResource(Res.string.http_home_hint) else ""),
         error = state.error,
     ) {
         OutlinedTextField(
@@ -196,7 +196,7 @@ fun TreesScreen(state: UiState, onChoose: (de.bgghome.webtrees.nativ.api.TreeInf
     val subtitle = when {
         user?.loggedIn == true -> stringResource(Res.string.trees_signed_in_as, user.realName)
         else -> stringResource(Res.string.trees_not_signed_in)
-    } + (if (WtClient.isCleartext(state.baseUrl)) "\n" + stringResource(Res.string.http_home_hint) else "")
+    } + (if (heimnetzHinweis(state.baseUrl)) "\n" + stringResource(Res.string.http_home_hint) else "")
 
     StartFrame(
         title = stringResource(Res.string.trees_title),
@@ -204,7 +204,8 @@ fun TreesScreen(state: UiState, onChoose: (de.bgghome.webtrees.nativ.api.TreeInf
         error = if (trees.isEmpty()) stringResource(Res.string.trees_none) else state.error,
     ) {
         trees.forEach { tree ->
-            Card(Modifier.fillMaxWidth().clickable { onChoose(tree) }) {
+            // Mit Rahmen: auf weissem Grund (PC) sah man sonst nicht, wo ein Baum anfaengt und aufhoert
+            Card(Modifier.fillMaxWidth().clickable { onChoose(tree) }, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 ListItem(
                     headlineContent = { Text(tree.title) },
                     supportingContent = {
@@ -225,6 +226,13 @@ fun TreesScreen(state: UiState, onChoose: (de.bgghome.webtrees.nativ.api.TreeInf
             TextButton(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.action_sign_in)) }
         }
     }
+}
+
+/** Hinweis "nur im Heimnetz" bei http:// - nicht beim Stammbaum auf diesem PC (127.0.0.1), der verlaesst den Rechner nie. */
+internal fun heimnetzHinweis(url: String): Boolean {
+    if (!WtClient.isCleartext(url)) return false
+    val host = url.trim().substringAfter("://").substringBefore('/').substringBeforeLast(':').trim('[', ']').lowercase()
+    return host != "127.0.0.1" && host != "localhost" && host != "::1"
 }
 
 @Composable

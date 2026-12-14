@@ -68,6 +68,26 @@ fun DeskStart(viewModel: AppViewModel) {
     }
 }
 
+/**
+ * Stammbaum waehlen (nach der Anmeldung bei mehreren Baeumen und ueber "Stammbaum wechseln"): im selben Rahmen wie der
+ * Startbildschirm - cremefarbener Grund, Marke oben, die Auswahl auf einer Karte. Vorher stand die Handy-Seite weiss im
+ * ganzen Fenster (Issue 85).
+ */
+@Composable
+fun DeskBaumwahl(viewModel: AppViewModel) {
+    val karte = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+    val farben = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxSize(), color = de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 8.dp), contentAlignment = Alignment.Center) { Markenkopf() }
+            Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().weight(1f).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp)
+                .shadow(4.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                AppRoot(viewModel)
+            }
+        }
+    }
+}
+
 @Composable
 private fun LokalAnlegen(viewModel: AppViewModel) {
     val appName = LocalAppName.current
