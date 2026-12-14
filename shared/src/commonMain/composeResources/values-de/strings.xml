@@ -2393,4 +2393,6 @@
     <string name="desk_book_died_word">gest.</string>
     <string name="desk_fact_change_to">Ändern in: %1$s</string>
     <string name="desk_ev_banns">Aufgebot</string>
+    <string name="desk_book_in_lines">Angaben in Zeilen</string>
+    <string name="tipp_book_in_lines">Name mit Geburt und Tod in der ersten Zeile, Religion, Beruf und Wohnort in der zweiten, alle übrigen Ereignisse in der dritten. Aus: alles fortlaufend in einem Absatz.</string>
 </resources>

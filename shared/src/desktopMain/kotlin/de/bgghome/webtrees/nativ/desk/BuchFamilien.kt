@@ -160,7 +160,7 @@ fun familienbuch(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: Stri
         val text = personText(p, det, o, n, reg)
         elternNr(x)?.let { en -> text.laeufe.add(1, Lauf(" <")); text.laeufe.add(2, Lauf("$en", ziel = "n$en")); text.laeufe.add(3, Lauf(">")) }
         return listOf(Absatz(text.laeufe, marke = marke, anker = if (erste) "n$n" else null, bild = if (o.bilder) p.thumb?.let { d.bilder[it] } else null,
-            farbe = farbe, einzug = if (erste) 0 else 1, abstandVor = erste)) + notizBloecke(text, o)
+            farbe = farbe, einzug = if (erste) 0 else 1, abstandVor = erste)) + zeilenBloecke(text, 1) + notizBloecke(text, o)
     }
 
     fun eintrag(f: ExportFamily): List<Block> {
@@ -227,6 +227,7 @@ fun familienbuch(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: Stri
                 // Im Kind-Eintrag nur der Vorname (der Nachname ist der der Familie) und das Zeichen fuer das Geschlecht
                 text.laeufe[0] = Lauf("${c.vornamen.ifBlank { c.name }} ${geschlechtZeichen(c)}", Stil.Fett, xref = x)
                 bloecke += Absatz(laeufe + text.laeufe, einzug = 2)
+                bloecke += zeilenBloecke(text, 2)
                 notizBloecke(text, o).forEach { nb -> bloecke += if (nb is Absatz) nb.copy(einzug = 2) else nb }
             }
         }
@@ -358,6 +359,7 @@ fun personenbericht(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: S
         }
         val text = personText(p, det, o, n, reg)
         bloecke += Absatz(text.laeufe, marke = "$n", anker = "n$n", bild = if (o.bilder) p.thumb?.let { d.bilder[it] } else null, abstandVor = true)
+        bloecke += zeilenBloecke(text, 1)
         // Eltern
         val (vater, mutter) = b.parents(x)
         if (vater != null || mutter != null) {

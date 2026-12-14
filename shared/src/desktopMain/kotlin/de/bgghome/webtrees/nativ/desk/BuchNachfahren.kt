@@ -120,6 +120,7 @@ fun nachfahrenbuch(d: NachfahrenDaten, o: BuchOptionen, baum: String, app: Strin
         val text = personText(p, det, o, schluessel(i), reg)
         val bloecke = mutableListOf<Block>()
         bloecke += Absatz(text.laeufe, marke = etikett(i), anker = ziel(i), bild = if (o.bilder) p.thumb?.let { d.bilder[it] } else null, farbe = farbe, abstandVor = true)
+        bloecke += zeilenBloecke(text, 1)
         e.eltern?.let { el -> bloecke += Absatz(listOf(Lauf(Texte.t(Res.string.desk_book_child_of) + " "), Lauf(etikett(el), ziel = ziel(el))), einzug = 1) }
         // Jede Ehe: Partner mit Kurzdaten, darunter die Kinder mit Verweis auf ihren Eintrag
         det.spouseFamilies.forEach { f ->

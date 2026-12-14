@@ -17,6 +17,7 @@
 ## Ajustes
 
 - **Datos:** generaciones (de 2 a 12), notas (también las de un evento sin fecha ni lugar, como una biografía), fuentes con página y el texto de la cita como en webtrees («Texto: …»), abreviar nombres de lugares, mostrar completos los antepasados repetidos (en lugar de «véase n.º»).
+- **Datos en líneas:** nombre con nacimiento y defunción en la primera línea, debajo religión, profesión y residencia, y debajo todos los demás eventos. Sin marcar, todo va seguido en un solo párrafo, lo que ahorra páginas.
 - **Personas vivas:** para publicar, las personas vivas aparecen completas, solo con su nombre o no aparecen; cuenta como viva quien lo es para webtrees o quien es más joven que el límite de edad (80 a 120 años). Solo libro de familias e informe de personas.
 - **Prólogo desde archivo …** lee un archivo de texto en el prólogo; **Guardar/Cargar plantilla …** conserva el tipo de libro y todos los ajustes en un archivo `.wtbuch`, por ejemplo por lugar.
 - **Aspecto:** imágenes, código de colores, prólogo (texto propio en la primera página), gráfico como página desplegable (A3, solo PDF).

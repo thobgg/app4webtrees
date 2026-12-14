@@ -79,6 +79,11 @@ data class BuchOptionen(
     /** Paten und Trauzeugen in Klammern hinter Taufe und Heirat. */
     val paten: Boolean = true,
     val orteKuerzen: Boolean = true,
+    /**
+     * Angaben je Person in Zeilen (Issue 89): Name mit Geburt und Tod, darunter Religion, Beruf und Wohnort, darunter die
+     * uebrigen Ereignisse. Aus = alles fortlaufend in einem Absatz.
+     */
+    val inZeilen: Boolean = false,
     /** Doppelte Vorfahren (Ahnenschwund) ganz darstellen statt nur zu verweisen. */
     val doppelteZeigen: Boolean = false,
     val titel: String = "",
@@ -260,16 +265,24 @@ internal val SourceRef.textZeile: String? get() = text.replace(Regex("\\s*\\n\\s
 internal fun SourceRef.fundstelle(): String = mitSeite() + textZeile?.let { ", ${Texte.t(Res.string.fact_text)}: $it" }.orEmpty()
 
 /** Der Text zu einer Person: Name fett, Konfession, Beruf, Ereignisse mit Paten und Quellen; dazu Fakten fuer die Notizen. */
-internal class PersonText(val laeufe: MutableList<Lauf>, val fakten: List<FactJson>, val ereignisse: List<FactJson>)
+internal class PersonText(val laeufe: MutableList<Lauf>, val fakten: List<FactJson>, val ereignisse: List<FactJson>,
+    /** Weitere Zeilen des Eintrags bei [BuchOptionen.inZeilen], sonst leer. */
+    val zeilen: List<List<Lauf>> = emptyList())
+
+/** Die weiteren Zeilen eines Personentexts als Absaetze unter dem ersten, eine Stufe tiefer als dessen Text ([stufe]: Einzug, an dem der Text des ersten beginnt; mit Randnummer 1). */
+internal fun zeilenBloecke(t: PersonText, stufe: Int): List<Block> = t.zeilen.map { Absatz(it, einzug = stufe + 1) }
 
 internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Long, reg: BuchRegister): PersonText {
     val laeufe = mutableListOf(Lauf(registerName(p), Stil.Fett, xref = p.xref))
     reg.name(p, n)
     val fakten = det.facts.filter { it.known }
-    fakten.firstOrNull { it.tag == "RELI" }?.value?.takeIf(String::isNotBlank)?.let { laeufe += Lauf(", $it") }
+    // In Zeilen: Religion und Beruf kommen in die zweite Zeile, ohne fuehrendes Komma
+    val zweite = mutableListOf<String>()
+    fun angabe(text: String) { if (o.inZeilen) zweite += text else laeufe += Lauf(", $text") }
+    fakten.firstOrNull { it.tag == "RELI" }?.value?.takeIf(String::isNotBlank)?.let { angabe(it) }
     val jued = juedisch(fakten)
     fakten.filter { it.tag == "OCCU" && it.value.isNotBlank() && !leererBeruf(it.value) }.forEach { f ->
-        laeufe += Lauf(", ${f.value}")
+        angabe(f.value)
         // Im Verzeichnis einzelne Berufe: "Maurer (1882), später Polizeidiener (1914)" -> Maurer, Polizeidiener
         de.bgghome.webtrees.nativ.data.berufe(f.value).ifEmpty { listOf(f.value) }.forEach { reg.berufe.getOrPut(it) { sortedSetOf() } += n }
     }
@@ -299,10 +312,16 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
     val schluss = fakten.filter { it.tag in ende }.sortedBy { ende.indexOf(it.tag) }
     val ereignisse = anfang + mitteAlle + schluss
     anfang.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
+    // In Zeilen: Tod und Begraebnis gleich hinter der Geburt, Wohnort und Besitz zu Religion und Beruf, der Rest darunter
+    if (o.inZeilen) schluss.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
+    val dritte = mutableListOf<String>()
+    fun weitere(gruppe: List<FactJson>, text: String) {
+        if (!o.inZeilen) laeufe += Lauf(", $text") else if (gruppe.all { it.tag == "RESI" || it.tag == "PROP" }) zweite += text else dritte += text
+    }
     // Wohnort und Besitz am selben Ort zusammenziehen: "Wohnort und Besitz: von 1814 bis 1850 Klosterstrasse 5" statt
     // je Ereignis eine Angabe; Quellen und Verzeichnisse wie bei den einzelnen Ereignissen
     wohnortBesitz(mitte).forEach { gruppe ->
-        if (gruppe.size == 1) { laeufe += Lauf(", " + ereignis(gruppe[0])); return@forEach }
+        if (gruppe.size == 1) { weitere(gruppe, ereignis(gruppe[0])); return@forEach }
         val f = gruppe[0]
         val ort = ortText(f.place?.name, o.orteKuerzen)
         if (ort.isNotBlank()) reg.orte.getOrPut(ort) { sortedMapOf(String.CASE_INSENSITIVE_ORDER) }.getOrPut(p.surname.ifBlank { "?" }) { sortedSetOf() } += n
@@ -312,11 +331,12 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
             else -> f.label
         }
         val werte = gruppe.mapNotNull { it.value.takeIf(String::isNotBlank) }.distinct().joinToString("; ")
-        laeufe += Lauf(", " + listOf("$label:", zeitraumText(gruppe), ort).filter(String::isNotBlank).joinToString(" ") +
+        weitere(gruppe, listOf("$label:", zeitraumText(gruppe), ort).filter(String::isNotBlank).joinToString(" ") +
             (if (werte.isNotBlank()) " – $werte" else "") + gruppe.joinToString("") { quelle(it) })
     }
-    schluss.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
-    return PersonText(laeufe, fakten, ereignisse)
+    if (!o.inZeilen) schluss.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
+    val zeilen = listOf(zweite, dritte).filter { it.isNotEmpty() }.map { listOf(Lauf(it.joinToString(", "))) }
+    return PersonText(laeufe, fakten, ereignisse, zeilen)
 }
 
 /**
@@ -447,6 +467,7 @@ fun vorfahrenbuch(d: BuchDaten, o: BuchOptionen, baum: String, app: String): Buc
         val bloecke = mutableListOf<Block>()
         val bild = if (o.bilder) p.thumb?.let { d.bilder[it] } else null
         bloecke += Absatz(laeufe, marke = "$n", anker = anker, bild = bild, farbe = if (o.farbkodierung) linienFarbe(n) else null, abstandVor = true)
+        bloecke += zeilenBloecke(text, 1)
         val zusatz = mutableListOf<Lauf>()
         if (eltern.isNotEmpty()) {
             zusatz += Lauf(Texte.t(Res.string.desk_book_parents) + " ")

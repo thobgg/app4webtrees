@@ -2374,4 +2374,6 @@
     <string name="desk_book_died_word">overl.</string>
     <string name="desk_fact_change_to">Wijzigen in: %1$s</string>
     <string name="desk_ev_banns">Ondertrouw</string>
+    <string name="desk_book_in_lines">Gegevens op regels</string>
+    <string name="tipp_book_in_lines">Naam met geboorte en overlijden op de eerste regel, religie, beroep en woonplaats op de tweede, alle overige gebeurtenissen op de derde. Uit: alles doorlopend in één alinea.</string>
 </resources>
