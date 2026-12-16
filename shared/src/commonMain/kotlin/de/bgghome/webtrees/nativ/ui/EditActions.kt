@@ -108,7 +108,9 @@ private suspend fun AppViewModel.ereignisKennungen(tree: String, person: String,
 /**
  * Mehrere Ereignisse einer Person nacheinander speichern (Eingabeformular am Desktop). [items]: Datensatz (null = die
  * Person selbst, sonst die Familie) und Anfrage. Jedes gelungene meldet [onGespeichert] sofort - so legt ein Fehler
- * mittendrin beim naechsten Versuch nichts doppelt an. Neu geladen wird am Ende, sobald etwas gespeichert wurde.
+ * mittendrin beim naechsten Versuch nichts doppelt an. Neu geladen wird am Ende, sobald etwas gespeichert wurde - die
+ * Person selbst, BEVOR [onFertig] kommt: ihre Ereignisse haben nach dem Schreiben neue Kennungen (webtrees bildet sie aus
+ * dem Inhalt), und wer mit den alten weiterschreibt, bekommt "fact-not-found" (Issue 79).
  */
 fun AppViewModel.saveFacts(xref: String, items: List<Pair<String?, FactRequest>>, onGespeichert: (Int) -> Unit, onFertig: (fehler: Boolean) -> Unit) {
     val tree = uiState.value.tree ?: return
@@ -134,7 +136,16 @@ fun AppViewModel.saveFacts(xref: String, items: List<Pair<String?, FactRequest>>
         fehler?.let(::fail)
         if (gespeichert > 0) {
             uiState.update { it.copy(pedigree = null, descendants = null, mediaLoaded = false) }
-            if (uiState.value.selected == xref) select(xref)
+            if (uiState.value.selected == xref) {
+                try {
+                    val detail = client.individual(tree.name, xref, relativeTo = uiState.value.home.takeIf { it != xref }.orEmpty())
+                    uiState.update { if (it.selected != xref) it else it.copy(detail = detail, loadingDetail = false) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    select(xref)
+                }
+            }
             loadPeople(reset = true)
             loadAnniversaries()
             loadPending()

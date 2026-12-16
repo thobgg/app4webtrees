@@ -292,6 +292,34 @@ class LokaleEinrichtungTest {
         } finally { arbeit.deleteRecursively() }
     }
 
+    /**
+     * Issue 79: die Kennung eines Ereignisses haengt an seinem Inhalt. Nach dem Schreiben gilt eine neue; wer mit der
+     * alten weiterschreibt, bekommt "fact-not-found" - darum laedt das Formular erst den frischen Stand.
+     */
+    @Test fun kennungAendertSichMitDemInhalt() {
+        if (!php.canExecute() || zip?.isFile != true || api?.isFile != true) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("Kennung")
+        try {
+            val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+            client.baseUrl = server.adresse
+            kotlinx.coroutines.runBlocking {
+                client.login(zugang.benutzer, zugang.passwort)
+                val x = client.individuals(zugang.baum, "", 1).data.first().xref
+                fun de.bgghome.webtrees.nativ.api.IndividualDetail.taufe() = facts.firstOrNull { it.tag == "CHR" }
+                client.saveFact(zugang.baum, x, de.bgghome.webtrees.nativ.api.FactRequest(tag = "CHR", date = "22 NOV 1867"))
+                val alt = client.individual(zugang.baum, x).taufe()!!.id
+                client.saveFact(zugang.baum, x, de.bgghome.webtrees.nativ.api.FactRequest(factId = alt, place = "Testdorf, Testland"))
+                val neu = client.individual(zugang.baum, x).taufe()!!.id
+                assertTrue(alt != neu, "Kennung blieb gleich")
+                val e = runCatching { client.saveFact(zugang.baum, x, de.bgghome.webtrees.nativ.api.FactRequest(factId = alt, date = "23 NOV 1867")) }.exceptionOrNull()
+                assertTrue(e != null && "fact-not-found" in e.toString() + e.message, e.toString())
+                client.saveFact(zugang.baum, x, de.bgghome.webtrees.nativ.api.FactRequest(factId = neu, date = "23 NOV 1867"))
+                assertEquals(1, client.individual(zugang.baum, x).facts.count { it.tag == "CHR" })
+            }
+        } finally { server.beenden() }
+    }
+
     /** Mitgeliefertes Modul dna4webtrees: eingeschaltet, die App findet es in der Modulliste, Linien und Reiter antworten. */
     @Test fun dnaImStammbaumAufDiesemPc() {
         val dna = System.getenv("WTAND_DNA_ZIP")?.let(::File)

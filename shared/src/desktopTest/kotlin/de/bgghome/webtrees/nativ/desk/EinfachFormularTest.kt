@@ -132,4 +132,78 @@ class EinfachFormularTest {
         f.verwerfen()
         assertNull(f.fehlgeschlagen)
     }
+
+    /** Ein Server zum Anfassen: nimmt Anfragen an und antwortet erst auf Zuruf - wie ein langsamer Rechner. */
+    private class Leitung : EinfachFormular.Schreiber {
+        val anfragen = mutableListOf<FactRequest>()
+        private var antwort: ((Boolean) -> Unit)? = null
+        override fun schreiben(items: List<Pair<String?, FactRequest>>, onGespeichert: (Int) -> Unit, onFertig: (fehler: Boolean) -> Unit) {
+            anfragen += items.map { it.second }
+            antwort = { fehler -> if (!fehler) items.indices.forEach(onGespeichert); onFertig(fehler) }
+        }
+        fun antworten(fehler: Boolean = false) { val a = antwort; antwort = null; a?.invoke(fehler) }
+    }
+
+    /**
+     * Issue 79: Geburt neu eintragen - Datum, weiter zum Ort, waehrend das Datum noch gespeichert wird. Der Ort geht nicht
+     * verloren und nicht mit der alten (oder gar keiner) Kennung hinaus, sondern danach an das eben angelegte Ereignis.
+     */
+    @Test
+    fun ortWaehrendDasDatumSpeichert() {
+        val person = IndividualDetail(Person("I1", "Alexandre Dupont"), facts = listOf(name))
+        val f = EinfachFormular("I1").also { it.abgleichen(person) }
+        val leitung = Leitung()
+        var stand = person
+        val geburt = f.feld("BIRT")
+        geburt.datum = "22.11.1867"
+        f.feldSpeichern(geburt, false, leitung) { stand }
+        assertEquals(listOf(FactRequest(tag = "BIRT", date = "22 NOV 1867")), leitung.anfragen)
+        // Das Speichern laeuft noch: Ort eintippen und das Feld verlassen
+        geburt.ort = "Fillièvres, Pas-de-Calais, France"
+        f.feldSpeichern(geburt, false, leitung) { stand }
+        assertEquals(1, leitung.anfragen.size, "waehrend des Speicherns geht nichts Zweites hinaus")
+        // Der Server hat das Ereignis angelegt; seine Kennung kommt mit dem frischen Stand
+        stand = IndividualDetail(Person("I1", "Alexandre Dupont"), facts = listOf(name,
+            FactJson("neu1", "BIRT", "Geburt", date = DateJson("22. November 1867", 1867, 0, "22 NOV 1867"))))
+        leitung.antworten()
+        assertEquals(2, leitung.anfragen.size, "der Ort folgt von selbst")
+        assertEquals("neu1", leitung.anfragen[1].factId, "an das neue Ereignis, kein zweites")
+        assertEquals("Fillièvres, Pas-de-Calais, France", leitung.anfragen[1].place)
+        stand = IndividualDetail(Person("I1", "Alexandre Dupont"), facts = listOf(name,
+            FactJson("neu2", "BIRT", "Geburt", date = DateJson("22. November 1867", 1867, 0, "22 NOV 1867"), place = PlaceJson("Fillièvres, Pas-de-Calais, France"))))
+        leitung.antworten()
+        assertFalse(f.geaendert); assertFalse(f.fehler); assertFalse(f.speichert)
+        assertEquals(2, leitung.anfragen.size)
+    }
+
+    /** Nach jedem Speichern gilt die neue Kennung des Ereignisses, bevor das Formular wieder speichern laesst. */
+    @Test
+    fun neueKennungNachDemSpeichern() {
+        val f = formular()
+        val leitung = Leitung()
+        var stand = detail()
+        f.feld("BIRT").datum = "15.4.1929"
+        f.feldSpeichern(f.feld("BIRT"), false, leitung) { stand }
+        assertTrue(f.speichert)
+        stand = detail().copy(facts = listOf(name, geburt.copy(id = "f1b", date = DateJson("15. April 1929", 1929, 0, "15 APR 1929")), beruf, beruf2))
+        leitung.antworten()
+        assertFalse(f.speichert)
+        f.feld("BIRT").ort = "Celle"
+        assertEquals(FactRequest(factId = "f1b", date = null, place = "Celle"), f.feld("BIRT").anfrage())
+    }
+
+    /** Scheitert das Speichern, bleibt die Eingabe stehen und nichts Wartendes geht hinterher. */
+    @Test
+    fun fehlerHaeltWartendesZurueck() {
+        val f = formular()
+        val leitung = Leitung()
+        f.feld("BIRT").datum = "15.4.1929"
+        f.feldSpeichern(f.feld("BIRT"), false, leitung) { detail() }
+        f.feld("OCCU").wert = "Statiker"
+        f.feldSpeichern(f.feld("OCCU"), false, leitung) { detail() }
+        leitung.antworten(fehler = true)
+        assertEquals(1, leitung.anfragen.size)
+        assertTrue(f.fehler); assertTrue(f.geaendert)
+        assertEquals("15.4.1929", f.feld("BIRT").datum); assertEquals("Statiker", f.feld("OCCU").wert)
+    }
 }

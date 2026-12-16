@@ -95,8 +95,17 @@ class EinfachFeld(val key: String, val tag: String, val record: String?, val art
 
     fun verwerfen() { datum = datumAlt; ort = ortAlt; wert = wertAlt; vornamen = vornamenAlt; familienname = familiennameAlt; datumAlsText = false; fehlgeschlagen = null }
 
-    /** Nach erfolgreichem Speichern: das Eingetippte ist jetzt der Stand. */
-    fun gespeichert() { datumAlt = datum; ortAlt = ort; wertAlt = wert; vornamenAlt = vornamen; familiennameAlt = familienname; fehlgeschlagen = null }
+    /** Die Eingabe eines Feldes zu einem Zeitpunkt - das, was eine Anfrage tatsaechlich mitnimmt. */
+    class Stand(val datum: String, val ort: String, val wert: String, val vornamen: String, val familienname: String)
+    fun stand() = Stand(datum, ort, wert, vornamen, familienname)
+
+    /**
+     * Nach erfolgreichem Speichern: was gesendet wurde ([s]), ist jetzt der Stand - nicht, was inzwischen im Feld steht.
+     * Wer waehrend des Speicherns des Datums schon den Ort tippte, verlor ihn sonst: er galt als gespeichert (Issue 79).
+     */
+    fun gespeichert(s: Stand = stand()) {
+        datumAlt = s.datum; ortAlt = s.ort; wertAlt = s.wert; vornamenAlt = s.vornamen; familiennameAlt = s.familienname; fehlgeschlagen = null
+    }
 
     /**
      * Die Anfrage an den Server - nur mit den geaenderten Teilen; null, wenn nichts zu senden ist. [namensteile]: der Server
@@ -200,36 +209,59 @@ class EinfachFormular(val xref: String) {
         if (!geaendert) fehler = false
     }
 
-    /** Alle geaenderten Felder mit gueltigem Datum speichern; ungueltige bleiben als Entwurf stehen. */
-    fun speichern(viewModel: AppViewModel, onFertig: (fehler: Boolean) -> Unit = {}) {
-        val namensteile = viewModel.state.value.info.hat(API_NAME_PARTS_WRITE)
-        val auftraege = felder.filter { it.datumOk }.mapNotNull { f -> f.anfrage(namensteile)?.let { f to it } }
+    /** Felder, die verlassen wurden, waehrend ein Speichern lief - sie kommen gleich danach an die Reihe. */
+    private val wartend = LinkedHashSet<EinfachFeld>()
+
+    /** Schreibt die Anfragen nacheinander: Datensatz (null = die Person) und Anfrage; meldet jedes gelungene und das Ende. */
+    fun interface Schreiber {
+        fun schreiben(items: List<Pair<String?, FactRequest>>, onGespeichert: (Int) -> Unit, onFertig: (fehler: Boolean) -> Unit)
+    }
+
+    /**
+     * [auswahl] speichern. Erst wenn der Server geantwortet hat UND der frische Stand der Person ([frisch]) uebernommen
+     * ist, gilt das Speichern als fertig: webtrees bildet die Kennung eines Ereignisses aus seinem Inhalt, sie aendert sich
+     * also mit jedem Schreiben. Vorher meldete das Formular "fertig", waehrend die Person noch neu geladen wurde - wer in
+     * dieser Luecke das naechste Feld desselben Ereignisses verliess (erst Datum, dann Ort), schickte die alte Kennung und
+     * bekam "fact-not-found" (Issue 79, 66). Felder, die waehrenddessen verlassen wurden, folgen im Anschluss.
+     */
+    internal fun senden(auswahl: List<EinfachFeld>, namensteile: Boolean, schreiber: Schreiber, frisch: () -> IndividualDetail?, onFertig: (fehler: Boolean) -> Unit = {}) {
+        val auftraege = auswahl.filter { it.datumOk }.mapNotNull { f -> f.anfrage(namensteile)?.let { Triple(f, it, f.stand()) } }
         if (auftraege.isEmpty()) { onFertig(false); return }
         speichert = true; fehler = false
         val gesendet = auftraege.map { it.first.eingabe }
-        viewModel.saveFacts(xref, auftraege.map { (f, r) -> f.record to r },
-            onGespeichert = { i -> auftraege[i].first.gespeichert() },
+        schreiber.schreiben(auftraege.map { (f, r, _) -> f.record to r },
+            onGespeichert = { i -> auftraege[i].first.gespeichert(auftraege[i].third) },
             onFertig = { f ->
+                frisch()?.takeIf { it.person.xref == xref }?.let(::abgleichen)
                 speichert = false; fehler = f
-                if (f) auftraege.forEachIndexed { i, (feld, _) -> if (feld.geaendert) feld.fehlgeschlagen = gesendet[i] }
-                onFertig(f)
+                if (f) auftraege.forEachIndexed { i, (feld, _, _) -> if (feld.geaendert && feld.eingabe == gesendet[i]) feld.fehlgeschlagen = gesendet[i] }
+                val rest = wartend.filter { it in felder && it.geaendert && it.fehlgeschlagen != it.eingabe }
+                wartend.clear()
+                if (!f && rest.isNotEmpty()) senden(rest, namensteile, schreiber, frisch, onFertig) else onFertig(f)
             })
     }
 
-    fun verwerfen() { felder.forEach { it.verwerfen() }; fehler = false }
+    private fun schreiber(viewModel: AppViewModel) = Schreiber { items, onGespeichert, onFertig -> viewModel.saveFacts(xref, items, onGespeichert, onFertig) }
+
+    /** Alle geaenderten Felder mit gueltigem Datum speichern; ungueltige bleiben als Entwurf stehen. */
+    fun speichern(viewModel: AppViewModel, onFertig: (fehler: Boolean) -> Unit = {}) =
+        senden(felder.toList(), viewModel.state.value.info.hat(API_NAME_PARTS_WRITE), schreiber(viewModel), { viewModel.state.value.detail }, onFertig)
+
+    fun verwerfen() { felder.forEach { it.verwerfen() }; wartend.clear(); fehler = false }
 
     /**
      * Ein Feld beim Verlassen speichern, wenn es geaendert und gueltig ist. Ist genau diese Eingabe eben gescheitert, nicht
      * still noch einmal - sonst kaeme dieselbe Fehlermeldung bei jedem Klick wieder (Issue 66); erneut geht es ueber den
-     * Knopf unten oder sobald die Eingabe geaendert wird.
+     * Knopf unten oder sobald die Eingabe geaendert wird. Laeuft gerade ein Speichern, merkt sich das Formular das Feld.
      */
-    fun feldSpeichern(f: EinfachFeld, viewModel: AppViewModel) {
-        if (!f.geaendert || !f.datumOk || speichert || f.fehlgeschlagen == f.eingabe) return
-        val anfrage = f.anfrage(viewModel.state.value.info.hat(API_NAME_PARTS_WRITE)) ?: run { f.gespeichert(); return }
-        speichert = true; fehler = false
-        val gesendet = f.eingabe
-        viewModel.saveFacts(xref, listOf(f.record to anfrage), onGespeichert = { f.gespeichert() },
-            onFertig = { e -> speichert = false; fehler = e; if (e && f.geaendert) f.fehlgeschlagen = gesendet })
+    fun feldSpeichern(f: EinfachFeld, viewModel: AppViewModel) =
+        feldSpeichern(f, viewModel.state.value.info.hat(API_NAME_PARTS_WRITE), schreiber(viewModel)) { viewModel.state.value.detail }
+
+    internal fun feldSpeichern(f: EinfachFeld, namensteile: Boolean, schreiber: Schreiber, frisch: () -> IndividualDetail?) {
+        if (!f.geaendert || !f.datumOk || f.fehlgeschlagen == f.eingabe) return
+        if (speichert) { wartend += f; return }
+        if (f.anfrage(namensteile) == null) { f.gespeichert(); return }
+        senden(listOf(f), namensteile, schreiber, frisch)
     }
 }
 
