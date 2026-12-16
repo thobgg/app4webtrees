@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.lokal
 
+import de.bgghome.webtrees.nativ.api.exportTree
 import de.bgghome.webtrees.nativ.api.hat
 import java.io.File
 import java.net.HttpURLConnection
@@ -151,6 +152,29 @@ class LokaleEinrichtungTest {
             assertEquals(saetze(web), saetze(ziel.readText()))
             assertTrue(File(basis, "export.ged").length() > 100_000)
             assertTrue(!File(LokalOrte.webtrees, zugang.baum + ".ged").exists(), "Zwischendatei bleibt liegen")
+        } finally { server.beenden() }
+    }
+
+    /**
+     * Der ganze Baum seitenweise ueber den lokalen Server, wie ihn Pruefung, Listen und der Geschlechtsvorschlag laden
+     * (Issue 78, 80) - mehrmals hintereinander, weil der Abbruch unter Windows nur ab und zu kam.
+     */
+    @Test fun ganzerBaumUeberDenLokalenServer() {
+        val ged = File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
+        if (!php.canExecute() || zip?.isFile != true || !ged.isFile) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("falkenrath", ged)
+        try {
+            val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+            client.baseUrl = server.adresse
+            kotlinx.coroutines.runBlocking {
+                client.login(zugang.benutzer, zugang.passwort)
+                repeat(5) { runde ->
+                    val b = runCatching { client.exportTree(zugang.baum) }
+                    assertTrue(b.isSuccess, "Runde ${runde + 1}: ${b.exceptionOrNull()}")
+                    assertTrue(b.getOrThrow().individuals.size > 400)
+                }
+            }
         } finally { server.beenden() }
     }
 
