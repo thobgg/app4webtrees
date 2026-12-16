@@ -29,6 +29,8 @@ Drei Spalten: links die **Personenliste** mit Suchfeld (Strg+F springt hinein), 
 
 Beim Herauszoomen zeigt eine Karte weniger statt kleiner: erst ohne Bild und Jahre, dann nur der Rufname, zuletzt ein Kasten in der Geschlechtsfarbe. Rechtsklick in der Liste: Als Proband, Profil, Merken, in webtrees öffnen.
 
+Steht bei einer lebenden Person in den nächsten sieben Tagen der Geburtstag an, schweben **Ballons** über ihrer Karte; beim Hochzeitstag eines Paars, bei dem beide leben, sitzt ein **Herz** statt der Ringe zwischen den Karten. Der Mauszeiger auf dem Zeichen zeigt, wann es so weit ist und der wievielte Jahrestag es ist.
+
 ## Familienansicht
 
 ![](desktop-familienansicht.jpg)

@@ -78,6 +78,35 @@ class BaumProbe {
         }
     }
 
+    /** Zeichnet eine erdachte Familie mit Geburtstagen (Ballons) und einem Hochzeitstag (Herz). WT_BAUMBILD_FESTE=/pfad */
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    @Test
+    fun bildFeste() {
+        val ziel = System.getenv("WT_BAUMBILD_FESTE")?.let { java.io.File(it) } ?: return
+        ziel.mkdirs()
+        System.setProperty("java.util.prefs.userRoot", java.io.File(ziel, "prefs").absolutePath)
+        fun p(x: String, name: String, sex: String, jahre: String, tot: Boolean = false) = Person(xref = x, name = name, sex = sex, isDead = tot, lifespanServer = jahre)
+        val ich = p("I1", "Martin Falkenrath", "M", "1958–"); val frau = p("I2", "Ursula Falkenrath geb. Brandt", "F", "1961–")
+        val mutter = p("I4", "Elfriede Falkenrath geb. Kruse", "F", "1933–"); val sohn = p("I6", "Stefan Falkenrath", "M", "1989–")
+        val d = de.bgghome.webtrees.nativ.api.DescendantNode(ich, listOf(de.bgghome.webtrees.nativ.api.DescendantFamily("F1", spouse = frau, children = listOf(
+            de.bgghome.webtrees.nativ.api.DescendantNode(p("I5", "Katrin Falkenrath", "F", "1986–"), listOf(de.bgghome.webtrees.nativ.api.DescendantFamily("F3", spouse = p("I8", "Jens Albers", "M", "1984–"), children = emptyList()))),
+            de.bgghome.webtrees.nativ.api.DescendantNode(sohn), de.bgghome.webtrees.nativ.api.DescendantNode(p("I7", "Anne Falkenrath", "F", "1993–"))))))
+        val ped = de.bgghome.webtrees.nativ.api.Pedigree(root = "I1", generations = 2, ancestors = listOf(de.bgghome.webtrees.nativ.api.Ancestor(1, ich),
+            de.bgghome.webtrees.nativ.api.Ancestor(2, p("I3", "Heinrich Falkenrath", "M", "1929–2011", true)), de.bgghome.webtrees.nativ.api.Ancestor(3, mutter)))
+        val layout = TreeLayout.build(ped, d, false, emptyMap())
+        fun tag(art: String, inTagen: Int, vararg wer: Person) = de.bgghome.webtrees.nativ.api.Anniversary(inDays = inTagen, tag = art, person = wer.singleOrNull(), couple = if (wer.size == 2) wer.toList() else emptyList())
+        val feste = de.bgghome.webtrees.nativ.ui.tree.BaumFeste.aus(listOf(tag("BIRT", 4, mutter), tag("BIRT", 1, sohn), tag("MARR", 6, ich, frau)))
+        for ((name, handy) in listOf("feste-pc" to false, "feste-handy" to true)) {
+            androidx.compose.ui.ImageComposeScene(width = if (handy) 1080 else 1500, height = if (handy) 1500 else 720, density = androidx.compose.ui.unit.Density(if (handy) 2.6f else 1.5f)) {
+                val inhalt = @androidx.compose.runtime.Composable { de.bgghome.webtrees.nativ.ui.tree.FamilyTreeView(layout, null, false, if (handy) 0.8f else 1.0f, handy, {}, {}, {}, { _, _ -> }, feste = feste) }
+                if (handy) WtTheme(dark = false) { inhalt() } else de.bgghome.webtrees.nativ.desk.DeskTheme { inhalt() }
+            }.use { scene ->
+                scene.render(); (1..40).forEach { scene.render(it * 50_000_000L); Thread.sleep(50) }
+                java.io.File(ziel, "$name.png").writeBytes(scene.render(3_000_000_000L).encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes)
+            }
+        }
+    }
+
     private suspend fun geschwister(client: WtClient, tree: String, p: de.bgghome.webtrees.nativ.api.Pedigree): Map<String, List<Sibling>> {
         val byNumber = p.ancestors.associate { it.n to it.person }
         val siblings = HashMap<String, List<Sibling>>()

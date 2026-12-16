@@ -43,6 +43,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import de.bgghome.webtrees.nativ.res.*
+import de.bgghome.webtrees.nativ.ui.tree.BaumFeste
 import de.bgghome.webtrees.nativ.ui.tree.FamilyTreeView
 import de.bgghome.webtrees.nativ.ui.tree.TreeLayout
 
@@ -176,6 +177,7 @@ private fun TreeCanvas(state: UiState, viewModel: AppViewModel, wide: Boolean, a
         // Langer Druck haengt den Baum um - am Handy der kurze Weg zu den Ahnen eines Partners, ohne Umweg ueber das Profil.
         onMakeRoot = { viewModel.setRoot(it.xref) },
         ansicht = ansicht,
+        feste = remember(state.anniversaries) { BaumFeste.aus(state.anniversaries) },
     )
 }
 

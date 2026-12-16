@@ -43,9 +43,10 @@ data class TreeBox(
 /**
  * Ein Linienzug (Eckpunkte in dp). Gezeichnet wird er mit runden Ecken. spouse: die Linie zwischen Partnern (Ehe-Symbol);
  * [ring] ist die Stelle der Ringe, ohne Angabe die Mitte zwischen Anfang und Ende. [heirat]: Datum und Ort der Heirat
- * dieses Paars, soweit bekannt - erscheint als Hinweis, wenn der Zeiger auf den Ringen steht.
+ * dieses Paars, soweit bekannt - erscheint als Hinweis, wenn der Zeiger auf den Ringen steht. [paar]: die Kennungen der
+ * beiden Partner (fuer den Hochzeitstag).
  */
-data class Connector(val points: List<Pair<Float, Float>>, val spouse: Boolean = false, val ring: Pair<Float, Float>? = null, val heirat: de.bgghome.webtrees.nativ.api.EventJson? = null) {
+data class Connector(val points: List<Pair<Float, Float>>, val spouse: Boolean = false, val ring: Pair<Float, Float>? = null, val heirat: de.bgghome.webtrees.nativ.api.EventJson? = null, val paar: Pair<String, String>? = null) {
     val ringMitte: Pair<Float, Float> get() = ring ?: ((points.first().first + points.last().first) / 2 to (points.first().second + points.last().second) / 2)
 }
 
@@ -172,7 +173,9 @@ class TreeLayout private constructor(
          * die Linie zu den Kindern dieser Ehe ab. So laeuft keine Ehelinie durch eine fremde Karte. Jede weitere Ehe auf
          * derselben Seite bekommt einen etwas hoeheren, weiter eingerueckten Bogen.
          */
-        fun ehelinie(person: TreeBox, partner: TreeBox): Connector {
+        fun ehelinie(person: TreeBox, partner: TreeBox): Connector = linie(person, partner).copy(paar = person.person.xref to partner.person.xref)
+
+        private fun linie(person: TreeBox, partner: TreeBox): Connector {
             val y = person.centerY
             if (partner.x < person.x) {
                 if (person.x - partner.right <= SPOUSE_GAP + 0.5f) return Connector(listOf(partner.right to y, person.x to y), spouse = true)
@@ -453,7 +456,7 @@ class TreeLayout private constructor(
             val knoten = when (parentCenters.size) {
                 2 -> {
                     val parentY = y - (BOX_H + V_GAP) + BOX_H / 2
-                    connectors += Connector(listOf(parentCenters[0] + BOX_W / 2 to parentY, parentCenters[1] - BOX_W / 2 to parentY), spouse = true, heirat = elternHeirat[n])
+                    connectors += Connector(listOf(parentCenters[0] + BOX_W / 2 to parentY, parentCenters[1] - BOX_W / 2 to parentY), spouse = true, heirat = elternHeirat[n], paar = ancestors.getValue(parents[0]).xref to ancestors.getValue(parents[1]).xref)
                     (parentCenters[0] + parentCenters[1]) / 2 to parentY
                 }
                 1 -> parentCenters[0] to y - V_GAP

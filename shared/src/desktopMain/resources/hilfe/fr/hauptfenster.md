@@ -29,6 +29,8 @@ Trois colonnes : à gauche la **liste des personnes** avec un champ de recherche
 
 En dézoomant, une case montre moins de choses plutôt que de rapetisser : d'abord sans image ni années, puis seulement le prénom, enfin une case dans la couleur du sexe. Clic droit dans la liste : comme personne centrale, profil, ajouter aux favoris, ouvrir dans webtrees.
 
+Si une personne vivante fête son anniversaire dans les sept prochains jours, des **ballons** flottent au-dessus de sa case ; pour l’anniversaire de mariage d’un couple dont les deux conjoints sont en vie, un **cœur** remplace les alliances entre les cases. Le pointeur de la souris sur le signe indique quand le jour arrive et de quel anniversaire il s’agit.
+
 ## Vue famille
 
 ![](desktop-familienansicht.jpg)

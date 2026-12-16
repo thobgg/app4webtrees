@@ -29,6 +29,8 @@ Tres columnas: a la izquierda la **lista de personas** con un campo de búsqueda
 
 Al alejar el zoom, una tarjeta muestra menos en lugar de hacerse más pequeña: primero sin imagen ni años, luego solo el nombre de pila y, por último, un cuadro en el color del sexo. Clic derecho en la lista: como persona central, perfil, añadir marcador, abrir en webtrees.
 
+Si una persona viva cumple años en los próximos siete días, unos **globos** flotan sobre su tarjeta; en el aniversario de boda de una pareja en la que ambos viven, un **corazón** ocupa el lugar de los anillos entre las tarjetas. El puntero del ratón sobre el signo muestra cuándo llega el día y qué aniversario es.
+
 ## Vista de familia
 
 ![](desktop-familienansicht.jpg)

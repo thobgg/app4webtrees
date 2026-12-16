@@ -1334,6 +1334,7 @@ internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String)
             onSecondary = { person, at -> viewModel.select(person.xref); menu = person to at },
             onOpen = { viewModel.setRoot(it.xref) },
             showFullscreen = true,
+            feste = remember(state.anniversaries) { de.bgghome.webtrees.nativ.ui.tree.BaumFeste.aus(state.anniversaries) },
         )
         menu?.let { (person, at) ->
             val offset = with(density) { DpOffset(at.x.toDp(), at.y.toDp()) }

@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -132,6 +133,8 @@ fun FamilyTreeView(
      * stuende er beim Zurueck wieder bei der Mittelperson statt dort, wo man war (Issue 35).
      */
     ansicht: BaumAnsicht? = null,
+    /** Geburtstage und Hochzeitstage Lebender in den naechsten Tagen: Ballons ueber der Karte, Herz zwischen dem Paar. */
+    feste: BaumFeste = BaumFeste.KEINE,
 ) {
     if (layout == null) {
         Box(modifier.fillMaxSize().background(treeColors.canvas ?: MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -196,6 +199,8 @@ fun FamilyTreeView(
 
         // Zeiger auf den Ringen eines Paars: Hinweis mit Datum und Ort der Heirat (nur mit Maus)
         var ringHinweis by remember(layout) { mutableStateOf<Pair<Connector, Offset>?>(null) }
+        // Zeiger auf Ballons oder Herz: welcher Jahrestag es ist und wann
+        var festHinweis by remember(layout, feste) { mutableStateOf<Pair<de.bgghome.webtrees.nativ.api.Anniversary, Offset>?>(null) }
 
         fun boxAtScreen(p: Offset): TreeBox? =
             layout.boxAt((p.x - offset.x) / (scale * density), (p.y - offset.y) / (scale * density))?.takeIf { !it.person.isPrivate }
@@ -220,8 +225,10 @@ fun FamilyTreeView(
                                     val p = change.position
                                     val c = layout.heiratAt((p.x - offset.x) / (scale * density), (p.y - offset.y) / (scale * density))
                                     if (c != ringHinweis?.first) ringHinweis = c?.let { it to p }
+                                    val f = if (level == DetailLevel.Box) null else feste.at(layout, (p.x - offset.x) / (scale * density), (p.y - offset.y) / (scale * density))
+                                    if (f != festHinweis?.first) festHinweis = f?.let { it to p }
                                 }
-                                event.type == PointerEventType.Exit -> ringHinweis = null
+                                event.type == PointerEventType.Exit -> { ringHinweis = null; festHinweis = null }
                                 event.type == PointerEventType.Press && event.buttons.isSecondaryPressed && onSecondary != null -> {
                                     boxAtScreen(change.position)?.let { onSecondary(it.person, change.position) }
                                     change.consume()
@@ -309,7 +316,7 @@ fun FamilyTreeView(
                         drawPath(path, lineColor, style = stroke)
 
                         // Ehe-Symbol: zwei Ringe auf der Linie zwischen Partnern - nicht mehr, wenn die Karten nur noch Kaesten sind
-                        if (line.spouse && level != DetailLevel.Box) {
+                        if (line.spouse && level != DetailLevel.Box && feste.hochzeitstag(line.paar) == null) {
                             val (rx, ry) = line.ringMitte
                             val cx = rx * density; val cy = ry * density
                             val r = 4.5f * density * level.textScale.coerceAtMost(1.5f)
@@ -322,12 +329,33 @@ fun FamilyTreeView(
                 }
 
                 layout.boxes.forEach { box ->
-                    TreeCard(box, level, isSelected = box.person.xref == selected, showPlus = layout.hasPlus(box), expandDownDx = layout.expandDownDx(box))
+                    TreeCard(box, level, isSelected = box.person.xref == selected, showPlus = layout.hasPlus(box), expandDownDx = layout.expandDownDx(box), geburtstag = box.person.xref in feste.geburtstage)
+                }
+
+                // Hochzeitstag: ein Herz statt der Ringe, ueber den Karten, weil es breiter ist als die Luecke zwischen ihnen
+                if (!feste.leer && level != DetailLevel.Box) Canvas(Modifier.fillMaxSize()) {
+                    layout.connectors.forEach { line ->
+                        if (line.spouse && feste.hochzeitstag(line.paar) != null) line.ringMitte.let { (rx, ry) -> herz(Offset(rx * density, ry * density), BaumFeste.HERZ * density) }
+                    }
                 }
             }
         }
 
-        ringHinweis?.let { (c, wo) ->
+        festHinweis?.let { (tag, wo) ->
+            val wann = when (tag.inDays) {
+                0 -> stringResource(Res.string.anniv_today)
+                1 -> stringResource(Res.string.anniv_tomorrow)
+                else -> pluralStringResource(Res.plurals.anniv_in_days, tag.inDays, tag.inDays)
+            }
+            Text(
+                wann + ": " + (if (tag.years > 0) pluralStringResource(Res.plurals.anniv_line, tag.years, tag.label, tag.years) else tag.label),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface, maxLines = 1,
+                modifier = Modifier.graphicsLayer { translationX = wo.x + 14f * density; translationY = wo.y + 16f * density }
+                    .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+
+        if (festHinweis == null) ringHinweis?.let { (c, wo) ->
             val h = c.heirat ?: return@let
             val text = listOf(h.date?.text.orEmpty(), de.bgghome.webtrees.nativ.data.Ortsanzeige.text(h.place?.name)).filter(String::isNotBlank).joinToString(", ")
             if (text.isNotBlank()) Text(
@@ -376,7 +404,7 @@ private fun ToolButton(glyph: String, description: String, mitText: Boolean = fa
 }
 
 @Composable
-private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, showPlus: Boolean, expandDownDx: Float = 0f) {
+private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, showPlus: Boolean, expandDownDx: Float = 0f, geburtstag: Boolean = false) {
     val farben = treeColors
     val person = box.person
     // Am PC: Karte ganz in der Geschlechtsfarbe, eckiger, mit leichtem Verlauf
@@ -446,6 +474,11 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
                 }
                 DetailLevel.Box -> Unit
             }
+        }
+
+        // Geburtstag in den naechsten Tagen: Ballons, die an der rechten oberen Ecke der Karte haengen
+        if (geburtstag && level != DetailLevel.Box) {
+            Canvas(Modifier.align(Alignment.TopEnd).offset(x = BaumFeste.BALLONS_DX.dp, y = (-BaumFeste.BALLONS_H).dp).size(BaumFeste.BALLONS_B.dp, BaumFeste.BALLONS_H.dp)) { ballons() }
         }
 
         // Zweig-Symbol: diese Person hat Eltern, die noch nicht geladen sind - Tipp klappt den Baum nach oben auf

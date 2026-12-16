@@ -29,6 +29,8 @@ Three columns: the **person list** with a search field on the left (Ctrl+F jumps
 
 When zooming out a card shows less rather than smaller: first without picture and years, then only the given name, finally a box in the sex colour. Right-click in the list: as central person, profile, bookmark, open in webtrees.
 
+If a living person has a birthday within the next seven days, **balloons** float above their card; for the wedding anniversary of a couple who are both living, a **heart** takes the place of the rings between the cards. Point at the sign to see when the day is and which anniversary it is.
+
 ## Family view
 
 ![](desktop-familienansicht.jpg)
