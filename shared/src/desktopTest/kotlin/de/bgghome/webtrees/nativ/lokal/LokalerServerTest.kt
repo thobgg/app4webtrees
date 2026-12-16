@@ -178,6 +178,54 @@ class LokaleEinrichtungTest {
         } finally { server.beenden() }
     }
 
+    /**
+     * Issue 78: der ganze Baum ohne den eingebauten Server (Skript baum-lesen.php) - dieselben Seiten wie ueber HTTP,
+     * mit denselben Kennungen der Fakten (die Pruefung bearbeitet darueber).
+     */
+    @Test fun ganzerBaumOhneServer() {
+        val ged = File("../testdaten/falkenrath-1.3.ged").takeIf { it.isFile } ?: File("testdaten/falkenrath-1.3.ged")
+        if (!php.canExecute() || zip?.isFile != true || api?.isFile != true || !ged.isFile) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val e = LokaleEinrichtung(php, zip, api)
+        val (server, zugang) = e.einrichten("falkenrath", ged)
+        try {
+            val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+            client.baseUrl = server.adresse
+            val stufen = mutableListOf<Pair<Int, Int>>()
+            val seiten = e.baumLesen(zugang.benutzer, zugang.baum, server.adresse, client.sprache()) { a, b -> stufen += a to b }
+            assertTrue(seiten.size >= 2, "Seiten: ${seiten.size}")
+            assertTrue(stufen.last().first == stufen.last().second && stufen.last().second > 400, stufen.toString())
+            val direkt = seiten.map { client.exportSeite(it) }
+            val http = kotlinx.coroutines.runBlocking {
+                client.login(zugang.benutzer, zugang.passwort)
+                (1..direkt.size).map { client.export(zugang.baum, it) }
+            }
+            fun fakten(p: List<de.bgghome.webtrees.nativ.api.ExportPage>) =
+                p.flatMap { s -> s.individuals.flatMap { i -> i.facts.map { i.person.xref + ":" + it.id + ":" + it.tag + ":" + it.value } } }.sorted()
+            assertEquals(http.sumOf { it.individuals.size }, direkt.sumOf { it.individuals.size })
+            assertEquals(http.sumOf { it.families.size }, direkt.sumOf { it.families.size })
+            val fh = fakten(http); val fd = fakten(direkt)
+            assertEquals(fh, fd, "nur HTTP: " + (fh - fd.toSet()).take(4) + " / nur direkt: " + (fd - fh.toSet()).take(4))
+            assertEquals(http.first().lastChange, direkt.first().lastChange)
+            // Links und Bildadressen wie ueber HTTP
+            fun adressen(p: List<de.bgghome.webtrees.nativ.api.ExportPage>) =
+                p.flatMap { s -> s.individuals.flatMap { i -> listOf(i.person.url) + i.media.map { it.url + "|" + it.thumb } } }.sorted()
+            assertEquals(adressen(http), adressen(direkt))
+            // Die App nimmt diesen Weg von selbst: der Server ist aus, der ganze Baum kommt trotzdem
+            val adresse = server.adresse
+            de.bgghome.webtrees.nativ.api.WtClient.lokal = object : de.bgghome.webtrees.nativ.api.WtClient.LokalerDienst {
+                override fun betrifft(host: String, port: Int) = adresse == "http://$host:$port/"
+                override fun neustarten(): Int? = null
+                override fun ganzerBaum(tree: String, sprache: String, fortschritt: (Int, Int) -> Unit) =
+                    e.baumLesen(zugang.benutzer, tree, adresse, sprache, fortschritt)
+            }
+            server.beenden()
+            val baum = kotlinx.coroutines.runBlocking { client.exportTree(zugang.baum) }
+            assertEquals(http.sumOf { it.individuals.size }, baum.individuals.size)
+            assertEquals(http.sumOf { it.families.size }, baum.families.size)
+        } finally { de.bgghome.webtrees.nativ.api.WtClient.lokal = null; server.beenden() }
+    }
+
     /** Mitgeliefertes Modul dna4webtrees: eingeschaltet, die App findet es in der Modulliste, Linien und Reiter antworten. */
     @Test fun dnaImStammbaumAufDiesemPc() {
         val dna = System.getenv("WTAND_DNA_ZIP")?.let(::File)

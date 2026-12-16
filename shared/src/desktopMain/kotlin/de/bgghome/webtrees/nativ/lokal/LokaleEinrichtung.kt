@@ -160,6 +160,28 @@ class LokaleEinrichtung(
         }
     }
 
+    /**
+     * Der ganze Baum als JSON-Seiten der Route Export, ohne den eingebauten Server (Issue 78: unter Windows brach dessen
+     * Antwort mit "Connection reset" ab). Das Skript ruft die Funktion von api4webtrees direkt auf. Blockiert.
+     */
+    fun baumLesen(benutzer: String, baum: String, adresse: String, sprache: String, fortschritt: (Int, Int) -> Unit = { _, _ -> }): List<String> {
+        val quelle = checkNotNull(LokaleEinrichtung::class.java.classLoader?.getResourceAsStream("lokal/baum-lesen.php")) {
+            "baum-lesen.php fehlt im Paket"
+        }.use { it.readBytes() }
+        val skript = File(LokalOrte.basis, "baum-lesen.php").apply { writeBytes(quelle) }
+        val ziel = File.createTempFile("baum-", ".jsonl", LokalOrte.basis)
+        try {
+            php(skript.absolutePath, benutzer, baum, ziel.absolutePath, adresse, sprache, pruefen = true) { zeile ->
+                if (zeile.startsWith("FORTSCHRITT ")) zeile.split(' ').let { t ->
+                    fortschritt(t.getOrNull(1)?.toIntOrNull() ?: 0, t.getOrNull(2)?.toIntOrNull() ?: 0)
+                }
+            }
+            return ziel.readLines(Charsets.UTF_8).filter { it.isNotBlank() }
+        } finally {
+            ziel.delete()
+        }
+    }
+
     /** Das Skript resources/lokal/gedcom-einlesen.php, neben router.php abgelegt und im webtrees-Ordner ausgefuehrt. */
     private fun einlesenSkript(vararg args: String, zeile: ((String) -> Unit)? = null): String {
         val quelle = checkNotNull(LokaleEinrichtung::class.java.classLoader?.getResourceAsStream("lokal/gedcom-einlesen.php")) {

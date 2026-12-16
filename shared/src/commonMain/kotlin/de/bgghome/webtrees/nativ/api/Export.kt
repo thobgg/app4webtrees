@@ -127,6 +127,23 @@ const val API_EXPORT = 17
  * IOException - der Aufrufer faellt auf Einzelabfragen zurueck). [fortschritt]: geladene und alle Datensaetze.
  */
 suspend fun WtClient.exportTree(tree: String, fortschritt: (Int, Int) -> Unit = { _, _ -> }): TreeExport {
+    // Stammbaum auf diesem PC: alle Seiten in einem Zug ohne den Server (Issue 78), dieselben Seiten wie unten.
+    // Scheitert das Skript, bleibt der Weg ueber HTTP (Grund ins Protokoll).
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching { ganzerBaumLokal(tree, fortschritt) }
+            .onFailure { WtClient.lokal?.protokoll("Baum ohne Server gescheitert, weiter ueber HTTP: ${it.message}") }.getOrNull()
+    }?.let { seiten ->
+        val individuals = LinkedHashMap<String, ExportIndividual>()
+        val families = LinkedHashMap<String, ExportFamily>()
+        var stand = 0L
+        seiten.forEach { text ->
+            val p = exportSeite(text)
+            stand = p.lastChange
+            p.individuals.forEach { individuals[it.person.xref] = it }
+            p.families.forEach { families[it.xref] = it }
+        }
+        return TreeExport(stand, individuals, families)
+    }
     repeat(3) {
         val individuals = LinkedHashMap<String, ExportIndividual>()
         val families = LinkedHashMap<String, ExportFamily>()

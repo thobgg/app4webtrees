@@ -149,6 +149,13 @@ object LokalBetrieb : WtClient.LokalerDienst {
         }
     }
 
+    /** Den ganzen Baum fuer Pruefung, Listen und Statistik ohne den Server lesen (siehe LokaleEinrichtung.baumLesen). */
+    override fun ganzerBaum(tree: String, sprache: String, fortschritt: (Int, Int) -> Unit): List<String>? {
+        val s = server ?: return null
+        if (!verfuegbar) return null
+        return einrichtung().baumLesen(LokalerZugang.laden()?.benutzer.orEmpty(), tree, s.adresse, sprache, fortschritt)
+    }
+
     /** Datei › Als GEDCOM speichern: ueber die webtrees-Kommandozeile statt den Server (siehe LokaleEinrichtung.gedcomExport). */
     fun gedcomExport(baum: String, gedzip: Boolean, ziel: File) = einrichtung().gedcomExport(baum, gedzip, ziel)
 

@@ -285,8 +285,13 @@ class WtClient(
         get("MediaList", tree, mapOf("page" to page.toString()), MediaPage.serializer())
 
     /** Eine Seite des ganzen Baums (ab API-Stufe 17). Die Personen tragen die Kurzfassung und famc/fams/facts/media in einem Objekt. */
-    suspend fun export(tree: String, page: Int): ExportPage {
-        val raw = get("Export", tree, mapOf("page" to page.toString()), ExportPageJson.serializer())
+    suspend fun export(tree: String, page: Int): ExportPage =
+        exportSeite(get("Export", tree, mapOf("page" to page.toString()), ExportPageJson.serializer()))
+
+    /** Eine Exportseite aus ihrem JSON-Text (Stammbaum auf diesem PC: vom Skript statt vom Server, Issue 78). */
+    fun exportSeite(text: String): ExportPage = exportSeite(json.decodeFromString(ExportPageJson.serializer(), text))
+
+    private fun exportSeite(raw: ExportPageJson): ExportPage {
         return ExportPage(
             raw.lastChange, raw.page, raw.nextPage, raw.total,
             raw.individuals.map { e ->
@@ -958,6 +963,9 @@ class WtClient(
      * (Nicht einfach die Geraetesprache - auf einem franzoesischen Geraet spricht die App Deutsch, siehe strings.xml.)
      * Passt die Geraetesprache dazu, geht die volle Kennung mit (en-GB statt en), sonst nur die Sprache.
      */
+    /** Die Sprache fuer den Server (Parameter lang), siehe [apiLanguage]. */
+    fun sprache(): String = apiLanguage()
+
     private fun apiLanguage(): String {
         val appLanguage = Texte.t(Res.string.api_language)
         val device = Locale.getDefault()
@@ -1090,7 +1098,16 @@ class WtClient(
         fun neustarten(): Int?
         /** Eine Zeile fuer wtwin.log. */
         fun protokoll(text: String) {}
+        /**
+         * Der ganze Baum als JSON-Seiten der Route Export, ohne den Server gelesen (Issue 78: unter Windows brach der
+         * seitenweise Abruf ueber den eingebauten PHP-Server ab). null: nicht moeglich, dann wie sonst ueber HTTP.
+         */
+        fun ganzerBaum(tree: String, sprache: String, fortschritt: (geladen: Int, alle: Int) -> Unit): List<String>? = null
     }
+
+    /** Laeuft dieser Client gegen den Stammbaum auf diesem PC, liest [LokalerDienst.ganzerBaum] den Baum direkt. */
+    internal fun ganzerBaumLokal(tree: String, fortschritt: (geladen: Int, alle: Int) -> Unit): List<String>? =
+        if (istLokal()) lokal?.ganzerBaum(tree, apiLanguage(), fortschritt) else null
 
     companion object {
         /** Stammbaum auf diesem PC: setzt der Desktop beim Start (LokalBetrieb), sonst null. */
