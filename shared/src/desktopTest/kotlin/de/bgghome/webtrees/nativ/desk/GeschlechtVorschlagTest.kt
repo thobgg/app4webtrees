@@ -36,7 +36,7 @@ class GeschlechtVorschlagTest {
         assertNull(GeschlechtVorschlag.aus(z, ""))
         assertNull(GeschlechtVorschlag.aus(z, "A"))
         // Geschuetzte Personen zaehlen nicht
-        assertNull(GeschlechtVorschlag.aus(z, "Zoé"))
+        assertNull(z["zoé"])
     }
 
     @Test
@@ -44,5 +44,21 @@ class GeschlechtVorschlagTest {
         assertEquals("M", GeschlechtVorschlag.aus(null, "Johann Georg"))
         assertEquals("F", GeschlechtVorschlag.aus(emptyMap(), "katharina"))
         assertNull(GeschlechtVorschlag.aus(null, "Kim"))
+    }
+
+    /** Issue 80: ein kleiner Baum kennt die Namen nicht - das Woerterbuch schlaegt in jeder Sprache vor. */
+    @Test
+    fun woerterbuchInJederSprache() {
+        fun v(name: String, sprache: String) = GeschlechtVorschlag.aus(emptyMap(), name, sprache)
+        assertEquals("M", v("François", "fr")); assertEquals("M", v("Jean Baptiste", "fr")); assertEquals("F", v("Jeanne", "fr"))
+        assertEquals("M", v("Cornelis", "nl")); assertEquals("F", v("Neeltje", "nl"))
+        assertEquals("M", v("John", "en")); assertEquals("F", v("Elizabeth", "en"))
+        assertEquals("M", v("José", "es")); assertEquals("F", v("María", "es"))
+        // Je nach Sprache verschieden: es gilt die Sprache des Programms, sonst kein Vorschlag
+        assertEquals("F", v("Jean", "en")); assertNull(v("Jean", "de"))
+        // In beiden Geschlechtern gebraeuchlich: kein Vorschlag
+        assertNull(v("Dominique", "fr")); assertNull(v("Camille", "fr"))
+        // Der eigene Baum geht vor dem Woerterbuch
+        assertEquals("M", GeschlechtVorschlag.aus(z, "Maria", "es"))
     }
 }

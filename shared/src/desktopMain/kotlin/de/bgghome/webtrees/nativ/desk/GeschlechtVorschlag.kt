@@ -8,7 +8,8 @@ import de.bgghome.webtrees.nativ.pruefung.geschlechtNachListe
 /*
  * Geschlecht nach dem Vornamen vorschlagen (Issue 80), wie es freie Genealogieprogramme tun: gezaehlt wird, wie oft der
  * erste Vorname im eigenen Stammbaum bei Maennern und bei Frauen vorkommt. Vorgeschlagen wird nur bei klarer Mehrheit
- * (mehr als doppelt so oft); sonst, und fuer Namen, die der Baum nicht kennt, die feste Liste der Regel 330.
+ * (mehr als doppelt so oft). Fuer Namen, die der Baum nicht kennt, das Woerterbuch [Vornamen] in der Sprache des Programms,
+ * zuletzt die feste Liste der Regel 330.
  * Es bleibt ein Vorschlag: die Wahl im Dialog geht immer vor.
  */
 object GeschlechtVorschlag {
@@ -34,8 +35,8 @@ object GeschlechtVorschlag {
         return m
     }
 
-    /** "M", "F" oder null, aus den Zahlen [z] des Baums, sonst aus der Liste. */
-    fun aus(z: Map<String, IntArray>?, vornamen: String): String? {
+    /** "M", "F" oder null, aus den Zahlen [z] des Baums, sonst aus dem Woerterbuch und der Liste. */
+    fun aus(z: Map<String, IntArray>?, vornamen: String, sprache: String = java.util.Locale.getDefault().language): String? {
         val k = schluessel(vornamen)
         if (k.length < 2) return null
         z?.get(k)?.let { (maenner, frauen) ->
@@ -43,7 +44,7 @@ object GeschlechtVorschlag {
             if (frauen > 2 * maenner) return "F"
             return null
         }
-        return geschlechtNachListe(k.replaceFirstChar { it.uppercase() })
+        return Vornamen.geschlecht(k, sprache) ?: geschlechtNachListe(k.replaceFirstChar { it.uppercase() })
     }
 
     fun fuer(tree: String?, vornamen: String): String? = aus(tree?.let { zaehler[it] }, vornamen)
