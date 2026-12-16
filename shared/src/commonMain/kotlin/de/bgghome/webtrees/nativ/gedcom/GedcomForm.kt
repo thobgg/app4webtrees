@@ -16,7 +16,8 @@ object GedcomForm {
         val out = ArrayList<FormFund>()
         val gedc = k.erstes("GEDC")
         if (!sieben && k.wert("SOUR") == null) out += FormFund("kopf_ohne_sour")
-        if (!sieben && k.erstes("SUBM") == null) out += FormFund("kopf_ohne_subm")
+        // Aus webtrees fehlt der Einsender, solange der Stammbaum keinen hat - das meldet Regel 626 als Warnung (Issue 86)
+        if (!sieben && k.erstes("SUBM") == null && !ausWebtrees(d)) out += FormFund("kopf_ohne_subm")
         if (gedc?.wert("VERS") == null) out += FormFund("kopf_ohne_gedc")
         if (!sieben && gedc != null && gedc.wert("FORM") == null) out += FormFund("kopf_ohne_form")
         if (!sieben && k.wert("CHAR") == null) out += FormFund("kopf_ohne_char")
@@ -24,6 +25,16 @@ object GedcomForm {
         k.wert("SUBM")?.trim()?.let { v -> if (v.trim('@') !in einsender) out += FormFund("kopf_subm_leer", v) }
         return out
     }
+
+    /** Die Datei stammt aus webtrees (1 SOUR webtrees). */
+    fun ausWebtrees(d: GedcomDatei): Boolean = d.kopf?.wert("SOUR")?.trim()?.equals("webtrees", ignoreCase = true) == true
+
+    /**
+     * 626: Datei aus webtrees ohne Einsender. webtrees legt neue Stammbaeume ohne SUBM an und schreibt ihn beim Export nur,
+     * wenn der Kopf des Stammbaums einen verknuepft (webtrees 2.2: TreeService::create, GedcomExportService::createHeader).
+     */
+    fun ohneEinsenderAusWebtrees(d: GedcomDatei, sieben: Boolean): Boolean =
+        !sieben && d.kopf.let { it != null && it.erstes("SUBM") == null } && ausWebtrees(d)
 
     /** FILE im Kopf und der tatsaechliche Dateiname, wenn sie (ohne Pfad, Gross-/Kleinschreibung egal) abweichen. */
     fun dateiname(d: GedcomDatei, name: String?): Pair<String, String>? {

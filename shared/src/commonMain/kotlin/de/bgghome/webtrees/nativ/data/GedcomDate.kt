@@ -8,7 +8,7 @@ package de.bgghome.webtrees.nativ.data
  *   "nach 1.5.1900" / "after ..." -> "AFT 1 MAY 1900",  "ab 1950" / "since 1950" -> "FROM 1950",
  *   "1900-1910" / "zwischen 1900 und 1910" / "between 1900 and 1910" -> "BET 1900 AND 1910".
  * Whatever already is GEDCOM ("ABT 1850", "12 MAR 1890") stays as it is (upper-cased).
- * Slashes are left alone on purpose: 3/12/1890 means March 12 in the US and 3 December elsewhere.
+ * Slashes count like dots, day before month: "3/12/1890" -> "3 DEC 1890".
  * The server validates the result; nonsense comes back as "invalid-date".
  */
 object GedcomDate {

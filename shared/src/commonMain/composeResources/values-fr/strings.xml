@@ -2396,4 +2396,6 @@
     <string name="desk_book_in_lines">Données sur plusieurs lignes</string>
     <string name="tipp_book_in_lines">Nom avec naissance et décès sur la première ligne, religion, profession et résidence sur la deuxième, chaque autre événement sur sa propre ligne en dessous. Désactivé : tout dans un seul paragraphe continu.</string>
     <string name="desk_book_index_hint">Les nombres renvoient aux numéros des entrées, non aux pages.</string>
+    <string name="regel_626">L’auteur de l’envoi (SUBM) manque-t-il dans un fichier issu de webtrees ?</string>
+    <string name="pruef_kopf_ohne_subm_webtrees">auteur de l’envoi (SUBM) manquant – webtrees ne l’écrit que si l’arbre en a un</string>
 </resources>

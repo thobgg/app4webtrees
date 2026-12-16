@@ -132,8 +132,8 @@ class GedcomDateTest {
         assertEquals("12.3.", GedcomDate.fromInput("12.3."))
         assertEquals("12.3.90", GedcomDate.fromInput("12.3.90"))
         assertEquals("FOOBAR 1890", GedcomDate.fromInput("Foobar 1890"))
-        // Schraegstriche bleiben unangetastet: 3/12/1890 ist in den USA der 12. Maerz, anderswo der 3. Dezember.
-        assertEquals("3/12/1890", GedcomDate.fromInput("3/12/1890"))
+        // Schraegstriche wie Punkte: immer Tag vor Monat (seit 10.12.2026, Datum als Text 05/04/1852)
+        assertEquals("3 DEC 1890", GedcomDate.fromInput("3/12/1890"))
     }
 
     @Test

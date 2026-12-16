@@ -17,12 +17,13 @@ class FehlerdateienTest {
 
     private val faelle = File("../testdaten/fehlerfaelle.tsv").readLines().drop(1).map { it.split('\t') }
 
-    private fun pruefe(datei: String, version: String, nichtAnwendbar: String) {
+    /** 626 gilt nur fuer Dateien aus webtrees; die Fehlerdateien stammen nicht daher (GedcomFormTest prueft 626). */
+    private fun pruefe(datei: String, version: String, nichtAnwendbar: String, nurWebtrees: String = "626") {
         val f = File("../testdaten/$datei")
         val (baum, befund) = GedcomLeser.auswerten(GedcomLeser.lesen(f), jetzt = 2026, dateiname = f.name)
         assertEquals(version, befund.version)
         val e = pruefen(baum, PruefOptionen(aus = emptySet(), jetzt = 2026, datei = befund))
-        val fehlt = Regelkatalog.alle.map { it.id }.filter { it != nichtAnwendbar }.filterNot { id ->
+        val fehlt = Regelkatalog.alle.map { it.id }.filter { it != nichtAnwendbar && it != nurWebtrees }.filterNot { id ->
             val fall = faelle.firstOrNull { it[0] == id && it[1] == version } ?: return@filterNot false
             val erwartet = fall[2].split(' ')
             val t = e.treffer[id].orEmpty()
@@ -30,6 +31,7 @@ class FehlerdateienTest {
         }
         assertTrue(fehlt.isEmpty(), "$datei: Regeln ohne Treffer bei ihrem Fall: $fehlt")
         assertTrue(e.treffer[nichtAnwendbar].orEmpty().isEmpty(), "$datei: $nichtAnwendbar gilt hier nicht")
+        assertTrue(e.treffer[nurWebtrees].orEmpty().isEmpty(), "$datei: $nurWebtrees gilt hier nicht")
     }
 
     @Test

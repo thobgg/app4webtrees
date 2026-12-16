@@ -181,6 +181,7 @@ object GedcomLeser {
             version = if (sieben) "7.0" else "5.5.1",
             versionAngabe = d.versionAngabe,
             kopf = GedcomForm.kopf(d, sieben),
+            ohneEinsenderWebtrees = GedcomForm.ohneEinsenderAusWebtrees(d, sieben),
             dateiname = if (sieben) null else GedcomForm.dateiname(d, dateiname),
             addendum = GedcomForm.addendum(d, sieben),
             kopfDatum = GedcomForm.kopfDatum(d),

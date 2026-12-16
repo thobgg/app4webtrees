@@ -131,6 +131,7 @@ object Regelkatalog {
         Regel("623", FO, W, null, null),
         Regel("624", FO, F, null, null),
         Regel("625", FO, W, null, null),
+        Regel("626", FO, W, null, null),
     )
 
     val nachId: Map<String, Regel> = alle.associateBy { it.id }
@@ -159,7 +160,7 @@ class Voreinstellung(
             Voreinstellung("grosszuegig",
                 mapOf("110" to 120.0, "111" to 10.0, "112" to 58.0, "113" to 10.0, "114" to 90.0, "115" to 12.0, "116" to 110.0,
                     "117" to 60.0, "119" to 40.0, "120" to 20.0, "121" to 5.0, "124" to 20.0, "126" to 7.0, "127" to 120.0, "512" to 300.0),
-                setOf("017", "022", "023", "211", "223", "224", "228", "310", "311", "420", "421", "511", "513", "618", "619")),
+                setOf("017", "022", "023", "211", "223", "224", "228", "310", "311", "420", "421", "511", "513", "618", "619", "626")),
             // Quellen: wie Ausgewogen, dazu die Quellenregeln (Ereignisse und Personen ohne Beleg), die sonst aus sind
             Voreinstellung("quellen", emptyMap(), Regelkatalog.standardAus - setOf("420", "421")),
             // Kirchenbuch (18./19. Jh.): Taufe steht fuer die Geburt, Paten zaehlen, Reihenfolge der Kinder ist Darstellung

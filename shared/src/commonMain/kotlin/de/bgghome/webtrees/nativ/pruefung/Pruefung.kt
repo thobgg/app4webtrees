@@ -59,10 +59,10 @@ class Rueckverweis(val person: String, val familie: String, val tag: String)
 /** Ein Tag, das nicht zum Standard gehoert: wie oft, und ein Datensatz, in dem es steht. */
 class TagVorkommen(val anzahl: Int, val beispiel: String?)
 
-/** Ein Fund zur Form der Datei (Regeln 620-625): Schluessel des Textbausteins, Einzelheit, Datensatz, Anzahl. */
+/** Ein Fund zur Form der Datei (Regeln 620-626): Schluessel des Textbausteins, Einzelheit, Datensatz, Anzahl. */
 class FormFund(val schluessel: String, val detail: String = "", val satz: String? = null, val anzahl: Int = 1)
 
-/** Befund des Lesers ueber die Datei selbst (Form), fuer die Regeln 610-612 und 616-625. */
+/** Befund des Lesers ueber die Datei selbst (Form), fuer die Regeln 610-612 und 616-626. */
 class DateiBefund(
     /** Zeilen, die kein GEDCOM sind: Zeilennummer und Text. */
     val uebersprungen: List<Pair<Int, String>> = emptyList(),
@@ -91,6 +91,8 @@ class DateiBefund(
     val sieben: List<FormFund> = emptyList(),
     /** 625: Text hinter einem Ereignis, wo nur Y erlaubt ist. */
     val ereignisText: List<FormFund> = emptyList(),
+    /** 626: Datei aus webtrees ohne Einsender (SUBM). */
+    val ohneEinsenderWebtrees: Boolean = false,
 )
 
 class PruefErgebnis(val treffer: Map<String, List<Treffer>>) {
@@ -356,6 +358,7 @@ internal val BAUSTEINE_DE: Map<String, String> = mapOf(
     "kopf_fehlt" to "Kopfsatz (HEAD) fehlt",
     "kopf_ohne_sour" to "Programm (SOUR) fehlt",
     "kopf_ohne_subm" to "Einsender (SUBM) fehlt",
+    "kopf_ohne_subm_webtrees" to "Einsender (SUBM) fehlt – webtrees schreibt ihn nur, wenn der Stammbaum einen hat",
     "kopf_subm_leer" to "Einsender (SUBM) zeigt auf keinen Datensatz",
     "kopf_ohne_gedc" to "GEDCOM-Version (GEDC VERS) fehlt",
     "kopf_ohne_form" to "GEDC FORM fehlt",
@@ -670,6 +673,7 @@ private class Regeln(
         "623" -> datei?.kopfDatum?.let { listOf(T(null, null, "DATE „$it“ " + w("nicht_lesbar"))) }.orEmpty()
         "624" -> datei?.sieben.orEmpty().sortedByDescending { it.anzahl }.map { formTreffer(it) }
         "625" -> datei?.ereignisText.orEmpty().map { formTreffer(it) }
+        "626" -> if (datei?.ohneEinsenderWebtrees == true) listOf(T(null, null, w("kopf_ohne_subm_webtrees"))) else emptyList()
         else -> emptyList()
     }
 

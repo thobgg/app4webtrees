@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Regeln 620-625: Kopf, FILE, GEDCOM-L-Addendum, Datum im Kopf, GEDCOM 7, Text hinter Ereignissen. */
+/** Regeln 620-626: Kopf, FILE, GEDCOM-L-Addendum, Datum im Kopf, GEDCOM 7, Text hinter Ereignissen. */
 class GedcomFormTest {
 
     private fun pruefe(text: String, dateiname: String? = "test.ged", pruefenAls: String? = null): PruefErgebnis {
@@ -44,7 +44,37 @@ class GedcomFormTest {
             0 @U1@ SUBM
             1 NAME Thomas Bugge
         """ + "\n" + person + "\n0 TRLR")
-        listOf("620", "621", "622", "623", "624", "625").forEach { assertEquals(emptyList(), texte(e, it), it) }
+        listOf("620", "621", "622", "623", "624", "625", "626").forEach { assertEquals(emptyList(), texte(e, it), it) }
+    }
+
+    /** Issue 86: webtrees schreibt keinen Einsender, solange der Stammbaum keinen hat - Warnung 626 statt Fehler 620. */
+    @Test
+    fun webtreesOhneEinsender() {
+        val e = pruefe("""
+            0 HEAD
+            1 SOUR webtrees
+            2 NAME webtrees
+            2 VERS 2.2.6
+            1 DEST DISKETTE
+            1 DATE 16 DEC 2026
+            1 GEDC
+            2 VERS 5.5.1
+            2 FORM LINEAGE-LINKED
+            1 CHAR UTF-8
+            1 FILE test.ged
+        """ + "\n" + person + "\n0 TRLR")
+        assertEquals(emptyList(), texte(e, "620"))
+        assertEquals(1, texte(e, "626").size)
+        val anderes = pruefe("""
+            0 HEAD
+            1 SOUR Anderes
+            1 GEDC
+            2 VERS 5.5.1
+            2 FORM LINEAGE-LINKED
+            1 CHAR UTF-8
+        """ + "\n" + person + "\n0 TRLR")
+        assertEquals(listOf("Einsender (SUBM) fehlt"), texte(anderes, "620"))
+        assertEquals(emptyList(), texte(anderes, "626"))
     }
 
     @Test

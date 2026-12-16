@@ -2396,4 +2396,6 @@
     <string name="desk_book_in_lines">Angaben in Zeilen</string>
     <string name="tipp_book_in_lines">Name mit Geburt und Tod in der ersten Zeile, Religion, Beruf und Wohnort in der zweiten, jedes übrige Ereignis in einer eigenen Zeile darunter. Aus: alles fortlaufend in einem Absatz.</string>
     <string name="desk_book_index_hint">Die Zahlen verweisen auf die Nummern der Einträge, nicht auf Seiten.</string>
+    <string name="regel_626">Fehlt der Einsender (SUBM) in einer Datei aus webtrees?</string>
+    <string name="pruef_kopf_ohne_subm_webtrees">Einsender (SUBM) fehlt – webtrees schreibt ihn nur, wenn der Stammbaum einen hat</string>
 </resources>
