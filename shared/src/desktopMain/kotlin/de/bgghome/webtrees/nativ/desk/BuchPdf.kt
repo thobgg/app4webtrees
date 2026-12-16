@@ -350,7 +350,9 @@ private class BuchSatz(val buch: Buch, val tocSeiten: Map<String, Int>?) {
         anker[v.id] = seite to y
         ueberschriftSeite[v.id] = seite
         lesezeichen += Triple(v.titel, seite, y)
-        y += 30f
+        y += 18f
+        text(c, v.hinweis, s.kursiv, 9.5f, links, y + 9.5f)
+        y += 18f
         val spaltenAbstand = 22f
         val sw = (breite - (v.spalten - 1) * spaltenAbstand) / v.spalten
         var spalte = 0

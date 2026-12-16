@@ -17,7 +17,7 @@
 ## Einstellungen
 
 - **Daten:** Generationen (2 bis 12), Notizen (auch die eines Ereignisses ohne Datum und Ort, etwa einer Biografie), Quellen mit Seite und Text der Fundstelle wie in webtrees („Text: …“), Ortsnamen kürzen, doppelte Vorfahren ganz darstellen (statt „siehe Nr.“).
-- **Angaben in Zeilen:** Name mit Geburt und Tod in der ersten Zeile, darunter Religion, Beruf und Wohnort, darunter die übrigen Ereignisse. Ohne Haken steht alles fortlaufend in einem Absatz, das spart Seiten.
+- **Angaben in Zeilen:** Name mit Geburt und Tod in der ersten Zeile, darunter Religion, Beruf und Wohnort, darunter jedes übrige Ereignis in einer eigenen Zeile. Ohne Haken steht alles fortlaufend in einem Absatz, das spart Seiten.
 - **Lebende:** fürs Veröffentlichen erscheinen Lebende vollständig, nur mit Namen oder gar nicht; als lebend gilt, wen webtrees für lebend hält oder wer jünger als das Grenzalter ist (80 bis 120 Jahre). Nur im Familienbuch und Personenbericht.
 - **Vorwort aus Datei …** liest eine Textdatei ins Vorwort; **Vorlage speichern …/laden …** sichert Buchart und alle Einstellungen als `.wtbuch`-Datei, etwa je Ort.
 - **Darstellung:** Bilder, Farbkodierung, Vorwort (eigener Text auf der ersten Seite), Tafel als Ausklappseite (A3, nur im PDF).

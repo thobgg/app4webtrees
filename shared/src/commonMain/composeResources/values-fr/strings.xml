@@ -2394,5 +2394,6 @@
     <string name="desk_fact_change_to">Changer en : %1$s</string>
     <string name="desk_ev_banns">Publication des bans</string>
     <string name="desk_book_in_lines">Données sur plusieurs lignes</string>
-    <string name="tipp_book_in_lines">Nom avec naissance et décès sur la première ligne, religion, profession et résidence sur la deuxième, tous les autres événements sur la troisième. Désactivé : tout dans un seul paragraphe continu.</string>
+    <string name="tipp_book_in_lines">Nom avec naissance et décès sur la première ligne, religion, profession et résidence sur la deuxième, chaque autre événement sur sa propre ligne en dessous. Désactivé : tout dans un seul paragraphe continu.</string>
+    <string name="desk_book_index_hint">Les nombres renvoient aux numéros des entrées, non aux pages.</string>
 </resources>

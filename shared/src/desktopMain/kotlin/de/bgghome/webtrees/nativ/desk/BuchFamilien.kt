@@ -134,8 +134,10 @@ fun familienbuch(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: Stri
         ?: listOfNotNull(f.husband, f.wife).flatMap { b.individuals[it]?.facts.orEmpty() }.filter { it.tag !in setOf("BIRT", "CHR", "BAPM") }
             .mapNotNull { it.date?.jd?.takeIf { j -> j > 0 } }.minOrNull()
         ?: jd(b.person(f.husband))?.plus(9000) ?: Int.MAX_VALUE
-    val sortiert = if (o.familienChronologisch) familien.sortedWith(compareBy(::zeit, ::schluesselName))
-        else familien.sortedWith(compareBy(::schluesselName, ::zeit))
+    // Namen nach der Sprache: Öttinger bei O, nicht hinter Z (Issue 89)
+    val ordnung = registerOrdnung()
+    val sortiert = if (o.familienChronologisch) familien.sortedWith(compareBy<ExportFamily> { zeit(it) }.thenBy(ordnung) { schluesselName(it) })
+        else familien.sortedWith(compareBy<ExportFamily, String>(ordnung) { schluesselName(it) }.thenBy { zeit(it) })
     val nummer = sortiert.withIndex().associate { (i, f) -> f.xref to (i + 1).toLong() }
     val reg = BuchRegister()
 
@@ -250,7 +252,7 @@ fun familienbuch(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: Stri
     var gruppe = ""
     sortiert.forEach { f ->
         val g = if (o.familienChronologisch) zeit(f).takeIf { it != Int.MAX_VALUE }?.let { jdJahr(it) / 100 * 100 }?.let { "$it–${it + 99}" } ?: "?"
-            else schluesselName(f).firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+            else registerBuchstabe(schluesselName(f))
         if (g != gruppe) { gruppe = g; bloecke += Ueberschrift(g, "grp-${g.replace(Regex("[^A-Za-z0-9]"), "_")}", neueSeite = false) }
         bloecke += eintrag(f)
     }
@@ -329,7 +331,7 @@ fun personenbericht(d: FamilienDaten, o: BuchOptionen, baumTitel: String, app: S
         b.individuals[x]?.fams.orEmpty().flatMap { b.families[it]?.facts.orEmpty() }.mapNotNull { it.place?.name?.lowercase() }
     val personen = b.individuals.filter { (x, i) -> !i.person.isPrivate && (filter.isEmpty() || orteVon(x).any(::ortPasst)) }
         .filter { (_, i) -> !(o.lebende == Lebende.Weg && istLebend(i.person, o)) }
-        .values.map { it.person }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { registerName(it) })
+        .values.map { it.person }.sortedWith(compareBy(registerOrdnung()) { registerName(it) })
     val nummer = personen.withIndex().associate { (i, p) -> p.xref to (i + 1).toLong() }
     val reg = BuchRegister()
     val imOrt = if (!o.haeuser) emptyList() else d.haeuser.filter { h -> filter.isEmpty() || Ortsnamen.teile(h.ort).any { it.lowercase().startsWith(filter) } }

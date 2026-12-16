@@ -2375,5 +2375,6 @@
     <string name="desk_fact_change_to">Wijzigen in: %1$s</string>
     <string name="desk_ev_banns">Ondertrouw</string>
     <string name="desk_book_in_lines">Gegevens op regels</string>
-    <string name="tipp_book_in_lines">Naam met geboorte en overlijden op de eerste regel, religie, beroep en woonplaats op de tweede, alle overige gebeurtenissen op de derde. Uit: alles doorlopend in één alinea.</string>
+    <string name="tipp_book_in_lines">Naam met geboorte en overlijden op de eerste regel, religie, beroep en woonplaats op de tweede, elke overige gebeurtenis op een eigen regel daaronder. Uit: alles doorlopend in één alinea.</string>
+    <string name="desk_book_index_hint">De getallen verwijzen naar de nummers van de vermeldingen, niet naar pagina’s.</string>
 </resources>

@@ -68,7 +68,7 @@ a{color:#1f3a8a;text-decoration:none}a:hover{text-decoration:underline}nav a{dis
                 append("</p>\n")
             }
             is Verzeichnis -> {
-                append("<h2 id=\"${b.id}\">${h(b.titel)}</h2>\n<div class=\"${if (b.spalten > 1) "reg" else "reg reg1"}\">\n")
+                append("<h2 id=\"${b.id}\">${h(b.titel)}</h2>\n<p><i>${h(b.hinweis)}</i></p>\n<div class=\"${if (b.spalten > 1) "reg" else "reg reg1"}\">\n")
                 b.gruppen.forEach { (kopf, zeilen) ->
                     if (kopf.isNotBlank()) append("<b>${h(kopf)}</b>\n")
                     zeilen.forEach { (t, nr) ->
@@ -99,7 +99,7 @@ fun buchText(buch: Buch): String = buildString {
                 append(t).append('\n')
             }
             is Verzeichnis -> {
-                append("\n").append(b.titel).append('\n').append("=".repeat(b.titel.length)).append("\n")
+                append("\n").append(b.titel).append('\n').append("=".repeat(b.titel.length)).append("\n").append(b.hinweis).append("\n")
                 b.gruppen.forEach { (kopf, zeilen) ->
                     if (kopf.isNotBlank()) append('\n').append(kopf).append('\n')
                     zeilen.forEach { (t, nr) -> append("  ").append(t).append(" .... ").append(b.nummern(nr)).append('\n') }
@@ -165,6 +165,7 @@ fun buchTex(buch: Buch, bilderOrdner: String, bilder: MutableMap<String, Buffere
             }
             is Verzeichnis -> {
                 append("\\clearpage\n\\section*{${tex(b.titel)}}\\addcontentsline{toc}{section}{${tex(b.titel)}}\\hypertarget{${b.id}}{}\n")
+                append("\\noindent\\textit{${tex(b.hinweis)}}\\par\\medskip\n")
                 if (b.spalten > 1) append("\\begin{multicols}{${b.spalten}}\n")
                 append("\\small\n")
                 b.gruppen.forEach { (kopf, zeilen) ->
@@ -250,6 +251,7 @@ fun buchDocx(buch: Buch): ByteArray {
             is Verzeichnis -> {
                 lesezeichen++
                 absatz("<w:pStyle w:val=\"Heading1\"/><w:pageBreakBefore/>", "<w:bookmarkStart w:id=\"$lesezeichen\" w:name=\"${b.id}\"/>${lauf(b.titel)}<w:bookmarkEnd w:id=\"$lesezeichen\"/>")
+                absatz("<w:spacing w:after=\"120\"/>", lauf(b.hinweis, kursiv = true))
                 b.gruppen.forEach { (kopf, zeilen) ->
                     if (kopf.isNotBlank()) absatz("<w:keepNext/><w:spacing w:before=\"120\" w:after=\"0\"/>", lauf(kopf, fett = true))
                     zeilen.forEach { (t, nr) ->
@@ -469,7 +471,7 @@ fun buchWebsite(buch: Buch, ordner: File) {
     // 4. Verzeichnisse
     teile.verzeichnisse.forEach { v ->
         val inhalt = buildString {
-            append("<h2>${h(v.titel)}</h2>\n<div class=\"${if (v.spalten > 1) "reg" else "reg reg1"}\">\n")
+            append("<h2>${h(v.titel)}</h2>\n<p><i>${h(v.hinweis)}</i></p>\n<div class=\"${if (v.spalten > 1) "reg" else "reg reg1"}\">\n")
             v.gruppen.forEach { (kopf, zeilen) ->
                 if (kopf.isNotBlank()) append("<b>${h(kopf)}</b>\n")
                 zeilen.forEach { (text, nr) -> append("<div><span class=\"t\">${h(text)}</span><span>${nr.distinct().joinToString(", ") { "<a href=\"familien.html#n$it\">${h(v.etikett(it))}</a>" }}</span></div>\n") }

@@ -138,6 +138,6 @@ class HaeuserbuchTest {
         assertEquals(listOf("Haus Nr. 2", "Haus Nr. 12", "Hof Nr. 3", "Hof Nr. 12"), listOf("Hof Nr. 12", "Haus Nr. 12", "Hof Nr. 3", "Haus Nr. 2").sortedWith(Ortsnamen.NATUERLICH))
         assertEquals(listOf("Maurer", "Polizeidiener"), berufe("Maurer (1882), später Polizeidiener (1914)"))
         assertEquals(listOf("Schmied"), berufe("Schmied"))
-        assertEquals(listOf("Weber", "Bauer"), berufe("Weber und Bauer"))
+        assertEquals(listOf("Eisengeschäft und Schlosserei"), berufe("Eisengeschäft und Schlosserei"))
     }
 }

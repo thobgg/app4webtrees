@@ -50,6 +50,7 @@ class BuchZeilenTest {
                 FactJson("b", tag = "BIRT", label = "Geburt", date = DateJson("1850", 1850)),
                 FactJson("w", tag = "RESI", label = "Wohnort", place = de.bgghome.webtrees.nativ.api.PlaceJson(name = "Testdorf")),
                 FactJson("m", tag = "EVEN", label = "Ereignis", value = "Feldzug", date = DateJson("1870", 1870)),
+                FactJson("f", tag = "FACT", label = "Anstalt", value = "Heilanstalt Testdorf", date = DateJson("1929", 1929)),
                 FactJson("d", tag = "DEAT", label = "Tod", date = DateJson("1920", 1920)),
             ),
         )
@@ -57,12 +58,28 @@ class BuchZeilenTest {
         val erste = t.laeufe.joinToString("") { it.text }
         assertTrue("1850" in erste && "1920" in erste && "Bauer" !in erste, erste)
         val zeilen = t.zeilen.map { z -> z.joinToString("") { it.text } }
-        kotlin.test.assertEquals(2, zeilen.size, zeilen.toString())
+        kotlin.test.assertEquals(3, zeilen.size, zeilen.toString())
         assertTrue(zeilen[0].startsWith("evangelisch, Bauer") && "Testdorf" in zeilen[0], zeilen[0])
-        assertTrue("Feldzug" in zeilen[1], zeilen[1])
+        assertTrue("Feldzug" in zeilen[1] && "Heilanstalt" !in zeilen[1], zeilen[1])
+        assertTrue("Heilanstalt" in zeilen[2], zeilen[2])
         // ohne Haken alles in einem Absatz wie bisher
         val fort = personText(d.person, d, BuchOptionen(inZeilen = false), 1, BuchRegister())
         assertTrue(fort.zeilen.isEmpty())
         assertTrue(fort.laeufe.joinToString("") { it.text }.contains(", evangelisch, Bauer, "))
+    }
+}
+
+/** Issue 89: Ö steht im Verzeichnis bei O, nicht hinter Z; Gruppe O. */
+class RegisterOrdnungTest {
+    @Test
+    fun umlauteBeiDenGrundbuchstaben() {
+        val alt = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMAN)
+            val l = listOf("Zeller", "Öttinger", "Ott", "Oberle", "ott").sortedWith(registerOrdnung())
+            kotlin.test.assertEquals(listOf("Oberle", "Ott", "ott", "Öttinger", "Zeller"), l)
+            kotlin.test.assertEquals("O", registerBuchstabe("Öttinger"))
+            kotlin.test.assertEquals("E", registerBuchstabe("Émile"))
+        } finally { java.util.Locale.setDefault(alt) }
     }
 }

@@ -2399,5 +2399,6 @@
     <string name="desk_fact_change_to">Change to: %1$s</string>
     <string name="desk_ev_banns">Marriage banns</string>
     <string name="desk_book_in_lines">Details in lines</string>
-    <string name="tipp_book_in_lines">Name with birth and death in the first line, religion, occupation and residence in the second, all other events in the third. Off: everything in one running paragraph.</string>
+    <string name="tipp_book_in_lines">Name with birth and death in the first line, religion, occupation and residence in the second, every other event in a line of its own below. Off: everything in one running paragraph.</string>
+    <string name="desk_book_index_hint">The numbers refer to the numbers of the entries, not to pages.</string>
 </resources>

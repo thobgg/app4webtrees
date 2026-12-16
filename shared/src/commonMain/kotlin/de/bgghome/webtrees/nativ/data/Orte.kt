@@ -95,9 +95,10 @@ object Haustypen {
 
 /**
  * Einzelne Berufe aus einem OCCU-Wert fuer das Berufsverzeichnis: "Maurer (1882), später Polizeidiener (1914)" ->
- * Maurer, Polizeidiener. Klammerzusaetze fallen weg, getrennt wird an Komma, Semikolon, Schraegstrich und "später"/"dann".
+ * Maurer, Polizeidiener. Klammerzusaetze fallen weg, getrennt wird an Komma, Semikolon, Schraegstrich und "später"/"dann" -
+ * nicht an "und": "Eisengeschäft und Schlosserei" ist ein Beruf, kein Paar (Issue 89).
  */
 fun berufe(wert: String): List<String> =
     wert.replace(Regex("\\([^)]*\\)"), " ")
-        .split(Regex("(?i)\\s*(,|;|/|\\bspäter\\b|\\bdann\\b|\\blater\\b|\\bthen\\b|\\bpuis\\b|\\bdaarna\\b|\\bluego\\b|\\bund\\b|\\band\\b)\\s*"))
+        .split(Regex("(?i)\\s*(,|;|/|\\bspäter\\b|\\bdann\\b|\\blater\\b|\\bthen\\b|\\bpuis\\b|\\bdaarna\\b|\\bluego\\b)\\s*"))
         .map { it.trim().trimEnd('.') }.filter { it.length > 1 }.distinct()

@@ -62,6 +62,8 @@ data class Verzeichnis(
     val titel: String, val id: String, val gruppen: List<Pair<String, List<Pair<String, List<Long>>>>>, val spalten: Int,
     /** Angezeigte Nummer je Eintragsschluessel (Nachfahrenbuch: "1.2.3"); null = die Zahl selbst, Folgen als "3–5". */
     val etiketten: Map<Long, String>? = null,
+    /** Satz unter der Ueberschrift: die Zahlen sind Nummern der Eintraege, keine Seiten (Issue 89). */
+    val hinweis: String = Texte.t(Res.string.desk_book_index_hint),
 ) : Block {
     fun nummern(n: List<Long>): String = etiketten?.let { e -> n.distinct().joinToString(", ") { e[it] ?: "$it" } } ?: nummernText(n)
     fun etikett(n: Long): String = etiketten?.get(n) ?: "$n"
@@ -80,8 +82,8 @@ data class BuchOptionen(
     val paten: Boolean = true,
     val orteKuerzen: Boolean = true,
     /**
-     * Angaben je Person in Zeilen (Issue 89): Name mit Geburt und Tod, darunter Religion, Beruf und Wohnort, darunter die
-     * uebrigen Ereignisse. Aus = alles fortlaufend in einem Absatz.
+     * Angaben je Person in Zeilen (Issue 89): Name mit Geburt und Tod, darunter Religion, Beruf und Wohnort, darunter jedes
+     * uebrige Ereignis in einer eigenen Zeile. Aus = alles fortlaufend in einem Absatz.
      */
     val inZeilen: Boolean = true,
     /** Doppelte Vorfahren (Ahnenschwund) ganz darstellen statt nur zu verweisen. */
@@ -238,16 +240,30 @@ internal fun registerName(p: Person) = listOf(p.surname, p.vornamen).filter(Stri
 
 // ── Gemeinsame Bausteine ──
 
+/**
+ * Reihenfolge in Verzeichnissen nach der Sprache: Oe/Ö bei O, nicht hinter Z (Issue 89). Gross- und Kleinschreibung gleich,
+ * Akzente nur zur Unterscheidung - "Öttinger" und "Ottinger" bleiben zwei Eintraege, stehen aber beieinander.
+ */
+internal fun registerOrdnung(): Comparator<String> {
+    val c = java.text.Collator.getInstance(java.util.Locale.getDefault()).apply { strength = java.text.Collator.SECONDARY }
+    return Comparator { a, b -> c.compare(a, b).takeIf { it != 0 } ?: String.CASE_INSENSITIVE_ORDER.compare(a, b) }
+}
+
+/** Buchstabe einer Gruppe im Verzeichnis: Ö unter O, É unter E. */
+internal fun registerBuchstabe(s: String): String =
+    java.text.Normalizer.normalize(s.take(1), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").uppercase().ifEmpty { "?" }
+
 /** Sammelt die Verzeichnisse: Name, Ort (mit Nachnamen), Beruf, Quelle -> Eintragsschluessel. */
 internal class BuchRegister {
-    val namen = sortedMapOf<String, MutableSet<Long>>(String.CASE_INSENSITIVE_ORDER)
-    val orte = sortedMapOf<String, java.util.SortedMap<String, MutableSet<Long>>>(String.CASE_INSENSITIVE_ORDER)
-    val berufe = sortedMapOf<String, MutableSet<Long>>(String.CASE_INSENSITIVE_ORDER)
-    val quellen = sortedMapOf<String, MutableSet<Long>>(String.CASE_INSENSITIVE_ORDER)
+    private val ordnung = registerOrdnung()
+    val namen = sortedMapOf<String, MutableSet<Long>>(ordnung)
+    val orte = sortedMapOf<String, java.util.SortedMap<String, MutableSet<Long>>>(ordnung)
+    val berufe = sortedMapOf<String, MutableSet<Long>>(ordnung)
+    val quellen = sortedMapOf<String, MutableSet<Long>>(ordnung)
     fun name(p: Person, n: Long) { namen.getOrPut(p.surname.ifBlank { "?" }) { sortedSetOf() } += n }
 
     fun bloecke(o: BuchOptionen, etiketten: Map<Long, String>? = null): List<Block> = buildList {
-        fun nachBuchstabe(m: Map<String, Set<Long>>) = m.entries.groupBy { it.key.first().uppercaseChar().toString() }
+        fun nachBuchstabe(m: Map<String, Set<Long>>) = m.entries.groupBy { registerBuchstabe(it.key) }
             .map { (b, e) -> b to e.map { it.key to it.value.sorted() } }
         if (o.namen && namen.isNotEmpty()) add(Verzeichnis(Texte.t(Res.string.desk_book_index_names), "reg-namen", nachBuchstabe(namen), 2, etiketten))
         if (o.orte && orte.isNotEmpty()) add(Verzeichnis(Texte.t(Res.string.desk_book_index_places), "reg-orte",
@@ -290,7 +306,7 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
         " (${Texte.t(Res.string.desk_book_source)}: ${f.sources.joinToString("; ") { it.fundstelle() }})".also { f.sources.forEach { s -> reg.quellen.getOrPut(s.title) { sortedSetOf() } += n } }
     fun ereignis(f: FactJson): String {
         val ort = ortText(f.place?.name, o.orteKuerzen)
-        if (ort.isNotBlank()) reg.orte.getOrPut(ort) { sortedMapOf(String.CASE_INSENSITIVE_ORDER) }.getOrPut(p.surname.ifBlank { "?" }) { sortedSetOf() } += n
+        if (ort.isNotBlank()) reg.orte.getOrPut(ort) { sortedMapOf(registerOrdnung()) }.getOrPut(p.surname.ifBlank { "?" }) { sortedSetOf() } += n
         val zeichen = if (f.tag == "DEAT") todZeichen(jued) else EREIGNIS_ZEICHEN[f.tag] ?: "${f.label}:"
         val wert = if (EREIGNIS_ZEICHEN.containsKey(f.tag)) "" else f.value.takeIf(String::isNotBlank)?.let { " $it" }.orEmpty()
         // Paten ab API-Stufe 19 aus den verlinkten und freien Eintraegen, sonst aus der Notiz "Paten: ..."
@@ -324,7 +340,7 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
         if (gruppe.size == 1) { weitere(gruppe, ereignis(gruppe[0])); return@forEach }
         val f = gruppe[0]
         val ort = ortText(f.place?.name, o.orteKuerzen)
-        if (ort.isNotBlank()) reg.orte.getOrPut(ort) { sortedMapOf(String.CASE_INSENSITIVE_ORDER) }.getOrPut(p.surname.ifBlank { "?" }) { sortedSetOf() } += n
+        if (ort.isNotBlank()) reg.orte.getOrPut(ort) { sortedMapOf(registerOrdnung()) }.getOrPut(p.surname.ifBlank { "?" }) { sortedSetOf() } += n
         val tags = gruppe.map { it.tag }.toSet()
         val label = when {
             "RESI" in tags && "PROP" in tags -> Texte.t(Res.string.desk_book_resi_prop)
@@ -335,7 +351,8 @@ internal fun personText(p: Person, det: IndividualDetail, o: BuchOptionen, n: Lo
             (if (werte.isNotBlank()) " – $werte" else "") + gruppe.joinToString("") { quelle(it) })
     }
     if (!o.inZeilen) schluss.forEach { f -> laeufe += Lauf(", " + ereignis(f)) }
-    val zeilen = listOf(zweite, dritte).filter { it.isNotEmpty() }.map { listOf(Lauf(it.joinToString(", "))) }
+    // Religion, Beruf und Wohnort in einer Zeile, jedes uebrige Ereignis in einer eigenen (Issue 89: viele FACT-Angaben)
+    val zeilen = (listOf(zweite).filter { it.isNotEmpty() }.map { it.joinToString(", ") } + dritte).map { listOf(Lauf(it)) }
     return PersonText(laeufe, fakten, ereignisse, zeilen)
 }
 
