@@ -2403,4 +2403,5 @@
     <string name="desk_book_index_hint">The numbers refer to the numbers of the entries, not to pages.</string>
     <string name="regel_626">Is the submitter (SUBM) missing in a file from webtrees?</string>
     <string name="pruef_kopf_ohne_subm_webtrees">submitter (SUBM) missing – webtrees writes it only if the family tree has one</string>
+    <string name="place_format_city_level">City and next level (Fillièvres, Pas-de-Calais)</string>
 </resources>

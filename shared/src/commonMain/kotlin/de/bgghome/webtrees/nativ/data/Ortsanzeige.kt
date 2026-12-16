@@ -9,12 +9,14 @@ import java.util.Locale
  * "Amsterdam, NLD"). Dazu ein Heimatland: Orte darin erscheinen nur mit dem Ortsnamen ("Amsterdam"), Orte anderswo nach
  * der gewaehlten Form. Das Land ist der letzte Teil des Ortsnamens; erkannt wird es ueber die Laendernamen in allen
  * Sprachen der App und die ISO-Kuerzel selbst (viele Stammbaeume schreiben schon "NLD" oder "DEU").
+ * Ort und naechste Ebene (Issue 74): "Fillièvres, Pas-de-Calais" - gleichnamige Orte bleiben unterscheidbar; ausserhalb des
+ * Heimatlands kommt das Land dazu.
  *
  * Gilt fuer Ansichten, Listen, Tafeln und Karteikarten; Buecher haben ihre eigene Einstellung (Orte kuerzen), die
  * Ortsverwaltung und alle Eingabefelder zeigen immer den vollen Namen, denn dort wird gesucht und gespeichert.
  */
 object Ortsanzeige {
-    enum class Form { Voll, OrtLand, OrtIso2, OrtIso3 }
+    enum class Form { Voll, OrtLand, OrtIso2, OrtIso3, OrtEbene }
 
     /** Zustand, damit die Oberflaeche einer Aenderung folgt. */
     val form = mutableStateOf(Form.Voll)
@@ -47,12 +49,18 @@ object Ortsanzeige {
         if (teile.size < 2) return voll
         val land = teile.last()
         val iso = Laender.iso2(land)
-        if (h.isNotEmpty() && iso == h) return teile.first()
+        val daheim = h.isNotEmpty() && iso == h
+        if (f == Form.OrtEbene) {
+            val ebene = teile.getOrNull(1)?.takeIf { teile.size >= 3 }
+            return listOfNotNull(teile.first(), ebene, land.takeIf { !daheim }).joinToString(", ")
+        }
+        if (daheim) return teile.first()
         return when (f) {
             Form.Voll -> voll
             Form.OrtLand -> "${teile.first()}, $land"
             Form.OrtIso2 -> "${teile.first()}, ${iso ?: land}"
             Form.OrtIso3 -> "${teile.first()}, ${iso?.let(Laender::iso3) ?: land}"
+            Form.OrtEbene -> voll
         }
     }
 

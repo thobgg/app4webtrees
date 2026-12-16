@@ -2379,4 +2379,5 @@
     <string name="desk_book_index_hint">De getallen verwijzen naar de nummers van de vermeldingen, niet naar pagina’s.</string>
     <string name="regel_626">Ontbreekt de inzender (SUBM) in een bestand uit webtrees?</string>
     <string name="pruef_kopf_ohne_subm_webtrees">inzender (SUBM) ontbreekt – webtrees schrijft hem alleen als de stamboom er een heeft</string>
+    <string name="place_format_city_level">Plaats en volgend niveau (Fillièvres, Pas-de-Calais)</string>
 </resources>

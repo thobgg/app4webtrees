@@ -42,6 +42,7 @@ fun OrtsanzeigeDialog(onDismiss: () -> Unit) {
                 listOf(
                     Ortsanzeige.Form.Voll to Res.string.place_format_full, Ortsanzeige.Form.OrtLand to Res.string.place_format_city_country,
                     Ortsanzeige.Form.OrtIso2 to Res.string.place_format_city_iso2, Ortsanzeige.Form.OrtIso3 to Res.string.place_format_city_iso3,
+                    Ortsanzeige.Form.OrtEbene to Res.string.place_format_city_level,
                 ).forEach { (f, r) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = form == f, onClick = { form = f })

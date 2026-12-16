@@ -2398,4 +2398,5 @@
     <string name="desk_book_index_hint">Die Zahlen verweisen auf die Nummern der Einträge, nicht auf Seiten.</string>
     <string name="regel_626">Fehlt der Einsender (SUBM) in einer Datei aus webtrees?</string>
     <string name="pruef_kopf_ohne_subm_webtrees">Einsender (SUBM) fehlt – webtrees schreibt ihn nur, wenn der Stammbaum einen hat</string>
+    <string name="place_format_city_level">Ort und nächste Ebene (Fillièvres, Pas-de-Calais)</string>
 </resources>

@@ -48,6 +48,17 @@ class OrtsanzeigeTest {
         Ortsanzeige.setzen(Ortsanzeige.Form.Voll, "nl")
         assertEquals("Amsterdam", Ortsanzeige.text(a))
         assertEquals("Walferdange, Luxembourg", Ortsanzeige.text("Walferdange, Luxembourg"))
+        // Ort und naechste Ebene (Issue 74): daheim ohne Land, sonst mit
+        Ortsanzeige.setzen(Ortsanzeige.Form.OrtEbene, "France")
+        assertEquals("Fillièvres, Pas-de-Calais", Ortsanzeige.text("Fillièvres, Pas-de-Calais, France"))
+        assertEquals("Paris", Ortsanzeige.text("Paris, France"))
+        assertEquals("Amsterdam, Noord-Holland, Netherlands", Ortsanzeige.text(a))
+        assertEquals("Walferdange, Luxembourg", Ortsanzeige.text("Walferdange, Luxembourg"))
+        assertEquals("Celle, Niedersachsen", Ortsanzeige.text("Celle, Niedersachsen"))
+        Ortsanzeige.setzen(Ortsanzeige.Form.OrtEbene, "")
+        assertEquals("Fillièvres, Pas-de-Calais, France", Ortsanzeige.text("Fillièvres, Pas-de-Calais, France"))
+        assertEquals("Ligny, 62513, France", Ortsanzeige.text("Ligny, 62513, Pas-de-Calais, France"))
+        Ortsanzeige.setzen(Ortsanzeige.Form.Voll, "nl")
         // Gespeichert und beim naechsten Start wieder da
         Ortsanzeige.start(s)
         assertEquals(Ortsanzeige.Form.Voll, Ortsanzeige.form.value); assertEquals("NL", Ortsanzeige.heimat.value)
