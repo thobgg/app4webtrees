@@ -2404,4 +2404,9 @@
     <string name="regel_626">Is the submitter (SUBM) missing in a file from webtrees?</string>
     <string name="pruef_kopf_ohne_subm_webtrees">submitter (SUBM) missing – webtrees writes it only if the family tree has one</string>
     <string name="place_format_city_level">City and next level (Fillièvres, Pas-de-Calais)</string>
+    <string name="desk_file_find_media">Find pictures …</string>
+    <string name="desk_file_find_media_title">Folder with the pictures</string>
+    <string name="desk_file_find_media_running">Looking for the pictures and copying them …</string>
+    <string name="desk_file_find_media_done">%1$d pictures copied into the family tree.</string>
+    <string name="desk_file_find_media_missing">%1$d are still missing – they are not in this folder. You can search another folder.</string>
 </resources>

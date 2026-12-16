@@ -2399,4 +2399,9 @@
     <string name="regel_626">L’auteur de l’envoi (SUBM) manque-t-il dans un fichier issu de webtrees ?</string>
     <string name="pruef_kopf_ohne_subm_webtrees">auteur de l’envoi (SUBM) manquant – webtrees ne l’écrit que si l’arbre en a un</string>
     <string name="place_format_city_level">Ville et niveau suivant (Fillièvres, Pas-de-Calais)</string>
+    <string name="desk_file_find_media">Rechercher les images …</string>
+    <string name="desk_file_find_media_title">Dossier contenant les images</string>
+    <string name="desk_file_find_media_running">Recherche et copie des images …</string>
+    <string name="desk_file_find_media_done">%1$d images copiées dans l’arbre.</string>
+    <string name="desk_file_find_media_missing">%1$d manquent encore – elles ne sont pas dans ce dossier. Vous pouvez chercher dans un autre dossier.</string>
 </resources>

@@ -8,7 +8,7 @@ Au premier démarrage, à droite : saisissez un nom et cliquez sur **Créer l'ar
 
 Le fichier peut être en UTF-8 (avec ou sans indicateur d'ordre des octets), UTF-16, ANSEL ou ANSI ; le jeu de caractères est détecté et converti comme lors de l'import dans webtrees. Les enregistrements isolés inutilisables (comme des ID en double) sont ignorés et listés dans `import.log`, le reste est importé.
 
-Les photos ne sont pas reprises du GEDCOM. Ajoutez-les dans le programme, ou copiez-les plus tard dans le dossier des médias (voir ci-dessous) et liez-les dans webtrees.
+Les images citées dans le fichier GEDCOM sont reprises dès la lecture, si le programme les trouve : au chemin indiqué dans le fichier, ou à côté du fichier GEDCOM. Ce qui manque encore (cadres vides à la place des images) se récupère par **Fichier › Rechercher les images …** : indiquez le dossier qui contient les images – un lecteur réseau convient aussi –, et le programme copie tout ce qui manque dans l’arbre. Les images à leur ancien emplacement ne sont pas modifiées.
 
 ## Plusieurs arbres
 

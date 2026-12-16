@@ -234,6 +234,64 @@ class LokaleEinrichtungTest {
         } finally { de.bgghome.webtrees.nativ.api.WtClient.lokal = null; server.beenden() }
     }
 
+    /**
+     * Issue 87: GEDCOM aus einem anderen Programm mit Bildern. Volle Pfade werden um ihren gemeinsamen Anfang gekuerzt
+     * (webtrees' "GEDCOM-Medienpfad"), Bilder am alten Pfad oder neben der GEDCOM-Datei kommen gleich mit, der Rest ueber
+     * Datei > Bilder suchen aus einem Ordner - bei gleichem Dateinamen die Datei aus dem passenden Unterordner.
+     */
+    @Test fun bilderAusAnderemProgramm() {
+        if (!php.canExecute() || zip?.isFile != true) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val arbeit = createTempDirectory("wtbilder").toFile()
+        fun kopf(rest: String) = "0 HEAD\n1 SOUR Test\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n" +
+            "0 @I1@ INDI\n1 NAME Anna /Muster/\n1 SEX F\n1 OBJE @M1@\n1 OBJE @M2@\n1 OBJE @M3@\n" + rest + "0 TRLR\n"
+        val e = LokaleEinrichtung(php, zip, api)
+        try {
+            // 1. Volle Windows-Pfade, die es hier nicht gibt, und eine Internetadresse
+            val fremd = File(arbeit, "fremd.ged").apply { writeText(kopf(
+                "0 @M1@ OBJE\n1 FILE C:\\Ahnen\\Bilder\\Acte_Autre\\urkunde.jpg\n2 FORM jpg\n2 TITL Urkunde\n" +
+                "0 @M2@ OBJE\n1 FILE C:\\Ahnen\\Bilder\\Photos\\anna.jpg\n2 FORM jpg\n" +
+                "0 @M3@ OBJE\n1 FILE C:\\Ahnen\\Bilder\\Photos\\fehlt.jpg\n2 FORM jpg\n" +
+                "0 @M4@ OBJE\n1 FILE https://example.org/bild.jpg\n2 FORM jpg\n")) }
+            val (server, zugang) = e.einrichten("Bilder", fremd)
+            val medien = File(LokalOrte.webtrees, "data/media")
+            try {
+                val ged = createTempDirectory("wtaus").toFile().resolve("aus.ged").also { e.gedcomExport(zugang.baum, false, it) }.readText()
+                assertTrue("1 FILE Acte_Autre/urkunde.jpg" in ged && "1 FILE Photos/anna.jpg" in ged, ged)
+                assertTrue("1 FILE https://example.org/bild.jpg" in ged, ged)
+                assertTrue(!File(medien, "Acte_Autre/urkunde.jpg").exists())
+                // Datei > Bilder suchen: Ordner mit anderer Gross-/Kleinschreibung und einer gleichnamigen Datei woanders
+                val quelle = File(arbeit, "NAS").apply {
+                    File(this, "Sonstiges").mkdirs(); File(this, "Sonstiges/urkunde.jpg").writeText("falsch")
+                    File(this, "acte_autre").mkdirs(); File(this, "acte_autre/Urkunde.JPG").writeText("richtig")
+                    File(this, "tief/Photos").mkdirs(); File(this, "tief/Photos/anna.jpg").writeText("anna")
+                }
+                assertEquals(2 to 1, e.bilderSuchen(zugang.benutzer, zugang.baum, quelle))
+                assertEquals("richtig", File(medien, "Acte_Autre/urkunde.jpg").readText())
+                assertEquals("anna", File(medien, "Photos/anna.jpg").readText())
+                assertEquals("richtig", File(quelle, "acte_autre/Urkunde.JPG").readText(), "Original bleibt")
+                // Noch einmal: nichts mehr zu holen, das fehlende bleibt gemeldet
+                assertEquals(0 to 1, e.bilderSuchen(zugang.benutzer, zugang.baum, quelle))
+            } finally { server.beenden() }
+
+            // 2. Bilder, die da sind: voller Pfad auf diesem PC und Pfad neben der GEDCOM-Datei - kommen beim Einlesen mit
+            val hier = File(arbeit, "hier").apply { mkdirs() }
+            File(hier, "voll").mkdirs(); File(hier, "voll/garten.jpg").writeText("garten")
+            File(hier, "bilder").mkdirs(); File(hier, "bilder/haus.jpg").writeText("haus")
+            val eigen = File(hier, "eigen.ged").apply { writeText(kopf(
+                "0 @M1@ OBJE\n1 FILE " + File(hier, "voll/garten.jpg").absolutePath + "\n2 FORM jpg\n" +
+                "0 @M2@ OBJE\n1 FILE bilder/haus.jpg\n2 FORM jpg\n" +
+                "0 @M3@ OBJE\n1 FILE bilder/nirgends.jpg\n2 FORM jpg\n")) }
+            val (s2, z2) = e.einrichten("Bilder zwei", eigen)
+            try {
+                assertEquals("garten", File(medien, "garten.jpg").readText())
+                assertEquals("haus", File(medien, "bilder/haus.jpg").readText())
+                assertTrue("BILDER 2 1" in LokalOrte.importProtokoll.readText(), LokalOrte.importProtokoll.readText())
+                assertTrue(z2.baum != zugang.baum)
+            } finally { s2.beenden() }
+        } finally { arbeit.deleteRecursively() }
+    }
+
     /** Mitgeliefertes Modul dna4webtrees: eingeschaltet, die App findet es in der Modulliste, Linien und Reiter antworten. */
     @Test fun dnaImStammbaumAufDiesemPc() {
         val dna = System.getenv("WTAND_DNA_ZIP")?.let(::File)

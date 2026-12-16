@@ -8,7 +8,7 @@ Bij de eerste start, rechts: voer een naam in en klik op **Stamboom aanmaken** (
 
 Het bestand mag UTF-8 (met of zonder byte order mark), UTF-16, ANSEL of ANSI zijn; de tekenset wordt herkend en omgezet zoals bij de import in webtrees. Afzonderlijke onbruikbare records (zoals dubbele ID's) worden overgeslagen en in `import.log` vermeld, de rest wordt overgenomen.
 
-Foto's komen niet mee uit de GEDCOM. Voeg ze toe in het programma, of kopieer ze later naar de mediamap (zie hieronder) en koppel ze in webtrees.
+Afbeeldingen die het GEDCOM-bestand noemt, neemt het programma bij het inlezen meteen mee als het ze vindt: op het pad dat in het bestand staat, of naast het GEDCOM-bestand. Wat dan nog ontbreekt (lege kaders bij de afbeeldingen) haalt **Bestand › Afbeeldingen zoeken …** op: u wijst de map aan waarin de afbeeldingen staan – ook op een netwerkschijf –, en het programma kopieert alles wat ontbreekt naar de stamboom. De afbeeldingen op hun oude plaats blijven ongewijzigd.
 
 ## Meerdere stambomen
 

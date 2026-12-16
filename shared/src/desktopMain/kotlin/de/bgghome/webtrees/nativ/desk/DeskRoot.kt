@@ -181,6 +181,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
     val archivDa = state.archiveStatus == de.bgghome.webtrees.nativ.ui.ArchiveStatus.Ready && state.archive != null
     // Stammbaum und Archiv sichern (nur Stammbaum auf diesem PC): laufende Sicherung und Meldung
     var sicherung by remember { mutableStateOf(false) }
+    var bilderSuchen by remember { mutableStateOf(false) }
     var gedcomSpeichern by remember { mutableStateOf(false) }
     // Update-Pruefung (UpdatePruefung.kt): einmal am Tag beim Start, von Hand ueber Hilfe > Jetzt nach Updates suchen
     var updateErgebnis by remember { mutableStateOf<UpdatePruefung.Ergebnis?>(null) }
@@ -253,6 +254,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
         onArchiv = if (archivDa) ({ archiv = true }) else null,
         onSichern = if (LokalBetrieb.istLokal(state.baseUrl) && LokalBetrieb.verfuegbar) ({ sicherung = true }) else null,
         onGedcom = if (LokalBetrieb.istLokal(state.baseUrl) && LokalBetrieb.verfuegbar) ({ gedcomSpeichern = true }) else null,
+        onBilderSuchen = if (LokalBetrieb.istLokal(state.baseUrl) && LokalBetrieb.verfuegbar) ({ bilderSuchen = true }) else null,
         onUpdate = { updateScope.launch { updateErgebnis = UpdatePruefung.jetzt(viewModel.versionName, viewModel.client.userAgent) } },
         onDatumsrechner = { datumsrechner = true }, onKirchenjahr = { kirchenjahr = true }, onGedcomPruefen = { gedcomPruefen = true },
     )
@@ -469,6 +471,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
         dnaF.Vorn { if (dna && state.tree != null && state.root != null) DnaFenster(state, viewModel, openWeb, onClose = { dna = false }) }
         archivF.Vorn { if (archiv && archivDa) ArchivFenster(state, viewModel, openWeb, onClose = { archiv = false }) }
         if (sicherung) SicherungDialog(onClose = { sicherung = false })
+        if (bilderSuchen) state.tree?.name?.let { BilderSuchenDialog(it, onClose = { geaendert -> bilderSuchen = false; if (geaendert) viewModel.refresh() }) }
         if (gedcomSpeichern) state.tree?.name?.let { GedcomSpeichernDialog(viewModel, it, onClose = { gedcomSpeichern = false }) }
         datumsrechnerF.Vorn { if (datumsrechner) DatumsrechnerFenster(onClose = { datumsrechner = false }) }
         kirchenjahrF.Vorn { if (kirchenjahr) KirchenjahrFenster(onClose = { kirchenjahr = false }) }
@@ -517,6 +520,7 @@ private fun FrameWindowScope.DeskMenuBar(
     onArchiv: (() -> Unit)? = null,
     onSichern: (() -> Unit)? = null,
     onGedcom: (() -> Unit)? = null,
+    onBilderSuchen: (() -> Unit)? = null,
     onUpdate: () -> Unit = {},
     onDatumsrechner: () -> Unit = {},
     onKirchenjahr: () -> Unit = {},
@@ -532,6 +536,7 @@ private fun FrameWindowScope.DeskMenuBar(
                 if (main && onLokaleBaeume != null) Item(stringResource(Res.string.lokal_trees_menu), onClick = onLokaleBaeume)
                 if (main && onSichern != null) Item(stringResource(Res.string.desk_archive_backup), onClick = onSichern)
                 if (main && onGedcom != null) Item(stringResource(Res.string.desk_file_gedcom), onClick = onGedcom)
+                if (main && onBilderSuchen != null) Item(stringResource(Res.string.desk_file_find_media), onClick = onBilderSuchen)
                 Item(stringResource(Res.string.action_reload), enabled = main, shortcut = KeyShortcut(Key.F5), onClick = viewModel::refresh)
                 Item(stringResource(Res.string.desk_open_browser), enabled = state.baseUrl.isNotEmpty(), onClick = { openWeb(state.detail?.person?.url ?: state.baseUrl) })
                 Separator()

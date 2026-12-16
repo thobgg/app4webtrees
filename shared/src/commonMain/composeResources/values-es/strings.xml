@@ -2399,4 +2399,9 @@
     <string name="regel_626">¿Falta el remitente (SUBM) en un archivo de webtrees?</string>
     <string name="pruef_kopf_ohne_subm_webtrees">falta el remitente (SUBM): webtrees solo lo escribe si el árbol tiene uno</string>
     <string name="place_format_city_level">Ciudad y nivel siguiente (Fillièvres, Pas-de-Calais)</string>
+    <string name="desk_file_find_media">Buscar imágenes …</string>
+    <string name="desk_file_find_media_title">Carpeta con las imágenes</string>
+    <string name="desk_file_find_media_running">Buscando y copiando las imágenes …</string>
+    <string name="desk_file_find_media_done">%1$d imágenes copiadas al árbol.</string>
+    <string name="desk_file_find_media_missing">%1$d faltan todavía: no están en esta carpeta. Puede buscar en otra carpeta.</string>
 </resources>

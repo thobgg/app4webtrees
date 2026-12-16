@@ -8,7 +8,7 @@ On first start, on the right: enter a name and click **Create family tree** (emp
 
 The file may be UTF-8 (with or without byte order mark), UTF-16, ANSEL or ANSI; the character set is detected and converted as in the webtrees import. Single unusable records (such as duplicate IDs) are skipped and listed in `import.log`, the rest is imported.
 
-Photos do not come along from the GEDCOM. Add them in the program, or copy them into the media folder later (see below) and link them in webtrees.
+Pictures named in the GEDCOM file are taken over while reading, if the program finds them: at the path written in the file, or next to the GEDCOM file. Whatever is still missing (empty frames where the pictures should be) is fetched by **File › Find pictures …**: point to the folder that holds the pictures – a network drive works too – and the program copies everything that is missing into the family tree. The pictures in their old place stay untouched.
 
 ## Several family trees
 

@@ -927,6 +927,51 @@ internal fun SicherungDialog(onClose: () -> Unit) {
 }
 
 /**
+ * Datei > Bilder suchen (nur Stammbaum auf diesem PC, Issue 87): nach einem GEDCOM aus einem anderen Programm fehlen die
+ * Bilddateien. Der Benutzer zeigt den Ordner, in dem sie liegen; was dem Baum fehlt, wird in den Medienordner kopiert.
+ */
+@Composable
+internal fun BilderSuchenDialog(tree: String, onClose: (geaendert: Boolean) -> Unit) {
+    var ordner by remember { mutableStateOf<File?>(null) }
+    var ergebnis by remember { mutableStateOf<Result<Pair<Int, Int>>?>(null) }
+    LaunchedEffect(Unit) {
+        val wahl = javax.swing.JFileChooser().apply {
+            fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY
+            dialogTitle = de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_file_find_media_title)
+        }
+        val o = if (wahl.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) wahl.selectedFile else null
+        if (o == null) { onClose(false); return@LaunchedEffect }
+        ordner = o
+        ergebnis = withContext(Dispatchers.IO) { runCatching { de.bgghome.webtrees.nativ.lokal.LokalBetrieb.bilderSuchen(tree, o) } }
+    }
+    if (ordner == null) return
+    val fertig = { onClose((ergebnis?.getOrNull()?.first ?: 0) > 0) }
+    WtAlertDialog(
+        onDismissRequest = { if (ergebnis != null) fertig() },
+        title = { Text(stringResource(Res.string.desk_file_find_media).removeSuffix(" …")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val e = ergebnis
+                when {
+                    e == null -> {
+                        Text(stringResource(Res.string.desk_file_find_media_running))
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Text(ordner?.absolutePath.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    e.isSuccess -> {
+                        val (da, fehlt) = e.getOrThrow()
+                        Text(stringResource(Res.string.desk_file_find_media_done, da))
+                        if (fehlt > 0) Text(stringResource(Res.string.desk_file_find_media_missing, fehlt))
+                    }
+                    else -> Text(meldung(e.exceptionOrNull()), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = { if (ergebnis != null) DialogKnopf(onClick = fertig, text = stringResource(Res.string.action_close), haupt = true) },
+    )
+}
+
+/**
  * Datei > Als GEDCOM speichern (nur Stammbaum auf diesem PC): webtrees' Export ueber die angemeldete Verwalter-Sitzung,
  * ohne Browser. Endet der Dateiname auf .gdz, entsteht ein GEDZIP mit den Bildern.
  */

@@ -8,7 +8,7 @@ Beim ersten Start rechts: einen Namen eingeben und **Stammbaum anlegen** (leer) 
 
 Die Datei darf in UTF-8 (mit oder ohne Byte-Reihenfolge-Marke), UTF-16, ANSEL oder ANSI vorliegen; der Zeichensatz wird wie beim Import in webtrees erkannt und gewandelt. Einzelne unbrauchbare Datensätze (etwa doppelte Kennzeichen) werden übersprungen und in `import.log` aufgeführt, der Rest kommt an.
 
-Fotos kommen aus der GEDCOM nicht mit. Du fügst sie im Programm hinzu oder kopierst sie später in den Medienordner (siehe unten) und verknüpfst sie in webtrees.
+Bilder, die die GEDCOM-Datei nennt, übernimmt das Programm beim Einlesen gleich mit, wenn es sie findet: unter dem Pfad, der in der Datei steht, oder neben der GEDCOM-Datei. Was dann noch fehlt (leere Rahmen bei den Bildern), holt **Datei › Bilder suchen …**: Du zeigst den Ordner, in dem die Bilder liegen – auch auf einem Netzlaufwerk –, und das Programm kopiert alles Fehlende in den Stammbaum. Die Bilder an ihrem alten Ort bleiben unverändert.
 
 ## Mehrere Stammbäume
 

@@ -2399,4 +2399,9 @@
     <string name="regel_626">Fehlt der Einsender (SUBM) in einer Datei aus webtrees?</string>
     <string name="pruef_kopf_ohne_subm_webtrees">Einsender (SUBM) fehlt – webtrees schreibt ihn nur, wenn der Stammbaum einen hat</string>
     <string name="place_format_city_level">Ort und nächste Ebene (Fillièvres, Pas-de-Calais)</string>
+    <string name="desk_file_find_media">Bilder suchen …</string>
+    <string name="desk_file_find_media_title">Ordner mit den Bildern</string>
+    <string name="desk_file_find_media_running">Bilder werden gesucht und übernommen …</string>
+    <string name="desk_file_find_media_done">%1$d Bilder in den Stammbaum übernommen.</string>
+    <string name="desk_file_find_media_missing">%1$d fehlen noch – sie liegen nicht in diesem Ordner. Sie können einen weiteren Ordner durchsuchen.</string>
 </resources>

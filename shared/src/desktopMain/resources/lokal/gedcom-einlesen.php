@@ -7,13 +7,24 @@
 // entfernt, unbrauchbare Datensaetze gemeldet und uebersprungen. Alles mit den webtrees-eigenen Klassen.
 //
 // Aufruf im webtrees-Ordner (wtWin/wtTux schreibt die Datei dorthin, wo auch router.php liegt, und fuehrt sie dort aus):
-//   php gedcom-einlesen.php BENUTZER BAUM DATEI       Datei in den (leeren) Baum einlesen
+//   php gedcom-einlesen.php BENUTZER BAUM DATEI [ORDNER]
+//                                                    Datei in den (leeren) Baum einlesen; ORDNER = wo die GEDCOM-Datei
+//                                                    lag (dort und unter vollen Pfaden werden die Bilder gesucht)
+//   php gedcom-einlesen.php BENUTZER BAUM --bilder ORDNER
+//                                                    fehlende Bilddateien des Baums in ORDNER suchen und uebernehmen
 //   php gedcom-einlesen.php BENUTZER BAUM --loeschen  Baum samt Einstellungen entfernen (nach einem Fehlschlag)
 //   php gedcom-einlesen.php BENUTZER BAUM --startperson SPRACHE
 //                                                    Startperson eines neuen Baums in SPRACHE und ohne englischen Hinweis
 //                                                    (die Kommandozeile legt Baeume immer auf Englisch an)
 // Ausgabe zeilenweise: ZEICHENSATZ <Name>, HINWEIS <Text>, FORTSCHRITT <Zahl>, FEHLER <Datensatz-Anfang> - <Grund>,
-// DATENSAETZE <Zahl>, UEBERSPRUNGEN <Zahl>, GELOESCHT <Baum>, ABBRUCH <Grund> (Rueckgabewert 1).
+// DATENSAETZE <Zahl>, UEBERSPRUNGEN <Zahl>, MEDIENPFAD <entfernter Anfang>, BILDER <uebernommen> <fehlen noch>,
+// GELOESCHT <Baum>, ABBRUCH <Grund> (Rueckgabewert 1).
+//
+// Bilder (Issue 87): Viele Programme schreiben volle Pfade (C:\Ahnen\Bilder\foto.jpg, \\NAS\fotos\...). webtrees findet
+// eine Datei nur im Medienordner des Baums und entfernt dafuer beim Import den Pfadanfang, den der Verwalter als
+// "GEDCOM-Medienpfad" angibt (webtrees 2.2.6, admin/trees-import.phtml, GedcomImportService). Hier wird dieser Anfang
+// aus der Datei selbst bestimmt (der gemeinsame Ordner aller vollen Pfade); danach kopiert das Skript, was es findet,
+// in den Medienordner. Die Datei an ihrem alten Ort bleibt unberuehrt.
 declare(strict_types=1);
 
 use Fisharebest\Webtrees\Auth;
@@ -33,6 +44,7 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Services\GedcomImportService;
 use Fisharebest\Webtrees\Services\TreeService;
 use Fisharebest\Webtrees\Services\UserService;
+use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Webtrees;
 
 require getcwd() . '/vendor/autoload.php';
@@ -55,6 +67,103 @@ function ersteZeile(string $text): string
 {
     $zeile = strtok(ltrim($text), "\n");
     return mb_strimwidth($zeile === false ? '' : $zeile, 0, 120, '…', 'UTF-8');
+}
+
+/** Voller Pfad eines anderen Rechners oder Programms (C:\..., \\NAS\..., /home/...), keine Internetadresse. */
+function vollerPfad(string $pfad): bool
+{
+    return !str_contains($pfad, '://') && preg_match('~^([A-Za-z]:[\\\\/]|[\\\\/])~', $pfad) === 1;
+}
+
+/** Der gemeinsame Anfang der Pfade bis einschliesslich zum letzten Trenner; leer, wenn es keinen gibt. */
+function gemeinsamerOrdner(array $pfade): string
+{
+    $anfang = null;
+    foreach ($pfade as $pfad) {
+        if ($anfang === null) {
+            $anfang = $pfad;
+            continue;
+        }
+        $n   = 0;
+        $max = min(strlen($anfang), strlen($pfad));
+        while ($n < $max && $anfang[$n] === $pfad[$n]) {
+            $n++;
+        }
+        $anfang = substr($anfang, 0, $n);
+    }
+    $anfang ??= '';
+    $ende = max(strrpos($anfang, '/') === false ? -1 : strrpos($anfang, '/'), strrpos($anfang, '\\') === false ? -1 : strrpos($anfang, '\\'));
+    return $ende < 0 ? '' : substr($anfang, 0, $ende + 1);
+}
+
+/** Alle FILE-Angaben der Datei (im Zeichensatz gewandelt wie beim Einlesen). */
+function dateiAngaben(string $datei, string $kodierung): array
+{
+    $fp = fopen($datei, 'rb');
+    if ($fp === false) {
+        return [];
+    }
+    stream_filter_append($fp, GedcomEncodingFilter::class, STREAM_FILTER_READ, ['src_encoding' => $kodierung]);
+    $angaben = [];
+    $rest    = '';
+    $suche   = static function (string $text) use (&$angaben): void {
+        if (preg_match_all('/^[ \t]*\d+[ \t]+FILE[ \t]+(.+?)[ \t]*$/m', str_replace("\r", "\n", $text), $m) > 0) {
+            array_push($angaben, ...$m[1]);
+        }
+    };
+    while (!feof($fp)) {
+        $rest .= (string) fread($fp, 65536);
+        $ende  = max((int) strrpos($rest, "\n"), (int) strrpos($rest, "\r"));
+        if ($ende > 0) {
+            $suche(substr($rest, 0, $ende));
+            $rest = substr($rest, $ende + 1);
+        }
+    }
+    $suche($rest);
+    fclose($fp);
+    return $angaben;
+}
+
+/**
+ * Bilddateien des Baums, die im Medienordner fehlen, aus [$quelle] holen (gibt fuer einen Pfad im Medienordner die
+ * Datei auf diesem PC oder null). Internetadressen und volle Pfade, die der Import nicht kuerzen konnte, bleiben.
+ */
+function bilderUebernehmen(Tree $tree, callable $quelle): void
+{
+    $ablage  = $tree->mediaFilesystem();
+    $kopiert = 0;
+    $fehlen  = 0;
+    $dateien = DB::table('media_file')->where('m_file', '=', $tree->id())->pluck('multimedia_file_refn')->unique();
+    foreach ($dateien as $pfad) {
+        $pfad = (string) $pfad;
+        if ($pfad === '' || str_contains($pfad, '://')) {
+            continue;
+        }
+        try {
+            if (!vollerPfad($pfad) && $ablage->fileExists($pfad)) {
+                continue;
+            }
+        } catch (Throwable) {
+        }
+        $datei = vollerPfad($pfad) ? null : $quelle($pfad);
+        $strom = $datei === null ? false : @fopen($datei, 'rb');
+        if ($strom === false) {
+            $fehlen++;
+            continue;
+        }
+        try {
+            $ablage->writeStream($pfad, $strom);
+            $kopiert++;
+        } catch (Throwable $e) {
+            $fehlen++;
+            echo 'HINWEIS ', einzeilig($pfad . ': ' . $e->getMessage()), PHP_EOL;
+        } finally {
+            if (is_resource($strom)) {
+                fclose($strom);
+            }
+        }
+    }
+    echo 'BILDER ', $kopiert, ' ', $fehlen, PHP_EOL;
 }
 
 [, $benutzer_name, $baum_name, $datei] = $argv + [null, '', '', ''];
@@ -95,6 +204,40 @@ if ($datei === '--startperson') {
         Registry::container()->get(GedcomImportService::class)->updateRecord($neu, $tree, false);
     }
     echo 'STARTPERSON ', $name, PHP_EOL;
+    exit(0);
+}
+
+// Datei › Bilder suchen: jede fehlende Datei unter ORDNER nach ihrem Namen suchen; passen mehrere, gewinnt die, deren
+// Ordner am weitesten mit dem Pfad im Baum uebereinstimmen (Acte_Autre/foto.jpg vor Sonstiges/foto.jpg).
+if ($datei === '--bilder') {
+    $ordner = (string) ($argv[4] ?? '');
+    if (!is_dir($ordner)) {
+        abbruch('Ordner nicht gefunden: ' . $ordner);
+    }
+    $nach_name = [];
+    $alle      = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($ordner, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD);
+    foreach ($alle as $f) {
+        if ($f->isFile()) {
+            $nach_name[mb_strtolower($f->getFilename())][] = $f->getPathname();
+        }
+    }
+    bilderUebernehmen($tree, static function (string $pfad) use ($nach_name, $ordner): ?string {
+        $teile    = array_reverse(explode('/', mb_strtolower($pfad)));
+        $beste    = null;
+        $punkte   = -1;
+        foreach ($nach_name[$teile[0]] ?? [] as $kandidat) {
+            $rel = array_reverse(explode('/', mb_strtolower(str_replace('\\', '/', substr($kandidat, strlen($ordner))))));
+            $n   = 0;
+            while ($n < count($teile) && $n < count($rel) && $teile[$n] === $rel[$n]) {
+                $n++;
+            }
+            if ($n > $punkte) {
+                $beste  = $kandidat;
+                $punkte = $n;
+            }
+        }
+        return $beste;
+    });
     exit(0);
 }
 
@@ -153,6 +296,13 @@ echo 'ZEICHENSATZ ', $kodierung::NAME, PHP_EOL;
 if (!in_array(GedcomEncodingFilter::class, stream_get_filters(), true)) {
     stream_filter_register(GedcomEncodingFilter::class, GedcomEncodingFilter::class);
 }
+
+// Den Anfang der vollen Pfade bestimmen, den webtrees beim Einlesen abschneiden soll (siehe oben)
+$medienpfad = gemeinsamerOrdner(array_values(array_filter(dateiAngaben($datei, $kodierung::NAME), 'vollerPfad')));
+if ($medienpfad !== '') {
+    echo 'MEDIENPFAD ', $medienpfad, PHP_EOL;
+}
+
 stream_filter_append($fp, GedcomEncodingFilter::class, STREAM_FILTER_READ, ['src_encoding' => $kodierung::NAME]);
 
 $import = Registry::container()->get(GedcomImportService::class);
@@ -187,7 +337,7 @@ try {
 
     $tree->setPreference('keep_media', '0');
     $tree->setPreference('WORD_WRAPPED_NOTES', '0');
-    $tree->setPreference('GEDCOM_MEDIA_PATH', '');
+    $tree->setPreference('GEDCOM_MEDIA_PATH', $medienpfad);
     DB::table('gedcom')->where('gedcom_id', '=', $tree->id())->update([
         'gedcom_filename' => basename($datei),
         'imported'        => 0,
@@ -252,3 +402,14 @@ echo 'DATENSAETZE ', $anzahl, PHP_EOL;
 if ($fehler > 0) {
     echo 'UEBERSPRUNGEN ', $fehler, PHP_EOL;
 }
+
+// Bilder: unter dem alten vollen Pfad (Netzlaufwerk, anderer Ordner) oder neben der GEDCOM-Datei
+$herkunft = (string) ($argv[4] ?? '');
+bilderUebernehmen($tree, static function (string $pfad) use ($medienpfad, $herkunft): ?string {
+    foreach ([$medienpfad === '' ? '' : $medienpfad . $pfad, $herkunft === '' ? '' : rtrim($herkunft, '/\\') . '/' . $pfad] as $kandidat) {
+        if ($kandidat !== '' && is_file($kandidat)) {
+            return $kandidat;
+        }
+    }
+    return null;
+});

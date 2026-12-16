@@ -8,7 +8,7 @@ En el primer inicio, a la derecha: introduzca un nombre y haga clic en **Crear �
 
 El archivo puede estar en UTF-8 (con o sin marca de orden de bytes), UTF-16, ANSEL o ANSI; el juego de caracteres se detecta y se convierte como en la importación de webtrees. Los registros sueltos inutilizables (como ID duplicados) se omiten y se anotan en `import.log`; el resto se importa.
 
-Las fotos no vienen con el GEDCOM. Añádalas en el programa o cópielas más tarde en la carpeta de medios (véase abajo) y vincúlelas en webtrees.
+Las imágenes que nombra el archivo GEDCOM se incorporan ya al leerlo, si el programa las encuentra: en la ruta escrita en el archivo o junto al archivo GEDCOM. Lo que aún falte (marcos vacíos en lugar de las imágenes) se recupera con **Archivo › Buscar imágenes …**: indique la carpeta que contiene las imágenes –también una unidad de red– y el programa copia todo lo que falta al árbol. Las imágenes en su lugar original no se modifican.
 
 ## Varios árboles
 

@@ -156,6 +156,10 @@ object LokalBetrieb : WtClient.LokalerDienst {
         return einrichtung().baumLesen(LokalerZugang.laden()?.benutzer.orEmpty(), tree, s.adresse, sprache, fortschritt)
     }
 
+    /** Datei › Bilder suchen: fehlende Bilddateien des Baums aus [ordner] uebernehmen (siehe LokaleEinrichtung.bilderSuchen). */
+    fun bilderSuchen(baum: String, ordner: File): Pair<Int, Int> =
+        einrichtung().bilderSuchen(LokalerZugang.laden()?.benutzer.orEmpty(), baum, ordner)
+
     /** Datei › Als GEDCOM speichern: ueber die webtrees-Kommandozeile statt den Server (siehe LokaleEinrichtung.gedcomExport). */
     fun gedcomExport(baum: String, gedzip: Boolean, ziel: File) = einrichtung().gedcomExport(baum, gedzip, ziel)
 

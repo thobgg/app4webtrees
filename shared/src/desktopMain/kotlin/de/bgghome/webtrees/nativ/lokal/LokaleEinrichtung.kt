@@ -148,7 +148,8 @@ class LokaleEinrichtung(
         gedcom.copyTo(kopie, overwrite = true)
         LokalOrte.importProtokoll.writeText("== ${gedcom.absolutePath} (${java.time.LocalDateTime.now().withNano(0)})\n")
         try {
-            val aus = einlesenSkript(benutzer, baum, kopie.absolutePath) { zeile ->
+            // Der Ordner der Originaldatei geht mit: dort (und unter vollen Pfaden) sucht das Skript die Bilder (Issue 87)
+            val aus = einlesenSkript(benutzer, baum, kopie.absolutePath, gedcom.absoluteFile.parentFile?.absolutePath.orEmpty()) { zeile ->
                 if (zeile.startsWith("FORTSCHRITT ")) schritt(Texte.t(Res.string.lokal_import_progress, gedcom.name, zeile.substringAfter(' ')))
             }
             LokalOrte.importProtokoll.appendText(aus.lines().filterNot { it.startsWith("FORTSCHRITT ") }.joinToString("\n").trim() + "\n")
@@ -180,6 +181,16 @@ class LokaleEinrichtung(
         } finally {
             ziel.delete()
         }
+    }
+
+    /**
+     * Datei › Bilder suchen (Issue 87): Bilddateien des Baums, die im Medienordner fehlen, unter [ordner] suchen und
+     * dorthin kopieren. Ergebnis: uebernommen und noch fehlend. Blockiert.
+     */
+    fun bilderSuchen(benutzer: String, baum: String, ordner: File): Pair<Int, Int> {
+        val aus = einlesenSkript(benutzer, baum, "--bilder", ordner.absolutePath)
+        val zahlen = aus.lines().lastOrNull { it.startsWith("BILDER ") }?.split(' ').orEmpty()
+        return (zahlen.getOrNull(1)?.toIntOrNull() ?: 0) to (zahlen.getOrNull(2)?.toIntOrNull() ?: 0)
     }
 
     /** Das Skript resources/lokal/gedcom-einlesen.php, neben router.php abgelegt und im webtrees-Ordner ausgefuehrt. */
