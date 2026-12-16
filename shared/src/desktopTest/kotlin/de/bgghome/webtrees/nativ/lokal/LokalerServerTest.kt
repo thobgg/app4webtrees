@@ -191,26 +191,34 @@ class LokaleEinrichtungTest {
         try {
             val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
             client.baseUrl = server.adresse
-            val stufen = mutableListOf<Pair<Int, Int>>()
-            val seiten = e.baumLesen(zugang.benutzer, zugang.baum, server.adresse, client.sprache()) { a, b -> stufen += a to b }
-            assertTrue(seiten.size >= 2, "Seiten: ${seiten.size}")
-            assertTrue(stufen.last().first == stufen.last().second && stufen.last().second > 400, stufen.toString())
-            val direkt = seiten.map { client.exportSeite(it) }
-            val http = kotlinx.coroutines.runBlocking {
-                client.login(zugang.benutzer, zugang.passwort)
-                (1..direkt.size).map { client.export(zugang.baum, it) }
-            }
-            fun fakten(p: List<de.bgghome.webtrees.nativ.api.ExportPage>) =
-                p.flatMap { s -> s.individuals.flatMap { i -> i.facts.map { i.person.xref + ":" + it.id + ":" + it.tag + ":" + it.value } } }.sorted()
-            assertEquals(http.sumOf { it.individuals.size }, direkt.sumOf { it.individuals.size })
-            assertEquals(http.sumOf { it.families.size }, direkt.sumOf { it.families.size })
-            val fh = fakten(http); val fd = fakten(direkt)
-            assertEquals(fh, fd, "nur HTTP: " + (fh - fd.toSet()).take(4) + " / nur direkt: " + (fd - fh.toSet()).take(4))
-            assertEquals(http.first().lastChange, direkt.first().lastChange)
-            // Links und Bildadressen wie ueber HTTP
-            fun adressen(p: List<de.bgghome.webtrees.nativ.api.ExportPage>) =
-                p.flatMap { s -> s.individuals.flatMap { i -> listOf(i.person.url) + i.media.map { it.url + "|" + it.thumb } } }.sorted()
-            assertEquals(adressen(http), adressen(direkt))
+            kotlinx.coroutines.runBlocking { client.login(zugang.benutzer, zugang.passwort) }
+            // In zwei Sprachen: in der der Seite (Deutsch) und in einer anderen - unter Windows fiel "M" statt "Male" auf
+            val alt = java.util.Locale.getDefault()
+            var http = emptyList<de.bgghome.webtrees.nativ.api.ExportPage>()
+            try {
+                for ((sprache, maennlich) in listOf("de" to "männlich", "en-US" to "Male", "fr" to "Masculin")) {
+                    java.util.Locale.setDefault(java.util.Locale.forLanguageTag(sprache))
+                    val stufen = mutableListOf<Pair<Int, Int>>()
+                    val seiten = e.baumLesen(zugang.benutzer, zugang.baum, server.adresse, client.sprache()) { a, b -> stufen += a to b }
+                    assertTrue(seiten.size >= 2, "Seiten: ${seiten.size}")
+                    assertTrue(stufen.last().first == stufen.last().second && stufen.last().second > 400, stufen.toString())
+                    val direkt = seiten.map { client.exportSeite(it) }
+                    http = kotlinx.coroutines.runBlocking { (1..direkt.size).map { client.export(zugang.baum, it) } }
+                    fun fakten(p: List<de.bgghome.webtrees.nativ.api.ExportPage>) =
+                        p.flatMap { s -> s.individuals.flatMap { i -> i.facts.map { i.person.xref + ":" + it.id + ":" + it.tag + ":" + it.label + ":" + it.value } } }.sorted()
+                    assertEquals(http.sumOf { it.individuals.size }, direkt.sumOf { it.individuals.size })
+                    assertEquals(http.sumOf { it.families.size }, direkt.sumOf { it.families.size })
+                    val fh = fakten(http); val fd = fakten(direkt)
+                    assertEquals(fh, fd, "$sprache nur HTTP: " + (fh - fd.toSet()).take(4) + " / nur direkt: " + (fd - fh.toSet()).take(4))
+                    assertTrue(client.sprache().startsWith(sprache.take(2)), "Sprache der App: " + client.sprache())
+                    assertTrue(fd.any { it.endsWith(":$maennlich") }, "$sprache: " + fd.first { ":SEX:" in it })
+                    assertEquals(http.first().lastChange, direkt.first().lastChange)
+                    // Links und Bildadressen wie ueber HTTP
+                    fun adressen(p: List<de.bgghome.webtrees.nativ.api.ExportPage>) =
+                        p.flatMap { s -> s.individuals.flatMap { i -> listOf(i.person.url) + i.media.map { it.url + "|" + it.thumb } } }.sorted()
+                    assertEquals(adressen(http), adressen(direkt))
+                }
+            } finally { java.util.Locale.setDefault(alt) }
             // Die App nimmt diesen Weg von selbst: der Server ist aus, der ganze Baum kommt trotzdem
             val adresse = server.adresse
             de.bgghome.webtrees.nativ.api.WtClient.lokal = object : de.bgghome.webtrees.nativ.api.WtClient.LokalerDienst {

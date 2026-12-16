@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 use Aura\Router\RouterContainer;
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Gedcom;
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\Http\Routes\ApiRoutes;
 use Fisharebest\Webtrees\Http\Routes\WebRoutes;
 use Fisharebest\Webtrees\Module\ModuleThemeInterface;
@@ -52,13 +55,17 @@ if ($tree === null) {
     abbruch('Stammbaum "' . $baum_name . '" nicht gefunden.');
 }
 
-// Wie die Middleware von webtrees (LoadRoutes, BootModules): Routen fuer Links und Bildadressen, dann die Module, die
-// eigene Tags und Bezeichnungen anmelden - sonst sahen Fakten anders aus als ueber HTTP.
+// Wie die Middleware von webtrees, in deren Reihenfolge (Webtrees.php): UseLanguage, LoadRoutes, RegisterGedcomTags,
+// BootModules - Sprache der Seite (die Kommandozeile startet nur im Einrichtungsmodus auf en-US, ohne Uebersetzungen),
+// Routen fuer Links und Bildadressen, Bezeichnungen der GEDCOM-Tags, dann die Module mit ihren eigenen Tags. Sonst
+// sahen Fakten anders aus als ueber HTTP ("M" statt "Male"). Die Sprache der App stellt danach das Modul selbst ein.
+I18N::init(Site::getPreference('LANGUAGE') ?: 'en-US');
 // Basispfad genau wie LoadRoutes: aus base_url ohne Schraegstrich am Ende (hier: keiner)
 $router = new RouterContainer(parse_url(rtrim($adresse, '/'), PHP_URL_PATH));
 Registry::container()->get(ApiRoutes::class)->load($router->getMap());
 Registry::container()->get(WebRoutes::class)->load($router->getMap());
 Registry::container()->set(RouterContainer::class, $router);
+(new Gedcom())->registerTags(Registry::elementFactory(), true);
 $modul_dienst = Registry::container()->get(ModuleService::class);
 $thema        = $modul_dienst->findByInterface(ModuleThemeInterface::class)->first();
 if ($thema instanceof ModuleThemeInterface) {
