@@ -25,6 +25,15 @@ class BaseUrlTest {
     }
 
     @Test
+    fun schoeneAdressen() {
+        assertEquals("https://www.example.dk/wttest", WtClient.normalizeBaseUrl("https://www.example.dk/wttest/tree/Friismose.ged/"))
+        assertEquals("https://example.org", WtClient.normalizeBaseUrl("https://example.org/tree/demo/individual/I1/Hans-Muster"))
+        assertEquals("https://example.org/webtrees", WtClient.normalizeBaseUrl("https://example.org/webtrees/login?url=x"))
+        assertEquals("https://example.org/webtrees", WtClient.normalizeBaseUrl("https://example.org/webtrees/tree/demo#oben"))
+        assertEquals("https://example.org/trees", WtClient.normalizeBaseUrl("https://example.org/trees"))
+    }
+
+    @Test
     fun adresseAusZwischenablage() {
         assertEquals("http://192.168.178.109:8095", WtClient.adresseAusText("http://192.168.178.109:8095/"))
         assertEquals("https://example.org/webtrees", WtClient.adresseAusText("  https://example.org/webtrees/index.php?route=%2Ftree%2Fx\n"))

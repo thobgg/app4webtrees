@@ -1142,6 +1142,8 @@ class WtClient(
 
             // Wer die Adresse aus dem Browser kopiert, bringt oft index.php?route=... mit.
             url = url.substringBefore("/index.php").substringBefore('?')
+            // Mit schoenen Adressen (rewrite_urls) haengt an einer Baumseite /tree/<Baum>/..., an der Anmeldung /login (Issue 91)
+            url = url.substringBefore('#').replace(Regex("(?i)/(tree/[^/]+(/.*)?|login/?)$"), "")
 
             return url.trimEnd('/')
         }
