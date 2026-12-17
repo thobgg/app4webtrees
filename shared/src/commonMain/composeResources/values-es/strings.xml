@@ -133,6 +133,9 @@
     <string name="fact_value_short">Dato</string>
     <string name="fact_event_name">Denominación</string>
     <string name="fact_event_name_hint">p. ej. Dispensa matrimonial; la línea lleva entonces este nombre en la lista</string>
+    <string name="birth_offer_title">¿Introducir el nacimiento?</string>
+    <string name="birth_offer_text">Calculado a partir de la fecha de defunción y la edad: nacimiento hacia %1$s. ¿Introducirlo como nacimiento calculado?</string>
+    <string name="birth_offer_confirm">Introducir</string>
     <string name="fact_date">Fecha</string>
     <string name="fact_place">Lugar</string>
     <string name="fact_place_hint">Localidad, provincia, país</string>
@@ -1004,6 +1007,7 @@
     <string name="desk_timeline_events">1618|1648|Guerra de los Treinta Años;1683|1699|Gran Guerra Turca;1756|1763|Guerra de los Siete Años;1806|1815|Guerras Napoleónicas;1816|1817|Año sin verano;1845|1855|Ola de emigración;1848|1849|Revoluciones de 1848;1861|1865|Guerra de Secesión;1870|1871|Guerra franco-prusiana;1880|1893|Ola de emigración;1914|1918|Primera Guerra Mundial;1918|1920|Gripe española;1929|1933|Gran Depresión;1939|1945|Segunda Guerra Mundial;1945|1950|Huida y expulsión;1961|1989|Muro de Berlín</string>
     <string name="desk_chart_way">Camino de parentesco</string>
     <string name="desk_chart_way_menu">Parentesco con la persona central</string>
+    <string name="desk_chart_way_other">Parentesco con …</string>
     <string name="desk_chart_way_hint">¿Cómo están emparentadas dos personas? Arriba el antepasado común más cercano (o la pareja), debajo las dos líneas hasta las personas; el parentesco se indica bajo el título. Generaciones = hasta dónde buscar hacia atrás.</string>
     <string name="desk_chart_way_second">Segunda persona</string>
     <string name="desk_chart_way_search">Escriba un nombre …</string>

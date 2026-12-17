@@ -432,6 +432,14 @@ data class RelativeTarget(
     }
 }
 
+/** Am PC: Linie und Ueberschrift vor den Feldern eines Akts (Geburt, Taufe, Heirat, Tod); am Handy nichts. */
+@Composable
+private fun AktGruppe(titel: org.jetbrains.compose.resources.StringResource) {
+    if (LocalDeskTeile.current == null) return
+    HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    DeskGruppe(stringResource(titel))
+}
+
 @Composable
 fun RelativeDialog(
     target: RelativeTarget, suggestPlaces: PlaceSuggest?, onDismiss: () -> Unit, onSave: (AddIndividualRequest) -> Unit,
@@ -547,18 +555,23 @@ fun RelativeDialog(
                     if (sexVorschlag != null) Text(stringResource(Res.string.relative_sex_suggested), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
+                // Am PC je Akt eine Linie und eine Ueberschrift: Taufort und Heiratsdatum lesen sich sonst wie ein Block (Issue 96)
+                AktGruppe(Res.string.desk_ev_birth)
                 DateInput(birthDate, Res.string.field_birth_date)
                 PlaceField(birthPlace, { birthPlace = it }, Res.string.field_birth_place, suggestPlaces)
 
                 // In der Reihenfolge des Lebens: Geburt, Taufe, Heirat, Tod
                 if (weitereAngaben) {
+                    AktGruppe(Res.string.desk_ev_baptism)
                     DateInput(baptismDate, Res.string.field_baptism_date)
                     PlaceField(baptismPlace, { baptismPlace = it }, Res.string.field_baptism_place, suggestPlaces)
                 }
                 if (relation == "spouse") {
+                    AktGruppe(Res.string.desk_ev_marriage)
                     DateInput(marriageDate, Res.string.field_marriage_date)
                     PlaceField(marriagePlace, { marriagePlace = it }, Res.string.field_marriage_place, suggestPlaces)
                 }
+                AktGruppe(Res.string.desk_ev_death)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = dead, onCheckedChange = { dead = it })
                     Text(stringResource(Res.string.field_deceased))

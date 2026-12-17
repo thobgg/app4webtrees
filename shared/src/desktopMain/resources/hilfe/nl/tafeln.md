@@ -43,7 +43,7 @@ Open het venster **Schema maken** via **Maken › Kwartierstaat …** (Ctrl+Shif
 - **Zandloper:** voorouders boven, nakomelingen onder de proband.
 - **Zandloper van een echtpaar:** de voorouders van beide partners, hun gezamenlijke nakomelingen eronder; bij meerdere huwelijken kiest u de partner.
 - **Verwantschapsschema:** de nakomelingen van alle stamparen van één generatie (ouders, grootouders, overgrootouders …) naast elkaar, dus alle bloedverwanten; dubbele personen krijgen een rasterverwijzing.
-- **Verwantschapspad:** hoe twee personen verwant zijn. Zoek de tweede persoon in het veld eronder. Sneller gaat het via rechtsklik op een persoon (lijst, boom, personentabel): **Verwantschap met de proband** opent deze tafel voor beiden. De gemeenschappelijke voorouder bovenaan, beide lijnen eronder, de verwantschap in woorden (tot vier paden).
+- **Verwantschapspad:** hoe twee personen verwant zijn. Zoek de tweede persoon in het veld eronder. Sneller gaat het via rechtsklik op een persoon (lijst, boom, personentabel): **Verwantschap met de proband** opent deze tafel voor beiden. **Verwantschap met …** maakt de persoon tot proband en laat u de tweede persoon kiezen. De gemeenschappelijke voorouder bovenaan, beide lijnen eronder, de verwantschap in woorden (tot vier paden).
 
 ## Instellingen
 

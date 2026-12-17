@@ -11,7 +11,7 @@ Hier steht nur, was das Programm selbst nicht kann; die Einträge öffnen die pa
 
 ## Eine Person im Browser
 
-**Datei › webtrees im Browser öffnen** öffnet die aktuelle Person (oder die Startseite), **Person › in webtrees öffnen** und der Rechtsklick ebenso. Auf dem Personenblatt führt **In webtrees bearbeiten** direkt zur Personenseite.
+**Datei › webtrees im Browser öffnen** öffnet die aktuelle Person (oder die Startseite), **Person › in webtrees öffnen** ebenso. Auf dem Personenblatt führt **In webtrees bearbeiten** direkt zur Personenseite.
 
 ## Was in webtrees bleibt
 

@@ -11,7 +11,7 @@ La barre d'outils en haut, en dessous la **personne centrale** avec ses conjoint
 
 - **Un clic** sur une personne en fait la personne centrale.
 - **Un double-clic** ouvre la [fiche individuelle](hilfe:person).
-- **Bouton droit de la souris** : afficher comme personne centrale, modifier, ajouter aux favoris, ouvrir dans webtrees.
+- **Bouton droit de la souris** : afficher comme personne centrale, modifier, ajouter aux favoris.
 - La **fratrie** figure dans l'encadré en haut à gauche (demi-frères et demi-sœurs avec ½) ; un clic en fait la personne centrale.
 - **Clavier :** flèche droite vers le père (avec Shift vers la mère), gauche vers l'enfant, haut/bas pour parcourir la fratrie, Enter ouvre la fiche (voir [Raccourcis clavier](hilfe:tasten)).
 - Les **générations** (2 à 7) et le **zoom** (−, +, Ctrl+molette, ajuster) se règlent dans le navigateur lui-même ; le choix est mémorisé. Les cases rétrécissent vers l’extérieur ; avec 7 générations, la rangée extérieure est disposée en quinconce.
@@ -27,7 +27,7 @@ La barre d'outils en haut, en dessous la **personne centrale** avec ses conjoint
 
 Trois colonnes : à gauche la **liste des personnes** avec un champ de recherche (Ctrl+F y place le curseur), au milieu l'**arbre** en sablier autour de la personne centrale (faire glisser, zoomer avec la molette, déplier les branches vers le haut), à droite le **panneau de la personne** avec les détails de la personne sélectionnée.
 
-En dézoomant, une case montre moins de choses plutôt que de rapetisser : d'abord sans image ni années, puis seulement le prénom, enfin une case dans la couleur du sexe. Clic droit dans la liste : comme personne centrale, profil, ajouter aux favoris, ouvrir dans webtrees.
+En dézoomant, une case montre moins de choses plutôt que de rapetisser : d'abord sans image ni années, puis seulement le prénom, enfin une case dans la couleur du sexe. Clic droit dans la liste : comme personne centrale, profil, ajouter aux favoris.
 
 Si une personne vivante fête son anniversaire dans les sept prochains jours, des **ballons** flottent au-dessus de sa case ; pour l’anniversaire de mariage d’un couple dont les deux conjoints sont en vie, un **cœur** remplace les alliances entre les cases. Le pointeur de la souris sur le signe indique quand le jour arrive et de quel anniversaire il s’agit. Sur PC, les signes s’activent sous **Affichage › Anniversaires et anniversaires de mariage dans l’arbre** ; par défaut ils y sont désactivés.
 
@@ -41,7 +41,7 @@ Le milieu montre la **famille** de la personne centrale, disposée comme dans le
 - **Ajuster à la fenêtre :** la famille est agrandie jusqu'à remplir la fenêtre (jusqu'à 180 %) ; le pourcentage est affiché en haut à droite. **Ctrl+molette** change le zoom, un clic sur le pourcentage réajuste.
 - **Un clic** sélectionne une personne ; le panneau de la personne à droite l'affiche. **Un double-clic** en fait la personne centrale – c'est ainsi que vous parcourez les familles vers le haut (parents, grands-parents) et vers le bas (enfants, petits-enfants).
 - **Boutons dans les cartes du couple :** Fiche individuelle, Photos, Ajouter un parent. **+ Fils** et **+ Fille** dans la ligne d'état ajoutent un enfant de cette union avec le sexe prérempli. Au-dessus de la famille : **+ Ajouter une personne ▾** (père, mère, conjoint, enfant ou **rattacher une personne existante**, c'est-à-dire relier une fiche existante au lieu d'en créer une), **Aller à** et les générations. À la création, le dialogue avertit si une personne du même nom existe déjà et propose « Rattacher au lieu de créer ». Sur PC, le surnom figure sous le nom (à partir d’api4webtrees 1.31), et pour un conjoint l’autre sexe est présélectionné. Les champs suivent le cours de la vie : naissance, baptême, mariage, décès. **Autres informations** ouvre dans le même dialogue des champs pour la profession et – pour une personne décédée – l’inhumation ou la crémation ; tout est enregistré avec la nouvelle personne en une seule étape.
-- **Bouton droit de la souris** sur chaque carte : Mettre au centre, Fiche de la personne, Ajouter aux favoris, Ajouter un parent, Ouvrir dans webtrees, Supprimer la personne (avec droits de modification, après confirmation).
+- **Bouton droit de la souris** sur chaque carte : Mettre au centre, Fiche de la personne, Ajouter aux favoris, Ajouter un parent, Supprimer la personne (avec droits de modification, après confirmation).
 - Un parent manquant apparaît comme « Père inconnu » ou « Mère inconnue » ; avec les droits de modification, **+ ajouter** le crée.
 - La **fratrie** de la personne centrale est affichée au-dessus du couple. **Clavier :** flèche haut vers le père (avec Shift vers la mère), bas vers l'enfant, gauche/droite pour parcourir la fratrie, Tab vers l'onglet suivant.
 

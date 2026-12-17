@@ -73,7 +73,7 @@
 | - | - |
 | Click | Person becomes central person |
 | Double-click | Person sheet |
-| Right mouse button | As central person, edit, bookmark, open in webtrees |
+| Right mouse button | As central person, edit, bookmark |
 | Mouse wheel (tree in the centre) | Zoom |
 
 **Esc** closes every window, including this help. The shortcuts are also shown in the menus next to the entries.

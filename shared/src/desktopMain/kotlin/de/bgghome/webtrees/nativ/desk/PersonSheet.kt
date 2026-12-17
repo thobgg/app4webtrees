@@ -316,7 +316,7 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
             }
         }
     }
-    ProfileDialogs(dialog, state, detail, viewModel, onDismiss = { dialog = null }, onPickFamily = { dialog = ProfileDialog.NewFamilyFact(it) })
+    ProfileDialogs(dialog, state, detail, viewModel, onDismiss = { dialog = null }, onFolge = { dialog = it }, onPickFamily = { dialog = ProfileDialog.NewFamilyFact(it) })
 }
 
 /** Eine anklickbare Personenzeile im Stil der Verwandtenliste. */

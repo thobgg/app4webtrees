@@ -11,7 +11,7 @@ Hierin staat alleen wat het programma zelf niet kan; de menu-items openen de bij
 
 ## Een persoon in de browser
 
-**Bestand › webtrees in de browser openen** opent de huidige persoon (of de startpagina); **Persoon › Openen in webtrees** en het menu van de rechtermuisknop doen hetzelfde. In het persoonsblad leidt **Bewerken in webtrees** rechtstreeks naar de persoonspagina.
+**Bestand › webtrees in de browser openen** opent de huidige persoon (of de startpagina); **Persoon › Openen in webtrees** doet hetzelfde. In het persoonsblad leidt **Bewerken in webtrees** rechtstreeks naar de persoonspagina.
 
 ## Wat in webtrees blijft
 

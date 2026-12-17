@@ -11,7 +11,7 @@ The toolbar on top, below it the **central person** with partners and children, 
 
 - **One click** on a person makes them the central person.
 - **Double-click** opens the [person sheet](hilfe:person).
-- **Right mouse button**: show as central person, edit, bookmark, open in webtrees.
+- **Right mouse button**: show as central person, edit, bookmark.
 - **Siblings** are listed in the info box at the top left (half-siblings with ½); a click makes them the central person.
 - **Keyboard:** right arrow to the father (with Shift to the mother), left to the child, up/down through the siblings, Enter opens the sheet (see [Keyboard shortcuts](hilfe:tasten)).
 - **Generations** (2 to 7) and **zoom** (−, +, Ctrl+mouse wheel, fit) are in the navigator itself; the choice is remembered. Boxes get smaller towards the outside; with 7 generations the outermost row is staggered.
@@ -27,7 +27,7 @@ The toolbar on top, below it the **central person** with partners and children, 
 
 Three columns: the **person list** with a search field on the left (Ctrl+F jumps into it), the **tree** as an hourglass around the central person in the middle (drag, zoom with the mouse wheel, expand branches upwards), the **person panel** with the selected person's details on the right.
 
-When zooming out a card shows less rather than smaller: first without picture and years, then only the given name, finally a box in the sex colour. Right-click in the list: as central person, profile, bookmark, open in webtrees.
+When zooming out a card shows less rather than smaller: first without picture and years, then only the given name, finally a box in the sex colour. Right-click in the list: as central person, profile, bookmark.
 
 If a living person has a birthday within the next seven days, **balloons** float above their card; for the wedding anniversary of a couple who are both living, a **heart** takes the place of the rings between the cards. Point at the sign to see when the day is and which anniversary it is. On the PC you switch the signs on under **View › Birthdays and wedding anniversaries in the tree**; by default they are off there.
 
@@ -41,7 +41,7 @@ The middle shows the central person's **family**, laid out like classic genealog
 - **Fit to window:** the family is enlarged until it fills the window (up to 180 %); the percentage is shown at the top right. **Ctrl+mouse wheel** changes the zoom, a click on the percentage fits again.
 - **A click** selects a person; the person panel on the right shows them. **Double-click** makes them the central person – this is how you move through the families up (parents, grandparents) and down (children, grandchildren).
 - **Buttons in the couple cards:** Person sheet, Photos, Add relative. **+ Son** and **+ Daughter** in the status line add a child of this partnership with the sex preset. Above the family: **+ Add person ▾** (father, mother, spouse, child or **link an existing person**, i.e. connect an existing record instead of creating a new one), **Go to** and the generations. When adding, the dialog warns if a person of the same name already exists and offers “Link instead”. On the PC the nickname stands below the name (from api4webtrees 1.31), and for a partner the other sex is preselected. The fields follow the course of life: birth, baptism, marriage, death. **More details** in the same dialog opens fields for occupation and – for deceased people – burial or cremation; everything is saved together with the new person in one step.
-- **Right mouse button** on any card: Show as focus, Person sheet, Bookmark, Add relative, Open in webtrees, Delete person (with edit rights, after confirmation).
+- **Right mouse button** on any card: Show as focus, Person sheet, Bookmark, Add relative, Delete person (with edit rights, after confirmation).
 - A missing parent shows "Father unknown" or "Mother unknown"; with edit rights, **+ add** creates them.
 - The central person's **siblings** are shown above the couple. **Keyboard:** up arrow to the father (with Shift to the mother), down to the child, left/right through the siblings, Tab to the next tab.
 

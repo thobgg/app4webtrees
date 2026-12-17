@@ -73,7 +73,7 @@
 | - | - |
 | Clic | La personne devient la personne centrale |
 | Double-clic | Fiche individuelle |
-| Bouton droit de la souris | Comme personne centrale, modifier, ajouter aux favoris, ouvrir dans webtrees |
+| Bouton droit de la souris | Comme personne centrale, modifier, ajouter aux favoris |
 | Molette de la souris (arbre au centre) | Zoom |
 
 **Esc** ferme toutes les fenêtres, y compris cette aide. Les raccourcis figurent aussi dans les menus à côté des entrées.

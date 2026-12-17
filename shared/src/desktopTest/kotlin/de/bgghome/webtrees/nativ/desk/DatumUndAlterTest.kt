@@ -86,4 +86,30 @@ class DatumUndAlterTest {
         assertEquals(listOf("Taufe suchen"), l.filter(AufgabenFilter(prioritaet = "2", bearbeiter = "anna")::passt).map { it.text })
         assertEquals(0, l.count(AufgabenFilter(art = "2")::passt))
     }
+
+    /** Geburt aus Tod und Alter: Jahr, Tag oder nichts - und nur, wenn die Geburt fehlt. */
+    @Test
+    fun geburtAusTodUndAlter() {
+        val g = de.bgghome.webtrees.nativ.data.GeburtAusAlter
+        assertEquals("CAL 1768", g.vorschlag("24 MAY 1830", "62y")!!.gedcom)
+        assertEquals("CAL 14 FEB 1768", g.vorschlag("24 MAY 1830", "62y 3m 10d")!!.gedcom)
+        assertEquals("14.02.1768", g.vorschlag("24 MAY 1830", "62y 3m 10d")!!.anzeige)
+        assertEquals("CAL 1768", g.vorschlag("1830", "62y")!!.gedcom)
+        assertEquals("CAL 1768", g.vorschlag("MAY 1830", "62y")!!.gedcom)
+        assertEquals(null, g.vorschlag("1830", "62y 3m")); assertEquals(null, g.vorschlag("ABT 1830", "62y"))
+        assertEquals(null, g.vorschlag("24 MAY 1830", "STILLBORN")); assertEquals(null, g.vorschlag("24 MAY 1830", ">60y"))
+        assertEquals(null, g.vorschlag("24 MAY 1830", null)); assertEquals(null, g.vorschlag(null, "62y"))
+        fun f(tag: String, jahr: Int = 0, alter: String? = null, gedcom: String = "") =
+            de.bgghome.webtrees.nativ.api.FactJson(id = tag, tag = tag, date = de.bgghome.webtrees.nativ.api.DateJson(year = jahr, gedcom = gedcom), age = alter)
+        fun d(vararg facts: de.bgghome.webtrees.nativ.api.FactJson) =
+            de.bgghome.webtrees.nativ.api.IndividualDetail(person = de.bgghome.webtrees.nativ.api.Person(xref = "I1"), facts = facts.toList())
+        val neu = de.bgghome.webtrees.nativ.api.FactRequest(tag = "DEAT", date = "24 MAY 1830", age = "62y")
+        assertEquals("CAL 1768", de.bgghome.webtrees.nativ.ui.geburtVorschlag(d(), null, neu)!!.gedcom)
+        assertEquals(null, de.bgghome.webtrees.nativ.ui.geburtVorschlag(d(f("BIRT")), null, neu))
+        assertEquals(null, de.bgghome.webtrees.nativ.ui.geburtVorschlag(d(f("CHR", 1768)), null, neu))
+        assertEquals(null, de.bgghome.webtrees.nativ.ui.geburtVorschlag(d(), null, neu.copy(tag = "BURI")))
+        // Aendern: nur das Alter kommt neu, das Datum steht am alten Ereignis
+        val alt = f("DEAT", 1830, gedcom = "24 MAY 1830")
+        assertEquals("CAL 1768", de.bgghome.webtrees.nativ.ui.geburtVorschlag(d(alt), alt, de.bgghome.webtrees.nativ.api.FactRequest(factId = "DEAT", age = "62y"))!!.gedcom)
+    }
 }

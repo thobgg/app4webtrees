@@ -27,7 +27,7 @@ Si la naissance manque, le baptême est affiché (avec ~) ; si le décès manque
 - **Clic :** sélectionne la personne ; le panneau de la personne dans la fenêtre principale l'affiche.
 - **Double-clic** ou **Enter :** mettre la personne au centre.
 - **Touches fléchées, Page Up/Down :** se déplacer dans la table.
-- **Clic droit :** Mettre au centre, Fiche individuelle, Ouvrir dans webtrees.
+- **Clic droit :** Mettre au centre, Fiche individuelle.
 - **Enregistrer en CSV …** écrit les lignes actuellement affichées dans un fichier pour les tableurs.
 - **Nom avant le prénom** écrit la colonne Nom comme dans la liste des personnes : « Falkenrath, Jonas ». Dans le CSV, le nom et les prénoms sont toujours dans deux colonnes.
 

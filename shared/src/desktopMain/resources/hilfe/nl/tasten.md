@@ -73,7 +73,7 @@
 | - | - |
 | Klik | Persoon wordt proband |
 | Dubbelklik | Persoonsblad |
-| Rechtermuisknop | Als proband, bewerken, bladwijzer, openen in webtrees |
+| Rechtermuisknop | Als proband, bewerken, bladwijzer |
 | Muiswiel (Boom centraal) | Zoomen |
 
 **Esc** sluit elk venster, ook deze help. De sneltoetsen staan ook in de menu's naast de menu-items.

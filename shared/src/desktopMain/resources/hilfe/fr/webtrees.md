@@ -11,7 +11,7 @@ Il ne contient que ce que le programme ne sait pas faire lui-même ; les entrée
 
 ## Une personne dans le navigateur
 
-**Fichier › Ouvrir webtrees dans le navigateur** ouvre la personne actuelle (ou la page d'accueil) ; **Personne › Ouvrir dans webtrees** et le menu du clic droit font de même. Sur la fiche individuelle, **Modifier dans webtrees** mène directement à la page de la personne.
+**Fichier › Ouvrir webtrees dans le navigateur** ouvre la personne actuelle (ou la page d'accueil) ; **Personne › Ouvrir dans webtrees** fait de même. Sur la fiche individuelle, **Modifier dans webtrees** mène directement à la page de la personne.
 
 ## Ce qui reste dans webtrees
 

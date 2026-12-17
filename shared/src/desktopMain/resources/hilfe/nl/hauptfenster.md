@@ -11,7 +11,7 @@ Bovenaan de werkbalk, daaronder de **proband** met partners en kinderen, rechts 
 
 - **Eén klik** op een persoon maakt hem of haar tot proband.
 - **Dubbelklik** opent het [persoonsblad](hilfe:person).
-- **Rechtermuisknop**: als proband tonen, bewerken, bladwijzer, openen in webtrees.
+- **Rechtermuisknop**: als proband tonen, bewerken, bladwijzer.
 - **Broers en zussen** staan in het infovak linksboven (halfbroers en -zussen met ½); een klik maakt hen tot proband.
 - **Toetsenbord:** pijl rechts naar de vader (met Shift naar de moeder), links naar het kind, omhoog/omlaag door de broers en zussen, Enter opent het blad (zie [Sneltoetsen](hilfe:tasten)).
 - **Generaties** (2 tot 7) en **zoom** (−, +, Ctrl+muiswiel, passend) staan in de navigator zelf; de keuze wordt onthouden. Naar buiten toe worden de vakken kleiner; bij 7 generaties staat de buitenste rij verspringend.
@@ -27,7 +27,7 @@ Bovenaan de werkbalk, daaronder de **proband** met partners en kinderen, rechts 
 
 Drie kolommen: links de **personenlijst** met een zoekveld (Ctrl+F springt erin), in het midden de **boom** als zandloper rond de proband (slepen, zoomen met het muiswiel, takken naar boven uitklappen), rechts het **persoonspaneel** met de gegevens van de geselecteerde persoon.
 
-Bij het uitzoomen toont een kaart minder in plaats van kleiner: eerst zonder foto en jaartallen, dan alleen de roepnaam, ten slotte een vak in de kleur van het geslacht. Rechtsklik in de lijst: als proband, profiel, bladwijzer, openen in webtrees.
+Bij het uitzoomen toont een kaart minder in plaats van kleiner: eerst zonder foto en jaartallen, dan alleen de roepnaam, ten slotte een vak in de kleur van het geslacht. Rechtsklik in de lijst: als proband, profiel, bladwijzer.
 
 Is een levende persoon binnen de komende zeven dagen jarig, dan zweven er **ballonnen** boven de kaart; bij de trouwdag van een paar waarvan beiden leven, staat er een **hart** in plaats van de ringen tussen de kaarten. Als u de muisaanwijzer op het teken zet, ziet u wanneer het zover is en de hoeveelste verjaardag het is. Op de pc schakelt u de tekens in onder **Beeld › Verjaardagen en trouwdagen in de boom**; standaard staan ze daar uit.
 
@@ -41,7 +41,7 @@ In het midden staat het **gezin** van de proband, opgebouwd zoals in klassieke g
 - **Passend maken:** het gezin wordt vergroot tot het het venster vult (tot 180 %); het percentage staat rechtsboven. **Ctrl+muiswiel** verandert de zoom, een klik op het percentage past weer in.
 - **Een klik** selecteert een persoon; het persoonspaneel rechts toont hem of haar. **Dubbelklik** maakt de persoon tot proband – zo gaat u door de gezinnen omhoog (ouders, grootouders) en omlaag (kinderen, kleinkinderen).
 - **Knoppen in de paarkaarten:** Persoonsblad, Foto's, Verwant toevoegen. **+ Zoon** en **+ Dochter** in de statusregel voegen een kind van deze relatie toe met vooraf ingesteld geslacht. Boven het gezin: **+ Persoon toevoegen ▾** (vader, moeder, partner, kind of een **bestaande persoon koppelen**, dus een bestaand record verbinden in plaats van nieuw aanmaken), **Ga naar** en de generaties. Bij het aanmaken waarschuwt het dialoogvenster als er al een persoon met dezelfde naam is en biedt „Koppelen in plaats van nieuw“. Op de pc staat de roepnaam onder de naam (vanaf api4webtrees 1.31), en bij een partner is het andere geslacht voorgeselecteerd. De velden volgen de levensloop: geboorte, doop, huwelijk, overlijden. **Meer gegevens** opent in hetzelfde dialoogvenster velden voor beroep en – bij overleden personen – begrafenis of crematie; alles wordt in één stap met de nieuwe persoon opgeslagen.
-- **Rechtermuisknop** op elke kaart: Als proband, Persoonsblad, Bladwijzer, Verwant toevoegen, Openen in webtrees, Persoon verwijderen (met bewerkingsrechten, na bevestiging).
+- **Rechtermuisknop** op elke kaart: Als proband, Persoonsblad, Bladwijzer, Verwant toevoegen, Persoon verwijderen (met bewerkingsrechten, na bevestiging).
 - Een ontbrekende ouder verschijnt als „Vader onbekend“ of „Moeder onbekend“; met bewerkingsrechten maakt **+ toevoegen** die persoon aan.
 - De **broers en zussen** van de proband staan boven het paar. **Toetsenbord:** pijl omhoog naar de vader (met Shift naar de moeder), omlaag naar het kind, links/rechts door de broers en zussen, Tab naar het volgende tabblad.
 

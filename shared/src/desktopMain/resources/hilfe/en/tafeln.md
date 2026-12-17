@@ -43,7 +43,7 @@ Open the **Create chart** window via **Create › Ancestor chart …** (Ctrl+Shi
 - **Hourglass:** ancestors above, descendants below the central person.
 - **Hourglass of a couple:** the ancestors of both partners, their common descendants below; with several marriages you choose the partner.
 - **Kinship chart:** the descendants of all ancestral couples of one generation (parents, grandparents, great-grandparents …) side by side, i.e. all blood relatives; duplicates get a grid reference.
-- **Relationship path:** how two persons are related. Search the second person in the field below. Faster by right-clicking a person (list, tree, table of persons): **Relationship to the focus person** opens this chart for the two. The common ancestor on top, both lines below, the relationship in words (up to four paths).
+- **Relationship path:** how two persons are related. Search the second person in the field below. Faster by right-clicking a person (list, tree, table of persons): **Relationship to the focus person** opens this chart for the two. **Relationship to …** makes the person the focus person and lets you choose the second one. The common ancestor on top, both lines below, the relationship in words (up to four paths).
 
 ## Settings
 

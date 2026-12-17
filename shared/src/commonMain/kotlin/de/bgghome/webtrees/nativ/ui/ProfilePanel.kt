@@ -73,6 +73,19 @@ internal sealed interface ProfileDialog {
     /** record: Familien-XREF, wenn das Ereignis an einer Familie haengt, sonst null */
     data class EditFact(val fact: FactJson, val record: String?) : ProfileDialog
     data class DeleteFact(val fact: FactJson, val record: String?) : ProfileDialog
+    /** Nach dem Speichern eines Todes mit Alter, wenn die Geburt fehlt: die errechnete Geburt anbieten (Issue 104) */
+    data class GeburtAnbieten(val vorschlag: de.bgghome.webtrees.nativ.data.GeburtAusAlter.Vorschlag) : ProfileDialog
+}
+
+/**
+ * Die errechnete Geburt zu einem eben gespeicherten Tod: nur wenn die Person weder Geburt noch datierte Taufe hat und
+ * Sterbedatum und Alter eine Rechnung erlauben. [alt] ist das Ereignis vor dem Aendern (null = neu angelegt) - die Anfrage
+ * nennt beim Aendern nur, was sich geaendert hat.
+ */
+internal fun geburtVorschlag(detail: IndividualDetail, alt: FactJson?, anfrage: de.bgghome.webtrees.nativ.api.FactRequest): de.bgghome.webtrees.nativ.data.GeburtAusAlter.Vorschlag? {
+    if ((alt?.tag ?: anfrage.tag) != "DEAT") return null
+    if (detail.facts.any { it.tag == "BIRT" || (it.tag in setOf("CHR", "BAPM") && (it.date?.year ?: 0) != 0) }) return null
+    return de.bgghome.webtrees.nativ.data.GeburtAusAlter.vorschlag(anfrage.date ?: alt?.date?.gedcom, anfrage.age ?: alt?.age)
 }
 
 /**
@@ -269,7 +282,7 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
         }
     }
 
-    ProfileDialogs(dialog, state, detail, viewModel, onDismiss = { dialog = null }, onPickFamily = { dialog = ProfileDialog.NewFamilyFact(it) }, openWeb = openWeb)
+    ProfileDialogs(dialog, state, detail, viewModel, onDismiss = { dialog = null }, onFolge = { dialog = it }, onPickFamily = { dialog = ProfileDialog.NewFamilyFact(it) }, openWeb = openWeb)
 }
 
 /** Kopf des Profils: Portraet (Tipp fuegt ein Foto hinzu), Name, "Verwandtschaft | Jahre", zwei Knoepfe. */
@@ -424,6 +437,8 @@ internal fun ProfileDialogs(
     onDismiss: () -> Unit,
     onPickFamily: (String) -> Unit,
     openWeb: (String) -> Unit = {},
+    /** Ein Dialog, der auf den eben geschlossenen folgt (Angebot der errechneten Geburt). */
+    onFolge: (ProfileDialog) -> Unit = {},
 ) {
     val person = detail.person
     val places = viewModel.placeSuggestions()
@@ -480,8 +495,10 @@ internal fun ProfileDialogs(
         )
 
         ProfileDialog.NewFact -> FactDialog(
-            fact = null, tags = state.tags, suggestPlaces = places, onDismiss = onDismiss, onSave = { onDismiss(); viewModel.saveFact(it) },
-            quellen = quellen, onSaveMitZitat = { r, z -> onDismiss(); viewModel.saveFactMitZitat(r, null, z) },
+            fact = null, tags = state.tags, suggestPlaces = places, onDismiss = onDismiss,
+            onSave = { onDismiss(); viewModel.saveFact(it); geburtVorschlag(detail, null, it)?.let { v -> onFolge(ProfileDialog.GeburtAnbieten(v)) } },
+            quellen = quellen,
+            onSaveMitZitat = { r, z -> onDismiss(); viewModel.saveFactMitZitat(r, null, z); geburtVorschlag(detail, null, r)?.let { v -> onFolge(ProfileDialog.GeburtAnbieten(v)) } },
             ursacheAlter = stufe48, typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE),
         )
 
@@ -520,7 +537,10 @@ internal fun ProfileDialogs(
 
         is ProfileDialog.EditFact -> FactDialog(
             fact = dialog.fact, tags = state.tags, suggestPlaces = places, onDismiss = onDismiss,
-            onSave = { onDismiss(); viewModel.saveFact(it, dialog.record) },
+            onSave = {
+                onDismiss(); viewModel.saveFact(it, dialog.record)
+                if (dialog.record == null) geburtVorschlag(detail, dialog.fact, it)?.let { v -> onFolge(ProfileDialog.GeburtAnbieten(v)) }
+            },
             typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE), familie = dialog.record != null,
             namensteileSchreibbar = state.info.hat(de.bgghome.webtrees.nativ.api.API_NAME_PARTS_WRITE),
             namensarten = state.nameTypes, ursacheAlter = stufe48 && dialog.record == null,
@@ -528,6 +548,14 @@ internal fun ProfileDialogs(
             onHauptname = if (dialog.fact.tag == "NAME" && dialog.record == null && viewModel.tasksSupported && detail.facts.firstOrNull { it.tag == "NAME" }?.id != dialog.fact.id)
                 ({ onDismiss(); viewModel.hauptname(dialog.fact.id) }) else null,
             quellen = quellen, onSaveMitZitat = { r, z -> onDismiss(); viewModel.saveFactMitZitat(r, dialog.record, z) },
+        )
+
+        is ProfileDialog.GeburtAnbieten -> ConfirmDialog(
+            title = stringResource(Res.string.birth_offer_title),
+            text = stringResource(Res.string.birth_offer_text, dialog.vorschlag.anzeige),
+            confirm = stringResource(Res.string.birth_offer_confirm),
+            onDismiss = onDismiss,
+            onConfirm = { onDismiss(); viewModel.saveFact(de.bgghome.webtrees.nativ.api.FactRequest(tag = "BIRT", date = dialog.vorschlag.gedcom)) },
         )
 
         is ProfileDialog.DeleteFact -> ConfirmDialog(

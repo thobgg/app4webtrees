@@ -27,7 +27,7 @@ Ontbreekt de geboorte, dan wordt de doop getoond (met ~); ontbreekt het overlijd
 - **Klik:** selecteert de persoon; het persoonspaneel in het hoofdvenster toont hem of haar.
 - **Dubbelklik** of **Enter:** persoon als proband tonen.
 - **Pijltoetsen, Page Up/Page Down:** door de tabel bewegen.
-- **Rechtsklik:** Als proband, Persoonsblad, Openen in webtrees.
+- **Rechtsklik:** Als proband, Persoonsblad.
 - **Opslaan als CSV …** schrijft de op dat moment getoonde rijen naar een bestand voor spreadsheetprogramma's.
 - **Achternaam eerst** schrijft de kolom Naam zoals in de personenlijst: „Falkenrath, Jonas”. In het CSV-bestand staan achternaam en voornamen altijd in twee kolommen.
 

@@ -27,7 +27,7 @@ If the birth is missing, the baptism is shown (with ~); if the death is missing,
 - **Click:** selects the person; the person panel in the main window shows them.
 - **Double-click** or **Enter:** show the person as focus.
 - **Arrow keys, Page up/down:** move through the table.
-- **Right-click:** Show as focus, Person sheet, Open in webtrees.
+- **Right-click:** Show as focus, Person sheet.
 - **Save as CSV …** writes the rows currently shown to a file for spreadsheet programs.
 - **Surname first** writes the Name column as in the person list: “Falkenrath, Jonas”. In the CSV, surname and given names always stand in two columns.
 

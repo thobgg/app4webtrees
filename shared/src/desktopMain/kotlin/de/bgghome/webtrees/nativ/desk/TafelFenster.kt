@@ -291,6 +291,11 @@ object WegVorwahl {
     var oeffnen: (() -> Unit)? = null
 
     fun zeigen(xref: String) { person = Person(xref = xref); oeffnen?.invoke() }
+
+    /** "Verwandtschaft zu ...": diese Person ist eben Proband geworden - die Tafel oeffnet mit leerem Feld fuer die zweite. */
+    var freiFuer: String? by mutableStateOf(null)
+
+    fun waehlen(xref: String) { freiFuer = xref; oeffnen?.invoke() }
 }
 
 @Composable
@@ -337,6 +342,9 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
     var zweiter by remember(root) { mutableStateOf<Person?>(state.home?.takeIf { it != root }?.let { Person(xref = it) }) }
     LaunchedEffect(WegVorwahl.person, root) {
         WegVorwahl.person?.let { p -> if (p.xref != root) { zweiter = p; art = TafelArt.Weg }; WegVorwahl.person = null }
+    }
+    LaunchedEffect(WegVorwahl.freiFuer, root) {
+        WegVorwahl.freiFuer?.let { x -> art = TafelArt.Weg; if (x == root) { zweiter = null; WegVorwahl.freiFuer = null } }
     }
     val zweiterLaden = if (art == TafelArt.Weg) zweiter?.xref else null
     val daten by produceState<Result<TafelDaten>?>(null, tree?.name, root, art, ladeTiefe, geschwisterLaden, paarLaden, nachLaden, zweiterLaden) {

@@ -11,7 +11,7 @@ Arriba la barra de herramientas, debajo la **persona central** con sus parejas e
 
 - **Un clic** en una persona la convierte en persona central.
 - **Doble clic** abre la [ficha personal](hilfe:person).
-- **Botón derecho del ratón**: mostrar como persona central, editar, añadir marcador, abrir en webtrees.
+- **Botón derecho del ratón**: mostrar como persona central, editar, añadir marcador.
 - Los **hermanos** aparecen en el cuadro de información arriba a la izquierda (los medios hermanos con ½); un clic los convierte en persona central.
 - **Teclado:** flecha derecha al padre (con Shift a la madre), izquierda al hijo, arriba/abajo por los hermanos; Enter abre la ficha (véase [Atajos de teclado](hilfe:tasten)).
 - Las **generaciones** (de 2 a 7) y el **zoom** (−, +, Ctrl+rueda del ratón, ajustar) están en el propio navegador; la elección se recuerda. Las casillas se reducen hacia fuera; con 7 generaciones, la fila exterior va al tresbolillo.
@@ -27,7 +27,7 @@ Arriba la barra de herramientas, debajo la **persona central** con sus parejas e
 
 Tres columnas: a la izquierda la **lista de personas** con un campo de búsqueda (Ctrl+F salta a él), en el centro el **árbol** como reloj de arena alrededor de la persona central (arrastrar, zoom con la rueda del ratón, desplegar ramas hacia arriba) y a la derecha el **panel de persona** con los datos de la persona seleccionada.
 
-Al alejar el zoom, una tarjeta muestra menos en lugar de hacerse más pequeña: primero sin imagen ni años, luego solo el nombre de pila y, por último, un cuadro en el color del sexo. Clic derecho en la lista: como persona central, perfil, añadir marcador, abrir en webtrees.
+Al alejar el zoom, una tarjeta muestra menos en lugar de hacerse más pequeña: primero sin imagen ni años, luego solo el nombre de pila y, por último, un cuadro en el color del sexo. Clic derecho en la lista: como persona central, perfil, añadir marcador.
 
 Si una persona viva cumple años en los próximos siete días, unos **globos** flotan sobre su tarjeta; en el aniversario de boda de una pareja en la que ambos viven, un **corazón** ocupa el lugar de los anillos entre las tarjetas. El puntero del ratón sobre el signo muestra cuándo llega el día y qué aniversario es. En el PC los signos se activan en **Ver › Cumpleaños y aniversarios de boda en el árbol**; de forma predeterminada están desactivados.
 
@@ -41,7 +41,7 @@ En el centro aparece la **familia** de la persona central, dispuesta como en los
 - **Ajustar a la ventana:** la familia se amplía hasta llenar la ventana (hasta el 180 %); el porcentaje aparece arriba a la derecha. **Ctrl+rueda del ratón** cambia el zoom, un clic en el porcentaje vuelve a ajustar.
 - **Un clic** selecciona a una persona; el panel de persona de la derecha la muestra. **Doble clic** la convierte en persona central: así se recorren las familias hacia arriba (padres, abuelos) y hacia abajo (hijos, nietos).
 - **Botones en las tarjetas de la pareja:** Ficha personal, Fotos, Añadir pariente. **+ Hijo** y **+ Hija** en la línea de estado añaden un hijo de esta unión con el sexo preseleccionado. Encima de la familia: **+ Añadir persona ▾** (padre, madre, cónyuge, hijo o **vincular una persona existente**, es decir, enlazar un registro existente en vez de crear uno nuevo), **Ir a** y las generaciones. Al crear, el diálogo avisa si ya existe una persona con el mismo nombre y ofrece «Vincular en vez de crear». En el PC el apodo figura bajo el nombre (a partir de api4webtrees 1.31), y para la pareja está preseleccionado el otro sexo. Los campos siguen el curso de la vida: nacimiento, bautismo, matrimonio, defunción. **Más datos** abre en el mismo diálogo campos para la profesión y – en personas fallecidas – el entierro o la cremación; todo se guarda junto con la nueva persona en un solo paso.
-- **Botón derecho del ratón** en cualquier tarjeta: Mostrar como persona central, Ficha de la persona, Añadir marcador, Añadir pariente, Abrir en webtrees, Eliminar persona (con derechos de edición, tras confirmación).
+- **Botón derecho del ratón** en cualquier tarjeta: Mostrar como persona central, Ficha de la persona, Añadir marcador, Añadir pariente, Eliminar persona (con derechos de edición, tras confirmación).
 - Un progenitor que falta aparece como «Padre desconocido» o «Madre desconocida»; con derechos de edición, **+ añadir** lo crea.
 - Los **hermanos** de la persona central se muestran encima de la pareja. **Teclado:** flecha arriba al padre (con Shift a la madre), abajo al hijo, izquierda/derecha por los hermanos, Tab a la pestaña siguiente.
 

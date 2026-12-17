@@ -73,7 +73,7 @@
 | - | - |
 | Klick | Person wird Proband |
 | Doppelklick | Personenblatt |
-| Rechte Maustaste | Als Proband, Bearbeiten, Merken, in webtrees öffnen |
+| Rechte Maustaste | Als Proband, Bearbeiten, Merken |
 | Mausrad (Baum im Mittelpunkt) | Zoom |
 
 **Esc** schließt jedes Fenster, auch diese Hilfe. Die Tastenkürzel stehen auch in den Menüs neben den Einträgen.

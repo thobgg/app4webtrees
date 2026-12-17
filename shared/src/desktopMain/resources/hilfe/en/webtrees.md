@@ -11,7 +11,7 @@ It only holds what the program cannot do itself; the entries open the matching w
 
 ## A person in the browser
 
-**File › Open webtrees in browser** opens the current person (or the home page); **Person › Open in webtrees** and the right-click menu do the same. On the person sheet, **Edit in webtrees** leads straight to the person page.
+**File › Open webtrees in browser** opens the current person (or the home page); **Person › Open in webtrees** does the same. On the person sheet, **Edit in webtrees** leads straight to the person page.
 
 ## What stays in webtrees
 

@@ -11,7 +11,7 @@ Solo contiene lo que el programa no puede hacer por sí mismo; las entradas abre
 
 ## Una persona en el navegador
 
-**Archivo › Abrir webtrees en el navegador** abre la persona actual (o la página de inicio); **Persona › Abrir en webtrees** y el menú del botón derecho hacen lo mismo. En la ficha personal, **Editar en webtrees** lleva directamente a la página de la persona.
+**Archivo › Abrir webtrees en el navegador** abre la persona actual (o la página de inicio); **Persona › Abrir en webtrees** hace lo mismo. En la ficha personal, **Editar en webtrees** lleva directamente a la página de la persona.
 
 ## Lo que se queda en webtrees
 

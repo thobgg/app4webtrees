@@ -73,7 +73,7 @@
 | - | - |
 | Clic | La persona pasa a ser la persona central |
 | Doble clic | Ficha personal |
-| Botón derecho del ratón | Como persona central, editar, añadir marcador, abrir en webtrees |
+| Botón derecho del ratón | Como persona central, editar, añadir marcador |
 | Rueda del ratón (árbol en el centro) | Zoom |
 
 **Esc** cierra cualquier ventana, también esta ayuda. Los atajos también aparecen en los menús junto a las entradas.

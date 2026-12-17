@@ -781,7 +781,7 @@ private fun PersonBox(
 ) {
     val c = boxColors(person.sex)
     val name = registerName(person, stringResource(Res.string.person_private), stringResource(Res.string.person_no_name))
-    val asCentre = stringResource(Res.string.desk_as_centre); val edit = stringResource(Res.string.desk_sheet); val web = stringResource(Res.string.chip_open_web)
+    val asCentre = stringResource(Res.string.desk_as_centre); val edit = stringResource(Res.string.desk_sheet)
     val merken = stringResource(Res.string.desk_bookmark_add); val merkWeg = stringResource(Res.string.desk_bookmark_remove)
     val loeschen = stringResource(Res.string.action_delete_person)
     val anfuegen = stringResource(Res.string.desk_link_existing)
@@ -802,11 +802,11 @@ private fun PersonBox(
             if (art != Art.Zentral) ContextMenuItem(asCentre) { viewModel.setRoot(person.xref) } else null,
             ContextMenuItem(edit) { onOpenSheet(person.xref) },
             if (viewModel.bookmarksSupported) ContextMenuItem(if (viewModel.isBookmarked(person.xref)) merkWeg else merken) { viewModel.toggleBookmark(person.xref) } else null,
-            if (person.url.isNotBlank()) ContextMenuItem(web) { openWeb(person.url) } else null,
             ContextMenuItem(Texte.t(Res.string.desk_copy_text)) { personentextKopieren(viewModel, person.xref) },
             if (GedcomAnsicht.erlaubt(viewModel)) ContextMenuItem(Texte.t(Res.string.desk_gedcom_show)) { GedcomAnsicht.xref = person.xref } else null,
             ContextMenuItem(Texte.t(Res.string.desk_meta_menu)) { MetaSuche.fuer(viewModel, person.xref) },
             if (viewModel.uiState.value.root.let { it != null && it != person.xref }) ContextMenuItem(Texte.t(Res.string.desk_chart_way_menu)) { WegVorwahl.zeigen(person.xref) } else null,
+            ContextMenuItem(Texte.t(Res.string.desk_chart_way_other)) { viewModel.setRoot(person.xref); WegVorwahl.waehlen(person.xref) },
             if (darfLoeschen) ContextMenuItem(anfuegen) { Anfuegewahl.person = person } else null,
             if (darfLoeschen) ContextMenuItem(loeschen) { Loeschwahl.person = person.xref to person.name } else null,
         )

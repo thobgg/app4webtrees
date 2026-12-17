@@ -11,7 +11,7 @@ Oben die Symbolleiste, darunter der **Proband** mit Partnern und Kindern, rechts
 
 - **Ein Klick** auf eine Person macht sie zum Probanden.
 - **Doppelklick** öffnet das [Personenblatt](hilfe:person).
-- **Rechte Maustaste**: Als Proband zeigen, Bearbeiten, Merken, in webtrees öffnen.
+- **Rechte Maustaste**: Als Proband zeigen, Bearbeiten, Merken.
 - **Geschwister** stehen im Infokasten oben links (Halbgeschwister mit ½); ein Klick macht sie zum Probanden.
 - **Tastatur:** Pfeil rechts zum Vater (mit Umschalt zur Mutter), links zum Kind, hoch/runter durch die Geschwister, Eingabe öffnet das Blatt (siehe [Tastenkürzel](hilfe:tasten)).
 - **Generationen** (2 bis 7) und **Zoom** (−, +, Strg+Mausrad, Einpassen) stehen im Navigator selbst; die Wahl bleibt gespeichert. Nach außen werden die Kästen kleiner, bei 7 Generationen steht die äußerste Reihe im Zickzack.
@@ -27,7 +27,7 @@ Oben die Symbolleiste, darunter der **Proband** mit Partnern und Kindern, rechts
 
 Drei Spalten: links die **Personenliste** mit Suchfeld (Strg+F springt hinein), in der Mitte der **Baum** als Sanduhr um den Probanden (ziehen, mit dem Mausrad zoomen, Zweige nach oben aufklappen), rechts die **Personentafel** mit den Angaben der gewählten Person.
 
-Beim Herauszoomen zeigt eine Karte weniger statt kleiner: erst ohne Bild und Jahre, dann nur der Rufname, zuletzt ein Kasten in der Geschlechtsfarbe. Rechtsklick in der Liste: Als Proband, Profil, Merken, in webtrees öffnen.
+Beim Herauszoomen zeigt eine Karte weniger statt kleiner: erst ohne Bild und Jahre, dann nur der Rufname, zuletzt ein Kasten in der Geschlechtsfarbe. Rechtsklick in der Liste: Als Proband, Profil, Merken.
 
 Steht bei einer lebenden Person in den nächsten sieben Tagen der Geburtstag an, schweben **Ballons** über ihrer Karte; beim Hochzeitstag eines Paars, bei dem beide leben, sitzt ein **Herz** statt der Ringe zwischen den Karten. Der Mauszeiger auf dem Zeichen zeigt, wann es so weit ist und der wievielte Jahrestag es ist. Am PC schaltest du die Zeichen unter **Ansicht › Geburtstage und Hochzeitstage im Baum** ein; von Haus aus sind sie dort aus.
 
@@ -41,7 +41,7 @@ In der Mitte die **Familie** des Probanden, aufgebaut wie in klassischen Genealo
 - **Einpassen:** Die Familie wird so vergrößert, dass sie das Fenster füllt (bis 180 %); die Prozentzahl steht rechts oben. **Strg+Mausrad** ändert den Zoom, ein Klick auf die Prozentzahl passt wieder ein.
 - **Ein Klick** wählt eine Person, die Personentafel rechts zeigt sie. **Doppelklick** macht sie zum Probanden – so gehst du durch die Familien nach oben (Eltern, Großeltern) und unten (Kinder, Enkel).
 - **Knöpfe in den Paarkarten:** Personenblatt, Fotos, Verwandte hinzufügen. **+ Sohn** und **+ Tochter** in der Statuszeile legen ein Kind dieser Partnerschaft mit vorbelegtem Geschlecht an. Über der Familie: **+ Person hinzufügen ▾** (Vater, Mutter, Partner, Kind oder eine **vorhandene Person anfügen**, also einen bestehenden Datensatz verknüpfen statt neu anzulegen), **Gehe zu** und die Generationen. Beim Anlegen warnt der Dialog, wenn es eine gleichnamige Person schon gibt, und bietet „Anfügen statt neu“. Am PC steht unter dem Namen der Spitzname (ab api4webtrees 1.31), und beim Partner ist das andere Geschlecht vorgewählt. Die Felder folgen dem Lebenslauf: Geburt, Taufe, Heirat, Tod. **Weitere Angaben** öffnet im selben Dialog Felder für Beruf und – bei Verstorbenen – Begräbnis oder Einäscherung; alles wird mit der neuen Person in einem Schritt gespeichert.
-- **Rechte Maustaste** auf jeder Karte: Als Proband, Personenblatt, Merken, Verwandte hinzufügen, in webtrees öffnen, Person löschen (mit Bearbeitungsrecht, nach Rückfrage).
+- **Rechte Maustaste** auf jeder Karte: Als Proband, Personenblatt, Merken, Verwandte hinzufügen, Person löschen (mit Bearbeitungsrecht, nach Rückfrage).
 - Fehlt ein Elternteil, steht dort „Vater unbekannt“ bzw. „Mutter unbekannt“; mit Bearbeitungsrecht legst du ihn über **+ hinzufügen** an.
 - Über dem Paar stehen die **Geschwister** des Probanden. **Tastatur:** Pfeil hoch zum Vater (mit Umschalt zur Mutter), runter zum Kind, links/rechts durch die Geschwister, Tab zum nächsten Reiter.
 
