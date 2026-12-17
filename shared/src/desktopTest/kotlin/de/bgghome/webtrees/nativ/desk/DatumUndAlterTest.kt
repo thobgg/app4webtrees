@@ -55,8 +55,12 @@ class DatumUndAlterTest {
         }
         try {
             val n = de.bgghome.webtrees.nativ.data.EreignisNamen
-            n.merken(" Ehedispens "); n.merken("Erbteilung"); n.merken("ehedispens"); n.merken("  ")
-            assertEquals(listOf("ehedispens", "Erbteilung"), n.liste())
+            n.merken(" Ehedispens ", true); n.merken("Erbteilung", true); n.merken("ehedispens", true); n.merken("  ", true)
+            assertEquals(listOf("ehedispens", "Erbteilung"), n.liste(true))
+            // Paar und Person getrennt: die Ehedispens steht nicht bei den Ereignissen einer Person
+            assertEquals(emptyList(), n.liste(false))
+            n.merken("Musterung", false)
+            assertEquals(listOf("Musterung"), n.liste(false)); assertEquals(listOf("ehedispens", "Erbteilung"), n.liste(true))
         } finally { de.bgghome.webtrees.nativ.data.EreignisNamen.ablage = null }
     }
 

@@ -107,6 +107,8 @@ fun FactDialog(
     onSave: (FactRequest) -> Unit,
     /** Feld "Art" bei der Heirat (standesamtlich, kirchlich ...) - nur mit Server ab API-Stufe 20. */
     typErlaubt: Boolean = false,
+    /** Ereignis eines Paars (Familie) statt einer Person: eigene Liste der gemerkten Bezeichnungen. */
+    familie: Boolean = false,
     /** Quellen des Baums zum Zitieren (ab API-Stufe 18); null = kein Abschnitt "Quelle zitieren" (Issue 39). */
     quellen: (suspend () -> List<SourceSummary>)? = null,
     /** Speichern mit Quellenverweis: erst das Ereignis, dann der Verweis daran. */
@@ -191,7 +193,7 @@ fun FactDialog(
                             // waehlt "Ereignis" und traegt die Bezeichnung ein (Issue 100)
                             val allgemein = tags.firstOrNull { it.tag == "EVEN" }
                             if (typErlaubt && allgemein != null) {
-                                val eigene = remember { de.bgghome.webtrees.nativ.data.EreignisNamen.liste() }
+                                val eigene = remember { de.bgghome.webtrees.nativ.data.EreignisNamen.liste(familie) }
                                 if (eigene.isNotEmpty()) HorizontalDivider()
                                 eigene.forEach { n -> DropdownMenuItem(text = { Text(n) }, onClick = { tag = allgemein; bezeichnung = n; tagMenu = false }) }
                             }
@@ -212,7 +214,7 @@ fun FactDialog(
                 if (frei) {
                     Field(bezeichnung, { bezeichnung = it }, Res.string.fact_event_name, hint = Res.string.fact_event_name_hint)
                     // Schon einmal eingegebene Namen zum Anklicken - dieselbe Schreibweise bei jedem weiteren Ereignis
-                    val gemerkt = remember { de.bgghome.webtrees.nativ.data.EreignisNamen.liste() }.filter { !it.equals(bezeichnung.trim(), ignoreCase = true) }
+                    val gemerkt = remember { de.bgghome.webtrees.nativ.data.EreignisNamen.liste(familie) }.filter { !it.equals(bezeichnung.trim(), ignoreCase = true) }
                     if (gemerkt.isNotEmpty()) ChipRow(gemerkt.map { it to it }, "") { bezeichnung = it }
                 }
                 if (istName) {
@@ -301,7 +303,7 @@ fun FactDialog(
                 onClick = {
                     val zitat = if (zitieren && quelleGewaehlt) CitationRequest(source = if (textQuelle) freitext.trim() else quelle, page = seite.trim().ifEmpty { null }) else null
                     val speichern: (FactRequest) -> Unit = { r -> if (zitat != null && onSaveMitZitat != null) onSaveMitZitat(r, zitat) else onSave(r) }
-                    if (frei) de.bgghome.webtrees.nativ.data.EreignisNamen.merken(bezeichnung)
+                    if (frei) de.bgghome.webtrees.nativ.data.EreignisNamen.merken(bezeichnung, familie)
                     speichern(
                         if (neuerName) {
                             val anfrage = FactRequest(tag = "NAME", value = name.gedcom(), type = art.ifEmpty { null })

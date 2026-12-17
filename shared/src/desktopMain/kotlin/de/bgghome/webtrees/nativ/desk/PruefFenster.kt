@@ -416,7 +416,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
             // Ereignis bearbeiten: derselbe Dialog wie im Personenblatt; danach neu pruefen
             bearbeiten?.let { bb ->
                 FactDialog(
-                    fact = bb.fakt, tags = if (bb.familie) state.familyTags else state.tags, suggestPlaces = viewModel.placeSuggestions(),
+                    fact = bb.fakt, tags = if (bb.familie) state.familyTags else state.tags, suggestPlaces = viewModel.placeSuggestions(), familie = bb.familie,
                     onDismiss = { bearbeiten = null },
                     namensteileSchreibbar = state.info.hat(API_NAME_PARTS_WRITE),
                     onSave = { req ->

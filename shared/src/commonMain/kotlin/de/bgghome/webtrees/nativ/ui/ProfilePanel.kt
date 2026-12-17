@@ -507,7 +507,7 @@ internal fun ProfileDialogs(
         is ProfileDialog.NewFamilyFact -> FactDialog(
             fact = null, tags = state.familyTags, suggestPlaces = places, onDismiss = onDismiss,
             onSave = { onDismiss(); viewModel.saveFact(it, record = dialog.family) },
-            typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE),
+            typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE), familie = true,
             quellen = quellen, onSaveMitZitat = { r, z -> onDismiss(); viewModel.saveFactMitZitat(r, dialog.family, z) },
         )
 
@@ -521,7 +521,7 @@ internal fun ProfileDialogs(
         is ProfileDialog.EditFact -> FactDialog(
             fact = dialog.fact, tags = state.tags, suggestPlaces = places, onDismiss = onDismiss,
             onSave = { onDismiss(); viewModel.saveFact(it, dialog.record) },
-            typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE),
+            typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE), familie = dialog.record != null,
             namensteileSchreibbar = state.info.hat(de.bgghome.webtrees.nativ.api.API_NAME_PARTS_WRITE),
             namensarten = state.nameTypes, ursacheAlter = stufe48 && dialog.record == null,
             // Ein Name, der nicht an erster Stelle steht, lässt sich zum Hauptnamen machen (Umsortieren ab API-Stufe 30)
