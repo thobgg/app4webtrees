@@ -198,7 +198,11 @@ class PruefungStufe2Test {
         assertEquals(0, paar("Maria", "Maria", "3 MAY 1860", "17 JUN 1871"))            // zwei verschiedene Sterbetage
         assertEquals(1, paar("Maria", "Maria", "3 MAY 1860", "1860"))                   // nur ein voller Sterbetag
         assertEquals(1, paar("Maria", "Maria", "3 MAY 1860", "3 MAY 1860"))
-        assertEquals(1, paar("Maria", "Maria", b1 = "4 FEB 1801", b2 = "9 NOV 1802"))   // verschiedene Geburtstage bleiben gemeldet
+        // Zwei taggenaue, verschiedene Geburtstage: zwei Personen (Johannes * 21.6.1749 und Johannes * 2.5.1750)
+        assertEquals(0, paar("Johannes", "Johannes", b1 = "21 JUN 1749", b2 = "2 MAY 1750"))
+        assertEquals(0, paar("Johannes", "Johannes", b1 = "17 JAN 1719", b2 = "20 MAY 1719"))
+        assertEquals(1, paar("Johannes", "Johannes", b1 = "21 JUN 1749", b2 = "1750"))   // nur ein voller Geburtstag
+        assertEquals(1, paar("Johannes", "Johannes", b1 = "JUN 1749", b2 = "1750"))
     }
 
     @Test

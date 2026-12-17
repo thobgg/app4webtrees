@@ -778,8 +778,10 @@ private class Regeln(
                 if (kotlin.math.abs(a.geb!!.jahr!! - b.geb!!.jahr!!) > spanne) continue
                 if (a.eltern.any { it in b.eltern }) continue          // Geschwister mit Namen des verstorbenen Kindes
                 if (a.vn == b.vn && a.fn == b.fn && a.geb.gleich(b.geb)) continue   // das meldet schon 219
-                // Was gegen dieselbe Person spricht: zwei volle, verschiedene Sterbedaten oder weitere Vornamen, von
-                // denen keiner uebereinstimmt (Maria Antonia / Maria Anna). Verschiedene Geburtstage bleiben ein Treffer.
+                // Was gegen dieselbe Person spricht: zwei volle, verschiedene Geburts- oder Sterbedaten (zwei Kinder gleichen
+                // Namens, ein Jahr auseinander) oder weitere Vornamen, von denen keiner uebereinstimmt (Maria Antonia /
+                // Maria Anna). Ist nur eines der beiden Daten taggenau, bleibt es ein Treffer.
+                if (a.geb.voll && b.geb.voll && !a.geb.gleich(b.geb)) continue
                 if (a.tod?.voll == true && b.tod?.voll == true && !a.tod.gleich(b.tod)) continue
                 val wa = a.vn.split(' ').drop(1).map(::namensform).filter(String::isNotEmpty)
                 val wb = b.vn.split(' ').drop(1).map(::namensform).filter(String::isNotEmpty)
