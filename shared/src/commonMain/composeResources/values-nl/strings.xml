@@ -2174,6 +2174,14 @@
     <string name="desk_meta_living">Voor levende personen is deze zoekopdracht geblokkeerd: voornamen en jaren zouden naar een externe dienst gaan.</string>
     <string name="desk_meta_fs_open">Deze persoon bij FamilySearch openen (%1$s)</string>
     <string name="desk_meta_fs_search">Op naam zoeken</string>
+    <string name="desk_find_keep_link">Iets gevonden? Vindplaats vastleggen …</string>
+    <string name="desk_find_keep_title">Vindplaats van internet vastleggen</string>
+    <string name="desk_find_keep_text">Kopieer het adres van het gevonden record uit de browser en plak het hier. Het wordt als bronvermelding bij de persoon vastgelegd, zo blijft de vondst in de stamboom.</string>
+    <string name="desk_find_keep_url">Adres van het record</string>
+    <string name="desk_find_keep_at">Vastleggen bij</string>
+    <string name="desk_find_keep_person">Persoon (algemeen)</string>
+    <string name="desk_find_keep_source">Bron: „%1$s” – wordt aangemaakt als die nog niet bestaat.</string>
+    <string name="desk_find_keep_save">Vastleggen</string>
     <string name="tree_ancestors_head">Voorouders</string>
     <string name="tree_descendants_head">Nakomelingen</string>
     <string name="tree_descendants_none">Alleen het paar</string>

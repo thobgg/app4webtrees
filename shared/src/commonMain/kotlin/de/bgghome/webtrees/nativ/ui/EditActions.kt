@@ -155,6 +155,32 @@ fun AppViewModel.saveFacts(xref: String, items: List<Pair<String?, FactRequest>>
 }
 
 /**
+ * Eine Fundstelle aus dem Netz an der Person festhalten: als Quellenverweis auf die Quelle mit dem Titel [quelle] (die es
+ * schon gibt oder die jetzt angelegt wird), die Adresse [adresse] als Fundstelle. [factId] null = an der Person allgemein.
+ */
+fun AppViewModel.fundstelleFesthalten(xref: String, factId: String?, quelle: String, adresse: String, onFertig: (fehler: Boolean) -> Unit = {}) {
+    val tree = uiState.value.tree ?: return
+    uiState.update { it.copy(busy = true) }
+    viewModelScope.launch {
+        var fehler: Exception? = null
+        var wartet = false
+        try {
+            val kennung = client.sources(tree.name).sources.firstOrNull { it.title.trim().equals(quelle, ignoreCase = true) }?.xref
+                ?: client.saveSource(tree.name, null, de.bgghome.webtrees.nativ.api.SourceRequest(title = quelle)).also { wartet = it.pending }.xref
+            wartet = client.citation(tree.name, xref, CitationRequest(factId = factId, source = kennung, page = adresse)).pending || wartet
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            fehler = e
+        }
+        uiState.update { it.copy(busy = false, message = if (fehler == null) (if (wartet) text(Res.string.msg_pending, text(Res.string.msg_saved)) else text(Res.string.msg_saved)) else it.message) }
+        fehler?.let(::fail)
+        if (fehler == null && uiState.value.selected == xref) select(xref)
+        onFertig(fehler != null)
+    }
+}
+
+/**
  * Quellenverweise schreiben, auch mehrere nacheinander (Kopieren): [items] = Datensatz (Person oder Familie) und
  * Anfrage. Bricht beim ersten Fehler ab, meldet dann aber trotzdem neu geladen, was schon gespeichert wurde.
  */

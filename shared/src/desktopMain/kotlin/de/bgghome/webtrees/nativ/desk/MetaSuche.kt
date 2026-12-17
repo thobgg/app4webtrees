@@ -128,6 +128,28 @@ internal fun metaOrte(d: IndividualDetail): List<Pair<String, FactJson>> {
         .distinctBy { it.first.lowercase() }
 }
 
+/**
+ * Der Titel der Quelle fuer eine Fundstelle mit der Adresse [adresse]: der Name des Dienstes, sonst der Rechnername ohne
+ * "www."; null, wenn es keine Internetadresse ist.
+ */
+internal fun fundQuelle(adresse: String): String? {
+    val a = adresse.trim()
+    if (!a.startsWith("https://") && !a.startsWith("http://") || a.any(Char::isWhitespace)) return null
+    val host = runCatching { java.net.URI(a).host }.getOrNull()?.lowercase()?.removePrefix("www.")?.takeIf { '.' in it } ?: return null
+    fun bei(vararg enden: String) = enden.any { host == it || host.endsWith(".$it") }
+    return when {
+        bei("familysearch.org") -> "FamilySearch"
+        host.startsWith("myheritage.") || ".myheritage." in host -> "MyHeritage"
+        bei("geneanet.org") -> "Geneanet"
+        bei("gedbas.genealogy.net", "gedbas.de") -> "GEDBAS"
+        else -> host
+    }
+}
+
+/** Woran eine Fundstelle haengen kann: Geburt, Taufe, Tod und Begraebnis der Person, soweit eingetragen. */
+internal fun fundEreignisse(d: IndividualDetail): List<FactJson> =
+    listOf("BIRT", "CHR", "BAPM", "DEAT", "BURI").mapNotNull { t -> d.facts.firstOrNull { it.tag == t && it.id.isNotEmpty() } }
+
 /** Die Adresse der Ergebnisseite; Umlaute und Leerzeichen als UTF-8 kodiert. */
 internal fun metaSucheUrl(nachname: String, ort: String? = null): String {
     fun k(s: String) = URLEncoder.encode(s.trim(), Charsets.UTF_8).replace("+", "%20")
@@ -158,7 +180,12 @@ object MetaSuche : MetaSucheWahl() {
 }
 
 @Composable
-fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchDienst.CompGen) {
+fun MetaSucheDialog(
+    wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchDienst.CompGen,
+    /** Fundstelle an der Person festhalten (Person, Ereignis oder null, Titel der Quelle, Adresse); null = nur suchen (Datei, kein Schreibrecht). */
+    festhalten: ((IndividualDetail, FactJson?, String, String) -> Unit)? = null,
+    zweiterSchritt: Boolean = false,
+) {
     val d = wahl.person ?: return
     val namen = remember(d) { metaNamen(d) }
     val orte = remember(d) { metaOrte(d) }
@@ -171,6 +198,33 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchD
     var fsDirekt by remember(d) { mutableStateOf(true) }
     val direkt = dienst == SuchDienst.FamilySearch && fs != null && fsDirekt
     val schliessen = { wahl.person = null }
+    val darfFesthalten = festhalten != null && d.canEdit
+    var fund by remember(d) { mutableStateOf(zweiterSchritt) }
+    if (fund && darfFesthalten) {
+        var adresse by remember(d) { mutableStateOf("") }
+        var ziel by remember(d) { mutableStateOf<FactJson?>(null) }
+        val quelle = fundQuelle(adresse)
+        WtAlertDialog(
+            onDismissRequest = schliessen,
+            title = { Text(stringResource(Res.string.desk_find_keep_title)) },
+            text = {
+                Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(Res.string.desk_find_keep_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    androidx.compose.material3.OutlinedTextField(adresse, { adresse = it }, Modifier.width(460.dp), label = { Text(stringResource(Res.string.desk_find_keep_url)) },
+                        singleLine = true, isError = adresse.isNotBlank() && quelle == null)
+                    Text(stringResource(Res.string.desk_find_keep_at), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                    Wahl(stringResource(Res.string.desk_find_keep_person), ziel == null) { ziel = null }
+                    fundEreignisse(d).forEach { f -> Wahl(listOf(f.label.ifBlank { f.tag }, f.date?.text.orEmpty()).filter(String::isNotBlank).joinToString("  ·  "), ziel?.id == f.id) { ziel = f } }
+                    if (quelle != null) Text(stringResource(Res.string.desk_find_keep_source, quelle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {
+                if (quelle != null) DialogKnopf(onClick = { festhalten!!(d, ziel, quelle, adresse.trim()); schliessen() }, text = stringResource(Res.string.desk_find_keep_save), haupt = true)
+            },
+            dismissButton = { DialogKnopf(onClick = schliessen, text = stringResource(Res.string.action_close)) },
+        )
+        return
+    }
     WtAlertDialog(
         onDismissRequest = schliessen,
         title = { Text(stringResource(Res.string.desk_meta_title)) },
@@ -180,6 +234,8 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchD
                     Text(stringResource(Res.string.desk_meta_no_name), style = MaterialTheme.typography.bodyMedium)
                     return@Column
                 }
+                if (darfFesthalten) Text(stringResource(Res.string.desk_find_keep_link), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { fund = true }.padding(bottom = 4.dp))
                 Text(stringResource(Res.string.desk_meta_where), style = MaterialTheme.typography.labelLarge)
                 SuchDienst.entries.forEach { s -> Wahl(s.titel, dienst == s) { dienst = s } }
                 val grau = MaterialTheme.colorScheme.onSurfaceVariant
@@ -209,7 +265,8 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchD
         },
         confirmButton = {
             if (direkt || name != null && (dienst.nurName || !lebt)) DialogKnopf(onClick = {
-                openBrowser(if (direkt) fsPersonUrl(fs!!) else if (dienst.nurName) metaSucheUrl(name!!, ort) else dienstSucheUrl(dienst, angaben)); schliessen()
+                openBrowser(if (direkt) fsPersonUrl(fs!!) else if (dienst.nurName) metaSucheUrl(name!!, ort) else dienstSucheUrl(dienst, angaben))
+                if (darfFesthalten) fund = true else schliessen()
             }, text = stringResource(Res.string.desk_meta_search), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = schliessen, text = stringResource(Res.string.action_cancel)) },

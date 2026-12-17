@@ -257,6 +257,17 @@ class LokaleEinrichtungTest {
                 client.login(zugang.benutzer, zugang.passwort)
                 val x = client.individuals(zugang.baum, "", 1).data.first().xref
                 assertEquals("GMY1-31F", de.bgghome.webtrees.nativ.desk.fsKennung(client.individual(zugang.baum, x)))
+                // Fundstelle festhalten: Quelle nach Titel anlegen, die Adresse als Fundstelle am Ereignis - und sie kommt so zurueck
+                val adresse = "https://www.familysearch.org/ark:/61903/1:1:ABCD-123?lang=de&x=1"
+                val quelle = client.saveSource(zugang.baum, null, de.bgghome.webtrees.nativ.api.SourceRequest(title = "FamilySearch")).xref
+                assertEquals(quelle, client.sources(zugang.baum).sources.single { it.title == "FamilySearch" }.xref)
+                val geburt = client.individual(zugang.baum, x).facts.first { it.tag == "BIRT" }
+                client.citation(zugang.baum, x, de.bgghome.webtrees.nativ.api.CitationRequest(factId = geburt.id, source = quelle, page = adresse))
+                val verweis = client.individual(zugang.baum, x).facts.first { it.tag == "BIRT" }.sources.single()
+                assertEquals(quelle, verweis.xref); assertEquals(adresse, verweis.page)
+                // ... und an der Person allgemein
+                client.citation(zugang.baum, x, de.bgghome.webtrees.nativ.api.CitationRequest(source = quelle, page = adresse))
+                assertTrue(client.gedcomText(zugang.baum, x).toString().contains("1 SOUR @$quelle@"))
             }
         } finally { server.beenden(); arbeit.deleteRecursively() }
     }

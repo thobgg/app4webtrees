@@ -449,7 +449,9 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
         orteF.Vorn { orte?.let { start -> if (state.tree != null) OrteFenster(state, viewModel, start, openWeb, onClose = { orte = null; orteBereinigen = false }, onBlatt = openSheet, bereinigen = orteBereinigen) } }
         if (goTo) GoToDialog(state, viewModel, openWeb, onClose = { goTo = false })
         LoeschRueckfrage(viewModel)
-        MetaSucheDialog()
+        MetaSucheDialog(festhalten = if (state.info.hat(de.bgghome.webtrees.nativ.api.API_SOURCES)) { d, ereignis, quelle, adresse ->
+            viewModel.fundstelleFesthalten(d.person.xref, ereignis?.id, quelle, adresse)
+        } else null)
         GedcomAnsicht.xref?.let { x -> state.tree?.let { t -> GedcomTextFenster(viewModel, t.name, x, openWeb, onClose = { GedcomAnsicht.xref = null }) } }
         Anfuegewahl.person?.let { z -> state.tree?.let { t -> if (t.canEdit) AnfuegenDialog(z, viewModel, t.name, onClose = { Anfuegewahl.person = null }) } }
         listeF.Vorn { liste?.let { art -> ListenFenster(art, state, viewModel, onClose = { liste = null }) } }

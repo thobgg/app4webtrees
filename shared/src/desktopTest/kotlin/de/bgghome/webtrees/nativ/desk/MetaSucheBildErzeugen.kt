@@ -29,15 +29,15 @@ class MetaSucheBildErzeugen {
         ziel.mkdirs()
         System.getenv("WT_SPRACHE")?.let { java.util.Locale.setDefault(java.util.Locale.forLanguageTag(it)); Sprache.setzen(it) }
         val baum = GedcomLeser.auswerten(GedcomLeser.lesen(File(System.getenv("WT_GED")!!))).first
-        val d = baum.detail(System.getenv("WT_XREF") ?: "I130")!!
+        val d = baum.detail(System.getenv("WT_XREF") ?: "I130")!!.copy(canEdit = true)
         val wahl = MetaSucheWahl().apply { fuer(d) }
         val dienst = System.getenv("WT_DIENST")?.let(SuchDienst::valueOf) ?: SuchDienst.CompGen
         ImageComposeScene(width = 1100, height = 1100, density = Density(1.5f)) {
-            DeskTheme { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { MetaSucheDialog(wahl, dienst) } }
+            DeskTheme { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { MetaSucheDialog(wahl, dienst, festhalten = { _, _, _, _ -> }, zweiterSchritt = System.getenv("WT_FUND") != null) } }
         }.use { scene ->
             // Die Einblend-Animation des Dialogs auslaufen lassen
             scene.render(); (1..40).forEach { scene.render(it * 25_000_000L) }
-            File(ziel, "metasuche-${System.getenv("WT_SPRACHE") ?: "de"}${System.getenv("WT_DIENST")?.let { "-$it" }.orEmpty()}.png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            File(ziel, "metasuche-${System.getenv("WT_SPRACHE") ?: "de"}${System.getenv("WT_DIENST")?.let { "-$it" }.orEmpty()}${if (System.getenv("WT_FUND") != null) "-fund" else ""}.png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         }
     }
 }

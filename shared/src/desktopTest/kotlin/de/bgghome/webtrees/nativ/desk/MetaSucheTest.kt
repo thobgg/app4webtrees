@@ -78,4 +78,26 @@ class MetaSucheTest {
         assertEquals(null, fsKennung(d("https://example.org/?x=1")))
         assertEquals("https://www.familysearch.org/tree/person/details/GMY1-31F", fsPersonUrl("GMY1-31F"))
     }
+
+    /** Fundstelle festhalten: der Titel der Quelle aus der Adresse, nur echte Internetadressen. */
+    @Test
+    fun quelleAusDerAdresse() {
+        assertEquals("FamilySearch", fundQuelle("https://www.familysearch.org/ark:/61903/1:1:ABCD-123"))
+        assertEquals("FamilySearch", fundQuelle(" https://ancestors.familysearch.org/en/GMY1-31F/x "))
+        assertEquals("MyHeritage", fundQuelle("https://www.myheritage.de/research/record-1/x"))
+        assertEquals("Geneanet", fundQuelle("https://gw.geneanet.org/abc?n=muster&p=jean"))
+        assertEquals("GEDBAS", fundQuelle("https://gedbas.genealogy.net/person/show/123"))
+        assertEquals("ofb.genealogy.net", fundQuelle("https://ofb.genealogy.net/famreport.php?ofb=x&ID=I1"))
+        assertEquals(null, fundQuelle("Kirchenbuch Seite 3"))
+        assertEquals(null, fundQuelle("https://beispiel mit leerzeichen.de/x"))
+        assertEquals(null, fundQuelle("ftp://example.org/x"))
+        assertEquals(null, fundQuelle(""))
+    }
+
+    @Test
+    fun ereignisseFuerDieFundstelle() {
+        val d = IndividualDetail(Person("I1", "Anna Muster"), facts = listOf(
+            FactJson("n", "NAME", "Name", value = "Anna /Muster/"), FactJson("d", "DEAT", "Tod"), FactJson("b", "BIRT", "Geburt"), FactJson("o", "OCCU", "Beruf", value = "Magd")))
+        assertEquals(listOf("b", "d"), fundEreignisse(d).map { it.id })
+    }
 }

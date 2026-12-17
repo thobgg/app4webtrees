@@ -2193,6 +2193,14 @@
     <string name="desk_meta_living">Cette recherche est bloquée pour les personnes vivantes : prénoms et années partiraient vers un service externe.</string>
     <string name="desk_meta_fs_open">Ouvrir cette personne sur FamilySearch (%1$s)</string>
     <string name="desk_meta_fs_search">Rechercher par le nom</string>
+    <string name="desk_find_keep_link">Trouvé quelque chose ? Conserver la référence …</string>
+    <string name="desk_find_keep_title">Conserver une référence trouvée en ligne</string>
+    <string name="desk_find_keep_text">Copiez l’adresse de l’enregistrement trouvé dans le navigateur et collez-la ici. Elle est conservée auprès de la personne comme citation de source ; la trouvaille reste ainsi dans l’arbre.</string>
+    <string name="desk_find_keep_url">Adresse de l’enregistrement</string>
+    <string name="desk_find_keep_at">Conserver auprès de</string>
+    <string name="desk_find_keep_person">Personne (en général)</string>
+    <string name="desk_find_keep_source">Source : « %1$s » – créée si elle n’existe pas encore.</string>
+    <string name="desk_find_keep_save">Conserver</string>
     <string name="tree_ancestors_head">Ancêtres</string>
     <string name="tree_descendants_head">Descendants</string>
     <string name="tree_descendants_none">Seulement le couple</string>

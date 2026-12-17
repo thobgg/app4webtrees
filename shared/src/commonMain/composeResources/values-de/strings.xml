@@ -2193,6 +2193,14 @@
     <string name="desk_meta_living">Für lebende Personen ist diese Suche gesperrt: Vornamen und Jahre gingen an einen fremden Dienst.</string>
     <string name="desk_meta_fs_open">Diese Person bei FamilySearch öffnen (%1$s)</string>
     <string name="desk_meta_fs_search">Nach dem Namen suchen</string>
+    <string name="desk_find_keep_link">Etwas gefunden? Fundstelle festhalten …</string>
+    <string name="desk_find_keep_title">Fundstelle aus dem Netz festhalten</string>
+    <string name="desk_find_keep_text">Kopiere die Adresse des gefundenen Eintrags aus dem Browser und füge sie hier ein. Sie wird als Quellenverweis an der Person festgehalten, so bleibt der Fund im Stammbaum.</string>
+    <string name="desk_find_keep_url">Adresse des Eintrags</string>
+    <string name="desk_find_keep_at">Festhalten an</string>
+    <string name="desk_find_keep_person">Person (allgemein)</string>
+    <string name="desk_find_keep_source">Quelle: „%1$s“ – wird angelegt, falls es sie noch nicht gibt.</string>
+    <string name="desk_find_keep_save">Festhalten</string>
     <string name="tree_ancestors_head">Vorfahren</string>
     <string name="tree_descendants_head">Nachkommen</string>
     <string name="tree_descendants_none">Nur das Paar</string>
