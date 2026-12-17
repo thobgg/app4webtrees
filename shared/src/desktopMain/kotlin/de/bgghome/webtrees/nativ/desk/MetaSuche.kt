@@ -40,7 +40,7 @@ import java.net.URLEncoder
  * Vornamen, keine Daten. Der Ort ist eine Einschraenkung, die manche Datenbanken streng nehmen und manche nicht kennen;
  * darum ist "ohne Ort" vorgewaehlt.
  *
- * Dazu die Suche bei FamilySearch und Geneanet: auch sie nehmen die Suche als Adresse entgegen, das Programm
+ * Dazu die Suche bei FamilySearch, MyHeritage und Geneanet: auch sie nehmen die Suche als Adresse entgegen, das Programm
  * oeffnet nur die ausgefuellte Suchseite im Browser - ohne Schluessel und ohne Konto im Programm; angemeldet ist man dort.
  * Diese Dienste brauchen Vornamen und Jahre, sonst sind die Treffer unbrauchbar. Der Dialog zeigt vorher, was hinausgeht,
  * und fuer lebende Personen bleiben sie gesperrt. Die Adressen stehen alle hier an einer Stelle: Dienste aendern sie
@@ -49,7 +49,7 @@ import java.net.URLEncoder
 
 /** Wo gesucht wird. [nurName]: der Dienst bekommt nur den Familiennamen (und auf Wunsch den Ort). */
 enum class SuchDienst(val titel: String, val nurName: Boolean) {
-    CompGen("CompGen-Meta-Suche", true), FamilySearch("FamilySearch", false), Geneanet("Geneanet", false)
+    CompGen("CompGen-Meta-Suche", true), FamilySearch("FamilySearch", false), MyHeritage("MyHeritage", false), Geneanet("Geneanet", false)
 }
 
 /** Was ein Dienst ausser CompGen bekommt: Vornamen, Familienname, Geburts- und Sterbejahr (0 = unbekannt). */
@@ -78,6 +78,10 @@ internal fun dienstSucheUrl(dienst: SuchDienst, a: SuchAngaben, sprache: String 
         SuchDienst.FamilySearch -> "https://www.familysearch.org/search/record/results?q.givenName=" + k(a.vornamen) + "&q.surname=" + k(a.familienname) +
             (if (a.geburt > 0) "&q.birthLikeDate.from=${a.geburt}&q.birthLikeDate.to=${a.geburt}" else "") +
             (if (a.tod > 0) "&q.deathLikeDate.from=${a.tod}&q.deathLikeDate.to=${a.tod}" else "")
+        SuchDienst.MyHeritage -> "https://www.myheritage.com/research?formId=master&formMode=1&action=query&qname=Name" +
+            (if (a.vornamen.isNotEmpty()) "+fn." + k(a.vornamen) else "") + "+ln." + k(a.familienname) +
+            (if (a.geburt > 0) "&qevents-event1=Event+et.birth+ey.${a.geburt}" else "") +
+            (if (a.tod > 0) "&qevents-any/1event_2=Event+et.death+ey.${a.tod}" else "") + "&qevents=List"
         SuchDienst.Geneanet -> "https://" + (when (sprache) { "fr" -> "www"; "de", "nl", "es" -> sprache; else -> "en" }) +
             ".geneanet.org/fonds/individus/?size=10&nom=" + k(a.familienname) + "&prenom=" + k(a.vornamen)
     }

@@ -46,7 +46,7 @@ class MetaSucheTest {
         assertEquals(listOf("Bienenbüttel", "Celle", "Uelzen"), metaOrte(d).map { it.first })
     }
 
-    /** FamilySearch, Geneanet: Vornamen ohne Merkzeichen, ganzer Familienname, Jahre; Adressen wie die Dienste sie nehmen. */
+    /** FamilySearch, MyHeritage, Geneanet: Vornamen ohne Merkzeichen, ganzer Familienname, Jahre; Adressen wie die Dienste sie nehmen. */
     @Test
     fun andereDienste() {
         assertEquals("Johannes", suchVornamen("Johannes \"1749\""))
@@ -60,6 +60,8 @@ class MetaSucheTest {
         assertEquals("Jean Baptiste de La Tour  ·  * 1750  ·  † 1802", a.anzeige)
         assertEquals("https://www.familysearch.org/search/record/results?q.givenName=Jean%20Baptiste&q.surname=de%20La%20Tour" +
             "&q.birthLikeDate.from=1750&q.birthLikeDate.to=1750&q.deathLikeDate.from=1802&q.deathLikeDate.to=1802", dienstSucheUrl(SuchDienst.FamilySearch, a))
+        assertEquals("https://www.myheritage.com/research?formId=master&formMode=1&action=query&qname=Name+fn.Jean%20Baptiste+ln.de%20La%20Tour" +
+            "&qevents-event1=Event+et.birth+ey.1750&qevents-any/1event_2=Event+et.death+ey.1802&qevents=List", dienstSucheUrl(SuchDienst.MyHeritage, a))
         assertEquals("https://www.geneanet.org/fonds/individus/?size=10&nom=de%20La%20Tour&prenom=Jean%20Baptiste", dienstSucheUrl(SuchDienst.Geneanet, a, "fr"))
         assertEquals("https://en.geneanet.org/fonds/individus/?size=10&nom=M%C3%BCller&prenom=", dienstSucheUrl(SuchDienst.Geneanet, SuchAngaben("", "Müller", 0, 0), "en"))
         // Ohne Jahre bleiben die Jahresangaben weg
