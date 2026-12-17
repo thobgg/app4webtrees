@@ -2191,6 +2191,8 @@
     <string name="desk_meta_other_text">Abre la búsqueda de %1$s en el navegador, rellenada con los datos de abajo. La sesión se inicia allí, en el navegador; en este programa no se introduce ninguna cuenta.</string>
     <string name="desk_meta_sent">Se envía</string>
     <string name="desk_meta_living">Esta búsqueda está bloqueada para personas vivas: nombres y años irían a un servicio externo.</string>
+    <string name="desk_meta_fs_open">Abrir esta persona en FamilySearch (%1$s)</string>
+    <string name="desk_meta_fs_search">Buscar por el nombre</string>
     <string name="tree_ancestors_head">Antepasados</string>
     <string name="tree_descendants_head">Descendientes</string>
     <string name="tree_descendants_none">Solo la pareja</string>

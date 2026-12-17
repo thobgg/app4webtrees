@@ -2196,6 +2196,8 @@
     <string name="desk_meta_other_text">Opens the search of %1$s in your browser, filled in with the details below. You sign in there, in the browser; no account is entered in this program.</string>
     <string name="desk_meta_sent">Sent to the service</string>
     <string name="desk_meta_living">This search is locked for living persons: first names and years would go to an outside service.</string>
+    <string name="desk_meta_fs_open">Open this person at FamilySearch (%1$s)</string>
+    <string name="desk_meta_fs_search">Search by name</string>
     <string name="tree_ancestors_head">Ancestors</string>
     <string name="tree_descendants_head">Descendants</string>
     <string name="tree_descendants_none">Couple only</string>

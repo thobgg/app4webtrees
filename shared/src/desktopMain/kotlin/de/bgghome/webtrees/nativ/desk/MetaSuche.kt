@@ -70,6 +70,16 @@ internal fun suchAngaben(d: IndividualDetail, familienname: String): SuchAngaben
     return SuchAngaben(suchVornamen(d.person.given), ganz, jahr("BIRT", "CHR", "BAPM"), jahr("DEAT", "BURI", "CREM"))
 }
 
+/**
+ * Die Kennung der Person im Stammbaum von FamilySearch (1 _FSFTID, wie webtrees sie fuehrt und wie Programme mit Abgleich
+ * sie in die Datei schreiben), oder null. Nur die uebliche Form aus Buchstaben, Ziffern und Bindestrich.
+ */
+internal fun fsKennung(d: IndividualDetail): String? =
+    d.facts.firstOrNull { it.tag == "_FSFTID" }?.let { (it.gedcomValue ?: it.value).trim().uppercase() }?.takeIf { Regex("[A-Z0-9]{3,5}-[A-Z0-9]{2,4}").matches(it) }
+
+/** Die Seite genau dieser Person bei FamilySearch - dieselbe Adresse, die webtrees fuer die Kennung verwendet. */
+internal fun fsPersonUrl(kennung: String) = "https://www.familysearch.org/tree/person/details/$kennung"
+
 /** Die Adresse der ausgefuellten Suchseite von [dienst]; [sprache] waehlt bei Geneanet die Sprachfassung. */
 internal fun dienstSucheUrl(dienst: SuchDienst, a: SuchAngaben, sprache: String = java.util.Locale.getDefault().language): String {
     fun k(s: String) = URLEncoder.encode(s.trim(), Charsets.UTF_8).replace("+", "%20")
@@ -157,13 +167,16 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchD
     var dienst by remember { mutableStateOf(vorwahl) }
     val lebt = !d.person.isDead
     val angaben = remember(d, name) { suchAngaben(d, name.orEmpty()) }
+    val fs = remember(d) { fsKennung(d) }
+    var fsDirekt by remember(d) { mutableStateOf(true) }
+    val direkt = dienst == SuchDienst.FamilySearch && fs != null && fsDirekt
     val schliessen = { wahl.person = null }
     WtAlertDialog(
         onDismissRequest = schliessen,
         title = { Text(stringResource(Res.string.desk_meta_title)) },
         text = {
             Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (namen.isEmpty()) {
+                if (namen.isEmpty() && fs == null) {
                     Text(stringResource(Res.string.desk_meta_no_name), style = MaterialTheme.typography.bodyMedium)
                     return@Column
                 }
@@ -172,6 +185,11 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchD
                 val grau = MaterialTheme.colorScheme.onSurfaceVariant
                 Text(if (dienst.nurName) stringResource(Res.string.desk_meta_text) else stringResource(Res.string.desk_meta_other_text, dienst.titel),
                     style = MaterialTheme.typography.bodySmall, color = grau, modifier = Modifier.padding(top = 6.dp))
+                if (dienst == SuchDienst.FamilySearch && fs != null) {
+                    Wahl(stringResource(Res.string.desk_meta_fs_open, fs), fsDirekt) { fsDirekt = true }
+                    Wahl(stringResource(Res.string.desk_meta_fs_search), !fsDirekt) { fsDirekt = false }
+                    if (fsDirekt) return@Column
+                }
                 if (!dienst.nurName && lebt) {
                     Text(stringResource(Res.string.desk_meta_living), style = MaterialTheme.typography.bodyMedium)
                     return@Column
@@ -190,8 +208,8 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchD
             }
         },
         confirmButton = {
-            if (name != null && (dienst.nurName || !lebt)) DialogKnopf(onClick = {
-                openBrowser(if (dienst.nurName) metaSucheUrl(name!!, ort) else dienstSucheUrl(dienst, angaben)); schliessen()
+            if (direkt || name != null && (dienst.nurName || !lebt)) DialogKnopf(onClick = {
+                openBrowser(if (direkt) fsPersonUrl(fs!!) else if (dienst.nurName) metaSucheUrl(name!!, ort) else dienstSucheUrl(dienst, angaben)); schliessen()
             }, text = stringResource(Res.string.desk_meta_search), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = schliessen, text = stringResource(Res.string.action_cancel)) },

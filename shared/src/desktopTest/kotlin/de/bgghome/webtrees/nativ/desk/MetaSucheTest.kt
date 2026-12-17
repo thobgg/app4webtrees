@@ -67,4 +67,15 @@ class MetaSucheTest {
         // Ohne Jahre bleiben die Jahresangaben weg
         assertEquals("https://www.familysearch.org/search/record/results?q.givenName=Anna&q.surname=Muster", dienstSucheUrl(SuchDienst.FamilySearch, SuchAngaben("Anna", "Muster", 0, 0)))
     }
+
+    /** Person mit FamilySearch-Kennung: genau diese Person oeffnen statt suchen. */
+    @Test
+    fun familySearchKennung() {
+        fun d(wert: String?) = IndividualDetail(Person("I1", "Johannes Muster"), facts = listOfNotNull(wert?.let { FactJson("x", "_FSFTID", "FamilySearch", value = it) }))
+        assertEquals("GMY1-31F", fsKennung(d("GMY1-31F")))
+        assertEquals("KZ2K-29J", fsKennung(d(" kz2k-29j ")))
+        assertEquals(null, fsKennung(d(null)))
+        assertEquals(null, fsKennung(d("https://example.org/?x=1")))
+        assertEquals("https://www.familysearch.org/tree/person/details/GMY1-31F", fsPersonUrl("GMY1-31F"))
+    }
 }

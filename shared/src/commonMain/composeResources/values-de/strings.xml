@@ -2191,6 +2191,8 @@
     <string name="desk_meta_other_text">Öffnet die Suche von %1$s im Browser, ausgefüllt mit den Angaben unten. Angemeldet wirst du dort, im Browser; in diesem Programm wird kein Konto eingegeben.</string>
     <string name="desk_meta_sent">Gesendet wird</string>
     <string name="desk_meta_living">Für lebende Personen ist diese Suche gesperrt: Vornamen und Jahre gingen an einen fremden Dienst.</string>
+    <string name="desk_meta_fs_open">Diese Person bei FamilySearch öffnen (%1$s)</string>
+    <string name="desk_meta_fs_search">Nach dem Namen suchen</string>
     <string name="tree_ancestors_head">Vorfahren</string>
     <string name="tree_descendants_head">Nachkommen</string>
     <string name="tree_descendants_none">Nur das Paar</string>

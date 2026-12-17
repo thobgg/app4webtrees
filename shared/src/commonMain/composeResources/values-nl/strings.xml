@@ -2172,6 +2172,8 @@
     <string name="desk_meta_other_text">Opent de zoekfunctie van %1$s in de browser, ingevuld met de gegevens hieronder. U meldt zich daar aan, in de browser; in dit programma wordt geen account ingevoerd.</string>
     <string name="desk_meta_sent">Verzonden wordt</string>
     <string name="desk_meta_living">Voor levende personen is deze zoekopdracht geblokkeerd: voornamen en jaren zouden naar een externe dienst gaan.</string>
+    <string name="desk_meta_fs_open">Deze persoon bij FamilySearch openen (%1$s)</string>
+    <string name="desk_meta_fs_search">Op naam zoeken</string>
     <string name="tree_ancestors_head">Voorouders</string>
     <string name="tree_descendants_head">Nakomelingen</string>
     <string name="tree_descendants_none">Alleen het paar</string>

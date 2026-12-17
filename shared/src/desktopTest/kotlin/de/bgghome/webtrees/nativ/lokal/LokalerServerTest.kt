@@ -242,6 +242,25 @@ class LokaleEinrichtungTest {
      * (webtrees' "GEDCOM-Medienpfad"), Bilder am alten Pfad oder neben der GEDCOM-Datei kommen gleich mit, der Rest ueber
      * Datei > Bilder suchen aus einem Ordner - bei gleichem Dateinamen die Datei aus dem passenden Unterordner.
      */
+    /** Die FamilySearch-Kennung (1 _FSFTID) einer eingelesenen Person kommt als Angabe bei der App an. */
+    @Test fun familySearchKennungKommtAn() {
+        if (!php.canExecute() || zip?.isFile != true || api?.isFile != true) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val arbeit = createTempDirectory("wtfs").toFile()
+        val ged = File(arbeit, "fs.ged").apply { writeText("0 HEAD\n1 SOUR Test\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n" +
+            "0 @I1@ INDI\n1 NAME Johannes /Muster/\n1 SEX M\n1 BIRT\n2 DATE 1744\n1 DEAT\n2 DATE 1802\n1 _FSFTID GMY1-31F\n0 TRLR\n") }
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("Kennung FS", ged)
+        try {
+            val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+            client.baseUrl = server.adresse
+            kotlinx.coroutines.runBlocking {
+                client.login(zugang.benutzer, zugang.passwort)
+                val x = client.individuals(zugang.baum, "", 1).data.first().xref
+                assertEquals("GMY1-31F", de.bgghome.webtrees.nativ.desk.fsKennung(client.individual(zugang.baum, x)))
+            }
+        } finally { server.beenden(); arbeit.deleteRecursively() }
+    }
+
     @Test fun bilderAusAnderemProgramm() {
         if (!php.canExecute() || zip?.isFile != true) return
         System.setProperty("wtand.lokal", basis.absolutePath)
