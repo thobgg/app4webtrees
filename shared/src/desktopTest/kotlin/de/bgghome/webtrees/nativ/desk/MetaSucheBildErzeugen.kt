@@ -19,7 +19,7 @@ import kotlin.test.Test
  * Kein Test im ueblichen Lauf, sondern ein Werkzeug: zeichnet den Dialog der CompGen-Meta-Suche fuer eine Person aus
  * einer GEDCOM-Datei als PNG (README, Homepage). Laeuft nur mit gesetztem WT_METABILD (Ordner fuer das Bild):
  *
- *   WT_METABILD=/pfad WT_GED=falkenrath.ged [WT_XREF=I130] [WT_SPRACHE=en] ./gradlew :shared:desktopTest --rerun --tests '*MetaSucheBildErzeugen*'
+ *   WT_METABILD=/pfad WT_GED=falkenrath.ged [WT_XREF=I130] [WT_SPRACHE=en] [WT_DIENST=FamilySearch] ./gradlew :shared:desktopTest --rerun --tests '*MetaSucheBildErzeugen*'
  */
 class MetaSucheBildErzeugen {
     @OptIn(ExperimentalComposeUiApi::class)
@@ -31,12 +31,13 @@ class MetaSucheBildErzeugen {
         val baum = GedcomLeser.auswerten(GedcomLeser.lesen(File(System.getenv("WT_GED")!!))).first
         val d = baum.detail(System.getenv("WT_XREF") ?: "I130")!!
         val wahl = MetaSucheWahl().apply { fuer(d) }
+        val dienst = System.getenv("WT_DIENST")?.let(SuchDienst::valueOf) ?: SuchDienst.CompGen
         ImageComposeScene(width = 1100, height = 1100, density = Density(1.5f)) {
-            DeskTheme { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { MetaSucheDialog(wahl) } }
+            DeskTheme { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { MetaSucheDialog(wahl, dienst) } }
         }.use { scene ->
             // Die Einblend-Animation des Dialogs auslaufen lassen
             scene.render(); (1..40).forEach { scene.render(it * 25_000_000L) }
-            File(ziel, "metasuche-${System.getenv("WT_SPRACHE") ?: "de"}.png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            File(ziel, "metasuche-${System.getenv("WT_SPRACHE") ?: "de"}${System.getenv("WT_DIENST")?.let { "-$it" }.orEmpty()}.png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         }
     }
 }

@@ -2183,8 +2183,8 @@
     <string name="ga_version_none">not stated</string>
     <string name="ga_structure_only551">5.5.1 only</string>
     <string name="ga_structure_only7">7 only</string>
-    <string name="desk_meta_menu">Search in the CompGen meta search …</string>
-    <string name="desk_meta_title">CompGen meta search</string>
+    <string name="desk_meta_menu">Search online …</string>
+    <string name="desk_meta_title">Search online</string>
     <string name="desk_meta_text">Searches the surname at once in GEDBAS, address books, online local family books, casualty lists and further databases of the German Association for Computer Genealogy (CompGen). The results open in the browser. Only the surname and, if chosen, the place are sent to meta.genealogy.net – no given names, no dates.</string>
     <string name="desk_meta_surname">Surname</string>
     <string name="desk_meta_place">Place</string>
@@ -2192,6 +2192,10 @@
     <string name="desk_meta_place_hint">With a place some databases find less or nothing, others ignore it. Without a place is usually more productive.</string>
     <string name="desk_meta_search">Search in browser</string>
     <string name="desk_meta_no_name">No surname is known for this person.</string>
+    <string name="desk_meta_where">Where to search</string>
+    <string name="desk_meta_other_text">Opens the search of %1$s in your browser, filled in with the details below. You sign in there, in the browser; no account is entered in this program.</string>
+    <string name="desk_meta_sent">Sent to the service</string>
+    <string name="desk_meta_living">This search is locked for living persons: first names and years would go to an outside service.</string>
     <string name="tree_ancestors_head">Ancestors</string>
     <string name="tree_descendants_head">Descendants</string>
     <string name="tree_descendants_none">Couple only</string>

@@ -2178,8 +2178,8 @@
     <string name="ga_version_none">sin indicación</string>
     <string name="ga_structure_only551">solo 5.5.1</string>
     <string name="ga_structure_only7">solo 7</string>
-    <string name="desk_meta_menu">Buscar en la metabúsqueda de CompGen …</string>
-    <string name="desk_meta_title">Metabúsqueda de CompGen</string>
+    <string name="desk_meta_menu">Buscar en línea …</string>
+    <string name="desk_meta_title">Buscar en línea</string>
     <string name="desk_meta_text">Busca el apellido a la vez en GEDBAS, libros de direcciones, libros de familias locales en línea, listas de bajas y otras bases de datos de la asociación alemana de genealogía informática (CompGen). Los resultados se abren en el navegador. Solo se envían a meta.genealogy.net el apellido y, si se elige, el lugar – ni nombres de pila ni fechas.</string>
     <string name="desk_meta_surname">Apellido</string>
     <string name="desk_meta_place">Lugar</string>
@@ -2187,6 +2187,10 @@
     <string name="desk_meta_place_hint">Con un lugar, algunas bases de datos encuentran menos o nada y otras lo ignoran. Sin lugar suele dar más resultados.</string>
     <string name="desk_meta_search">Buscar en el navegador</string>
     <string name="desk_meta_no_name">No se conoce ningún apellido para esta persona.</string>
+    <string name="desk_meta_where">Dónde buscar</string>
+    <string name="desk_meta_other_text">Abre la búsqueda de %1$s en el navegador, rellenada con los datos de abajo. La sesión se inicia allí, en el navegador; en este programa no se introduce ninguna cuenta.</string>
+    <string name="desk_meta_sent">Se envía</string>
+    <string name="desk_meta_living">Esta búsqueda está bloqueada para personas vivas: nombres y años irían a un servicio externo.</string>
     <string name="tree_ancestors_head">Antepasados</string>
     <string name="tree_descendants_head">Descendientes</string>
     <string name="tree_descendants_none">Solo la pareja</string>

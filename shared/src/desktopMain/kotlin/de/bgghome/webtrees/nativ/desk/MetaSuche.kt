@@ -39,7 +39,49 @@ import java.net.URLEncoder
  * Gesendet wird nur auf Klick und nur, was der Dialog zeigt: der Familienname und auf Wunsch ein Ortsname - keine
  * Vornamen, keine Daten. Der Ort ist eine Einschraenkung, die manche Datenbanken streng nehmen und manche nicht kennen;
  * darum ist "ohne Ort" vorgewaehlt.
+ *
+ * Dazu die Suche bei FamilySearch und Geneanet: auch sie nehmen die Suche als Adresse entgegen, das Programm
+ * oeffnet nur die ausgefuellte Suchseite im Browser - ohne Schluessel und ohne Konto im Programm; angemeldet ist man dort.
+ * Diese Dienste brauchen Vornamen und Jahre, sonst sind die Treffer unbrauchbar. Der Dialog zeigt vorher, was hinausgeht,
+ * und fuer lebende Personen bleiben sie gesperrt. Die Adressen stehen alle hier an einer Stelle: Dienste aendern sie
+ * gelegentlich ohne Ankuendigung.
  */
+
+/** Wo gesucht wird. [nurName]: der Dienst bekommt nur den Familiennamen (und auf Wunsch den Ort). */
+enum class SuchDienst(val titel: String, val nurName: Boolean) {
+    CompGen("CompGen-Meta-Suche", true), FamilySearch("FamilySearch", false), Geneanet("Geneanet", false)
+}
+
+/** Was ein Dienst ausser CompGen bekommt: Vornamen, Familienname, Geburts- und Sterbejahr (0 = unbekannt). */
+class SuchAngaben(val vornamen: String, val familienname: String, val geburt: Int, val tod: Int) {
+    /** So zeigt es der Dialog: "Johannes Wielath · * 1749 · † 1802". */
+    val anzeige: String get() = listOfNotNull("$vornamen $familienname".trim(), geburt.takeIf { it > 0 }?.let { "* $it" }, tod.takeIf { it > 0 }?.let { "† $it" }).joinToString("  ·  ")
+}
+
+/** Vornamen fuer die Suche: ohne Rufnamen-Stern und ohne Zusaetze in Anfuehrungszeichen (Spitzname, eigene Merkzeichen). */
+internal fun suchVornamen(vornamen: String): String =
+    vornamen.replace(Regex("[\"„“”«»][^\"„“”«»]*[\"„“”«»]"), " ").replace("*", "").trim().split(Regex("\\s+")).filter(String::isNotEmpty).joinToString(" ")
+
+internal fun suchAngaben(d: IndividualDetail, familienname: String): SuchAngaben {
+    fun jahr(vararg tags: String) = tags.firstNotNullOfOrNull { t -> d.facts.firstOrNull { it.tag == t && (it.date?.year ?: 0) > 0 }?.date?.year } ?: 0
+    // Diese Dienste bekommen den Familiennamen ganz, mit Zusatz ("von Buelow", "de La Tour")
+    val ganz = (listOf(d.person.surname) + d.facts.filter { it.tag == "NAME" }.map { GedcomName.aus(it.gedcomValue ?: it.value).familienname })
+        .firstOrNull { metaNachname(it).equals(familienname, ignoreCase = true) }?.trim() ?: familienname
+    return SuchAngaben(suchVornamen(d.person.given), ganz, jahr("BIRT", "CHR", "BAPM"), jahr("DEAT", "BURI", "CREM"))
+}
+
+/** Die Adresse der ausgefuellten Suchseite von [dienst]; [sprache] waehlt bei Geneanet die Sprachfassung. */
+internal fun dienstSucheUrl(dienst: SuchDienst, a: SuchAngaben, sprache: String = java.util.Locale.getDefault().language): String {
+    fun k(s: String) = URLEncoder.encode(s.trim(), Charsets.UTF_8).replace("+", "%20")
+    return when (dienst) {
+        SuchDienst.CompGen -> metaSucheUrl(a.familienname)
+        SuchDienst.FamilySearch -> "https://www.familysearch.org/search/record/results?q.givenName=" + k(a.vornamen) + "&q.surname=" + k(a.familienname) +
+            (if (a.geburt > 0) "&q.birthLikeDate.from=${a.geburt}&q.birthLikeDate.to=${a.geburt}" else "") +
+            (if (a.tod > 0) "&q.deathLikeDate.from=${a.tod}&q.deathLikeDate.to=${a.tod}" else "")
+        SuchDienst.Geneanet -> "https://" + (when (sprache) { "fr" -> "www"; "de", "nl", "es" -> sprache; else -> "en" }) +
+            ".geneanet.org/fonds/individus/?size=10&nom=" + k(a.familienname) + "&prenom=" + k(a.vornamen)
+    }
+}
 
 private val ZUSATZ = setOf("von", "vom", "van", "de", "der", "den", "die", "zu", "zum", "zur", "ten", "ter", "te", "du", "des", "la", "le", "di", "da", "dos", "y")
 
@@ -102,12 +144,15 @@ object MetaSuche : MetaSucheWahl() {
 }
 
 @Composable
-fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche) {
+fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche, vorwahl: SuchDienst = SuchDienst.CompGen) {
     val d = wahl.person ?: return
     val namen = remember(d) { metaNamen(d) }
     val orte = remember(d) { metaOrte(d) }
     var name by remember(d) { mutableStateOf(namen.firstOrNull()) }
     var ort by remember(d) { mutableStateOf<String?>(null) }
+    var dienst by remember { mutableStateOf(vorwahl) }
+    val lebt = !d.person.isDead
+    val angaben = remember(d, name) { suchAngaben(d, name.orEmpty()) }
     val schliessen = { wahl.person = null }
     WtAlertDialog(
         onDismissRequest = schliessen,
@@ -118,17 +163,32 @@ fun MetaSucheDialog(wahl: MetaSucheWahl = MetaSuche) {
                     Text(stringResource(Res.string.desk_meta_no_name), style = MaterialTheme.typography.bodyMedium)
                     return@Column
                 }
-                Text(stringResource(Res.string.desk_meta_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.desk_meta_where), style = MaterialTheme.typography.labelLarge)
+                SuchDienst.entries.forEach { s -> Wahl(s.titel, dienst == s) { dienst = s } }
+                val grau = MaterialTheme.colorScheme.onSurfaceVariant
+                Text(if (dienst.nurName) stringResource(Res.string.desk_meta_text) else stringResource(Res.string.desk_meta_other_text, dienst.titel),
+                    style = MaterialTheme.typography.bodySmall, color = grau, modifier = Modifier.padding(top = 6.dp))
+                if (!dienst.nurName && lebt) {
+                    Text(stringResource(Res.string.desk_meta_living), style = MaterialTheme.typography.bodyMedium)
+                    return@Column
+                }
                 Text(stringResource(Res.string.desk_meta_surname), style = MaterialTheme.typography.labelLarge)
                 namen.forEach { n -> Wahl(n, name == n) { name = n } }
-                Text(stringResource(Res.string.desk_meta_place), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
-                Wahl(stringResource(Res.string.desk_meta_no_place), ort == null) { ort = null }
-                orte.forEach { (o, f) -> Wahl("$o  ·  ${f.label.ifBlank { f.tag }}", ort == o) { ort = o } }
-                if (ort != null) Text(stringResource(Res.string.desk_meta_place_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (dienst.nurName) {
+                    Text(stringResource(Res.string.desk_meta_place), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                    Wahl(stringResource(Res.string.desk_meta_no_place), ort == null) { ort = null }
+                    orte.forEach { (o, f) -> Wahl("$o  ·  ${f.label.ifBlank { f.tag }}", ort == o) { ort = o } }
+                    if (ort != null) Text(stringResource(Res.string.desk_meta_place_hint), style = MaterialTheme.typography.bodySmall, color = grau)
+                } else {
+                    Text(stringResource(Res.string.desk_meta_sent), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                    Text(if (dienst == SuchDienst.Geneanet) "${angaben.vornamen} ${angaben.familienname}".trim() else angaben.anzeige, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         },
         confirmButton = {
-            if (name != null) DialogKnopf(onClick = { openBrowser(metaSucheUrl(name!!, ort)); schliessen() }, text = stringResource(Res.string.desk_meta_search), haupt = true)
+            if (name != null && (dienst.nurName || !lebt)) DialogKnopf(onClick = {
+                openBrowser(if (dienst.nurName) metaSucheUrl(name!!, ort) else dienstSucheUrl(dienst, angaben)); schliessen()
+            }, text = stringResource(Res.string.desk_meta_search), haupt = true)
         },
         dismissButton = { DialogKnopf(onClick = schliessen, text = stringResource(Res.string.action_cancel)) },
     )

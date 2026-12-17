@@ -2159,8 +2159,8 @@
     <string name="ga_version_none">niet opgegeven</string>
     <string name="ga_structure_only551">alleen 5.5.1</string>
     <string name="ga_structure_only7">alleen 7</string>
-    <string name="desk_meta_menu">Zoeken in de CompGen-metazoekmachine …</string>
-    <string name="desk_meta_title">CompGen-metazoekmachine</string>
+    <string name="desk_meta_menu">Online zoeken …</string>
+    <string name="desk_meta_title">Online zoeken</string>
     <string name="desk_meta_text">Zoekt de achternaam tegelijk in GEDBAS, adresboeken, online dorpsfamilieboeken, verlieslijsten en andere databanken van de Duitse vereniging voor computergenealogie (CompGen). De resultaten openen in de browser. Alleen de achternaam en, indien gekozen, de plaats gaan naar meta.genealogy.net – geen voornamen, geen data.</string>
     <string name="desk_meta_surname">Achternaam</string>
     <string name="desk_meta_place">Plaats</string>
@@ -2168,6 +2168,10 @@
     <string name="desk_meta_place_hint">Met een plaats vinden sommige databanken minder of niets, andere negeren hem. Zonder plaats levert meestal meer op.</string>
     <string name="desk_meta_search">Zoeken in de browser</string>
     <string name="desk_meta_no_name">Voor deze persoon is geen achternaam bekend.</string>
+    <string name="desk_meta_where">Waar zoeken</string>
+    <string name="desk_meta_other_text">Opent de zoekfunctie van %1$s in de browser, ingevuld met de gegevens hieronder. U meldt zich daar aan, in de browser; in dit programma wordt geen account ingevoerd.</string>
+    <string name="desk_meta_sent">Verzonden wordt</string>
+    <string name="desk_meta_living">Voor levende personen is deze zoekopdracht geblokkeerd: voornamen en jaren zouden naar een externe dienst gaan.</string>
     <string name="tree_ancestors_head">Voorouders</string>
     <string name="tree_descendants_head">Nakomelingen</string>
     <string name="tree_descendants_none">Alleen het paar</string>

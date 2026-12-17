@@ -45,4 +45,24 @@ class MetaSucheTest {
         // Reihenfolge Geburt, Taufe, Heirat, Tod; Hausnummer uebersprungen; jeder Ort einmal
         assertEquals(listOf("Bienenbüttel", "Celle", "Uelzen"), metaOrte(d).map { it.first })
     }
+
+    /** FamilySearch, Geneanet: Vornamen ohne Merkzeichen, ganzer Familienname, Jahre; Adressen wie die Dienste sie nehmen. */
+    @Test
+    fun andereDienste() {
+        assertEquals("Johannes", suchVornamen("Johannes \"1749\""))
+        assertEquals("Maria Agatha", suchVornamen("Maria* Agatha „1764“"))
+        val d = IndividualDetail(Person("I1", "Jean de La Tour", given = "Jean* Baptiste \"1750\"", surname = "de La Tour", isDead = true), facts = listOf(
+            FactJson("b", "CHR", "Taufe", date = de.bgghome.webtrees.nativ.api.DateJson("3. Mai 1750", 1750, 0, "3 MAY 1750")),
+            FactJson("d", "DEAT", "Tod", date = de.bgghome.webtrees.nativ.api.DateJson("1802", 1802, 0, "1802")),
+        ))
+        val a = suchAngaben(d, metaNamen(d).first())
+        assertEquals("Jean Baptiste", a.vornamen); assertEquals("de La Tour", a.familienname); assertEquals(1750, a.geburt); assertEquals(1802, a.tod)
+        assertEquals("Jean Baptiste de La Tour  ·  * 1750  ·  † 1802", a.anzeige)
+        assertEquals("https://www.familysearch.org/search/record/results?q.givenName=Jean%20Baptiste&q.surname=de%20La%20Tour" +
+            "&q.birthLikeDate.from=1750&q.birthLikeDate.to=1750&q.deathLikeDate.from=1802&q.deathLikeDate.to=1802", dienstSucheUrl(SuchDienst.FamilySearch, a))
+        assertEquals("https://www.geneanet.org/fonds/individus/?size=10&nom=de%20La%20Tour&prenom=Jean%20Baptiste", dienstSucheUrl(SuchDienst.Geneanet, a, "fr"))
+        assertEquals("https://en.geneanet.org/fonds/individus/?size=10&nom=M%C3%BCller&prenom=", dienstSucheUrl(SuchDienst.Geneanet, SuchAngaben("", "Müller", 0, 0), "en"))
+        // Ohne Jahre bleiben die Jahresangaben weg
+        assertEquals("https://www.familysearch.org/search/record/results?q.givenName=Anna&q.surname=Muster", dienstSucheUrl(SuchDienst.FamilySearch, SuchAngaben("Anna", "Muster", 0, 0)))
+    }
 }
