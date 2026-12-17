@@ -1003,6 +1003,7 @@
     <string name="desk_legend_estimated">estimé (date manquante)</string>
     <string name="desk_timeline_events">1618|1648|Guerre de Trente Ans;1701|1714|Guerre de Succession d’Espagne;1756|1763|Guerre de Sept Ans;1789|1799|Révolution française;1803|1815|Guerres napoléoniennes;1816|1817|Année sans été;1848|1849|Révolution de 1848;1870|1871|Guerre franco-prussienne;1914|1918|Première Guerre mondiale;1918|1920|Grippe espagnole;1929|1935|Grande Dépression;1939|1945|Seconde Guerre mondiale;1946|1954|Guerre d’Indochine;1954|1962|Guerre d’Algérie</string>
     <string name="desk_chart_way">Lien de parenté</string>
+    <string name="desk_chart_way_menu">Parenté avec la personne au centre</string>
     <string name="desk_chart_way_hint">Quel lien de parenté unit deux personnes ? En haut l’ancêtre commun le plus proche (ou le couple), en dessous les deux lignées jusqu’aux personnes ; le lien de parenté est indiqué sous le titre. Générations = jusqu’où remonter la recherche.</string>
     <string name="desk_chart_way_second">Seconde personne</string>
     <string name="desk_chart_way_search">Saisissez un nom …</string>

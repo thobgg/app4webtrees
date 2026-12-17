@@ -806,6 +806,7 @@ private fun PersonBox(
             ContextMenuItem(Texte.t(Res.string.desk_copy_text)) { personentextKopieren(viewModel, person.xref) },
             if (GedcomAnsicht.erlaubt(viewModel)) ContextMenuItem(Texte.t(Res.string.desk_gedcom_show)) { GedcomAnsicht.xref = person.xref } else null,
             ContextMenuItem(Texte.t(Res.string.desk_meta_menu)) { MetaSuche.fuer(viewModel, person.xref) },
+            if (viewModel.uiState.value.root.let { it != null && it != person.xref }) ContextMenuItem(Texte.t(Res.string.desk_chart_way_menu)) { WegVorwahl.zeigen(person.xref) } else null,
             if (darfLoeschen) ContextMenuItem(anfuegen) { Anfuegewahl.person = person } else null,
             if (darfLoeschen) ContextMenuItem(loeschen) { Loeschwahl.person = person.xref to person.name } else null,
         )

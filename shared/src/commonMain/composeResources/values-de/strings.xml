@@ -1003,6 +1003,7 @@
     <string name="desk_legend_estimated">geschätzt (Datum fehlt)</string>
     <string name="desk_timeline_events">1618|1648|Dreißigjähriger Krieg;1683|1699|Türkenkriege;1756|1763|Siebenjähriger Krieg;1806|1815|Napoleonische Kriege;1816|1817|Jahr ohne Sommer, Hunger;1845|1855|Auswanderungswelle;1848|1849|Revolution;1866|1866|Deutscher Krieg;1870|1871|Deutsch-Französischer Krieg;1880|1893|Auswanderungswelle;1914|1918|Erster Weltkrieg;1918|1920|Spanische Grippe;1923|1923|Inflation;1939|1945|Zweiter Weltkrieg;1945|1950|Flucht und Vertreibung;1961|1989|Berliner Mauer</string>
     <string name="desk_chart_way">Verwandtschaftsweg</string>
+    <string name="desk_chart_way_menu">Verwandtschaft zum Probanden</string>
     <string name="desk_chart_way_hint">Wie sind zwei Personen verwandt? Oben der nächste gemeinsame Vorfahr (oder das Paar), darunter die beiden Linien bis zu den Personen; die Verwandtschaft steht unter dem Titel. Generationen = wie weit zurück gesucht wird.</string>
     <string name="desk_chart_way_second">Zweite Person</string>
     <string name="desk_chart_way_search">Name eingeben …</string>

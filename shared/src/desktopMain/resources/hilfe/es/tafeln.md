@@ -43,7 +43,7 @@ La ventana **Crear gráfico** se abre con **Crear › Gráfico de antepasados…
 - **Gráfico de reloj de arena:** los antepasados encima y los descendientes debajo de la persona central.
 - **Reloj de arena de pareja:** los antepasados de ambos miembros de la pareja y, debajo, sus descendientes comunes; con varios matrimonios se elige la pareja.
 - **Gráfico de parentesco:** los descendientes de todas las parejas de antepasados de una generación (padres, abuelos, bisabuelos …) uno junto a otro, es decir, todos los parientes consanguíneos; los repetidos reciben una referencia de cuadrícula.
-- **Camino de parentesco:** cómo están emparentadas dos personas. Busque la segunda persona en el campo de abajo. El antepasado común arriba, las dos líneas debajo y el parentesco en palabras (hasta cuatro caminos).
+- **Camino de parentesco:** cómo están emparentadas dos personas. Busque la segunda persona en el campo de abajo. Más rápido con clic derecho sobre una persona (lista, árbol, tabla de personas): **Parentesco con la persona central** abre este gráfico para ambas. El antepasado común arriba, las dos líneas debajo y el parentesco en palabras (hasta cuatro caminos).
 
 ## Ajustes
 

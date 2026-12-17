@@ -55,6 +55,13 @@ private fun wochentage(): List<String> = (1..7).map(::wochentagName)
 private fun kopieren(text: String) =
     runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null) }
 
+/**
+ * Ein Datum aus einem Feld des Datumsrechners: wie getippt im gewaehlten Kalender, sonst ein Datum des franzoesischen
+ * Revolutionskalenders ("2 thermidor an 3") - dann gilt sein gregorianischer Tag.
+ */
+internal fun rechnerDatum(text: String, julianisch: Boolean): Kalender.Datum? =
+    Kalender.lesen(text, julianisch) ?: Kalender.republikLesen(text)?.let { Kalender.ausJd(it.jd(), false) }
+
 /** Datum mit Wochentag und (bei julianisch) dem gregorianischen Gegenstueck. */
 private fun beschreibung(d: Kalender.Datum): String {
     val wt = wochentagName(Kalender.wochentag(d.jd()))
@@ -110,7 +117,7 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                 var b by remember { mutableStateOf("") }; var bJ by remember { mutableStateOf(false) }
                 DatumFeld(stringResource(Res.string.desk_date_first), a, aJ, { a = it }, { aJ = it })
                 DatumFeld(stringResource(Res.string.desk_date_second), b, bJ, { b = it }, { bJ = it })
-                val da = Kalender.lesen(a, aJ); val db = Kalender.lesen(b, bJ)
+                val da = rechnerDatum(a, aJ); val db = rechnerDatum(b, bJ)
                 if (a.isNotBlank() && b.isNotBlank()) {
                     if (da == null || db == null) Ergebnis(ungueltig, true)
                     else {
@@ -136,7 +143,7 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                 }
                 Text(stringResource(Res.string.desk_date_birth_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (tod.isNotBlank()) {
-                    val dt = Kalender.lesen(tod, todJ)
+                    val dt = rechnerDatum(tod, todJ)
                     if (dt == null) Ergebnis(ungueltig, true)
                     else if (jj.toIntOrNull() != null && listOf(mm, ww, tt).all { it.isBlank() }) {
                         // Nur Jahre ("25 Jahre alt"): der Tag ist offen, also das Jahr und die Spanne, in der die Geburt liegt
@@ -163,10 +170,12 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                 Text(stringResource(Res.string.desk_date_hint_french), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (e.isNotBlank()) {
                     // Auch ein Datum des Revolutionskalenders: dann gilt sein gregorianischer Tag
-                    val d = Kalender.lesen(e, eJ) ?: Kalender.republikLesen(e)?.let { Kalender.ausJd(it.jd(), false) }
+                    val d = rechnerDatum(e, eJ)
                     if (d == null) Ergebnis(ungueltig, true)
                     else {
                         val anders = Kalender.umrechnen(d)
+                        // Aus dem Revolutionskalender getippt: zuerst der gregorianische Tag, um den es geht
+                        if (Kalender.lesen(e, eJ) == null) Feld(stringResource(Res.string.desk_date_gregorian_cal).replaceFirstChar { it.uppercase() }, d.toString())
                         Feld(stringResource(Res.string.desk_date_weekday), wochentagName(Kalender.wochentag(d.jd())))
                         Feld(stringResource(Res.string.desk_date_other), "$anders " + stringResource(if (anders.julianisch) Res.string.desk_date_julian else Res.string.desk_date_gregorian_cal))
                         Kalender.republikanisch(d.jd())?.let { r ->
@@ -176,7 +185,9 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                             }
                         }
                         Feld(stringResource(Res.string.desk_date_jd), d.jd().toString())
-                        Feld(stringResource(Res.string.desk_date_church), Kirchenjahr.benennen(d, wochentage = wochentage()).joinToString("\n").ifBlank { "–" })
+                        // Die Namen der Sonntage sind die deutschen des Kirchenjahrs: nur im deutschen Programm
+                        if (Locale.getDefault().language == "de")
+                            Feld(stringResource(Res.string.desk_date_church), Kirchenjahr.benennen(d, wochentage = wochentage()).joinToString("\n").ifBlank { "–" })
                         TextButton(onClick = { kopieren(d.gedcom()) }) { Text(stringResource(Res.string.desk_date_copy)) }
                     }
                 }

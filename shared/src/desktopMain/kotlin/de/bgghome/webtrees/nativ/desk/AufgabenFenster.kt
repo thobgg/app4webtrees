@@ -69,6 +69,23 @@ import org.jetbrains.compose.resources.stringResource
  * loeschen). Haken "nur faellige" laesst Wiedervorlagen mit Datum in der Zukunft weg.
  */
 
+/**
+ * Auswahl ueber der Liste (Issue 105): Art, Status, Kategorie, Prioritaet, Bearbeiter - leer heisst "alle".
+ * Gefiltert wird, was geladen ist; zur Wahl steht je Feld nur, was in den Aufgaben des Baums vorkommt.
+ */
+data class AufgabenFilter(val art: String = "", val status: String = "", val kategorie: String = "", val prioritaet: String = "", val bearbeiter: String = "") {
+    val aktiv get() = this != AufgabenFilter()
+
+    fun passt(t: TaskJson): Boolean =
+        trifft(art, t.taskType) && trifft(status, t.status) && trifft(kategorie, t.category) && trifft(prioritaet, t.priority) && trifft(bearbeiter, t.user)
+
+    private fun trifft(wahl: String, wert: String?) = wahl.isEmpty() || wahl.equals(wert?.trim(), ignoreCase = true)
+}
+
+/** Die Werte eines Felds, die in den Aufgaben vorkommen - ohne leere, ohne Doppelte (Gross/klein gleich), sortiert. */
+internal fun aufgabenWerte(aufgaben: List<TaskJson>, feld: (TaskJson) -> String?): List<String> =
+    aufgaben.mapNotNull { feld(it)?.trim()?.takeIf(String::isNotEmpty) }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+
 /** Was der Dialog braucht: Datensatz, Anzeigename, vorhandene Aufgabe (null = neu), Vorgabetext. */
 class AufgabeZiel(val xref: String, val name: String, val vorhanden: TaskJson? = null, val vorgabe: String = "")
 
@@ -79,13 +96,15 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
     var nurOffene by remember { mutableStateOf(true) }
     var dialog by remember { mutableStateOf<AufgabeZiel?>(null) }
     var meldung by remember { mutableStateOf<String?>(null) }
+    var filter by remember(tree) { mutableStateOf(AufgabenFilter()) }
     val scope = rememberCoroutineScope()
     val farben = MaterialTheme.colorScheme
 
-    val liste by produceState<Result<List<TaskJson>>?>(null, tree, neu, nurOffene) {
+    val alle by produceState<Result<List<TaskJson>>?>(null, tree, neu, nurOffene) {
         value = null
         value = withContext(Dispatchers.IO) { runCatching { viewModel.client.tasks(tree, nurOffene).tasks } }
     }
+    val liste = alle?.map { l -> l.filter(filter::passt) }
 
     Window(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_tasks_window) + " – " + state.tree.title.orEmpty(),
@@ -108,13 +127,28 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                     Spacer(Modifier.weight(1f))
                     liste?.getOrNull()?.let { Text(pluralStringResource(Res.plurals.desk_tasks_count, it.size, it.size), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant) }
                 }
+                // Auswahl nach Art, Status, Kategorie, Prioritaet, Bearbeiter - je Feld nur, wenn es in den Aufgaben vorkommt
+                alle?.getOrNull()?.let { a ->
+                    val arten = aufgabenWerte(a) { it.taskType }; val stati = aufgabenWerte(a) { it.status }
+                    val kategorien = aufgabenWerte(a) { it.category }; val prios = aufgabenWerte(a) { it.priority }; val leute = aufgabenWerte(a) { it.user }
+                    val alleText = stringResource(Res.string.desk_search_all)
+                    if (filter.aktiv || listOf(arten, stati, kategorien, prios).any { it.isNotEmpty() } || leute.size > 1) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+                            if (arten.isNotEmpty() || filter.art.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_type), filter.art, listOf("") + arten, { aufgabenArt(it) ?: it.ifBlank { alleText } }) { filter = filter.copy(art = it) }
+                            if (stati.isNotEmpty() || filter.status.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_status), filter.status, listOf("") + stati, { aufgabenStatus(it) ?: it.ifBlank { alleText } }) { filter = filter.copy(status = it) }
+                            if (kategorien.isNotEmpty() || filter.kategorie.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_category), filter.kategorie, listOf("") + kategorien, { it.ifBlank { alleText } }) { filter = filter.copy(kategorie = it) }
+                            if (prios.isNotEmpty() || filter.prioritaet.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_priority), filter.prioritaet, listOf("") + prios, { it.ifBlank { alleText } }) { filter = filter.copy(prioritaet = it) }
+                            if (leute.size > 1 || filter.bearbeiter.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_user), filter.bearbeiter, listOf("") + leute, { it.ifBlank { alleText } }) { filter = filter.copy(bearbeiter = it) }
+                        }
+                    }
+                }
                 meldung?.let { Text(it, color = farben.error, style = MaterialTheme.typography.bodySmall) }
                 Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                     val l = liste
                     when {
                         l == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                         l.isFailure -> Text(meldung(l.exceptionOrNull()), Modifier.padding(12.dp), color = farben.error)
-                        l.getOrThrow().isEmpty() -> Text(stringResource(Res.string.desk_tasks_empty), Modifier.padding(16.dp), color = farben.onSurfaceVariant)
+                        l.getOrThrow().isEmpty() -> Text(stringResource(if (filter.aktiv) Res.string.desk_search_none_found else Res.string.desk_tasks_empty), Modifier.padding(16.dp), color = farben.onSurfaceVariant)
                         else -> {
                             val ls = rememberLazyListState()
                             LazyColumn(Modifier.fillMaxSize(), state = ls) {

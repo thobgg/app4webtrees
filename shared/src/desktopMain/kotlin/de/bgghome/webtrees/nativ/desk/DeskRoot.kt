@@ -155,6 +155,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
     val merklisteF = remember { FensterZustand<Boolean>(false) }; var merkliste by merklisteF
     // Tafelfenster: null = zu, sonst die Tafelart, mit der es oeffnet
     val tafelF = remember { FensterZustand<TafelArt?>(null) }; var tafel by tafelF
+    WegVorwahl.oeffnen = { tafel = TafelArt.Weg }
     val buchF = remember { FensterZustand<Boolean>(false) }; var buch by buchF
     val pruefungF = remember { FensterZustand<Boolean>(false) }; var pruefung by pruefungF
     var startperson by remember { mutableStateOf(false) }
@@ -1237,6 +1238,7 @@ private fun IndexRow(person: Person, nummer: Int, selected: Boolean, root: Boole
     val kopieren = stringResource(Res.string.desk_copy_text)
     val gedcomText = stringResource(Res.string.desk_gedcom_show)
     val meta = stringResource(Res.string.desk_meta_menu)
+    val weg = stringResource(Res.string.desk_chart_way_menu)
     ContextMenuArea(items = {
         if (person.isPrivate) emptyList() else listOf(
             ContextMenuItem(makeRoot) { viewModel.setRoot(person.xref) },
@@ -1246,6 +1248,7 @@ private fun IndexRow(person: Person, nummer: Int, selected: Boolean, root: Boole
             ContextMenuItem(kopieren) { personentextKopieren(viewModel, person.xref) },
             if (GedcomAnsicht.erlaubt(viewModel)) ContextMenuItem(gedcomText) { GedcomAnsicht.xref = person.xref } else null,
             ContextMenuItem(meta) { MetaSuche.fuer(viewModel, person.xref) },
+            if (viewModel.uiState.value.root.let { it != null && it != person.xref }) ContextMenuItem(weg) { WegVorwahl.zeigen(person.xref) } else null,
             if (viewModel.uiState.value.tree?.canEdit == true) ContextMenuItem(anfuegen) { Anfuegewahl.person = person } else null,
         ).filterNotNull()
     }) {

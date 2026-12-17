@@ -59,4 +59,27 @@ class DatumUndAlterTest {
             assertEquals(listOf("ehedispens", "Erbteilung"), n.liste())
         } finally { de.bgghome.webtrees.nativ.data.EreignisNamen.ablage = null }
     }
+
+    /** Zwei Arten mit gleichem Namen vom Server bekommen in der Auswahl ihr GEDCOM-Kuerzel dahinter. */
+    @Test
+    fun gleichnamigeArtenUnterscheidbar() {
+        val arten = listOf(de.bgghome.webtrees.nativ.api.TagInfo("MARR", "Mariage"), de.bgghome.webtrees.nativ.api.TagInfo("MARC", "Contrat de mariage"),
+            de.bgghome.webtrees.nativ.api.TagInfo("MARS", "Contrat de mariage"))
+        assertEquals(listOf("Mariage", "Contrat de mariage (MARC)", "Contrat de mariage (MARS)"), arten.map { de.bgghome.webtrees.nativ.ui.artName(it, arten) })
+    }
+
+    /** Aufgabenfenster: Auswahl nach Art, Status, Kategorie, Prioritaet, Bearbeiter; zur Wahl steht, was vorkommt. */
+    @Test
+    fun aufgabenFiltern() {
+        fun a(text: String, art: String? = null, status: String? = null, kat: String? = null, prio: String? = null, user: String = "") =
+            de.bgghome.webtrees.nativ.api.TaskJson(record = "I1", text = text, taskType = art, status = status, category = kat, priority = prio, user = user)
+        val l = listOf(a("Taufe suchen", "0", "open", "Kirchenbuch", "2", "anna"), a("Brief ans Archiv", "1", "open", "kirchenbuch ", "5", "bert"), a("ohne alles"))
+        assertEquals(listOf("0", "1"), aufgabenWerte(l) { it.taskType })
+        assertEquals(listOf("Kirchenbuch"), aufgabenWerte(l) { it.category })
+        assertEquals(false, AufgabenFilter().aktiv); assertEquals(3, l.count(AufgabenFilter()::passt))
+        assertEquals(listOf("Brief ans Archiv"), l.filter(AufgabenFilter(art = "1")::passt).map { it.text })
+        assertEquals(2, l.count(AufgabenFilter(kategorie = "Kirchenbuch", status = "open")::passt))
+        assertEquals(listOf("Taufe suchen"), l.filter(AufgabenFilter(prioritaet = "2", bearbeiter = "anna")::passt).map { it.text })
+        assertEquals(0, l.count(AufgabenFilter(art = "2")::passt))
+    }
 }

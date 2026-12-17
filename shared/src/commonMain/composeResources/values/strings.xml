@@ -1008,6 +1008,7 @@
     <string name="desk_legend_estimated">estimated (date missing)</string>
     <string name="desk_timeline_events">1618|1648|Thirty Years’ War;1683|1699|Great Turkish War;1756|1763|Seven Years’ War;1806|1815|Napoleonic Wars;1816|1817|Year without a summer;1845|1855|Emigration wave;1848|1849|Revolutions of 1848;1861|1865|American Civil War;1870|1871|Franco-Prussian War;1880|1893|Emigration wave;1914|1918|First World War;1918|1920|Spanish flu;1929|1933|Great Depression;1939|1945|Second World War;1945|1950|Flight and expulsion;1961|1989|Berlin Wall</string>
     <string name="desk_chart_way">Relationship path</string>
+    <string name="desk_chart_way_menu">Relationship to the focus person</string>
     <string name="desk_chart_way_hint">How are two people related? At the top the nearest common ancestor (or couple), below the two lines down to the people; the relationship is shown below the title. Generations = how far back to search.</string>
     <string name="desk_chart_way_second">Second person</string>
     <string name="desk_chart_way_search">Type a name …</string>

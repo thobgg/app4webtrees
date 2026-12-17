@@ -43,7 +43,7 @@ Ouvrez la fenêtre **Créer un tableau** par **Créer › Tableau d'ascendance �
 - **Sablier :** les ancêtres au-dessus, les descendants au-dessous de la personne centrale.
 - **Sablier d'un couple :** les ancêtres des deux conjoints, leurs descendants communs en dessous ; en cas de plusieurs mariages, vous choisissez le conjoint.
 - **Tableau de parenté :** les descendants de tous les couples d'ancêtres d'une génération (parents, grands-parents, arrière-grands-parents …) côte à côte, c'est-à-dire tous les parents par le sang ; les doublons reçoivent une référence de grille.
-- **Lien de parenté :** comment deux personnes sont apparentées. Cherchez la seconde personne dans le champ en dessous. L'ancêtre commun en haut, les deux lignées en dessous, le lien de parenté en toutes lettres (jusqu'à quatre chemins).
+- **Lien de parenté :** comment deux personnes sont apparentées. Cherchez la seconde personne dans le champ en dessous. Plus rapide par clic droit sur une personne (liste, arbre, table des personnes) : **Parenté avec la personne au centre** ouvre ce tableau pour les deux. L'ancêtre commun en haut, les deux lignées en dessous, le lien de parenté en toutes lettres (jusqu'à quatre chemins).
 
 ## Réglages
 

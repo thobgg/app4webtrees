@@ -995,6 +995,7 @@
     <string name="desk_legend_estimated">geschat (datum ontbreekt)</string>
     <string name="desk_timeline_events">1568|1648|Tachtigjarige Oorlog;1618|1648|Dertigjarige Oorlog;1672|1672|Rampjaar;1795|1813|Franse tijd;1816|1817|Jaar zonder zomer;1830|1839|Belgische Opstand;1845|1847|Aardappelziekte, hongerjaren;1866|1867|Cholera-epidemie;1870|1871|Frans-Duitse Oorlog;1880|1893|Emigratiegolf;1914|1918|Eerste Wereldoorlog;1918|1920|Spaanse griep;1929|1935|Crisisjaren;1940|1945|Tweede Wereldoorlog;1944|1945|Hongerwinter;1953|1953|Watersnoodramp</string>
     <string name="desk_chart_way">Verwantschapspad</string>
+    <string name="desk_chart_way_menu">Verwantschap met de proband</string>
     <string name="desk_chart_way_hint">Hoe zijn twee personen verwant? Bovenaan de dichtstbijzijnde gemeenschappelijke voorouder (of het paar), daaronder de twee lijnen naar de personen; de verwantschap staat onder de titel. Generaties = hoe ver terug wordt gezocht.</string>
     <string name="desk_chart_way_second">Tweede persoon</string>
     <string name="desk_chart_way_search">Typ een naam …</string>

@@ -281,6 +281,18 @@ private object TafelWahl {
     }
 }
 
+/**
+ * "Verwandtschaft zum Probanden" aus dem Rechtsklick auf eine Person: merkt die Person vor und oeffnet die Tafel
+ * Verwandtschaftsweg (oder holt das offene Tafelfenster nach vorn) - der Proband oben, die gewaehlte Person als zweite.
+ */
+object WegVorwahl {
+    var person: Person? by mutableStateOf(null)
+    /** Setzt das Hauptfenster: Tafelfenster mit dem Verwandtschaftsweg oeffnen. */
+    var oeffnen: (() -> Unit)? = null
+
+    fun zeigen(xref: String) { person = Person(xref = xref); oeffnen?.invoke() }
+}
+
 @Composable
 fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onClose: () -> Unit) {
     val appName = LocalAppName.current
@@ -323,6 +335,9 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
     val nachLaden = if (art == TafelArt.Verwandt) o.nachfahren else 0
     // Verwandtschaftsweg: die zweite Person, vorbelegt mit der Bezugsperson des Benutzers
     var zweiter by remember(root) { mutableStateOf<Person?>(state.home?.takeIf { it != root }?.let { Person(xref = it) }) }
+    LaunchedEffect(WegVorwahl.person, root) {
+        WegVorwahl.person?.let { p -> if (p.xref != root) { zweiter = p; art = TafelArt.Weg }; WegVorwahl.person = null }
+    }
     val zweiterLaden = if (art == TafelArt.Weg) zweiter?.xref else null
     val daten by produceState<Result<TafelDaten>?>(null, tree?.name, root, art, ladeTiefe, geschwisterLaden, paarLaden, nachLaden, zweiterLaden) {
         value = null

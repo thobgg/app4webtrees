@@ -584,6 +584,7 @@ private fun Anklickbar(person: Person, a: KartenAktionen, inhalt: @Composable (M
             add(ContextMenuItem(Texte.t(Res.string.desk_copy_text)) { personentextKopieren(a.viewModel, person.xref) })
             if (GedcomAnsicht.erlaubt(a.viewModel)) add(ContextMenuItem(Texte.t(Res.string.desk_gedcom_show)) { GedcomAnsicht.xref = person.xref })
             add(ContextMenuItem(Texte.t(Res.string.desk_meta_menu)) { MetaSuche.fuer(a.viewModel, person.xref) })
+            if (a.viewModel.uiState.value.root.let { it != null && it != person.xref }) add(ContextMenuItem(Texte.t(Res.string.desk_chart_way_menu)) { WegVorwahl.zeigen(person.xref) })
             if (a.canEdit) add(ContextMenuItem(Texte.t(Res.string.action_delete_person)) { Loeschwahl.person = person.xref to person.name })
         }
     }) {

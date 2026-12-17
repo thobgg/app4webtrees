@@ -43,7 +43,7 @@ Das Fenster **Tafel erstellen** öffnest du über **Erstellen › Ahnentafel …
 - **Sanduhr:** Vorfahren über, Nachfahren unter dem Probanden.
 - **Sanduhr eines Paares:** die Vorfahren beider Partner, darunter die gemeinsamen Nachfahren; bei mehreren Ehen wählst du den Partner.
 - **Verwandtschaftstafel:** die Nachfahren aller Stammpaare einer Ahnengeneration (Eltern, Großeltern, Urgroßeltern …) nebeneinander, also alle Blutsverwandten; wer doppelt vorkommt, bekommt einen Gitterverweis.
-- **Verwandtschaftsweg:** wie zwei Personen verwandt sind. Die zweite Person suchst du im Feld darunter. Oben der gemeinsame Vorfahr, darunter beide Linien, die Verwandtschaft in Worten (bis zu vier Wege).
+- **Verwandtschaftsweg:** wie zwei Personen verwandt sind. Die zweite Person suchst du im Feld darunter. Schneller geht es per Rechtsklick auf eine Person (Liste, Baum, Personentabelle): **Verwandtschaft zum Probanden** öffnet diese Tafel für die beiden. Oben der gemeinsame Vorfahr, darunter beide Linien, die Verwandtschaft in Worten (bis zu vier Wege).
 
 ## Einstellungen
 

@@ -102,4 +102,18 @@ class KalenderTest {
         // ueber ein Jahresende und einen Schalttag hinweg
         assertEquals(Datum(1799, 3, 1) to Datum(1800, 2, 28), Kalender.geburtSpanne(Datum(1804, 2, 29), 4))
     }
+
+    /** Der Datumsrechner nimmt in jedem Datumsfeld auch den Revolutionskalender; es gilt der gregorianische Tag. */
+    @Test
+    fun rechnerNimmtRevolutionskalender() {
+        val d = de.bgghome.webtrees.nativ.desk.rechnerDatum("2 thermidor an 3", false)!!
+        assertEquals("20.07.1795", d.toString()); assertEquals(false, d.julianisch)
+        assertEquals("09.07.1795", Kalender.umrechnen(d).toString())
+        // Geburt aus Sterbedatum im Revolutionskalender und Alter 25 Jahre
+        val tod = de.bgghome.webtrees.nativ.desk.rechnerDatum("2 thermidor an 4", false)!!
+        assertEquals("20.07.1796", tod.toString())
+        assertEquals(1771, Kalender.geburtSpanne(tod, 25).second.jahr)
+        assertEquals("12.03.1850", de.bgghome.webtrees.nativ.desk.rechnerDatum("12.3.1850", false).toString())
+        assertEquals(null, de.bgghome.webtrees.nativ.desk.rechnerDatum("irgendwas", false))
+    }
 }

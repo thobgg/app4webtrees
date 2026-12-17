@@ -85,6 +85,13 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, onDismiss: 
 /** Ereignisse ohne feste Bedeutung: ihr Name ist frei und steht als Art (2 TYPE). */
 private val FREIE_EREIGNISSE = setOf("EVEN", "FACT")
 
+/**
+ * Der Name einer Ereignisart in der Auswahl. Nennt der Server zwei Arten gleich (franzoesisch heissen Ehevertrag MARC und
+ * Guetervereinbarung MARS beide "Contrat de mariage"), steht das GEDCOM-Kuerzel dahinter - sonst weiss niemand, welche gemeint ist.
+ */
+internal fun artName(art: TagInfo, alle: List<TagInfo>): String =
+    if (alle.count { it.label.equals(art.label, ignoreCase = true) } > 1) "${art.label} (${art.tag})" else art.label
+
 private val MIT_ALTER = setOf(
     "DEAT", "BURI", "CREM", "CHR", "BAPM", "CONF", "FCOM", "ADOP", "EMIG", "IMMI", "NATU", "GRAD", "RETI", "CENS", "EVEN",
     "ORDN", "BARM", "BASM", "BLES", "CHRA", "WILL", "PROB",
@@ -178,7 +185,15 @@ fun FactDialog(
                         DropdownMenu(expanded = tagMenu, onDismissRequest = { tagMenu = false }) {
                             val (haeufig, selten) = tags.partition { it.common }
                             haeufig.forEach { option ->
-                                DropdownMenuItem(text = { Text(option.label) }, onClick = { tag = option; tagMenu = false })
+                                DropdownMenuItem(text = { Text(artName(option, tags)) }, onClick = { tag = option; tagMenu = false })
+                            }
+                            // Eigene, schon einmal benannte Ereignisse (Ehedispens ...) stehen als Art in der Liste - ein Klick
+                            // waehlt "Ereignis" und traegt die Bezeichnung ein (Issue 100)
+                            val allgemein = tags.firstOrNull { it.tag == "EVEN" }
+                            if (typErlaubt && allgemein != null) {
+                                val eigene = remember { de.bgghome.webtrees.nativ.data.EreignisNamen.liste() }
+                                if (eigene.isNotEmpty()) HorizontalDivider()
+                                eigene.forEach { n -> DropdownMenuItem(text = { Text(n) }, onClick = { tag = allgemein; bezeichnung = n; tagMenu = false }) }
                             }
                             if (selten.isNotEmpty() && !weitereOffen) {
                                 HorizontalDivider()
@@ -186,7 +201,7 @@ fun FactDialog(
                             } else if (selten.isNotEmpty()) {
                                 HorizontalDivider()
                                 selten.forEach { option ->
-                                    DropdownMenuItem(text = { Text(option.label) }, onClick = { tag = option; tagMenu = false })
+                                    DropdownMenuItem(text = { Text(artName(option, tags)) }, onClick = { tag = option; tagMenu = false })
                                 }
                             }
                         }
