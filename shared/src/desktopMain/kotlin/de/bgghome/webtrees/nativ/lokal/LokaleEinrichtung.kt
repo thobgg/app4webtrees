@@ -163,9 +163,10 @@ class LokaleEinrichtung(
 
     /**
      * Der ganze Baum als JSON-Seiten der Route Export, ohne den eingebauten Server (Issue 78: unter Windows brach dessen
-     * Antwort mit "Connection reset" ab). Das Skript ruft die Funktion von api4webtrees direkt auf. Blockiert.
+     * Antwort mit "Connection reset" ab). Das Skript ruft die Funktion von api4webtrees direkt auf; die Seiten gehen
+     * danach einzeln an [seite], nie als Ganzes in den Speicher. Blockiert.
      */
-    fun baumLesen(benutzer: String, baum: String, adresse: String, sprache: String, fortschritt: (Int, Int) -> Unit = { _, _ -> }): List<String> {
+    fun baumLesen(benutzer: String, baum: String, adresse: String, sprache: String, fortschritt: (Int, Int) -> Unit = { _, _ -> }, seite: (String) -> Unit) {
         val quelle = checkNotNull(LokaleEinrichtung::class.java.classLoader?.getResourceAsStream("lokal/baum-lesen.php")) {
             "baum-lesen.php fehlt im Paket"
         }.use { it.readBytes() }
@@ -177,7 +178,7 @@ class LokaleEinrichtung(
                     fortschritt(t.getOrNull(1)?.toIntOrNull() ?: 0, t.getOrNull(2)?.toIntOrNull() ?: 0)
                 }
             }
-            return ziel.readLines(Charsets.UTF_8).filter { it.isNotBlank() }
+            ziel.useLines(Charsets.UTF_8) { zeilen -> zeilen.filter { it.isNotBlank() }.forEach(seite) }
         } finally {
             ziel.delete()
         }

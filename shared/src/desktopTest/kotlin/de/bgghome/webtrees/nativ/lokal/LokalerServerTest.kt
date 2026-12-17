@@ -199,7 +199,8 @@ class LokaleEinrichtungTest {
                 for ((sprache, maennlich) in listOf("de" to "männlich", "en-US" to "Male", "fr" to "Masculin")) {
                     java.util.Locale.setDefault(java.util.Locale.forLanguageTag(sprache))
                     val stufen = mutableListOf<Pair<Int, Int>>()
-                    val seiten = e.baumLesen(zugang.benutzer, zugang.baum, server.adresse, client.sprache()) { a, b -> stufen += a to b }
+                    val seiten = mutableListOf<String>()
+                    e.baumLesen(zugang.benutzer, zugang.baum, server.adresse, client.sprache(), { a, b -> stufen += a to b }) { seiten += it }
                     assertTrue(seiten.size >= 2, "Seiten: ${seiten.size}")
                     assertTrue(stufen.last().first == stufen.last().second && stufen.last().second > 400, stufen.toString())
                     val direkt = seiten.map { client.exportSeite(it) }
@@ -224,8 +225,10 @@ class LokaleEinrichtungTest {
             de.bgghome.webtrees.nativ.api.WtClient.lokal = object : de.bgghome.webtrees.nativ.api.WtClient.LokalerDienst {
                 override fun betrifft(host: String, port: Int) = adresse == "http://$host:$port/"
                 override fun neustarten(): Int? = null
-                override fun ganzerBaum(tree: String, sprache: String, fortschritt: (Int, Int) -> Unit) =
-                    e.baumLesen(zugang.benutzer, tree, adresse, sprache, fortschritt)
+                override fun ganzerBaum(tree: String, sprache: String, fortschritt: (Int, Int) -> Unit, seite: (String) -> Unit): Boolean {
+                    e.baumLesen(zugang.benutzer, tree, adresse, sprache, fortschritt, seite)
+                    return true
+                }
             }
             server.beenden()
             val baum = kotlinx.coroutines.runBlocking { client.exportTree(zugang.baum) }

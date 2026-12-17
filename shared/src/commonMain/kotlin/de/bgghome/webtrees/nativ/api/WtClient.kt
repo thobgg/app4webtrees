@@ -1100,14 +1100,16 @@ class WtClient(
         fun protokoll(text: String) {}
         /**
          * Der ganze Baum als JSON-Seiten der Route Export, ohne den Server gelesen (Issue 78: unter Windows brach der
-         * seitenweise Abruf ueber den eingebauten PHP-Server ab). null: nicht moeglich, dann wie sonst ueber HTTP.
+         * seitenweise Abruf ueber den eingebauten PHP-Server ab). Jede Seite geht einzeln an [seite] - der ganze Text
+         * eines grossen Baums (ueber 100.000 Personen: mehrere hundert MB) steht nie auf einmal im Speicher.
+         * false: nicht moeglich, dann wie sonst ueber HTTP.
          */
-        fun ganzerBaum(tree: String, sprache: String, fortschritt: (geladen: Int, alle: Int) -> Unit): List<String>? = null
+        fun ganzerBaum(tree: String, sprache: String, fortschritt: (geladen: Int, alle: Int) -> Unit, seite: (String) -> Unit): Boolean = false
     }
 
     /** Laeuft dieser Client gegen den Stammbaum auf diesem PC, liest [LokalerDienst.ganzerBaum] den Baum direkt. */
-    internal fun ganzerBaumLokal(tree: String, fortschritt: (geladen: Int, alle: Int) -> Unit): List<String>? =
-        if (istLokal()) lokal?.ganzerBaum(tree, apiLanguage(), fortschritt) else null
+    internal fun ganzerBaumLokal(tree: String, fortschritt: (geladen: Int, alle: Int) -> Unit, seite: (String) -> Unit): Boolean =
+        istLokal() && lokal?.ganzerBaum(tree, apiLanguage(), fortschritt, seite) == true
 
     companion object {
         /** Stammbaum auf diesem PC: setzt der Desktop beim Start (LokalBetrieb), sonst null. */

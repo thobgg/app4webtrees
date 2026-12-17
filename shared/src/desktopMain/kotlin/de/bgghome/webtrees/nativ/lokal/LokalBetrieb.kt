@@ -150,10 +150,11 @@ object LokalBetrieb : WtClient.LokalerDienst {
     }
 
     /** Den ganzen Baum fuer Pruefung, Listen und Statistik ohne den Server lesen (siehe LokaleEinrichtung.baumLesen). */
-    override fun ganzerBaum(tree: String, sprache: String, fortschritt: (Int, Int) -> Unit): List<String>? {
-        val s = server ?: return null
-        if (!verfuegbar) return null
-        return einrichtung().baumLesen(LokalerZugang.laden()?.benutzer.orEmpty(), tree, s.adresse, sprache, fortschritt)
+    override fun ganzerBaum(tree: String, sprache: String, fortschritt: (Int, Int) -> Unit, seite: (String) -> Unit): Boolean {
+        val s = server ?: return false
+        if (!verfuegbar) return false
+        einrichtung().baumLesen(LokalerZugang.laden()?.benutzer.orEmpty(), tree, s.adresse, sprache, fortschritt, seite)
+        return true
     }
 
     /** Datei › Bilder suchen: fehlende Bilddateien des Baums aus [ordner] uebernehmen (siehe LokaleEinrichtung.bilderSuchen). */

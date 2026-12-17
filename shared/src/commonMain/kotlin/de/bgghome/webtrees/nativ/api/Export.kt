@@ -4,6 +4,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -130,20 +132,19 @@ suspend fun WtClient.exportTree(tree: String, fortschritt: (Int, Int) -> Unit = 
     // Stammbaum auf diesem PC: alle Seiten in einem Zug ohne den Server (Issue 78), dieselben Seiten wie unten.
     // Scheitert das Skript, bleibt der Weg ueber HTTP (Grund ins Protokoll).
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        runCatching { ganzerBaumLokal(tree, fortschritt) }
-            .onFailure { WtClient.lokal?.protokoll("Baum ohne Server gescheitert, weiter ueber HTTP: ${it.message}") }.getOrNull()
-    }?.let { seiten ->
         val individuals = LinkedHashMap<String, ExportIndividual>()
         val families = LinkedHashMap<String, ExportFamily>()
         var stand = 0L
-        seiten.forEach { text ->
-            val p = exportSeite(text)
-            stand = p.lastChange
-            p.individuals.forEach { individuals[it.person.xref] = it }
-            p.families.forEach { families[it.xref] = it }
-        }
-        return TreeExport(stand, individuals, families)
-    }
+        runCatching {
+            ganzerBaumLokal(tree, fortschritt) { text ->
+                val p = exportSeite(text)
+                stand = p.lastChange
+                p.individuals.forEach { individuals[it.person.xref] = it }
+                p.families.forEach { families[it.xref] = it }
+            }
+        }.onFailure { WtClient.lokal?.protokoll("Baum ohne Server gescheitert, weiter ueber HTTP: $it") }
+            .getOrDefault(false).let { if (it) TreeExport(stand, individuals, families) else null }
+    }?.let { return it }
     repeat(3) {
         val individuals = LinkedHashMap<String, ExportIndividual>()
         val families = LinkedHashMap<String, ExportFamily>()
@@ -171,6 +172,7 @@ private const val EXPORT_PAGE_SIZE = 250
  * Zwischenspeicher fuer exportierte Baeume, eine Datei je Server, Baum und Benutzer (was jemand sehen darf, haengt
  * an Benutzer und Rolle). Aktuell ist ein Eintrag, solange lastChange gleich geblieben ist.
  */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 class ExportCache(private val ordner: File) {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     private var zuletzt: Pair<String, TreeExport>? = null
@@ -185,7 +187,7 @@ class ExportCache(private val ordner: File) {
     fun laden(schluessel: String, lastChange: Long): TreeExport? {
         zuletzt?.let { (k, t) -> if (k == schluessel && t.lastChange == lastChange) return t }
         val datei = File(ordner, "$schluessel.json")
-        val t = runCatching { json.decodeFromString(TreeExport.serializer(), datei.readText()) }.getOrNull() ?: return null
+        val t = runCatching { lesen(datei) }.getOrNull() ?: return null
         if (t.lastChange != lastChange) return null
         zuletzt = schluessel to t
         return t
@@ -196,8 +198,11 @@ class ExportCache(private val ordner: File) {
     fun letzter(schluessel: String): TreeExport? {
         zuletzt?.let { (k, t) -> if (k == schluessel) return t }
         val datei = File(ordner, "$schluessel.json")
-        return runCatching { json.decodeFromString(TreeExport.serializer(), datei.readText()) }.getOrNull()
+        return runCatching { lesen(datei) }.getOrNull()
     }
+
+    /** Aus der Datei und in die Datei als Strom: der Text eines grossen Baums (mehrere hundert MB) stuende sonst ganz im Speicher. */
+    private fun lesen(datei: File): TreeExport = datei.inputStream().buffered().use { json.decodeFromStream(TreeExport.serializer(), it) }
 
     @Synchronized
     fun sichern(schluessel: String, t: TreeExport) {
@@ -205,7 +210,7 @@ class ExportCache(private val ordner: File) {
         runCatching {
             ordner.mkdirs()
             val tmp = File(ordner, "$schluessel.tmp")
-            tmp.writeText(json.encodeToString(TreeExport.serializer(), t))
+            tmp.outputStream().buffered().use { json.encodeToStream(TreeExport.serializer(), t, it) }
             tmp.renameTo(File(ordner, "$schluessel.json")) || run { File(ordner, "$schluessel.json").delete(); tmp.renameTo(File(ordner, "$schluessel.json")) }
         }
     }

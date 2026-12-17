@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use Aura\Router\RouterContainer;
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Factories\CacheFactory;
 use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Site;
@@ -124,6 +125,13 @@ try {
         $alle = (int) ($json['total']['individuals'] ?? 0) + (int) ($json['total']['families'] ?? 0);
         echo 'FORTSCHRITT ', min($alle, $seite * 250), ' ', $alle, PHP_EOL;
         $seite = isset($json['nextPage']) ? (int) $json['nextPage'] : null;
+        // webtrees merkt sich jeden gelesenen Datensatz fuer die Dauer einer Anfrage. Hier laufen alle Seiten in einem
+        // Zug: ohne frischen Merker wuchs der Speicher mit dem Baum, ab rund 100.000 Personen ueber die Grenze. Alle
+        // 20 Seiten reicht - Verwandte der naechsten Seiten sind dann meist noch gemerkt.
+        unset($antwort, $text, $json, $anfrage);
+        if ($seiten % 20 === 0) {
+            Registry::cache(new CacheFactory());
+        }
     }
 } catch (Throwable $e) {
     abbruch($e->getMessage());
