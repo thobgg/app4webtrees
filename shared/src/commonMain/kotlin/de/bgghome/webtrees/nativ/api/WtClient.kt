@@ -1048,7 +1048,25 @@ class WtClient(
     }
 
     private suspend fun execute(request: Request, client: OkHttpClient = http): Pair<Int, String> = withContext(Dispatchers.IO) {
+        // 429 "Too Many Requests" (Issue 91): ein vorgeschalteter Cache oder Anbieter begrenzt die Anfragen je Zeit und
+        // hat diese abgewiesen, bevor webtrees sie sah. Lesende Anfragen warten und kommen noch einmal (RFC 6585,
+        // Abschnitt 4: Retry-After, sonst 1, 2, 4 Sekunden); Aenderungen wiederholt das Programm nie von selbst.
+        var versuch = 0
+        var ergebnis: Pair<Int, String>? = null
+        while (ergebnis == null) {
+            var warten = 0L
+            ergebnis = einmal(request, client) { retryAfter ->
+                (request.method == "GET" && versuch < ZU_VIELE_WIEDERHOLUNGEN).also { if (it) warten = wartezeitBei429(retryAfter, versuch) }
+            }
+            if (ergebnis == null) { versuch++; kotlinx.coroutines.delay(warten) }
+        }
+        ergebnis
+    }
+
+    /** Eine Anfrage; null, wenn der Server mit 429 antwortet und [nochmal] (bekommt Retry-After) eine Wiederholung will. */
+    private fun einmal(request: Request, client: OkHttpClient, nochmal: (String?) -> Boolean): Pair<Int, String>? =
         client.newCall(request).execute().use { response ->
+            if (response.code == 429 && nochmal(response.header("Retry-After"))) return null
             val type = response.header("Content-Type").orEmpty()
             val text = response.body?.string().orEmpty()
 
@@ -1071,7 +1089,6 @@ class WtClient(
 
             response.code to text
         }
-    }
 
     private fun <T> decode(response: Pair<Int, String>, deserializer: DeserializationStrategy<T>): T {
         val element = json.parseToJsonElement(response.second)
@@ -1112,6 +1129,13 @@ class WtClient(
         istLokal() && lokal?.ganzerBaum(tree, apiLanguage(), fortschritt, seite) == true
 
     companion object {
+        /** So oft wartet eine lesende Anfrage nach 429 und kommt noch einmal. */
+        internal const val ZU_VIELE_WIEDERHOLUNGEN = 3
+
+        /** Wartezeit in ms nach 429: Retry-After in Sekunden (hoechstens 20), sonst 1, 2, 4 Sekunden. */
+        internal fun wartezeitBei429(retryAfter: String?, versuch: Int): Long =
+            retryAfter?.trim()?.toLongOrNull()?.coerceIn(1, 20)?.times(1000) ?: (1000L shl versuch.coerceIn(0, 4))
+
         /** Stammbaum auf diesem PC: setzt der Desktop beim Start (LokalBetrieb), sonst null. */
         @Volatile var lokal: LokalerDienst? = null
         private const val DEVICE_TOKEN = "deviceToken"

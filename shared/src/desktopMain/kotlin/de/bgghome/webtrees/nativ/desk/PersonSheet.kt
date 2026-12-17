@@ -755,6 +755,14 @@ internal fun alterBeiEreignis(geburtJd: Int, fact: FactJson, todJd: Int = 0): In
     return ((jd - geburtJd) / 365.2425).toInt().takeIf { it >= 0 }
 }
 
+/**
+ * Was in der Spalte Alter steht: das errechnete Alter, sonst das am Ereignis eingetragene (2 AGE, Issue 104: Tod mit
+ * Altersangabe bei einer Person ohne Geburtsdatum) - "62y" als 62, alles andere, wie es gespeichert ist.
+ */
+internal fun alterAnzeige(geburtJd: Int, fact: FactJson, todJd: Int = 0): String =
+    alterBeiEreignis(geburtJd, fact, todJd)?.toString()
+        ?: fact.age?.trim()?.let { a -> Regex("(\\d+)y").matchEntire(a)?.groupValues?.get(1) ?: a }.orEmpty()
+
 /** Wonach die Ereignistabelle sortiert ist; null = Reihenfolge des Servers. */
 private enum class EreignisSortierung { Art, Datum, Ort, Alter }
 
@@ -781,7 +789,7 @@ private fun EreignisTabelle(
             EreignisSortierung.Art -> r.label.lowercase()
             EreignisSortierung.Datum -> r.fact.date?.jd?.takeIf { it > 0 }
             EreignisSortierung.Ort -> r.fact.place?.name?.takeIf { it.isNotBlank() }?.lowercase()
-            EreignisSortierung.Alter -> alterBeiEreignis(geburtJd, r.fact, todJd)
+            EreignisSortierung.Alter -> alterBeiEreignis(geburtJd, r.fact, todJd) ?: r.fact.age?.trim()?.let { Regex("(\\d+)y.*").matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() }
         }
         val (mit, ohne) = alleZeilen.partition { schluesselVon(it) != null }
         @Suppress("UNCHECKED_CAST")
@@ -835,7 +843,7 @@ private fun EreignisTabelle(
                     Zelle(row.label, 0.26f)
                     Zelle(f.date?.text.orEmpty(), 0.2f)
                     Zelle(where, 0.44f, zeilen = 2)
-                    Zelle(alterBeiEreignis(geburtJd, f, todJd)?.toString().orEmpty(), 0.06f, zweit = true)
+                    Zelle(alterAnzeige(geburtJd, f, todJd), 0.06f, zweit = true)
                     MerkerWert(f.notizenOhnePaten().isNotEmpty())
                     MerkerWert(f.sources.isNotEmpty())
                 }

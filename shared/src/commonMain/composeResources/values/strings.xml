@@ -136,6 +136,8 @@
     <string name="fact_text">Text</string>
     <string name="fact_value_hint">Value (e.g. occupation) – leave empty for birth, death …</string>
     <string name="fact_value_short">Detail</string>
+    <string name="fact_event_name">Name</string>
+    <string name="fact_event_name_hint">e.g. Marriage dispensation – the row in the list then bears this name</string>
     <string name="fact_date">Date</string>
     <string name="fact_place">Place</string>
     <string name="fact_place_hint">Town, county, country</string>

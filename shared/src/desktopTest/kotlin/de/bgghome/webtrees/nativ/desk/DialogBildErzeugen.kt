@@ -137,12 +137,24 @@ class DialogBildErzeugen {
         val arten = listOf("ADOPTED" to "Adoptivname", "AKA" to "auch bekannt als", "BIRTH" to "Geburtsname", "CHANGE" to "Namensänderung", "ESTATE" to "Hofname",
             "IMMIGRANT" to "Einwanderername", "MAIDEN" to "Mädchenname", "MARRIED" to "Ehename", "RELIGIOUS" to "Ordensname").map { de.bgghome.webtrees.nativ.api.Wahlwert(it.first, it.second) }
         val tod = de.bgghome.webtrees.nativ.api.FactJson(id = "x", tag = "DEAT", label = "Tod", cause = "Lungenentzündung", age = "72y 3m")
+        // Frei benanntes Ereignis mit zwei schon einmal eingegebenen Namen
+        val dispens = de.bgghome.webtrees.nativ.api.FactJson(id = "y", tag = "EVEN", label = "Ehedispens", type = "Ehedispens")
+        val gemerkt = mutableMapOf("ereignis_namen" to "Ehedispens\nErbteilung\nHofübergabe")
+        de.bgghome.webtrees.nativ.data.EreignisNamen.ablage = object : de.bgghome.webtrees.nativ.data.Ablage {
+            override fun getString(key: String, default: String?) = gemerkt[key] ?: default
+            override fun putString(key: String, value: String?) { if (value == null) gemerkt.remove(key) else gemerkt[key] = value }
+            override fun getBoolean(key: String, default: Boolean) = default
+            override fun putBoolean(key: String, value: Boolean) {}
+            override fun alle() = gemerkt.toMap()
+            override fun leeren() = gemerkt.clear()
+        }
         val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
         for (b in bausaetze) {
             if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
             for ((name, inhalt) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
                 "name" to { FactDialog(null, emptyList(), null, onDismiss = {}, onSave = {}, neuerName = true, namensarten = arten, onSaveAlsHauptname = {}) },
                 "tod" to { FactDialog(tod, emptyList(), null, onDismiss = {}, onSave = {}, ursacheAlter = true) },
+                "ereignis" to { FactDialog(dispens, emptyList(), null, onDismiss = {}, onSave = {}, typErlaubt = true) },
             )) {
                 ImageComposeScene(width = 760, height = 760, density = Density(1f)) {
                     DeskTheme {

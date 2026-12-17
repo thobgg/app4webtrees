@@ -131,6 +131,8 @@
     <string name="fact_text">Texto</string>
     <string name="fact_value_hint">Valor (p. ej. profesión); dejar vacío para nacimiento, defunción …</string>
     <string name="fact_value_short">Dato</string>
+    <string name="fact_event_name">Denominación</string>
+    <string name="fact_event_name_hint">p. ej. Dispensa matrimonial; la línea lleva entonces este nombre en la lista</string>
     <string name="fact_date">Fecha</string>
     <string name="fact_place">Lugar</string>
     <string name="fact_place_hint">Localidad, provincia, país</string>

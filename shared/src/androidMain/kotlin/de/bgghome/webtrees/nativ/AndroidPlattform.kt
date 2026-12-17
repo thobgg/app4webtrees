@@ -15,6 +15,7 @@ class AndroidPlattform(private val app: Application) : Plattform {
     override val versionName: String = BuildConfig.VERSION_NAME
     override val isDebug: Boolean = (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
     override val settings = Settings(AndroidAblage(app, "settings"))
+        .also { de.bgghome.webtrees.nativ.data.EreignisNamen.ablage = AndroidAblage(app, "settings") }
     override val client = WtClient(
         AndroidAblage(app, "wtclient"), AndroidAblage(app, "cookies"),
         userAgent = "wtAnd/$versionName (Android ${Build.VERSION.RELEASE})",

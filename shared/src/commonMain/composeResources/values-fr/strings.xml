@@ -131,6 +131,8 @@
     <string name="fact_text">Texte</string>
     <string name="fact_value_hint">Valeur (p. ex. profession) – laisser vide pour naissance, décès …</string>
     <string name="fact_value_short">Indication</string>
+    <string name="fact_event_name">Intitulé</string>
+    <string name="fact_event_name_hint">p. ex. Dispense de mariage – la ligne porte alors ce nom dans la liste</string>
     <string name="fact_date">Date</string>
     <string name="fact_place">Lieu</string>
     <string name="fact_place_hint">Commune, département, pays</string>

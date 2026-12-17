@@ -29,4 +29,34 @@ class DatumUndAlterTest {
         assertNull(alterBeiEreignis(geburt, f("_CREA", geburt + 40 * 366)))       // auch ohne Sterbedatum
         assertEquals(40, alterBeiEreignis(geburt, f("RESI", geburt + 40 * 366)))  // Tod unbekannt: wie bisher
     }
+
+    /** Issue 104: Tod mit Altersangabe, die Person hat kein Geburtsdatum - die Spalte zeigt das eingetragene Alter. */
+    @Test
+    fun eingetragenesAlterOhneGeburt() {
+        val tod = 2_389_600
+        fun f(alter: String?) = FactJson(id = "x", tag = "DEAT", label = "Tod", date = DateJson("…", 1830, jd = tod), age = alter)
+        assertEquals("62", alterAnzeige(0, f("62y")))
+        assertEquals("72y 3m", alterAnzeige(0, f("72y 3m")))
+        assertEquals("STILLBORN", alterAnzeige(0, f("STILLBORN")))
+        assertEquals("", alterAnzeige(0, f(null)))
+        assertEquals("60", alterAnzeige(tod - 60 * 366, f("62y")))   // mit Geburtsdatum gilt das errechnete
+    }
+
+    @Test
+    fun ereignisNamenMerken() {
+        val m = mutableMapOf<String, String>()
+        de.bgghome.webtrees.nativ.data.EreignisNamen.ablage = object : de.bgghome.webtrees.nativ.data.Ablage {
+            override fun getString(key: String, default: String?) = m[key] ?: default
+            override fun putString(key: String, value: String?) { if (value == null) m.remove(key) else m[key] = value }
+            override fun getBoolean(key: String, default: Boolean) = default
+            override fun putBoolean(key: String, value: Boolean) {}
+            override fun alle() = m.toMap()
+            override fun leeren() = m.clear()
+        }
+        try {
+            val n = de.bgghome.webtrees.nativ.data.EreignisNamen
+            n.merken(" Ehedispens "); n.merken("Erbteilung"); n.merken("ehedispens"); n.merken("  ")
+            assertEquals(listOf("ehedispens", "Erbteilung"), n.liste())
+        } finally { de.bgghome.webtrees.nativ.data.EreignisNamen.ablage = null }
+    }
 }

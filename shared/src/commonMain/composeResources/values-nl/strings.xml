@@ -130,6 +130,8 @@
     <string name="fact_text">Tekst</string>
     <string name="fact_value_hint">Waarde (bijv. beroep) – bij geboorte, overlijden … leeg laten</string>
     <string name="fact_value_short">Gegeven</string>
+    <string name="fact_event_name">Benaming</string>
+    <string name="fact_event_name_hint">bijv. Huwelijksdispensatie – zo heet de regel dan in de lijst</string>
     <string name="fact_date">Datum</string>
     <string name="fact_place">Plaats</string>
     <string name="fact_place_hint">Plaats, gemeente, land</string>

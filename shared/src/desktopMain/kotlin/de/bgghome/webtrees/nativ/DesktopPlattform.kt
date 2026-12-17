@@ -24,6 +24,7 @@ class DesktopPlattform : Plattform {
     /** http:// fuer den lokalen Testserver nur mit WTAND_DEBUG=1 - wie der Debug-Build auf Android. */
     override val isDebug: Boolean = System.getenv("WTAND_DEBUG") == "1"
     override val settings = Settings(DesktopAblage("settings"))
+        .also { de.bgghome.webtrees.nativ.data.EreignisNamen.ablage = DesktopAblage("settings") }
     override val client = WtClient(
         DesktopAblage("wtclient"), DesktopAblage("cookies"),
         userAgent = "$appName/$versionName (${System.getProperty("os.name")})",

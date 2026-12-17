@@ -319,6 +319,13 @@ class LokaleEinrichtungTest {
                 assertTrue(e != null && "fact-not-found" in e.toString() + e.message, e.toString())
                 client.saveFact(zugang.baum, x, de.bgghome.webtrees.nativ.api.FactRequest(factId = neu, date = "23 NOV 1867"))
                 assertEquals(1, client.individual(zugang.baum, x).facts.count { it.tag == "CHR" })
+                // Issue 100: frei benanntes Ereignis - der Name steht als Art, webtrees benennt die Zeile danach
+                client.saveFact(zugang.baum, x, de.bgghome.webtrees.nativ.api.FactRequest(tag = "EVEN", type = "Ehedispens", date = "1 JUN 1847"))
+                val frei = client.individual(zugang.baum, x).facts.first { it.tag == "EVEN" }
+                assertEquals("Ehedispens", frei.label)
+                assertEquals("Ehedispens", frei.type.trim())
+                client.saveFact(zugang.baum, x, de.bgghome.webtrees.nativ.api.FactRequest(factId = frei.id, type = "Dispens"))
+                assertEquals("Dispens", client.individual(zugang.baum, x).facts.first { it.tag == "EVEN" }.label)
             }
         } finally { server.beenden() }
     }

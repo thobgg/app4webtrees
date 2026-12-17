@@ -482,7 +482,7 @@ internal fun ProfileDialogs(
         ProfileDialog.NewFact -> FactDialog(
             fact = null, tags = state.tags, suggestPlaces = places, onDismiss = onDismiss, onSave = { onDismiss(); viewModel.saveFact(it) },
             quellen = quellen, onSaveMitZitat = { r, z -> onDismiss(); viewModel.saveFactMitZitat(r, null, z) },
-            ursacheAlter = stufe48,
+            ursacheAlter = stufe48, typErlaubt = state.info.hat(de.bgghome.webtrees.nativ.api.API_ASSOCIATES_WRITE),
         )
 
         ProfileDialog.NewName -> FactDialog(

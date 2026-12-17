@@ -82,6 +82,9 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, onDismiss: 
 }
 
 /** Ereignisse einer Person, bei denen ein Alter üblich ist (2 AGE) - nicht Geburt, nicht Merkmale wie Beruf oder Religion. */
+/** Ereignisse ohne feste Bedeutung: ihr Name ist frei und steht als Art (2 TYPE). */
+private val FREIE_EREIGNISSE = setOf("EVEN", "FACT")
+
 private val MIT_ALTER = setOf(
     "DEAT", "BURI", "CREM", "CHR", "BAPM", "CONF", "FCOM", "ADOP", "EMIG", "IMMI", "NATU", "GRAD", "RETI", "CENS", "EVEN",
     "ORDN", "BARM", "BASM", "BLES", "CHRA", "WILL", "PROB",
@@ -133,6 +136,11 @@ fun FactDialog(
     var note by remember { mutableStateOf(originalNote) }
     val originalTyp = de.bgghome.webtrees.nativ.data.Heiratsart.aus(fact?.type.orEmpty())
     var typ by remember { mutableStateOf(originalTyp) }
+    // Allgemeines Ereignis oder Merkmal (EVEN, FACT): der Name steht als Art (2 TYPE) - webtrees benennt die Zeile
+    // danach; als Wert stand er unter "Ort / Beschreibung" und die Zeile hiess nur "Ereignis" (Issue 100).
+    val alteBezeichnung = fact?.type.orEmpty().trim()
+    var bezeichnung by remember(fact) { mutableStateOf(alteBezeichnung) }
+    val frei = typErlaubt && !neuerName && (fact?.tag ?: tag?.tag) in FREIE_EREIGNISSE
     // Name: Vornamen, Familienname und Zusatz getrennt; die Schraegstriche setzt das Programm selbst.
     val alterName = remember(fact) { de.bgghome.webtrees.nativ.data.GedcomName.aus(fact?.value.orEmpty()) }
     var name by remember(fact) { mutableStateOf(alterName) }
@@ -186,6 +194,12 @@ fun FactDialog(
                     if (teile != null) DeskZeile(stringResource(Res.string.fact_type_label)) { wahl() } else wahl()
                 }
                 val isNote = fact?.tag == "NOTE" || (fact == null && tag?.tag == "NOTE")
+                if (frei) {
+                    Field(bezeichnung, { bezeichnung = it }, Res.string.fact_event_name, hint = Res.string.fact_event_name_hint)
+                    // Schon einmal eingegebene Namen zum Anklicken - dieselbe Schreibweise bei jedem weiteren Ereignis
+                    val gemerkt = remember { de.bgghome.webtrees.nativ.data.EreignisNamen.liste() }.filter { !it.equals(bezeichnung.trim(), ignoreCase = true) }
+                    if (gemerkt.isNotEmpty()) ChipRow(gemerkt.map { it to it }, "") { bezeichnung = it }
+                }
                 if (istName) {
                     Field(name.vornamen, { nameSetzen(name.copy(vornamen = it)) }, Res.string.field_given)
                     Field(name.familienname, { nameSetzen(name.copy(familienname = it)) }, Res.string.field_family_name)
@@ -272,6 +286,7 @@ fun FactDialog(
                 onClick = {
                     val zitat = if (zitieren && quelleGewaehlt) CitationRequest(source = if (textQuelle) freitext.trim() else quelle, page = seite.trim().ifEmpty { null }) else null
                     val speichern: (FactRequest) -> Unit = { r -> if (zitat != null && onSaveMitZitat != null) onSaveMitZitat(r, zitat) else onSave(r) }
+                    if (frei) de.bgghome.webtrees.nativ.data.EreignisNamen.merken(bezeichnung)
                     speichern(
                         if (neuerName) {
                             val anfrage = FactRequest(tag = "NAME", value = name.gedcom(), type = art.ifEmpty { null })
@@ -285,7 +300,7 @@ fun FactDialog(
                                 date = date.result?.ifEmpty { null },
                                 place = place.trim().ifEmpty { null },
                                 note = note.trim().ifEmpty { null },
-                                type = typ?.takeIf { typErlaubt }?.let(::typSchluessel),
+                                type = if (frei) bezeichnung.trim().ifEmpty { null } else typ?.takeIf { typErlaubt }?.let(::typSchluessel),
                             )
                         } else {
                             // Nur senden, was geaendert wurde - alles andere (Quellen, Koordinaten ...) bleibt auf dem Server unberuehrt.
@@ -298,6 +313,7 @@ fun FactDialog(
                                 note = note.trim().takeIf { it != originalNote },
                                 type = when {
                                     fact.tag == "NAME" -> art.takeIf { namensarten.isNotEmpty() && it != alteArt }
+                                    frei -> bezeichnung.trim().takeIf { it != alteBezeichnung }
                                     typErlaubt && typ != originalTyp -> typ?.let(::typSchluessel) ?: ""
                                     else -> null
                                 },
