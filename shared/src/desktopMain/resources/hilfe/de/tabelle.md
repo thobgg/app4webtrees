@@ -29,5 +29,6 @@ Fehlt die Geburt, steht die Taufe da (mit ~); fehlt der Tod, das Begräbnis (mit
 - **Pfeiltasten, Bild auf/ab:** durch die Tabelle gehen.
 - **Rechtsklick:** Als Proband, Personenblatt, In webtrees öffnen.
 - **Als CSV speichern …** schreibt die gerade gezeigten Zeilen in eine Datei für Tabellenprogramme.
+- **Nachname zuerst** schreibt die Spalte Name wie in der Personenliste: „Falkenrath, Jonas“. Im CSV stehen Nachname und Vornamen immer in zwei Spalten.
 
 Die Tabelle braucht den Baum am Stück; dafür muss auf dem Server api4webtrees ab Version 1.9 laufen (siehe [Listen](hilfe:listen)).

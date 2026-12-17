@@ -29,5 +29,6 @@ If the birth is missing, the baptism is shown (with ~); if the death is missing,
 - **Arrow keys, Page up/down:** move through the table.
 - **Right-click:** Show as focus, Person sheet, Open in webtrees.
 - **Save as CSV …** writes the rows currently shown to a file for spreadsheet programs.
+- **Surname first** writes the Name column as in the person list: “Falkenrath, Jonas”. In the CSV, surname and given names always stand in two columns.
 
 The table needs the whole tree at once; the server must run api4webtrees 1.9 or later (see [Lists](hilfe:listen)).

@@ -61,7 +61,7 @@ private data class TimelineRow(
     val child: Person? = null,
     /** Familien-XREF, wenn das Ereignis an der Familie haengt (Heirat ...); null = an der Person */
     val record: String? = null,
-    /** Beim Tod: das erreichte Alter, unter der Jahreszahl */
+    /** Beim Tod und bei der eigenen Heirat: das Alter, unter der Jahreszahl */
     val age: String? = null,
     /** Bei "Pate bei ...": die Person, zu der ein Tipp fuehrt (null: nicht anklickbar, z. B. Familie ohne Partner-XREF). */
     val link: String? = null,
@@ -116,6 +116,8 @@ private fun buildTimeline(detail: IndividualDetail, canEdit: Boolean): List<Time
     var last = Int.MIN_VALUE + 1
 
     val birth = detail.facts.firstOrNull { it.tag == "BIRT" }?.date
+    // Tod (ersatzweise Begraebnis): was die Kinder danach erleben, gehoert nicht mehr in dieses Leben
+    val todJd = (detail.facts.firstOrNull { it.tag == "DEAT" && (it.date?.jd ?: 0) > 0 } ?: detail.facts.firstOrNull { it.tag == "BURI" && (it.date?.jd ?: 0) > 0 })?.date?.jd ?: 0
 
     // Name und Geschlecht stehen vorn; unbekannte Hersteller-Tags (_INET ...) sagen dem Leser nichts.
     // 1 ASSO an der Person steht ab API-Stufe 19 schon bei der Taufe - den eigenen Fakt dann nicht doppelt zeigen.
@@ -138,6 +140,8 @@ private fun buildTimeline(detail: IndividualDetail, canEdit: Boolean): List<Time
                 TimelineRow(
                     fact.date?.jd?.takeIf { it > 0 } ?: Int.MAX_VALUE, fact.date?.year?.takeIf { it != 0 }, label, fact,
                     editable = canEdit && fact.known, record = family.xref,
+                    // Wie beim Tod: das Alter bei der eigenen Heirat
+                    age = if (fact.tag == "MARR") ageAt(birth, fact.date) else null,
                 )
             )
         }
@@ -158,6 +162,7 @@ private fun buildTimeline(detail: IndividualDetail, canEdit: Boolean): List<Time
         // Und ihre Heiraten (ab API-Stufe 10) - undatierte ans Ende, wie bei den Familienereignissen
         family.children.forEach { child ->
             child.marriages.forEach { marriage ->
+                if (todJd > 0 && (marriage.date?.jd ?: 0) > todJd) return@forEach
                 val who = stringResource(
                     when (child.sex) {
                         "M" -> Res.string.timeline_marriage_son

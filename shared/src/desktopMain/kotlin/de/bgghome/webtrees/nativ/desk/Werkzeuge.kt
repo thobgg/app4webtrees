@@ -138,6 +138,14 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                 if (tod.isNotBlank()) {
                     val dt = Kalender.lesen(tod, todJ)
                     if (dt == null) Ergebnis(ungueltig, true)
+                    else if (jj.toIntOrNull() != null && listOf(mm, ww, tt).all { it.isBlank() }) {
+                        // Nur Jahre ("25 Jahre alt"): der Tag ist offen, also das Jahr und die Spanne, in der die Geburt liegt
+                        val (von, bis) = Kalender.geburtSpanne(dt, jj.toInt())
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Ergebnis(stringResource(Res.string.desk_date_born_about, bis.jahr, von.toString(), bis.toString()))
+                            TextButton(onClick = { kopieren((if (dt.julianisch) "@#DJULIAN@ " else "") + "CAL ${bis.jahr}") }) { Text(stringResource(Res.string.desk_date_copy)) }
+                        }
+                    }
                     else if (listOf(jj, mm, ww, tt).any { it.isNotBlank() }) {
                         val geb = Kalender.geburt(dt, jj.toIntOrNull() ?: 0, mm.toIntOrNull() ?: 0, ww.toIntOrNull() ?: 0, tt.toIntOrNull() ?: 0)
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,13 +160,21 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                 Ueberschrift(stringResource(Res.string.desk_date_single))
                 var e by remember { mutableStateOf("") }; var eJ by remember { mutableStateOf(false) }
                 DatumFeld(stringResource(Res.string.desk_date_date), e, eJ, { e = it }, { eJ = it })
+                Text(stringResource(Res.string.desk_date_hint_french), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (e.isNotBlank()) {
-                    val d = Kalender.lesen(e, eJ)
+                    // Auch ein Datum des Revolutionskalenders: dann gilt sein gregorianischer Tag
+                    val d = Kalender.lesen(e, eJ) ?: Kalender.republikLesen(e)?.let { Kalender.ausJd(it.jd(), false) }
                     if (d == null) Ergebnis(ungueltig, true)
                     else {
                         val anders = Kalender.umrechnen(d)
                         Feld(stringResource(Res.string.desk_date_weekday), wochentagName(Kalender.wochentag(d.jd())))
                         Feld(stringResource(Res.string.desk_date_other), "$anders " + stringResource(if (anders.julianisch) Res.string.desk_date_julian else Res.string.desk_date_gregorian_cal))
+                        Kalender.republikanisch(d.jd())?.let { r ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Feld(stringResource(Res.string.calendar_french), r.toString())
+                                TextButton(onClick = { kopieren(r.gedcom()) }) { Text(stringResource(Res.string.desk_date_copy)) }
+                            }
+                        }
                         Feld(stringResource(Res.string.desk_date_jd), d.jd().toString())
                         Feld(stringResource(Res.string.desk_date_church), Kirchenjahr.benennen(d, wochentage = wochentage()).joinToString("\n").ifBlank { "–" })
                         TextButton(onClick = { kopieren(d.gedcom()) }) { Text(stringResource(Res.string.desk_date_copy)) }

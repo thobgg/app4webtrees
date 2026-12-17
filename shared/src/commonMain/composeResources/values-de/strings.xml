@@ -1180,6 +1180,9 @@
     <string name="desk_table_count">%1$d von %2$d Personen</string>
     <string name="desk_table_clear">Filter leeren</string>
     <string name="desk_table_csv">Als CSV speichern …</string>
+    <string name="desk_table_surname_first">Nachname zuerst</string>
+    <string name="desk_table_col_surname">Nachname</string>
+    <string name="desk_table_col_given">Vornamen</string>
     <string name="desk_table_none">Keine Person passt zu den Filtern.</string>
     <string name="desk_table_hint">Klick auf einen Spaltenkopf sortiert, ein zweiter Klick dreht um. Doppelklick oder Eingabetaste: Person wird Proband. Rechtsklick: weitere Befehle.</string>
     <string name="desk_table_col_id">ID</string>
@@ -1986,6 +1989,8 @@
     <string name="desk_date_weeks">Wochen</string>
     <string name="desk_date_days">Tage</string>
     <string name="desk_date_born">Geboren am</string>
+    <string name="desk_date_born_about">Geboren um %1$d (zwischen %2$s und %3$s)</string>
+    <string name="desk_date_hint_french">Hier geht auch der Revolutionskalender: 23 prairial an VIII.</string>
     <string name="desk_date_birth_hint">Jahre und Monate werden kalendermäßig abgezogen, Wochen und Tage als Tageszahl – so rechnen die Kirchenbücher („alt 63 J. 4 M. 2 T.“).</string>
     <string name="desk_date_single">Ein Datum</string>
     <string name="desk_date_date">Datum</string>
@@ -2392,6 +2397,8 @@
     <string name="desk_place_images_unhide">Ausgeblendete Bilder wieder zeigen</string>
     <string name="desk_book_died_word">gest.</string>
     <string name="desk_fact_change_to">Ändern in: %1$s</string>
+    <string name="desk_ev_baptism_chr">Taufe eines Kindes (CHR)</string>
+    <string name="desk_ev_baptism_bapm">Taufe, auch eines Erwachsenen (BAPM)</string>
     <string name="desk_ev_banns">Aufgebot</string>
     <string name="desk_book_in_lines">Angaben in Zeilen</string>
     <string name="tipp_book_in_lines">Name mit Geburt und Tod in der ersten Zeile, Religion, Beruf und Wohnort in der zweiten, jedes übrige Ereignis in einer eigenen Zeile darunter. Aus: alles fortlaufend in einem Absatz.</string>

@@ -1185,6 +1185,9 @@
     <string name="desk_table_count">%1$d of %2$d people</string>
     <string name="desk_table_clear">Clear filters</string>
     <string name="desk_table_csv">Save as CSV …</string>
+    <string name="desk_table_surname_first">Surname first</string>
+    <string name="desk_table_col_surname">Surname</string>
+    <string name="desk_table_col_given">Given names</string>
     <string name="desk_table_none">No person matches the filters.</string>
     <string name="desk_table_hint">Click a column header to sort, click again to reverse. Double-click or Enter: show the person as focus. Right-click: more commands.</string>
     <string name="desk_table_col_id">ID</string>
@@ -1991,6 +1994,8 @@
     <string name="desk_date_weeks">Weeks</string>
     <string name="desk_date_days">Days</string>
     <string name="desk_date_born">Born on</string>
+    <string name="desk_date_born_about">Born about %1$d (between %2$s and %3$s)</string>
+    <string name="desk_date_hint_french">The French Republican calendar works here too: 23 prairial an VIII.</string>
     <string name="desk_date_birth_hint">Years and months are subtracted by the calendar, weeks and days as a number of days – the way church registers count (“aged 63 y. 4 m. 2 d.”).</string>
     <string name="desk_date_single">One date</string>
     <string name="desk_date_date">Date</string>
@@ -2397,6 +2402,8 @@
     <string name="desk_place_images_unhide">Show hidden pictures again</string>
     <string name="desk_book_died_word">d.</string>
     <string name="desk_fact_change_to">Change to: %1$s</string>
+    <string name="desk_ev_baptism_chr">Christening of a child (CHR)</string>
+    <string name="desk_ev_baptism_bapm">Baptism, also of an adult (BAPM)</string>
     <string name="desk_ev_banns">Marriage banns</string>
     <string name="desk_book_in_lines">Details in lines</string>
     <string name="tipp_book_in_lines">Name with birth and death in the first line, religion, occupation and residence in the second, every other event in a line of its own below. Off: everything in one running paragraph.</string>

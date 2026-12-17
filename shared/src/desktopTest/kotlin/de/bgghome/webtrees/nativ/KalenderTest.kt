@@ -67,4 +67,39 @@ class KalenderTest {
         // katholisch: Sonntage nach Pfingsten
         assertEquals(Datum(1924, 7, 6), Kirchenjahr.suchen("4. Sonntag nach Pfingsten", 1924, false, katholisch = true).single().datum)
     }
+
+    @Test
+    fun revolutionskalender() {
+        // bekannte Tage: Beginn der Zeitrechnung, 9. Thermidor, 18. Brumaire, letzter Tag der Geltung
+        fun rep(j: Int, m: Int, t: Int) = Kalender.Republikanisch(j, m, t)
+        assertEquals(Datum(1792, 9, 22), Kalender.ausJd(rep(1, 1, 1).jd(), false))
+        assertEquals(Datum(1794, 7, 27), Kalender.ausJd(rep(2, 11, 9).jd(), false))
+        assertEquals(Datum(1799, 11, 9), Kalender.ausJd(rep(8, 2, 18).jd(), false))
+        assertEquals(Datum(1805, 12, 31), Kalender.ausJd(rep(14, 4, 10).jd(), false))
+        // und zurueck, samt Schreibweise
+        assertEquals(rep(8, 9, 23), Kalender.republikanisch(Datum(1800, 6, 12).jd()))
+        assertEquals("23 prairial an VIII", rep(8, 9, 23).toString())
+        assertEquals("1er vendémiaire an XIV", Kalender.republikanisch(Datum(1805, 9, 23).jd()).toString())
+        assertEquals("@#DFRENCH R@ 23 PRAI 8", rep(8, 9, 23).gedcom())
+        // Ergaenzungstage: das Jahr III hat sechs (Schaltjahr), der sechste ist der 22.09.1795, tags darauf beginnt das Jahr IV
+        assertEquals("6e jour complémentaire an III", Kalender.republikanisch(Datum(1795, 9, 22).jd()).toString())
+        assertEquals(rep(4, 1, 1), Kalender.republikanisch(Datum(1795, 9, 23).jd()))
+        assertTrue(Kalender.gueltig(rep(3, 13, 6))); assertTrue(!Kalender.gueltig(rep(4, 13, 6))); assertTrue(!Kalender.gueltig(rep(8, 9, 31)))
+        // jeder Tag der Geltung geht hin und zurueck
+        for (jd in 2375840..2380687) { val r = Kalender.republikanisch(jd)!!; assertTrue(Kalender.gueltig(r), "$jd $r"); assertEquals(jd, r.jd()) }
+        // ausserhalb der Geltung nichts
+        assertEquals(null, Kalender.republikanisch(Datum(1792, 9, 21).jd())); assertEquals(null, Kalender.republikanisch(Datum(1806, 1, 1).jd()))
+        // Eingabe wie in den Quellen und als GEDCOM
+        assertEquals(rep(8, 9, 23), Kalender.republikLesen("23 prairial an VIII"))
+        assertEquals(rep(8, 9, 23), Kalender.republikLesen("@#DFRENCH R@ 23 PRAI 8"))
+        assertEquals(null, Kalender.republikLesen("prairial an VIII")); assertEquals(null, Kalender.republikLesen("12.02.1800"))
+    }
+
+    @Test
+    fun geburtNurAusJahren() {
+        // gestorben 12.02.1800 mit 25 Jahren: geboren vom 13.02.1774 bis zum 12.02.1775
+        assertEquals(Datum(1774, 2, 13) to Datum(1775, 2, 12), Kalender.geburtSpanne(Datum(1800, 2, 12), 25))
+        // ueber ein Jahresende und einen Schalttag hinweg
+        assertEquals(Datum(1799, 3, 1) to Datum(1800, 2, 28), Kalender.geburtSpanne(Datum(1804, 2, 29), 4))
+    }
 }

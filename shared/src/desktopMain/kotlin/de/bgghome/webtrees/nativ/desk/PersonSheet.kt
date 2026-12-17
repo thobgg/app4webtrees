@@ -133,8 +133,8 @@ private data class FactRow(val fact: FactJson, val record: String?, val label: S
 /** Name einer Ereignisart fuer "Aendern in …"; Taufe gibt es zweimal (CHR, BAPM), darum dort mit dem Kuerzel. */
 private fun artName(tag: String): String = when (tag) {
     "BIRT" -> Texte.t(Res.string.desk_ev_birth)
-    "CHR" -> Texte.t(Res.string.desk_ev_baptism) + " (CHR)"
-    "BAPM" -> Texte.t(Res.string.desk_ev_baptism) + " (BAPM)"
+    "CHR" -> Texte.t(Res.string.desk_ev_baptism_chr)
+    "BAPM" -> Texte.t(Res.string.desk_ev_baptism_bapm)
     "DEAT" -> Texte.t(Res.string.desk_ev_death)
     "BURI" -> Texte.t(Res.string.desk_ev_burial)
     "CREM" -> Texte.t(Res.string.desk_ev_cremation)
@@ -789,6 +789,8 @@ private fun EreignisTabelle(
         (if (absteigend) sortiert.reversed() else sortiert) + ohne
     }
     fun kopf(s: EreignisSortierung) { if (sortierung == s) absteigend = !absteigend else { sortierung = s; absteigend = false }; selected = -1 }
+    var aufgabe by remember { mutableStateOf<AufgabeZiel?>(null) }
+    aufgabe?.let { z -> viewModel?.state?.value?.tree?.let { t -> AufgabeDialog(z, viewModel, t.name, onClose = { aufgabe = null }) } }
 
     Column(modifier) {
         TabellenKopf {
@@ -810,6 +812,9 @@ private fun EreignisTabelle(
                 val zeileKopieren = stringResource(Res.string.desk_copy_row)
                 val textKopieren = stringResource(Res.string.desk_copy_text)
                 val metaSuche = stringResource(Res.string.desk_meta_menu)
+                val aufgabeNeu = stringResource(Res.string.desk_task_add_menu)
+                // Aufgabe gleich am Ereignis anlegen ("diesen Geburtseintrag suchen"): das Ereignis steht als Anfang im Text
+                val mitAufgabe = canEdit && viewModel != null && detail != null && viewModel.tasksSupported
                 // Ereignisart aendern (Taufe -> Geburt, Begraebnis -> Tod ...): nur die Art, alles darunter bleibt
                 val wechsel = if (canEdit && viewModel != null && detail != null && viewModel.state.value.info.hat(de.bgghome.webtrees.nativ.api.API_FACT_TAG))
                     de.bgghome.webtrees.nativ.api.artWechsel(f.tag).map { neu -> Texte.t(Res.string.desk_fact_change_to, artName(neu)) to neu } else emptyList()
@@ -818,7 +823,10 @@ private fun EreignisTabelle(
                     ContextMenuItem(zeileKopieren) { selected = i; inZwischenablage(listOf(row.label, f.date?.text.orEmpty(), where, alterBeiEreignis(geburtJd, f, todJd)?.toString().orEmpty()).filter(String::isNotBlank).joinToString("\t")) },
                     ContextMenuItem(textKopieren) { detail?.let(::personentextKopieren) },
                     ContextMenuItem(metaSuche) { detail?.let(MetaSuche::fuer) },
-                ) + wechsel.map { (text, neu) ->
+                ) + (if (mitAufgabe) listOf(ContextMenuItem(aufgabeNeu) {
+                    selected = i
+                    aufgabe = AufgabeZiel(detail!!.person.xref, detail.person.name, vorgabe = listOf(row.label, f.date?.text.orEmpty()).filter(String::isNotBlank).joinToString(" ") + ": ")
+                }) else emptyList()) + wechsel.map { (text, neu) ->
                     ContextMenuItem(text) {
                         viewModel?.saveFacts(detail!!.person.xref, listOf(row.record to de.bgghome.webtrees.nativ.api.FactRequest(factId = f.id, tag = neu)), onGespeichert = {}, onFertig = {})
                     }

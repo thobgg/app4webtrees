@@ -118,4 +118,53 @@ object Kalender {
         val zwischen = Datum(j, m, t, tod.julianisch)
         return ausJd(zwischen.jd() - wochen * 7 - tage, tod.julianisch)
     }
+
+    /**
+     * Steht im Sterbeeintrag nur "25 Jahre alt", ist der Tag der Geburt offen: sie liegt im Jahr davor, vom Tag nach dem
+     * 26. Jahrestag rueckwaerts bis zum 25. Das Paar ist (frueheste, spaeteste) Geburt.
+     */
+    fun geburtSpanne(tod: Datum, jahre: Int): Pair<Datum, Datum> =
+        ausJd(geburt(tod, jahre + 1, 0).jd() + 1, tod.julianisch) to geburt(tod, jahre, 0)
+
+    /**
+     * Ein Datum im franzoesischen Revolutionskalender: Jahr 1 bis 14, Monat 1 bis 12 mit je 30 Tagen, Monat 13 die
+     * fuenf (im Schaltjahr sechs) Ergaenzungstage. Gerechnet wie webtrees (Bibliothek ext-calendar): Schaltjahre sind
+     * die Jahre 3, 7 und 11, gueltig ist der Kalender vom 22.09.1792 bis zum 31.12.1805.
+     */
+    data class Republikanisch(val jahr: Int, val monat: Int, val tag: Int) {
+        fun jd(): Int = 2375444 + tag + monat * 30 + jahr * 365 + jahr / 4
+        fun gedcom(): String = "@#DFRENCH R@ $tag ${REPUBLIK_KURZ[monat - 1]} $jahr"
+        /** Wie in den Quellen: "23 prairial an VIII", "3e jour complémentaire an VII". */
+        override fun toString(): String = (if (monat == 13) (if (tag == 1) "1er" else "${tag}e") + " jour complémentaire" else (if (tag == 1) "1er" else "$tag") + " " + REPUBLIK_NAMEN[monat - 1]) + " an " + roemisch(jahr)
+    }
+
+    private val REPUBLIK_KURZ = listOf("VEND", "BRUM", "FRIM", "NIVO", "PLUV", "VENT", "GERM", "FLOR", "PRAI", "MESS", "THER", "FRUC", "COMP")
+    private val REPUBLIK_NAMEN = listOf("vendémiaire", "brumaire", "frimaire", "nivôse", "pluviôse", "ventôse", "germinal", "floréal", "prairial", "messidor", "thermidor", "fructidor")
+    private const val REPUBLIK_ANFANG = 2375840
+    private const val REPUBLIK_ENDE = 2380687
+
+    private fun roemisch(n: Int): String = listOf(10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I").fold(n to "") { (rest, text), (wert, zeichen) ->
+        (rest % wert) to text + zeichen.repeat(rest / wert)
+    }.second
+
+    fun gueltig(d: Republikanisch): Boolean =
+        d.jahr in 1..14 && d.monat in 1..13 && d.tag in 1..(if (d.monat < 13) 30 else if (d.jahr % 4 == 3) 6 else 5) && d.jd() in REPUBLIK_ANFANG..REPUBLIK_ENDE
+
+    /** Der Tag im Revolutionskalender; null ausserhalb seiner Geltung. */
+    fun republikanisch(jd: Int): Republikanisch? {
+        if (jd !in REPUBLIK_ANFANG..REPUBLIK_ENDE) return null
+        val jahr = ((jd - 2375109) * 4 / 1461) - 1
+        val monat = (jd - 2375475 - jahr * 365 - jahr / 4) / 30 + 1
+        val tag = jd - 2375444 - monat * 30 - jahr * 365 - jahr / 4
+        return Republikanisch(jahr, monat, tag)
+    }
+
+    /** Eingabe im Revolutionskalender ("23 prairial an VIII", "@#DFRENCH R@ 23 PRAI 8"); nur volle Tagesdaten, sonst null. */
+    fun republikLesen(eingabe: String): Republikanisch? {
+        val g = GedcomDate.fromInput(eingabe.trim()).trim()
+        val m = Regex("^@#DFRENCH R@ (\\d{1,2}) ([A-Z]{4}) (\\d{1,2})$").find(g) ?: return null
+        val monat = REPUBLIK_KURZ.indexOf(m.groupValues[2]) + 1
+        if (monat == 0) return null
+        return Republikanisch(m.groupValues[3].toInt(), monat, m.groupValues[1].toInt()).takeIf(::gueltig)
+    }
 }

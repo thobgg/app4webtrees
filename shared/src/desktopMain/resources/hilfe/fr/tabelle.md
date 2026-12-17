@@ -29,5 +29,6 @@ Si la naissance manque, le baptême est affiché (avec ~) ; si le décès manque
 - **Touches fléchées, Page Up/Down :** se déplacer dans la table.
 - **Clic droit :** Mettre au centre, Fiche individuelle, Ouvrir dans webtrees.
 - **Enregistrer en CSV …** écrit les lignes actuellement affichées dans un fichier pour les tableurs.
+- **Nom avant le prénom** écrit la colonne Nom comme dans la liste des personnes : « Falkenrath, Jonas ». Dans le CSV, le nom et les prénoms sont toujours dans deux colonnes.
 
 La table a besoin de l'arbre entier d'un coup ; le serveur doit utiliser api4webtrees 1.9 ou plus récent (voir [Listes](hilfe:listen)).

@@ -97,7 +97,13 @@ data class TabellenZeile(
     val sterbeort: String,
     val beruf: String,
     val url: String,
-)
+    /** Nachname und Vornamen getrennt, soweit bekannt - fuer "Nachname, Vornamen" in der Tabelle und zwei Spalten im CSV. */
+    val nachname: String = "",
+    val vornamen: String = "",
+) {
+    /** "Nachname, Vornamen" wie in der Personenliste; ohne getrennte Teile der Name, wie er ist. */
+    val registerName: String get() = listOf(nachname, vornamen).filter(String::isNotBlank).joinToString(", ").ifEmpty { name }
+}
 
 private fun ereignis(haupt: EventJson?, ersatz: EventJson?, zeichen: String): Triple<String, DateJson?, String> {
     val e = haupt?.takeIf { it.date != null || it.place != null }
@@ -116,6 +122,8 @@ fun tabellenZeilen(baum: TreeExport): List<TabellenZeile> = baum.individuals.val
         geburt = geb, geburtJd = gebDatum?.jd ?: 0, geburtJahr = gebDatum?.year ?: 0, geburtsort = gebOrt,
         tod = tod, todJd = todDatum?.jd ?: 0, todJahr = todDatum?.year ?: 0, sterbeort = todOrt,
         beruf = p.occupation.orEmpty(), url = p.url,
+        nachname = p.surname.trim().ifEmpty { p.sortName.substringBefore(',', "").trim() },
+        vornamen = if (p.surname.isNotBlank()) p.given.trim() else p.sortName.substringAfter(',', "").trim(),
     )
 }
 
@@ -171,11 +179,16 @@ fun tabelleAnwenden(zeilen: List<TabellenZeile>, filter: Map<Spalte, String>, so
     return (if (absteigend) sortiert.asReversed() else sortiert) + leer.sortedWith(Spalte.Name.vergleich)
 }
 
-private fun csv(zeilen: List<TabellenZeile>, titel: List<String>): String = buildString {
+/** Die Tabelle als CSV; statt der Spalte Name stehen Nachname und Vornamen in zwei Spalten ([namenTitel]). */
+internal fun csv(zeilen: List<TabellenZeile>, titel: List<String>, namenTitel: Pair<String, String>): String = buildString {
     fun feld(s: String) = if (s.any { it == ';' || it == '"' || it == '\n' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
     append('﻿') // BOM, damit Tabellenprogramme die Umlaute erkennen
-    append(titel.joinToString(";") { feld(it) }).append("\r\n")
-    zeilen.forEach { z -> append(Spalte.entries.joinToString(";") { feld(it.text(z)) }).append("\r\n") }
+    append(Spalte.entries.zip(titel).flatMap { (s, t) -> if (s == Spalte.Name) namenTitel.toList() else listOf(t) }.joinToString(";") { feld(it) }).append("\r\n")
+    zeilen.forEach { z ->
+        // ohne getrennte Namensteile bleibt der ganze Name in der ersten der beiden Spalten
+        val namen = if (z.nachname.isBlank() && z.vornamen.isBlank()) listOf(z.name, "") else listOf(z.nachname, z.vornamen)
+        append(Spalte.entries.flatMap { s -> if (s == Spalte.Name) namen else listOf(s.text(z)) }.joinToString(";") { feld(it) }).append("\r\n")
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -220,13 +233,16 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
     var sortierung by remember { mutableStateOf(Spalte.Name) }
     var absteigend by remember { mutableStateOf(false) }
     var gewaehlt by remember { mutableStateOf<String?>(state.root) }
-    val zeilen by produceState(emptyList(), baum, filter, sortierung, absteigend, vorauswahl) {
+    // Schreibweise der Spalte Name: "Vornamen Nachname" oder wie in der Personenliste "Nachname, Vornamen"; gemerkt
+    var nachnameZuerst by remember { mutableStateOf(DeskLayout.prefs.getBoolean("tabelle_nachname_zuerst", false)) }
+    val zeilen by produceState(emptyList(), baum, filter, sortierung, absteigend, vorauswahl, nachnameZuerst) {
         val alle = baum?.getOrNull()?.let { z -> if (vorauswahl == null) z else z.filter { it.xref in vorauswahl } } ?: run { value = emptyList(); return@produceState }
-        value = withContext(Dispatchers.Default) { tabelleAnwenden(alle, filter, sortierung, absteigend) }
+        value = withContext(Dispatchers.Default) { tabelleAnwenden(if (nachnameZuerst) alle.map { it.copy(name = it.registerName) } else alle, filter, sortierung, absteigend) }
     }
     val liste = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val titel = Spalte.entries.map { stringResource(it.titel) }
+    val namenTitel = stringResource(Res.string.desk_table_col_surname) to stringResource(Res.string.desk_table_col_given)
 
     fun schritt(d: Int) {
         if (zeilen.isEmpty()) return
@@ -264,6 +280,7 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                     val alle = baum?.getOrNull()?.size ?: 0
                     Text(stringResource(Res.string.desk_table_count, zeilen.size, alle), Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Haken(stringResource(Res.string.desk_table_surname_first), nachnameZuerst) { nachnameZuerst = it; DeskLayout.prefs.putBoolean("tabelle_nachname_zuerst", it) }
                     Tipp(stringResource(Res.string.tipp_table_filter)) {
                         OutlinedButton(onClick = { filter = emptyMap() }, enabled = filter.values.any { it.isNotBlank() }, shape = MaterialTheme.shapes.small) {
                             Text(stringResource(Res.string.desk_table_clear))
@@ -271,7 +288,7 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                     }
                     OutlinedButton(onClick = {
                         val dialog = FileDialog(null as Frame?, Texte.t(Res.string.desk_table_csv), FileDialog.SAVE).apply { file = "personen.csv"; isVisible = true }
-                        dialog.file?.let { name -> runCatching { File(dialog.directory, if (name.endsWith(".csv", true)) name else "$name.csv").writeText(csv(zeilen, titel)) } }
+                        dialog.file?.let { name -> runCatching { File(dialog.directory, if (name.endsWith(".csv", true)) name else "$name.csv").writeText(csv(zeilen, titel, namenTitel)) } }
                     }, enabled = zeilen.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_table_csv)) }
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte)

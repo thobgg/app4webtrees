@@ -29,5 +29,6 @@ Si falta el nacimiento, se muestra el bautismo (con ~); si falta la defunción, 
 - **Teclas de flecha, Page Up/Page Down:** desplazarse por la tabla.
 - **Clic derecho:** Mostrar como persona central, Ficha personal, Abrir en webtrees.
 - **Guardar como CSV …** escribe las filas mostradas en ese momento en un archivo para programas de hojas de cálculo.
+- **Apellido primero** escribe la columna Nombre como en la lista de personas: «Falkenrath, Jonas». En el CSV, el apellido y los nombres están siempre en dos columnas.
 
 La tabla necesita el árbol completo de una vez; el servidor debe tener api4webtrees 1.9 o posterior (véase [Listas](hilfe:listen)).

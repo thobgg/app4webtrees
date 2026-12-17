@@ -1180,6 +1180,9 @@
     <string name="desk_table_count">%1$d de %2$d personas</string>
     <string name="desk_table_clear">Borrar filtros</string>
     <string name="desk_table_csv">Guardar como CSV …</string>
+    <string name="desk_table_surname_first">Apellido primero</string>
+    <string name="desk_table_col_surname">Apellido</string>
+    <string name="desk_table_col_given">Nombres</string>
     <string name="desk_table_none">Ninguna persona coincide con los filtros.</string>
     <string name="desk_table_hint">Haga clic en un encabezado de columna para ordenar; otro clic invierte el orden. Doble clic o Intro: mostrar la persona como persona central. Clic derecho: más comandos.</string>
     <string name="desk_table_col_id">ID</string>
@@ -1986,6 +1989,8 @@
     <string name="desk_date_weeks">Semanas</string>
     <string name="desk_date_days">Días</string>
     <string name="desk_date_born">Nacido el</string>
+    <string name="desk_date_born_about">Nacido/a hacia %1$d (entre el %2$s y el %3$s)</string>
+    <string name="desk_date_hint_french">Aquí también vale el calendario republicano francés: 23 prairial an VIII.</string>
     <string name="desk_date_birth_hint">Los años y meses se restan según el calendario, las semanas y los días como número de días, como en los libros parroquiales («de 63 a. 4 m. 2 d.»).</string>
     <string name="desk_date_single">Una fecha</string>
     <string name="desk_date_date">Fecha</string>
@@ -2392,6 +2397,8 @@
     <string name="desk_place_images_unhide">Volver a mostrar las imágenes ocultas</string>
     <string name="desk_book_died_word">fall.</string>
     <string name="desk_fact_change_to">Cambiar a: %1$s</string>
+    <string name="desk_ev_baptism_chr">Bautismo de un niño (CHR)</string>
+    <string name="desk_ev_baptism_bapm">Bautismo, también de un adulto (BAPM)</string>
     <string name="desk_ev_banns">Amonestaciones</string>
     <string name="desk_book_in_lines">Datos en líneas</string>
     <string name="tipp_book_in_lines">Nombre con nacimiento y defunción en la primera línea, religión, profesión y residencia en la segunda, cada uno de los demás eventos en su propia línea debajo. Desactivado: todo en un único párrafo continuo.</string>

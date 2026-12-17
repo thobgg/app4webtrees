@@ -1180,6 +1180,9 @@
     <string name="desk_table_count">%1$d sur %2$d personnes</string>
     <string name="desk_table_clear">Effacer les filtres</string>
     <string name="desk_table_csv">Enregistrer en CSV …</string>
+    <string name="desk_table_surname_first">Nom avant le prénom</string>
+    <string name="desk_table_col_surname">Nom</string>
+    <string name="desk_table_col_given">Prénoms</string>
     <string name="desk_table_none">Aucune personne ne correspond aux filtres.</string>
     <string name="desk_table_hint">Cliquez sur un en-tête de colonne pour trier, cliquez à nouveau pour inverser. Double-clic ou Entrée : mettre la personne au centre. Clic droit : autres commandes.</string>
     <string name="desk_table_col_id">ID</string>
@@ -1986,6 +1989,8 @@
     <string name="desk_date_weeks">Semaines</string>
     <string name="desk_date_days">Jours</string>
     <string name="desk_date_born">Né(e) le</string>
+    <string name="desk_date_born_about">Né(e) vers %1$d (entre le %2$s et le %3$s)</string>
+    <string name="desk_date_hint_french">Le calendrier républicain est accepté ici aussi : 23 prairial an VIII.</string>
     <string name="desk_date_birth_hint">Les années et les mois sont retirés selon le calendrier, les semaines et les jours en nombre de jours – comme dans les registres paroissiaux (« âgé de 63 a. 4 m. 2 j. »).</string>
     <string name="desk_date_single">Une date</string>
     <string name="desk_date_date">Date</string>
@@ -2392,6 +2397,8 @@
     <string name="desk_place_images_unhide">Réafficher les images masquées</string>
     <string name="desk_book_died_word">déc.</string>
     <string name="desk_fact_change_to">Changer en : %1$s</string>
+    <string name="desk_ev_baptism_chr">Baptême d’un enfant (CHR)</string>
+    <string name="desk_ev_baptism_bapm">Baptême, aussi d’un adulte (BAPM)</string>
     <string name="desk_ev_banns">Publication des bans</string>
     <string name="desk_book_in_lines">Données sur plusieurs lignes</string>
     <string name="tipp_book_in_lines">Nom avec naissance et décès sur la première ligne, religion, profession et résidence sur la deuxième, chaque autre événement sur sa propre ligne en dessous. Désactivé : tout dans un seul paragraphe continu.</string>

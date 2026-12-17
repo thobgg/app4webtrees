@@ -1169,6 +1169,9 @@
     <string name="desk_table_count">%1$d van %2$d personen</string>
     <string name="desk_table_clear">Filters wissen</string>
     <string name="desk_table_csv">Opslaan als CSV …</string>
+    <string name="desk_table_surname_first">Achternaam eerst</string>
+    <string name="desk_table_col_surname">Achternaam</string>
+    <string name="desk_table_col_given">Voornamen</string>
     <string name="desk_table_none">Geen persoon voldoet aan de filters.</string>
     <string name="desk_table_hint">Klik op een kolomkop om te sorteren, klik nogmaals om de volgorde om te keren. Dubbelklik of Enter: persoon als proband tonen. Rechtsklik: meer opdrachten.</string>
     <string name="desk_table_col_id">ID</string>
@@ -1967,6 +1970,8 @@
     <string name="desk_date_weeks">Weken</string>
     <string name="desk_date_days">Dagen</string>
     <string name="desk_date_born">Geboren op</string>
+    <string name="desk_date_born_about">Geboren rond %1$d (tussen %2$s en %3$s)</string>
+    <string name="desk_date_hint_french">Hier kunt u ook de Franse republikeinse kalender invoeren: 23 prairial an VIII.</string>
     <string name="desk_date_birth_hint">Jaren en maanden worden volgens de kalender afgetrokken, weken en dagen als aantal dagen – zoals in de kerkboeken (‘oud 63 j. 4 m. 2 d.’).</string>
     <string name="desk_date_single">Eén datum</string>
     <string name="desk_date_date">Datum</string>
@@ -2373,6 +2378,8 @@
     <string name="desk_place_images_unhide">Verborgen afbeeldingen weer tonen</string>
     <string name="desk_book_died_word">overl.</string>
     <string name="desk_fact_change_to">Wijzigen in: %1$s</string>
+    <string name="desk_ev_baptism_chr">Doop van een kind (CHR)</string>
+    <string name="desk_ev_baptism_bapm">Doop, ook van een volwassene (BAPM)</string>
     <string name="desk_ev_banns">Ondertrouw</string>
     <string name="desk_book_in_lines">Gegevens op regels</string>
     <string name="tipp_book_in_lines">Naam met geboorte en overlijden op de eerste regel, religie, beroep en woonplaats op de tweede, elke overige gebeurtenis op een eigen regel daaronder. Uit: alles doorlopend in één alinea.</string>

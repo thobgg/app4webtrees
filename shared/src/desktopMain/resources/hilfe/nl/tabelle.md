@@ -29,5 +29,6 @@ Ontbreekt de geboorte, dan wordt de doop getoond (met ~); ontbreekt het overlijd
 - **Pijltoetsen, Page Up/Page Down:** door de tabel bewegen.
 - **Rechtsklik:** Als proband, Persoonsblad, Openen in webtrees.
 - **Opslaan als CSV …** schrijft de op dat moment getoonde rijen naar een bestand voor spreadsheetprogramma's.
+- **Achternaam eerst** schrijft de kolom Naam zoals in de personenlijst: „Falkenrath, Jonas”. In het CSV-bestand staan achternaam en voornamen altijd in twee kolommen.
 
 De tabel heeft de hele stamboom in één keer nodig; op de server moet api4webtrees 1.9 of nieuwer draaien (zie [Lijsten](hilfe:listen)).

@@ -143,7 +143,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                     }
                     Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (canEdit) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_new), { dialog = QuellenDialog.Neu }, symbol = Symbole.bild("neu"))
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_repos_button), { dialog = QuellenDialog.Archive })
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_repos_button), { dialog = QuellenDialog.Archive() })
                     }
                     HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Box(Modifier.weight(1f)) {
@@ -168,6 +168,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                         d.exceptionOrNull() != null -> Text(meldung(d.exceptionOrNull()), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                         else -> QuelleDetail(d.getOrThrow(), onPerson = viewModel::select, onMitte = viewModel::setRoot, openWeb = openWeb, canEdit = canEdit,
                             onBearbeiten = { dialog = QuellenDialog.Bearbeiten(it) },
+                            onArchiv = { dialog = QuellenDialog.Archive(it) },
                             onVorhanden = { dialog = QuellenDialog.Medium(it) },
                             onMediumLoesen = { q, m ->
                                 scope.launch { runCatching { viewModel.client.saveSource(tree.orEmpty(), q.xref, de.bgghome.webtrees.nativ.api.SourceRequest(media = q.media.map { it.xref }.filter { it != m.xref }.distinct())) }.onSuccess { neuLaden() }.onFailure { fehler = meldung(it) } }
@@ -200,7 +201,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                     archive = state.archive, rechteXref = dlg.quelle.xref) { m ->
                     scope.launch { runCatching { viewModel.client.saveSource(t, dlg.quelle.xref, de.bgghome.webtrees.nativ.api.SourceRequest(media = (dlg.quelle.media.map { it.xref } + m.xref).distinct())) }.onSuccess { neuLaden() }.onFailure { fehler = meldung(it) } }
                 }
-                QuellenDialog.Archive -> ArchiveDialog(t, viewModel, canEdit, openWeb, onQuelle = { gewaehlt = it }, onDismiss = { dialog = null })
+                is QuellenDialog.Archive -> ArchiveDialog(t, viewModel, canEdit, openWeb, onQuelle = { gewaehlt = it }, onDismiss = { dialog = null }, vorwahl = dlg.vorwahl)
                 QuellenDialog.Unbenutzte -> UnbenutzteDialog(t, liste?.getOrNull()?.sources.orEmpty(), viewModel, onDismiss = { dialog = null }, onFertig = { gewaehlt = null; neuLaden() })
             }
         } }
@@ -241,7 +242,8 @@ private sealed interface QuellenDialog {
     data class Bearbeiten(val quelle: SourceDetail) : QuellenDialog
     data class Loeschen(val quelle: SourceDetail) : QuellenDialog
     data object Unbenutzte : QuellenDialog
-    data object Archive : QuellenDialog
+    /** vorwahl: dieser Aufbewahrungsort ist beim Oeffnen gewaehlt (Klick auf seinen Namen an einer Quelle). */
+    data class Archive(val vorwahl: String? = null) : QuellenDialog
     data class Medium(val quelle: SourceDetail) : QuellenDialog
 }
 
@@ -251,6 +253,8 @@ internal fun QuelleDetail(
     q: SourceDetail, onPerson: (String) -> Unit, onMitte: (String) -> Unit, openWeb: (String) -> Unit, canEdit: Boolean = false,
     onBearbeiten: (SourceDetail) -> Unit = {}, onLoeschen: (SourceDetail) -> Unit = {}, onDatei: (SourceDetail) -> Unit = {},
     onVorhanden: (SourceDetail) -> Unit = {}, onMediumLoesen: (SourceDetail, MediaJson) -> Unit = { _, _ -> },
+    /** Klick auf den Aufbewahrungsort oeffnet dessen Eintrag (Adresse, Quellen dort); ohne diesen Weg bleibt er Text. */
+    onArchiv: ((String) -> Unit)? = null,
 ) {
     val scroll = rememberScrollState()
     val farben = MaterialTheme.colorScheme
@@ -276,7 +280,12 @@ internal fun QuelleDetail(
             Zeile(Res.string.desk_source_author, q.author)
             Zeile(Res.string.desk_source_publication, q.publication)
             Zeile(Res.string.desk_source_abbreviation, q.abbreviation)
-            q.repositories.forEach { r -> Zeile(Res.string.desk_source_repository, listOf(r.name, r.callNumber).filter(String::isNotBlank).joinToString(", ")) }
+            q.repositories.forEach { r ->
+                val wert = listOf(r.name, r.callNumber).filter(String::isNotBlank).joinToString(", ")
+                if (onArchiv == null || r.xref.isBlank() || wert.isBlank()) Zeile(Res.string.desk_source_repository, wert)
+                else Row { Text(stringResource(Res.string.desk_source_repository), Modifier.width(140.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
+                    Text(wert, Modifier.clickable { onArchiv(r.xref) }, style = MaterialTheme.typography.bodyMedium, color = farben.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline) }
+            }
             Zeile(Res.string.desk_source_id, q.xref)
             if (q.text.isNotBlank()) { Abschnitt(Res.string.desk_source_text); Text(q.text, style = MaterialTheme.typography.bodyMedium) }
             if (q.notes.isNotEmpty()) { Abschnitt(Res.string.desk_tab_notes); q.notes.forEach { de.bgghome.webtrees.nativ.ui.NotizText(it, style = MaterialTheme.typography.bodyMedium) } }

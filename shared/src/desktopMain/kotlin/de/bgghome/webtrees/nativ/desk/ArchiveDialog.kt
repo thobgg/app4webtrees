@@ -52,10 +52,10 @@ import org.jetbrains.compose.resources.stringResource
  * der Server erst ab API_REPOSITORY_FIELDS.
  */
 @Composable
-fun ArchiveDialog(tree: String, viewModel: AppViewModel, canEdit: Boolean, openWeb: (String) -> Unit, onQuelle: (String) -> Unit, onDismiss: () -> Unit) {
+fun ArchiveDialog(tree: String, viewModel: AppViewModel, canEdit: Boolean, openWeb: (String) -> Unit, onQuelle: (String) -> Unit, onDismiss: () -> Unit, vorwahl: String? = null) {
     val info = viewModel.state.value.info
     var neu by remember { mutableIntStateOf(0) }
-    var gewaehlt by remember { mutableStateOf<String?>(null) }
+    var gewaehlt by remember { mutableStateOf(vorwahl) }
     var bearbeiten by remember { mutableStateOf<Pair<String?, RepositoryDetail?>?>(null) }
     val liste by produceState<List<RepositorySummary>?>(null, tree, neu) {
         value = withContext(Dispatchers.IO) { runCatching { viewModel.client.repositories(tree).repositories }.getOrDefault(emptyList()) }

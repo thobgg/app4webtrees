@@ -30,4 +30,20 @@ class PersonenTabelleTest {
         assertEquals(listOf("I1", "I2", "I3"), tabelleAnwenden(zeilen, emptyMap(), Spalte.Id, false).map { it.xref })
         assertEquals(listOf("I2"), tabelleAnwenden(zeilen, mapOf(Spalte.Geburt to "-1820"), Spalte.Name, false).map { it.xref })
     }
+
+    @Test
+    fun nachnameZuerstUndCsvMitZweiNamensspalten() {
+        val baum = de.bgghome.webtrees.nativ.api.TreeExport(0L, mapOf(
+            "I1" to de.bgghome.webtrees.nativ.api.ExportIndividual(de.bgghome.webtrees.nativ.api.Person(xref = "I1", name = "Jonas Heinrich Falkenrath", given = "Jonas Heinrich", surname = "Falkenrath")),
+            "I2" to de.bgghome.webtrees.nativ.api.ExportIndividual(de.bgghome.webtrees.nativ.api.Person(xref = "I2", name = "Anna Brandt", sortName = "Brandt,Anna")),
+            "I3" to de.bgghome.webtrees.nativ.api.ExportIndividual(de.bgghome.webtrees.nativ.api.Person(xref = "I3", name = "Unbekannt")),
+        ), emptyMap())
+        val zeilen = tabellenZeilen(baum).sortedBy { it.xref }
+        kotlin.test.assertEquals(listOf("Falkenrath, Jonas Heinrich", "Brandt, Anna", "Unbekannt"), zeilen.map { it.registerName })
+        val text = csv(zeilen, Spalte.entries.map { it.name }, "Nachname" to "Vornamen").lines()
+        kotlin.test.assertEquals("\uFEFFId;Nachname;Vornamen;Geschlecht;Geburt;Geburtsort;Tod;Sterbeort;Beruf", text[0])
+        kotlin.test.assertTrue(text[1].startsWith("I1;Falkenrath;Jonas Heinrich;"), text[1])
+        kotlin.test.assertTrue(text[2].startsWith("I2;Brandt;Anna;"), text[2])
+        kotlin.test.assertTrue(text[3].startsWith("I3;Unbekannt;;"), text[3])
+    }
 }
