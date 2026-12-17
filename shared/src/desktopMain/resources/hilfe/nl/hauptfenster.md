@@ -29,7 +29,7 @@ Drie kolommen: links de **personenlijst** met een zoekveld (Ctrl+F springt erin)
 
 Bij het uitzoomen toont een kaart minder in plaats van kleiner: eerst zonder foto en jaartallen, dan alleen de roepnaam, ten slotte een vak in de kleur van het geslacht. Rechtsklik in de lijst: als proband, profiel, bladwijzer, openen in webtrees.
 
-Is een levende persoon binnen de komende zeven dagen jarig, dan zweven er **ballonnen** boven de kaart; bij de trouwdag van een paar waarvan beiden leven, staat er een **hart** in plaats van de ringen tussen de kaarten. Als u de muisaanwijzer op het teken zet, ziet u wanneer het zover is en de hoeveelste verjaardag het is.
+Is een levende persoon binnen de komende zeven dagen jarig, dan zweven er **ballonnen** boven de kaart; bij de trouwdag van een paar waarvan beiden leven, staat er een **hart** in plaats van de ringen tussen de kaarten. Als u de muisaanwijzer op het teken zet, ziet u wanneer het zover is en de hoeveelste verjaardag het is. Op de pc schakelt u de tekens in onder **Beeld › Verjaardagen en trouwdagen in de boom**; standaard staan ze daar uit.
 
 ## Gezinsweergave
 

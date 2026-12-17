@@ -677,6 +677,7 @@ private fun FrameWindowScope.DeskMenuBar(
                 CheckboxItem(stringResource(Res.string.tree_show_siblings), checked = state.showSiblings, enabled = layout == DeskLayout.TreeCentre, onCheckedChange = viewModel::setShowSiblings)
                 CheckboxItem(stringResource(Res.string.tree_show_cousins), checked = state.showCousins && state.showSiblings, enabled = state.showSiblings && layout == DeskLayout.TreeCentre, onCheckedChange = viewModel::setShowCousins)
                 CheckboxItem(stringResource(Res.string.tree_show_cousin_spouses), checked = state.showCousinSpouses && state.showCousins && state.showSiblings, enabled = state.showSiblings && state.showCousins && layout == DeskLayout.TreeCentre, onCheckedChange = viewModel::setShowCousinSpouses)
+                CheckboxItem(stringResource(Res.string.desk_tree_anniversaries), checked = BaumFesteWahl.an.value, enabled = layout == DeskLayout.TreeCentre, onCheckedChange = BaumFesteWahl::setzen)
             }
             // Werkzeuge fuer den ganzen Stammbaum, dazu reine Rechnung auf diesem PC (auch ohne Stammbaum nutzbar)
             Menu(stringResource(Res.string.desk_menu_extras)) {
@@ -1334,7 +1335,7 @@ internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String)
             onSecondary = { person, at -> viewModel.select(person.xref); menu = person to at },
             onOpen = { viewModel.setRoot(it.xref) },
             showFullscreen = true,
-            feste = remember(state.anniversaries) { de.bgghome.webtrees.nativ.ui.tree.BaumFeste.aus(state.anniversaries) },
+            feste = if (BaumFesteWahl.an.value) remember(state.anniversaries) { de.bgghome.webtrees.nativ.ui.tree.BaumFeste.aus(state.anniversaries) } else de.bgghome.webtrees.nativ.ui.tree.BaumFeste.KEINE,
         )
         menu?.let { (person, at) ->
             val offset = with(density) { DpOffset(at.x.toDp(), at.y.toDp()) }
@@ -1427,4 +1428,13 @@ private fun UeberDialog(state: UiState, viewModel: AppViewModel, appName: String
         },
         confirmButton = { DialogKnopf(onClick = { onClose() }, text = stringResource(Res.string.action_close), haupt = true) },
     )
+}
+
+/**
+ * Ballons (Geburtstag) und Herz (Hochzeitstag) im Baum: am PC nur auf Wunsch (Ansicht), von Haus aus bleibt der Baum
+ * nuechtern. Gemerkt ueber die Sitzung hinaus.
+ */
+internal object BaumFesteWahl {
+    val an = mutableStateOf(DeskLayout.prefs.getBoolean("baum_feste", false))
+    fun setzen(wert: Boolean) { an.value = wert; DeskLayout.prefs.putBoolean("baum_feste", wert) }
 }

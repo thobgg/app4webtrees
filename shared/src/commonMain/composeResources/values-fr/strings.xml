@@ -197,6 +197,7 @@
     <string name="tree_show_siblings">Afficher la fratrie et ses conjoints</string>
     <string name="tree_show_cousins">Afficher les cousins</string>
     <string name="tree_show_cousin_spouses">Afficher les conjoints des cousins</string>
+    <string name="desk_tree_anniversaries">Anniversaires et anniversaires de mariage dans l’arbre</string>
     <string name="tree_home">Vers moi</string>
     <string name="tree_fit">Tout afficher</string>
     <string name="tree_zoom_in">Agrandir</string>
