@@ -85,6 +85,20 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, onDismiss: 
 /** Ereignisse ohne feste Bedeutung: ihr Name ist frei und steht als Art (2 TYPE). */
 private val FREIE_EREIGNISSE = setOf("EVEN", "FACT")
 
+/** Ereignisse, deren Zeile im GEDCOM keinen Text traegt, nur allenfalls "Y" (eingetreten, Datum und Ort unbekannt). */
+internal fun ereignisOhneWert(tag: String?): Boolean = tag != null && tag in de.bgghome.webtrees.nativ.gedcom.GedcomForm.EREIGNISSE
+
+/**
+ * Wert der Ereigniszeile beim Speichern: mit Haken "eingetreten" ein "Y", aber nur ohne Datum und Ort - mit ihnen sagt
+ * das Ereignis selbst, dass es eingetreten ist, und "Y" entfaellt. Alles andere: der getippte Text.
+ */
+internal fun ereignisWert(tag: String?, text: String, eingetreten: Boolean, datum: String?, ort: String): String = when {
+    !ereignisOhneWert(tag) -> text.trim()
+    !datum.isNullOrEmpty() || ort.isNotBlank() -> text.trim().takeIf { !it.equals("Y", ignoreCase = true) && !eingetreten }.orEmpty()
+    eingetreten -> "Y"
+    else -> text.trim().takeIf { !it.equals("Y", ignoreCase = true) }.orEmpty()
+}
+
 /**
  * Der Name einer Ereignisart in der Auswahl. Nennt der Server zwei Arten gleich (franzoesisch heissen Ehevertrag MARC und
  * Guetervereinbarung MARS beide "Contrat de mariage"), steht das GEDCOM-Kuerzel dahinter - sonst weiss niemand, welche gemeint ist.
@@ -137,7 +151,14 @@ fun FactDialog(
     var ursache by remember(fact) { mutableStateOf(fact?.cause.orEmpty()) }
     var alter by remember(fact) { mutableStateOf(fact?.age.orEmpty()) }
     // Notizen mit dem Text aus dem GEDCOM, sonst gingen beim Speichern Markdown-Zeichen verloren
-    var value by remember { mutableStateOf(fact?.let { if (it.tag == "NOTE") it.notizRoh else it.value }.orEmpty()) }
+    var value by remember {
+        // Ereignisse: der Text aus dem GEDCOM; das "Y" (uebersetzt "ja") ist kein Text, dafuer gibt es den Haken
+        mutableStateOf(fact?.let { if (it.tag == "NOTE") it.notizRoh else if (ereignisOhneWert(it.tag)) (it.gedcomValue ?: it.value).trim().takeIf { w -> !w.equals("Y", ignoreCase = true) }.orEmpty() else it.value }.orEmpty())
+    }
+    // Ereignisse (Geburt, Tod, Heirat ...) haben keinen Wert ausser "Y": eingetreten, Naeheres unbekannt. webtrees zaehlt
+    // eine Person nur mit "1 DEAT Y" oder mit Datum/Ort als verstorben - darum ein Haken statt des Textfelds (Issue 106).
+    val alterRoh = fact?.let { it.gedcomValue ?: it.value }.orEmpty().trim()
+    var eingetreten by remember(fact) { mutableStateOf(alterRoh.equals("Y", ignoreCase = true)) }
     val date = rememberDateInput(gedcom = fact?.date?.gedcom.orEmpty(), displayText = fact?.date?.text.orEmpty())
     var place by remember { mutableStateOf(fact?.place?.name.orEmpty()) }
     // Die Patenliste ("Paten: ...") ist keine gewoehnliche Notiz - sie wird ueber "Paten bearbeiten" gepflegt.
@@ -259,6 +280,15 @@ fun FactDialog(
                         val liste = abweichungen.mapIndexed { i, (_, w) -> labels[i] + ": " + w }.joinToString("; ")
                         Text(stringResource(Res.string.name_parts_warning, liste), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     }
+                } else if (ereignisOhneWert(fact?.tag ?: tag?.tag)) {
+                    // Ein frueher getippter Text (aus einem Import) bleibt sichtbar und aenderbar, bis der Haken ihn ersetzt
+                    if (!eingetreten && alterRoh.isNotEmpty() && !alterRoh.equals("Y", ignoreCase = true)) Field(value, { value = it }, Res.string.fact_value_short)
+                    val ohneDatumOrt = date.result.isNullOrEmpty() && place.isBlank()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = eingetreten && ohneDatumOrt, onCheckedChange = { eingetreten = it }, enabled = ohneDatumOrt)
+                        Text(stringResource(Res.string.fact_occurred), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium,
+                            color = if (ohneDatumOrt) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 } else {
                     // Am PC steht links nur das Wort, die Erlaeuterung klein unter dem Feld
                     if (LocalDeskTeile.current != null && !isNameOrNote) Field(value, { value = it }, Res.string.fact_value_short, hint = Res.string.fact_value_hint)
@@ -302,6 +332,7 @@ fun FactDialog(
                     date.result != null && (!zitieren || quelleGewaehlt),
                 onClick = {
                     val zitat = if (zitieren && quelleGewaehlt) CitationRequest(source = if (textQuelle) freitext.trim() else quelle, page = seite.trim().ifEmpty { null }) else null
+                    val wert = ereignisWert(fact?.tag ?: tag?.tag, value, eingetreten, date.result, place)
                     val speichern: (FactRequest) -> Unit = { r -> if (zitat != null && onSaveMitZitat != null) onSaveMitZitat(r, zitat) else onSave(r) }
                     if (frei) de.bgghome.webtrees.nativ.data.EreignisNamen.merken(bezeichnung, familie)
                     speichern(
@@ -313,7 +344,7 @@ fun FactDialog(
                             FactRequest(
                                 cause = ursache.trim().takeIf { ursacheAlter && it.isNotEmpty() },
                                 age = de.bgghome.webtrees.nativ.data.Altersangabe.zuGedcom(alter).takeIf { ursacheAlter && it.isNotEmpty() },
-                                tag = tag?.tag, value = value.trim(),
+                                tag = tag?.tag, value = wert,
                                 date = date.result?.ifEmpty { null },
                                 place = place.trim().ifEmpty { null },
                                 note = note.trim().ifEmpty { null },
@@ -323,7 +354,7 @@ fun FactDialog(
                             // Nur senden, was geaendert wurde - alles andere (Quellen, Koordinaten ...) bleibt auf dem Server unberuehrt.
                             FactRequest(
                                 factId = fact.id,
-                                value = if (fact.tag == "NAME") name.takeIf { it != alterName }?.gedcom() else value.trim().takeIf { it != fact.value },
+                                value = if (fact.tag == "NAME") name.takeIf { it != alterName }?.gedcom() else wert.takeIf { it != if (ereignisOhneWert(fact.tag)) alterRoh else fact.value },
                                 nameParts = if (fact.tag == "NAME" && namensteileSchreibbar) Namensteile.zumSenden(teile, fact.nameParts, name != alterName) else null,
                                 date = if (date.changed) date.result else null,
                                 place = place.trim().takeIf { it != fact.place?.name.orEmpty() },

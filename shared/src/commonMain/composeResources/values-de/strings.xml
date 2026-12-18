@@ -129,7 +129,8 @@
     <string name="fact_new">Neues Ereignis</string>
     <string name="fact_choose_type">Art wählen</string>
     <string name="fact_text">Text</string>
-    <string name="fact_value_hint">Angabe (z. B. Beruf) – bei Geburt, Tod … leer lassen</string>
+    <string name="fact_value_hint">Angabe (z. B. Beruf)</string>
+    <string name="fact_occurred">Dieses Ereignis ist eingetreten, aber die Details sind unbekannt</string>
     <string name="fact_value_short">Angabe</string>
     <string name="fact_event_name">Bezeichnung</string>
     <string name="fact_event_name_hint">z. B. Ehedispens – so heißt die Zeile dann in der Liste</string>
@@ -1697,7 +1698,7 @@
     <string name="desk_place_take_coords">Koordinaten übernehmen</string>
     <string name="desk_place_take_address">Postleitzahl, Region und Land übernehmen</string>
     <string name="desk_place_center">Karte zentrieren</string>
-    <string name="desk_place_person_hint_sheet">Klick: im Hauptfenster wählen · Doppelklick: Personenblatt öffnen</string>
+    <string name="desk_place_person_hint_sheet">Klick: zum Probanden machen · Doppelklick: Personenblatt öffnen</string>
     <string name="desk_place_person_hint">Klick: im Hauptfenster wählen · Doppelklick: zum Probanden machen</string>
     <string name="desk_list_places_notes">Notizen</string>
     <string name="desk_list_places_sources">Quellen</string>

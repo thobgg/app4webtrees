@@ -134,7 +134,8 @@
     <string name="fact_new">New event</string>
     <string name="fact_choose_type">Choose type</string>
     <string name="fact_text">Text</string>
-    <string name="fact_value_hint">Value (e.g. occupation) – leave empty for birth, death …</string>
+    <string name="fact_value_hint">Value (e.g. occupation)</string>
+    <string name="fact_occurred">This event occurred, but the details are unknown</string>
     <string name="fact_value_short">Detail</string>
     <string name="fact_event_name">Name</string>
     <string name="fact_event_name_hint">e.g. Marriage dispensation – the row in the list then bears this name</string>
@@ -1702,7 +1703,7 @@
     <string name="desk_place_take_coords">Use coordinates</string>
     <string name="desk_place_take_address">Use postal code, region and country</string>
     <string name="desk_place_center">Centre map</string>
-    <string name="desk_place_person_hint_sheet">Click: select in the main window · double-click: open person sheet</string>
+    <string name="desk_place_person_hint_sheet">Click: make central person · double-click: open person sheet</string>
     <string name="desk_place_person_hint">Click: select in the main window · double-click: make central person</string>
     <string name="desk_list_places_notes">Notes</string>
     <string name="desk_list_places_sources">Sources</string>

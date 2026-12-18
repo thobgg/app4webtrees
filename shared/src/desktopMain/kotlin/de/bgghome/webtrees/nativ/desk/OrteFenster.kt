@@ -489,7 +489,7 @@ private fun Geschichte(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((Stri
     Text(stringResource(Res.string.desk_place_history_hint), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
     eintraege.forEachIndexed { nummer, e ->
         Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
-            .then(if (e.xref != null && viewModel != null) Modifier.combinedClickable(onDoubleClick = { if (onBlatt != null) onBlatt(e.xref) else viewModel.setRoot(e.xref) }) { viewModel.select(e.xref) } else Modifier)
+            .then(if (e.xref != null && viewModel != null) Modifier.combinedClickable(onDoubleClick = { if (onBlatt != null) onBlatt(e.xref) else viewModel.setRoot(e.xref) }) { if (onBlatt != null) viewModel.setRoot(e.xref) else viewModel.select(e.xref) } else Modifier)
             .padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
             Text(e.datum, Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Column(Modifier.weight(1f)) {
@@ -521,7 +521,7 @@ private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String
         Tipp(tipp) {
             Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
                 .combinedClickable(enabled = !p.isPrivate && viewModel != null,
-                    onDoubleClick = { if (onBlatt != null) onBlatt(p.xref) else viewModel?.setRoot(p.xref) }) { viewModel?.select(p.xref) }
+                    onDoubleClick = { if (onBlatt != null) onBlatt(p.xref) else viewModel?.setRoot(p.xref) }) { if (onBlatt != null) viewModel?.setRoot(p.xref) else viewModel?.select(p.xref) }
                 .padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape)
                     .border(1.dp, bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))

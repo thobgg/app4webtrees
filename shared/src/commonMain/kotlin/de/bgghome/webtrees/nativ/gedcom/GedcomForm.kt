@@ -73,7 +73,7 @@ object GedcomForm {
             .map { FormFund("ereignis_text", "${it.tag} „${it.wert.trim().take(60)}“", s.xref) }
     }
 
-    private val EREIGNISSE = setOf("BIRT", "CHR", "DEAT", "BURI", "CREM", "ADOP", "BAPM", "BARM", "BASM", "BLES", "CHRA", "CONF",
+    internal val EREIGNISSE = setOf("BIRT", "CHR", "DEAT", "BURI", "CREM", "ADOP", "BAPM", "BARM", "BASM", "BLES", "CHRA", "CONF",
         "FCOM", "ORDN", "NATU", "EMIG", "IMMI", "PROB", "WILL", "GRAD", "RETI", "CENS", "ANUL", "DIV", "DIVF", "ENGA", "MARB",
         "MARC", "MARL", "MARS", "MARR")
 

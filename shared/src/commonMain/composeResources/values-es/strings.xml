@@ -129,7 +129,8 @@
     <string name="fact_new">Nuevo evento</string>
     <string name="fact_choose_type">Elegir tipo</string>
     <string name="fact_text">Texto</string>
-    <string name="fact_value_hint">Valor (p. ej. profesión); dejar vacío para nacimiento, defunción …</string>
+    <string name="fact_value_hint">Valor (p. ej. profesión)</string>
+    <string name="fact_occurred">Este evento ocurrió, pero se desconocen los detalles</string>
     <string name="fact_value_short">Dato</string>
     <string name="fact_event_name">Denominación</string>
     <string name="fact_event_name_hint">p. ej. Dispensa matrimonial; la línea lleva entonces este nombre en la lista</string>
@@ -1697,7 +1698,7 @@
     <string name="desk_place_take_coords">Usar coordenadas</string>
     <string name="desk_place_take_address">Usar código postal, región y país</string>
     <string name="desk_place_center">Centrar mapa</string>
-    <string name="desk_place_person_hint_sheet">Clic: seleccionar en la ventana principal · doble clic: abrir la hoja de la persona</string>
+    <string name="desk_place_person_hint_sheet">Clic: convertir en persona central · doble clic: abrir la hoja de la persona</string>
     <string name="desk_place_person_hint">Clic: seleccionar en la ventana principal · doble clic: convertir en persona central</string>
     <string name="desk_list_places_notes">Notas</string>
     <string name="desk_list_places_sources">Fuentes</string>

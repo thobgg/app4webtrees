@@ -89,7 +89,7 @@ fun qualitaet(q: Int?): StringResource? = when (q) {
 }
 
 @Composable
-fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb: (String) -> Unit, onClose: () -> Unit) {
+fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb: (String) -> Unit, onClose: () -> Unit, onBlatt: ((String) -> Unit)? = null) {
     val tree = state.tree?.name
     var neu by remember { mutableStateOf(0) }
     val liste by produceState<Result<SourceList>?>(null, tree, neu) {
@@ -166,7 +166,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                         gewaehlt == null -> Text(stringResource(Res.string.desk_sources_choose), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         d == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                         d.exceptionOrNull() != null -> Text(meldung(d.exceptionOrNull()), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
-                        else -> QuelleDetail(d.getOrThrow(), onPerson = viewModel::select, onMitte = viewModel::setRoot, openWeb = openWeb, canEdit = canEdit,
+                        else -> QuelleDetail(d.getOrThrow(), onPerson = { if (onBlatt != null) viewModel.setRoot(it) else viewModel.select(it) }, onMitte = { if (onBlatt != null) onBlatt(it) else viewModel.setRoot(it) }, hinweis = onBlatt != null, openWeb = openWeb, canEdit = canEdit,
                             onBearbeiten = { dialog = QuellenDialog.Bearbeiten(it) },
                             onArchiv = { dialog = QuellenDialog.Archive(it) },
                             onVorhanden = { dialog = QuellenDialog.Medium(it) },
@@ -251,6 +251,8 @@ private sealed interface QuellenDialog {
 @Composable
 internal fun QuelleDetail(
     q: SourceDetail, onPerson: (String) -> Unit, onMitte: (String) -> Unit, openWeb: (String) -> Unit, canEdit: Boolean = false,
+    /** Unter "Zitiert von" sagen, was Klick und Doppelklick tun: Proband im Hauptfenster, Personenblatt. */
+    hinweis: Boolean = false,
     onBearbeiten: (SourceDetail) -> Unit = {}, onLoeschen: (SourceDetail) -> Unit = {}, onDatei: (SourceDetail) -> Unit = {},
     onVorhanden: (SourceDetail) -> Unit = {}, onMediumLoesen: (SourceDetail, MediaJson) -> Unit = { _, _ -> },
     /** Klick auf den Aufbewahrungsort oeffnet dessen Eintrag (Adresse, Quellen dort); ohne diesen Weg bleibt er Text. */
@@ -297,6 +299,7 @@ internal fun QuelleDetail(
 
             Abschnitt(Res.string.desk_source_cited_by)
             if (q.individuals.isEmpty() && q.families.isEmpty()) Text(stringResource(Res.string.desk_source_unused), color = farben.onSurfaceVariant)
+            else if (hinweis && q.individuals.isNotEmpty()) Text(stringResource(Res.string.desk_place_person_hint_sheet), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
             // gestreifte Zeilen ohne Zwischenabstand, vorn der Punkt in der Geschlechtsfarbe
             val bf = de.bgghome.webtrees.nativ.ui.treeColors
             if (q.individuals.isNotEmpty()) Column(Modifier.fillMaxWidth()) { q.individuals.forEachIndexed { nummer, p ->
@@ -305,8 +308,8 @@ internal fun QuelleDetail(
                     .padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape).border(1.dp, bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))
                     Text(registerName(p.person(), stringResource(Res.string.person_private), stringResource(Res.string.person_no_name)) + jahre(p.person()).let { if (it.isNotEmpty()) "  $it" else "" },
-                        Modifier.width(320.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(p.facts.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+                        Modifier.weight(3f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(p.facts.joinToString(", "), Modifier.weight(2f), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             } }
             if (q.moreIndividuals > 0) Text(stringResource(Res.string.desk_source_more, q.moreIndividuals), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)

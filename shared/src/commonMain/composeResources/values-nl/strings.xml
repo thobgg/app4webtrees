@@ -128,7 +128,8 @@
     <string name="fact_new">Nieuwe gebeurtenis</string>
     <string name="fact_choose_type">Soort kiezen</string>
     <string name="fact_text">Tekst</string>
-    <string name="fact_value_hint">Waarde (bijv. beroep) – bij geboorte, overlijden … leeg laten</string>
+    <string name="fact_value_hint">Waarde (bijv. beroep)</string>
+    <string name="fact_occurred">Deze gebeurtenis heeft plaatsgevonden, maar de details zijn onbekend</string>
     <string name="fact_value_short">Gegeven</string>
     <string name="fact_event_name">Benaming</string>
     <string name="fact_event_name_hint">bijv. Huwelijksdispensatie – zo heet de regel dan in de lijst</string>
@@ -1678,7 +1679,7 @@
     <string name="desk_place_take_coords">Coördinaten overnemen</string>
     <string name="desk_place_take_address">Postcode, regio en land overnemen</string>
     <string name="desk_place_center">Kaart centreren</string>
-    <string name="desk_place_person_hint_sheet">Klik: kiezen in het hoofdvenster · dubbelklik: persoonsblad openen</string>
+    <string name="desk_place_person_hint_sheet">Klik: tot proband maken · dubbelklik: persoonsblad openen</string>
     <string name="desk_place_person_hint">Klik: kiezen in het hoofdvenster · dubbelklik: tot proband maken</string>
     <string name="desk_list_places_notes">Notities</string>
     <string name="desk_list_places_sources">Bronnen</string>
