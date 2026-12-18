@@ -29,7 +29,7 @@ Open het venster **Schema maken** via **Maken › Kwartierstaat …** (Ctrl+Shif
 - **Kwartierstaat:** proband onderaan, daarboven één rij per generatie, Kekulé-nummers.
 - **Kwartierstaat (per pagina):** vier generaties per liggende A4-pagina, „→ p. 5“ voor het vervolg, om op te bergen.
 - **Waaier** (halve cirkel) en **Vooroudercirkel** (volledige cirkel): de proband in het midden, één ring per generatie.
-- **Tijdlijn:** voorouders als levensbalken op een jaartalas, wie leefde wanneer; desgewenst met historische gebeurtenissen.
+- **Tijdlijn:** voorouders als levensbalken op een jaartalas, wie leefde wanneer; desgewenst met historische gebeurtenissen. Met **Eigen lijst (tekstbestand) …** komen eigen gebeurtenissen erbij, bijvoorbeeld uit de plaatselijke geschiedenis: één regel per gebeurtenis, `1845;1847;Nieuwe kerk` of `1811;Dorpsbrand`.
 - **Stamreeks** (vaderlijn), **Matrilineaire reeks** (moederlijn), **Oudste voorouder** (lijn naar de vroegst bekende geboorte).
 
 **Nakomelingen**

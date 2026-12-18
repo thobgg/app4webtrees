@@ -661,6 +661,8 @@
     <string name="desk_generation">Generation %1$d</string>
     <string name="desk_created">Created with %1$s on %2$s · %3$s</string>
     <string name="desk_save_pdf">Save as PDF …</string>
+    <string name="desk_save_csv">Save as table (CSV) …</string>
+    <string name="desk_check_csv_head">Rule;Question;Severity;Record;Name;Dates;Finding</string>
     <string name="desk_building">Building the list …</string>
     <string name="desk_forward">Forward</string>
     <string name="desk_history">History</string>
@@ -1166,6 +1168,9 @@
     <string name="tipp_curves">If a person appears more than once on the chart, a curved line connects the positions.</string>
     <string name="tipp_legend">Explains the symbols (* † ⚭), the numbers, the colours and the colour rules at the bottom of the chart.</string>
     <string name="tipp_events">Wars, famine years and eras as bars above the timeline, to place the dates in context.</string>
+    <string name="desk_chart_events_own">Own list (text file) …</string>
+    <string name="desk_chart_events_own_remove">remove</string>
+    <string name="tipp_events_own">A text file of your own with one event per line – from;to;text or year;text – e.g. for local history. Shown in addition to the built-in events.</string>
     <string name="tipp_overview">A first page shows which person is on which page.</string>
     <string name="tipp_per_page">How many generations fit on one A4 page; the continuation appears as “→ p. 7” below the person.</string>
     <string name="tipp_roots">From which ancestral generation the descendants are shown: parents (siblings), grandparents (cousins), great-grandparents (second cousins) …</string>
@@ -2401,6 +2406,7 @@
     <string name="regel_025">Is a parent named as godparent of their own child?</string>
     <string name="regel_128">Is a marriage witness younger than the limit?</string>
     <string name="regel_229">Does an individual have two births, christenings, deaths or burials?</string>
+    <string name="regel_230">Are there groups of people that are not connected to the largest part of the tree?</string>
     <string name="login_password_show">Show password</string>
     <string name="login_password_hide">Hide password</string>
     <string name="desk_place_image_take">Use as place picture</string>

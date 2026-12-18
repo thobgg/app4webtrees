@@ -29,7 +29,7 @@ Ouvrez la fenêtre **Créer un tableau** par **Créer › Tableau d'ascendance �
 - **Tableau d'ascendance :** personne centrale en bas, une rangée par génération au-dessus, numéros Sosa.
 - **Tableau d'ascendance (par pages) :** quatre générations par page A4 à l'italienne, « → p. 5 » pour la suite, pour le classement.
 - **Éventail d'ascendance** (demi-cercle) et **Roue d'ascendance** (cercle complet) : la personne centrale au milieu, un anneau par génération.
-- **Frise chronologique :** les ancêtres sous forme de barres de vie sur un axe des années, qui a vécu quand ; en option avec des événements historiques.
+- **Frise chronologique :** les ancêtres sous forme de barres de vie sur un axe des années, qui a vécu quand ; en option avec des événements historiques. **Liste personnelle (fichier texte) …** ajoute vos propres événements, par exemple de l’histoire locale : une ligne par événement, `1845;1847;Nouvelle église` ou `1811;Incendie du village`.
 - **Lignée paternelle**, **Lignée maternelle**, **Ancêtre le plus ancien** (lignée jusqu'à la plus ancienne naissance connue).
 
 **Descendance**

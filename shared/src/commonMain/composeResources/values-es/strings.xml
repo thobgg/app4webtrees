@@ -656,6 +656,8 @@
     <string name="desk_generation">Generación %1$d</string>
     <string name="desk_created">Creado con %1$s el %2$s · %3$s</string>
     <string name="desk_save_pdf">Guardar como PDF …</string>
+    <string name="desk_save_csv">Guardar como tabla (CSV) …</string>
+    <string name="desk_check_csv_head">Regla;Pregunta;Gravedad;Registro;Nombre;Fechas;Resultado</string>
     <string name="desk_building">Generando la lista …</string>
     <string name="desk_forward">Adelante</string>
     <string name="desk_history">Historial</string>
@@ -1161,6 +1163,9 @@
     <string name="tipp_curves">Si una persona aparece más de una vez en el gráfico, una línea curva une las posiciones.</string>
     <string name="tipp_legend">Explica los símbolos (* † ⚭), los números, los colores y las reglas de color al pie del gráfico.</string>
     <string name="tipp_events">Guerras, años de hambruna y épocas como barras sobre la línea de tiempo, para situar las fechas en su contexto.</string>
+    <string name="desk_chart_events_own">Lista propia (archivo de texto) …</string>
+    <string name="desk_chart_events_own_remove">quitar</string>
+    <string name="tipp_events_own">Un archivo de texto propio con una línea por evento – desde;hasta;texto o año;texto –, por ejemplo para la historia local. Se añade a los eventos incluidos.</string>
     <string name="tipp_overview">Una primera página muestra qué persona está en qué página.</string>
     <string name="tipp_per_page">Cuántas generaciones caben en una página A4; la continuación aparece como «→ pág. 7» bajo la persona.</string>
     <string name="tipp_roots">Desde qué generación de antepasados se muestran los descendientes: padres (hermanos), abuelos (primos), bisabuelos (primos segundos) …</string>
@@ -2396,6 +2401,7 @@
     <string name="regel_025">¿Figura un progenitor como padrino o madrina de su propio hijo?</string>
     <string name="regel_128">¿Es un testigo de boda más joven que el límite?</string>
     <string name="regel_229">¿Tiene una persona dos nacimientos, bautismos, defunciones o entierros?</string>
+    <string name="regel_230">¿Hay grupos de personas sin conexión con la mayor parte del árbol?</string>
     <string name="login_password_show">Mostrar contraseña</string>
     <string name="login_password_hide">Ocultar contraseña</string>
     <string name="desk_place_image_take">Usar como imagen del lugar</string>

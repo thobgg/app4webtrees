@@ -29,7 +29,7 @@ Das Fenster **Tafel erstellen** öffnest du über **Erstellen › Ahnentafel …
 - **Ahnentafel:** Proband unten, jede Generation eine Reihe darüber, Kekulé-Nummern.
 - **Ahnentafel (seitenweise):** vier Generationen je A4-Seite quer, „→ S. 5“ zur Fortsetzung, zum Abheften.
 - **Fächertafel** (Halbkreis) und **Ahnenkreis** (Vollkreis): der Proband in der Mitte, jede Generation ein Ring.
-- **Zeitleiste:** die Vorfahren als Lebensbalken über einer Jahresachse, wer lebte wann; auf Wunsch mit Zeitereignissen.
+- **Zeitleiste:** die Vorfahren als Lebensbalken über einer Jahresachse, wer lebte wann; auf Wunsch mit Zeitereignissen. Mit **Eigene Liste (Textdatei) …** kommen eigene Ereignisse dazu, etwa aus der Ortsgeschichte: eine Zeile je Ereignis, `1845;1847;Kirchenneubau` oder `1811;Dorfbrand`.
 - **Stammlinie** (Vaterlinie), **Mutterstamm** (Mutterlinie), **Ältester Vorfahr** (Linie zur frühesten bekannten Geburt).
 
 **Nachfahren**

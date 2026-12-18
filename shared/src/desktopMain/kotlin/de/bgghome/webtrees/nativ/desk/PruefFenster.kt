@@ -203,6 +203,36 @@ internal fun pruefZeilen(
     }
 }
 
+/**
+ * Die offenen Treffer als Tabelle (CSV mit Strichpunkt, wie es Tabellenprogramme hierzulande oeffnen): je Treffer eine
+ * Zeile mit Regel, Frage, Schwere, Kennung, Name, Lebensdaten und Hinweis - zum Sortieren und Abarbeiten ausserhalb.
+ */
+internal fun pruefTabelle(e: PruefErgebnis, b: TreeExport, schwere: Map<String, Schwere> = emptyMap(), abgehakt: Set<String> = emptySet()): String {
+    fun feld(s: String) = if (s.any { it == ';' || it == '"' || it == '\n' || it == '\r' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
+    val zeilen = mutableListOf(Texte.t(Res.string.desk_check_csv_head))
+    e.treffer.forEach { (id, liste) ->
+        val r = Regelkatalog.nachId[id] ?: return@forEach
+        liste.filter { it.schluessel !in abgehakt }.forEach { t ->
+            val p = b.person(trefferPerson(t, b))
+            zeilen += listOf(id, PruefTexte.frage(r), schwereText(schwere[id] ?: r.schwere), p?.xref ?: t.familie.orEmpty(),
+                p?.let(::registerName).orEmpty(), p?.lifespan.orEmpty(), t.text).joinToString(";") { feld(it) }
+        }
+    }
+    return zeilen.joinToString("\r\n") + "\r\n"
+}
+
+/** Speichert die Tabelle unter einem gewaehlten Namen (UTF-8 mit Kennung, damit Umlaute im Tabellenprogramm stimmen) und oeffnet sie. */
+internal fun alsCsv(inhalt: String, vorschlag: String) {
+    val dialog = FileDialog(null as Frame?, Texte.t(Res.string.desk_save_csv), FileDialog.SAVE).apply {
+        file = vorschlag.replace(Regex("[\\\\/:*?\"<>|]"), "_") + ".csv"
+        isVisible = true
+    }
+    val name = dialog.file ?: return
+    val ziel = File(dialog.directory, if (name.endsWith(".csv", true)) name else "$name.csv")
+    ziel.writeText("\uFEFF" + inhalt, Charsets.UTF_8)
+    runCatching { java.awt.Desktop.getDesktop().open(ziel) }
+}
+
 internal fun dateiWaehlen(titel: String, speichern: Boolean, vorschlag: String = ""): File? {
     val dialog = FileDialog(null as Frame?, titel, if (speichern) FileDialog.SAVE else FileDialog.LOAD).apply {
         if (vorschlag.isNotEmpty()) file = vorschlag
@@ -409,6 +439,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ }, aktiv = baum != null, symbol = Symbole.bild("pruefung"))
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { drucken(doc(), titel) }, aktiv = bereit, symbol = Symbole.bild("drucken"))
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { alsPdf(doc(), titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_csv), { alsCsv(pruefTabelle(e!!, b!!, schwere, abgehakt), titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.CenterVertically))
                     }
                 }

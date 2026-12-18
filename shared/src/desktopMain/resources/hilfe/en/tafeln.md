@@ -29,7 +29,7 @@ Open the **Create chart** window via **Create › Ancestor chart …** (Ctrl+Shi
 - **Ancestor chart:** central person at the bottom, one row per generation above, Kekulé numbers.
 - **Ancestor chart (paged):** four generations per landscape A4 page, "→ p. 5" for the continuation, for filing.
 - **Fan chart** (half circle) and **Ancestor circle** (full circle): the central person in the middle, one ring per generation.
-- **Timeline:** ancestors as life bars over a year axis, who lived when; optionally with historical events.
+- **Timeline:** ancestors as life bars over a year axis, who lived when; optionally with historical events. **Own list (text file) …** adds events of your own, for example from local history: one line per event, `1845;1847;New church` or `1811;Village fire`.
 - **Paternal line**, **Maternal line**, **Oldest ancestor** (line to the earliest known birth).
 
 **Descendants**

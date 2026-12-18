@@ -252,7 +252,7 @@ private object TafelWahl {
         nurMitPartner = prefs.getBoolean(k(art, "nurpartner"), false),
         mindestalter = (prefs.getString(k(art, "mindestalter"), null)?.toIntOrNull() ?: 0).coerceIn(0, 99),
         nummernArt = (prefs.getString(k(art, "nrart"), null)?.toIntOrNull() ?: 0).coerceIn(0, 2),
-        zeitereignisse = prefs.getBoolean(k(art, "ereignisse"), true), zeitNachfahren = prefs.getBoolean(k(art, "zeitnach"), false),
+        zeitereignisse = prefs.getBoolean(k(art, "ereignisse"), true), zeitDatei = prefs.getString(k(art, "ereignisdatei"), "").orEmpty(), zeitNachfahren = prefs.getBoolean(k(art, "zeitnach"), false),
         beruf = prefs.getBoolean(k(art, "beruf"), false), rufname = prefs.getBoolean(k(art, "rufname"), false),
         geschwungen = prefs.getBoolean(k(art, "geschwungen"), false), lebendeNurNamen = prefs.getBoolean(k(art, "lebende"), false),
         ersteller = prefs.getString("tafel_ersteller", null).orEmpty(),
@@ -272,7 +272,7 @@ private object TafelWahl {
         prefs.putBoolean(k(art, "karten"), o.karteikarten); prefs.putBoolean(k(art, "legende"), o.legende)
         prefs.putString(k(art, "hg"), o.hintergrund.name); prefs.putString("tafel_hg_bild", o.hintergrundBild); prefs.putString(k(art, "schmuck"), o.schmuck.name)
         prefs.putString(k(art, "datum"), o.datumsArt.toString()); prefs.putString(k(art, "ortteile"), o.ortTeile.toString())
-        prefs.putBoolean(k(art, "mehr"), o.mehrHinweise); prefs.putBoolean(k(art, "nurpartner"), o.nurMitPartner); prefs.putString(k(art, "mindestalter"), o.mindestalter.toString()); prefs.putString(k(art, "nrart"), o.nummernArt.toString()); prefs.putBoolean(k(art, "ereignisse"), o.zeitereignisse); prefs.putBoolean(k(art, "zeitnach"), o.zeitNachfahren); prefs.putBoolean(k(art, "ersatz"), o.ersatz); prefs.putBoolean(k(art, "alter"), o.alter); prefs.putBoolean(k(art, "beruf"), o.beruf); prefs.putBoolean(k(art, "rufname"), o.rufname)
+        prefs.putBoolean(k(art, "mehr"), o.mehrHinweise); prefs.putBoolean(k(art, "nurpartner"), o.nurMitPartner); prefs.putString(k(art, "mindestalter"), o.mindestalter.toString()); prefs.putString(k(art, "nrart"), o.nummernArt.toString()); prefs.putBoolean(k(art, "ereignisse"), o.zeitereignisse); prefs.putString(k(art, "ereignisdatei"), o.zeitDatei); prefs.putBoolean(k(art, "zeitnach"), o.zeitNachfahren); prefs.putBoolean(k(art, "ersatz"), o.ersatz); prefs.putBoolean(k(art, "alter"), o.alter); prefs.putBoolean(k(art, "beruf"), o.beruf); prefs.putBoolean(k(art, "rufname"), o.rufname)
         prefs.putString(k(art, "buendig"), o.buendig.toString()); prefs.putBoolean(k(art, "geschwungen"), o.geschwungen); prefs.putBoolean(k(art, "lebende"), o.lebendeNurNamen)
         prefs.putString(k(art, "form"), o.form.name); prefs.putBoolean(k(art, "schatten"), o.schatten); prefs.putBoolean(k(art, "fotolinks"), o.fotoLinks)
         prefs.putString("tafel_ersteller", o.ersteller)
@@ -452,6 +452,22 @@ fun TafelFenster(state: UiState, viewModel: AppViewModel, start: TafelArt?, onCl
                             Auswahl(namen[if (o.zeitNachfahren) 1 else 0], namen) { w -> o = o.copy(zeitNachfahren = namen.indexOf(w) == 1) }
                         }
                         Haken(stringResource(Res.string.desk_chart_events), o.zeitereignisse, stringResource(Res.string.tipp_events)) { o = o.copy(zeitereignisse = it) }
+                        // Eigene Ereignisse (Ortsgeschichte, Familie) aus einer Textdatei, zusaetzlich zu den mitgelieferten
+                        if (o.zeitereignisse) Tipp(stringResource(Res.string.tipp_events_own)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val wahlTitel = stringResource(Res.string.desk_chart_events_own)
+                                de.bgghome.webtrees.deskui.Knopf(wahlTitel, {
+                                    java.awt.FileDialog(null as java.awt.Frame?, wahlTitel, java.awt.FileDialog.LOAD).apply { isVisible = true }
+                                        .let { d -> d.file?.let { o = o.copy(zeitDatei = java.io.File(d.directory, it).absolutePath) } }
+                                })
+                                if (o.zeitDatei.isNotEmpty()) {
+                                    val anzahl = remember(o.zeitDatei) { eigeneZeitereignisse(o.zeitDatei).size }
+                                    Text(java.io.File(o.zeitDatei).name + " (" + anzahl + ")", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Text(stringResource(Res.string.desk_chart_events_own_remove), Modifier.clickable { o = o.copy(zeitDatei = "") },
+                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
                     }
                     if (art == TafelArt.Verwandt) {
                         // Stammpaare aus Generation 1 (Eltern), 2 (Grosseltern) ...; die Namen helfen beim Waehlen

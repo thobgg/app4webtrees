@@ -656,6 +656,8 @@
     <string name="desk_generation">%1$d. Generation</string>
     <string name="desk_created">Erstellt mit %1$s am %2$s · %3$s</string>
     <string name="desk_save_pdf">Als PDF speichern …</string>
+    <string name="desk_save_csv">Als Tabelle speichern (CSV) …</string>
+    <string name="desk_check_csv_head">Regel;Frage;Schwere;Kennung;Name;Lebensdaten;Hinweis</string>
     <string name="desk_building">Liste wird erstellt …</string>
     <string name="desk_forward">Vor</string>
     <string name="desk_history">Verlauf</string>
@@ -1161,6 +1163,9 @@
     <string name="tipp_curves">Steht eine Person mehrfach auf der Tafel, verbindet eine geschwungene Linie die Stellen.</string>
     <string name="tipp_legend">Erklärt unten auf der Tafel die Zeichen (* † ⚭), die Nummern, die Farben und die Farbregeln.</string>
     <string name="tipp_events">Kriege, Hungerjahre und Epochen als Balken über der Zeitleiste, zum Einordnen der Lebensdaten.</string>
+    <string name="desk_chart_events_own">Eigene Liste (Textdatei) …</string>
+    <string name="desk_chart_events_own_remove">entfernen</string>
+    <string name="tipp_events_own">Eine eigene Textdatei mit einer Zeile je Ereignis – von;bis;Text oder Jahr;Text –, etwa für die Ortsgeschichte. Sie kommt zu den mitgelieferten Ereignissen dazu.</string>
     <string name="tipp_overview">Eine erste Seite zeigt, welche Person auf welcher Seite steht.</string>
     <string name="tipp_per_page">Wie viele Generationen auf eine A4-Seite kommen; die Fortsetzung steht als „→ S. 7“ unter der Person.</string>
     <string name="tipp_roots">Von welcher Ahnengeneration die Nachfahren gezeigt werden: Eltern (Geschwister), Großeltern (Cousins), Urgroßeltern (Cousins 2. Grades) …</string>
@@ -2396,6 +2401,7 @@
     <string name="regel_025">Steht ein Elternteil als Pate des eigenen Kindes?</string>
     <string name="regel_128">Ist ein Trauzeuge jünger als die Grenze?</string>
     <string name="regel_229">Hat eine Person zwei Geburten, Taufen, Tode oder Begräbnisse?</string>
+    <string name="regel_230">Gibt es Gruppen von Personen, die mit dem größten Teil des Baums nicht verbunden sind?</string>
     <string name="login_password_show">Passwort anzeigen</string>
     <string name="login_password_hide">Passwort verbergen</string>
     <string name="desk_place_image_take">Als Ortsbild übernehmen</string>

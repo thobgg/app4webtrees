@@ -143,6 +143,8 @@ data class TafelOptionen(
     val nummernArt: Int = 0,
     /** Zeitleiste: Zeitereignisse als blasse Baender. */
     val zeitereignisse: Boolean = true,
+    /** Zeitleiste: Pfad einer eigenen Liste von Zeitereignissen (Textdatei, je Zeile "von;bis;Text"), leer = keine. */
+    val zeitDatei: String = "",
     /** Zeitleiste der Nachfahren statt der Vorfahren. */
     val zeitNachfahren: Boolean = false,
     val ortTeile: Int = 1,

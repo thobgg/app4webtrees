@@ -38,6 +38,24 @@ fun zeitNachfahren(wurzel: de.bgghome.webtrees.nativ.api.DescendantNode, generat
     return ebenen.keys.sorted().flatMap { ebenen.getValue(it) }
 }
 
+/**
+ * Eigene Zeitereignisse aus Text: je Zeile "von;bis;Text" oder "Jahr;Text", getrennt mit Strichpunkt oder Tabulator.
+ * Leere Zeilen, Zeilen mit # und alles ohne Jahreszahl vorn (etwa eine Kopfzeile) fallen weg; "bis" vor "von" wird getauscht.
+ */
+internal fun zeitereignisseLesen(text: String): List<Triple<Int, Int, String>> = text.lineSequence().mapNotNull { roh ->
+    val zeile = roh.trim().removePrefix("\uFEFF")
+    if (zeile.isEmpty() || zeile.startsWith("#")) return@mapNotNull null
+    val f = zeile.split(';', '\t').map { it.trim().trim('"') }
+    val von = f.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+    val bis = f.getOrNull(1)?.toIntOrNull()
+    val name = f.drop(if (bis != null) 2 else 1).filter(String::isNotEmpty).joinToString("; ")
+    if (name.isEmpty()) null else Triple(minOf(von, bis ?: von), maxOf(von, bis ?: von), name)
+}.toList()
+
+/** Die eigene Liste aus der gewaehlten Datei; leer, wenn keine gewaehlt ist oder sie sich nicht lesen laesst. */
+internal fun eigeneZeitereignisse(pfad: String): List<Triple<Int, Int, String>> =
+    if (pfad.isBlank()) emptyList() else runCatching { zeitereignisseLesen(java.io.File(pfad).readText(Charsets.UTF_8)) }.getOrDefault(emptyList())
+
 private class Balken(val n: Long, val p: Person, val von: Int, val bis: Int, val vonGeschaetzt: Boolean, val bisGeschaetzt: Boolean, val lebt: Boolean)
 
 /** Lebensspanne einer Person; null, wenn weder Geburt noch Tod ein Jahr haben. */
@@ -83,7 +101,7 @@ fun zeitleistePdf(eintraege: List<ZeitEintrag>, o: TafelOptionen, fuss: String, 
     val ug = (titelGroesse * 0.36f).coerceIn(10f, 26f)
     val untertitelBreite = if (untertitel.isEmpty()) 0f else s.normal.breite(untertitel, ug)
     val titelH = (if (o.titel.isBlank()) 0f else titelGroesse * 1.9f) + (if (untertitel.isEmpty()) 0f else if (o.titel.isBlank()) ug * 2f else ug * 1.3f)
-    val ereig = if (o.zeitereignisse) ereignisse().filter { it.second >= von && it.first <= bis } else emptyList()
+    val ereig = if (o.zeitereignisse) (ereignisse() + eigeneZeitereignisse(o.zeitDatei)).filter { it.second >= von && it.first <= bis } else emptyList()
     val legende = if (!o.legende) emptyList() else buildList {
         if (o.stil == TafelStil.Farbig) legendeFarben.forEach { (f, t) -> add(LegendenEintrag(LegendenArt.Farbe, "", t, f)) }
         add(LegendenEintrag(LegendenArt.Zeichen, "- - -", Texte.t(Res.string.desk_legend_estimated)))

@@ -656,6 +656,8 @@
     <string name="desk_generation">Génération %1$d</string>
     <string name="desk_created">Créé avec %1$s le %2$s · %3$s</string>
     <string name="desk_save_pdf">Enregistrer en PDF …</string>
+    <string name="desk_save_csv">Enregistrer comme tableau (CSV) …</string>
+    <string name="desk_check_csv_head">Règle;Question;Gravité;Identifiant;Nom;Dates;Constat</string>
     <string name="desk_building">Création de la liste …</string>
     <string name="desk_forward">Suivant</string>
     <string name="desk_history">Historique</string>
@@ -1161,6 +1163,9 @@
     <string name="tipp_curves">Si une personne apparaît plusieurs fois sur le tableau, un trait courbe relie ses positions.</string>
     <string name="tipp_legend">Explique en bas du tableau les symboles (* † ⚭), les numéros, les couleurs et les règles de couleur.</string>
     <string name="tipp_events">Guerres, années de famine et époques en barres au-dessus de la frise, pour situer les dates dans leur contexte.</string>
+    <string name="desk_chart_events_own">Liste personnelle (fichier texte) …</string>
+    <string name="desk_chart_events_own_remove">retirer</string>
+    <string name="tipp_events_own">Un fichier texte personnel avec une ligne par événement – de;à;texte ou année;texte –, par exemple pour l’histoire locale. Il s’ajoute aux événements fournis.</string>
     <string name="tipp_overview">Une première page indique quelle personne se trouve sur quelle page.</string>
     <string name="tipp_per_page">Combien de générations tiennent sur une page A4 ; la suite est indiquée par « → p. 7 » sous la personne.</string>
     <string name="tipp_roots">À partir de quelle génération d’ancêtres la descendance est affichée : parents (fratrie), grands-parents (cousins germains), arrière-grands-parents (cousins issus de germains) …</string>
@@ -2396,6 +2401,7 @@
     <string name="regel_025">Un parent est-il indiqué comme parrain ou marraine de son propre enfant ?</string>
     <string name="regel_128">Un témoin de mariage est-il plus jeune que la limite ?</string>
     <string name="regel_229">Une personne a-t-elle deux naissances, baptêmes, décès ou inhumations ?</string>
+    <string name="regel_230">Y a-t-il des groupes de personnes sans lien avec la plus grande partie de l’arbre ?</string>
     <string name="login_password_show">Afficher le mot de passe</string>
     <string name="login_password_hide">Masquer le mot de passe</string>
     <string name="desk_place_image_take">Utiliser comme image du lieu</string>

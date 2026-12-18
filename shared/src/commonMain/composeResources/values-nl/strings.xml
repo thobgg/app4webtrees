@@ -648,6 +648,8 @@
     <string name="desk_generation">Generatie %1$d</string>
     <string name="desk_created">Gemaakt met %1$s op %2$s · %3$s</string>
     <string name="desk_save_pdf">Opslaan als PDF …</string>
+    <string name="desk_save_csv">Opslaan als tabel (CSV) …</string>
+    <string name="desk_check_csv_head">Regel;Vraag;Ernst;Record;Naam;Levensjaren;Bevinding</string>
     <string name="desk_building">Lijst wordt gemaakt …</string>
     <string name="desk_forward">Vooruit</string>
     <string name="desk_history">Geschiedenis</string>
@@ -1150,6 +1152,9 @@
     <string name="tipp_curves">Komt een persoon meer dan eens op het schema voor, dan verbindt een gebogen lijn de posities.</string>
     <string name="tipp_legend">Verklaart onderaan het schema de tekens (* † ⚭), de nummers, de kleuren en de kleurregels.</string>
     <string name="tipp_events">Oorlogen, hongerjaren en tijdperken als balken boven de tijdlijn, om de levensdata in hun tijd te plaatsen.</string>
+    <string name="desk_chart_events_own">Eigen lijst (tekstbestand) …</string>
+    <string name="desk_chart_events_own_remove">verwijderen</string>
+    <string name="tipp_events_own">Een eigen tekstbestand met één regel per gebeurtenis – van;tot;tekst of jaar;tekst –, bijvoorbeeld voor de plaatselijke geschiedenis. Het komt bij de meegeleverde gebeurtenissen.</string>
     <string name="tipp_overview">Een eerste pagina toont welke persoon op welke pagina staat.</string>
     <string name="tipp_per_page">Hoeveel generaties op één A4-pagina passen; het vervolg staat als „→ p. 7“ onder de persoon.</string>
     <string name="tipp_roots">Vanaf welke voorouder­generatie de nakomelingen worden getoond: ouders (broers en zussen), grootouders (neven en nichten), overgrootouders (achterneven en -nichten) …</string>
@@ -2377,6 +2382,7 @@
     <string name="regel_025">Staat een ouder als peter of meter van het eigen kind?</string>
     <string name="regel_128">Is een huwelijksgetuige jonger dan de grens?</string>
     <string name="regel_229">Heeft een persoon twee geboorten, dopen, overlijdens of begrafenissen?</string>
+    <string name="regel_230">Zijn er groepen personen die niet met het grootste deel van de stamboom verbonden zijn?</string>
     <string name="login_password_show">Wachtwoord tonen</string>
     <string name="login_password_hide">Wachtwoord verbergen</string>
     <string name="desk_place_image_take">Als plaatsafbeelding gebruiken</string>

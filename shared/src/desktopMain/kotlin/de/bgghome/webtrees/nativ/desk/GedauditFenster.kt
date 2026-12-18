@@ -265,6 +265,7 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
             Separator()
             Item(stringResource(Res.string.desk_print), enabled = bereit, shortcut = KeyShortcut(Key.P, ctrl = true), onClick = { drucken(doc(), druckTitel) })
             Item(stringResource(Res.string.desk_save_pdf), enabled = bereit, onClick = { alsPdf(doc(), druckTitel) })
+            Item(stringResource(Res.string.desk_save_csv), enabled = bereit, onClick = { alsCsv(pruefTabelle(e!!, baum!!, schwere, abgehakt), druckTitel) })
             Separator()
             if (inWtWin) Item(stringResource(Res.string.action_close), shortcut = KeyShortcut(Key.W, ctrl = true), onClick = onQuit)
             else Item(stringResource(Res.string.desk_quit), shortcut = KeyShortcut(Key.Q, ctrl = true), onClick = onQuit)
@@ -423,6 +424,7 @@ private fun GedauditFensterInhalt(fenster: FrameWindowScope?, startDatei: File?,
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.ga_reload), { neu++ }, Modifier.align(Alignment.CenterVertically))
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { drucken(doc(), druckTitel) }, aktiv = bereit, symbol = Symbole.bild("drucken"))
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { alsPdf(doc(), druckTitel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_csv), { alsCsv(pruefTabelle(e!!, baum!!, schwere, abgehakt), druckTitel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
                     }
                 }
             }

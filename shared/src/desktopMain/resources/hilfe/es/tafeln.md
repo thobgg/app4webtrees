@@ -29,7 +29,7 @@ La ventana **Crear gráfico** se abre con **Crear › Gráfico de antepasados…
 - **Gráfico de antepasados:** la persona central abajo, una fila por generación encima, números Sosa-Stradonitz (Kekulé).
 - **Gráfico de antepasados (páginas):** cuatro generaciones por página A4 apaisada, «→ p. 5» para la continuación, para archivar.
 - **Gráfico de abanico** (semicírculo) y **Círculo de antepasados** (círculo completo): la persona central en el centro, un anillo por generación.
-- **Línea de tiempo:** los antepasados como barras de vida sobre un eje de años, quién vivió cuándo; opcionalmente con acontecimientos históricos.
+- **Línea de tiempo:** los antepasados como barras de vida sobre un eje de años, quién vivió cuándo; opcionalmente con acontecimientos históricos. **Lista propia (archivo de texto) …** añade eventos propios, por ejemplo de la historia local: una línea por evento, `1845;1847;Iglesia nueva` o `1811;Incendio del pueblo`.
 - **Línea paterna**, **Línea materna**, **Antepasado más antiguo** (línea hasta el nacimiento conocido más temprano).
 
 **Descendientes**

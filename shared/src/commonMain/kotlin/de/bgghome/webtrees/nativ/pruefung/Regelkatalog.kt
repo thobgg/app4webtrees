@@ -100,6 +100,7 @@ object Regelkatalog {
         Regel("226", S, W, null, null),
         Regel("228", S, W, 2.0, J),
         Regel("229", S, W, null, null),
+        Regel("230", S, W, null, null),
         Regel("319", S, W, null, null),
 
         Regel("310", NA, W, null, null),

@@ -520,6 +520,22 @@ private class Regeln(
         "211" -> personen.filter { it.ehen.isEmpty() && it.eltern.isEmpty() }.map { T(it.xref, null, n(it)) }
         "212" -> familien.filter { it.kinder.isEmpty() }.flatMap { f -> m.partner(f).filter { it.leer }.map { T(it.xref, f.xref, w("ohne_angaben")) } }
         "213" -> personen.filter { it.eltern.size > 1 }.map { T(it.xref, it.eltern.first(), w("familien") + " " + it.eltern.joinToString(", ")) }
+        // Gruppen, die unter sich verbunden sind, aber nicht mit dem groessten Teil des Baums - oft ein Rest nach einem Import
+        // oder eine vergessene Verknuepfung. Einzelne Personen ohne Familie meldet 211. Je Gruppe ein Treffer.
+        "230" -> {
+            val wurzel = HashMap<String, String>()
+            personen.forEach { wurzel[it.xref] = it.xref }
+            fun finde(x: String): String { var r = x; while (wurzel.getValue(r) != r) r = wurzel.getValue(r); var k = x; while (wurzel.getValue(k) != r) { val n = wurzel.getValue(k); wurzel[k] = r; k = n }; return r }
+            familien.forEach { f ->
+                val glieder = (listOfNotNull(f.vater, f.mutter) + f.kinder).filter { it in wurzel }
+                glieder.drop(1).forEach { wurzel[finde(it)] = finde(glieder[0]) }
+            }
+            val gruppen = personen.groupBy { finde(it.xref) }.values
+            val groesste = gruppen.maxByOrNull { it.size }
+            gruppen.filter { it !== groesste && it.size > 1 }.map { gr ->
+                T(gr.first().xref, null, "${gr.size}: " + gr.take(3).joinToString(", ") { n(it) } + if (gr.size > 3) " …" else "")
+            }
+        }
         // Zwei Geburten, Taufen, Tode oder Begraebnisse an einer Person - oft ein Rest vom Zusammenfuehren zweier Datensaetze
         "229" -> personen.flatMap { p ->
             p.fakten.filter { it.tag in EINMALIG }.groupBy { it.tag }.filterValues { it.size > 1 }.map { (_, fs) ->
