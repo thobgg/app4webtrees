@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
@@ -31,11 +32,13 @@ fun Window(
     if (LocalOhneFenster.current) { OhneFenster.content(); return }
     val wunsch = LocalFensterWunsch.current
     val beimOeffnen = remember { wunsch }
+    // Esc schliesst erst den offenen Dialog; das Fenster sieht die Taste so lange nicht
+    val dialoge = remember { de.bgghome.webtrees.nativ.ui.OffeneDialoge() }
     androidx.compose.ui.window.Window(onCloseRequest = onCloseRequest, state = state, title = title,
-        onPreviewKeyEvent = onPreviewKeyEvent, onKeyEvent = onKeyEvent) {
+        onPreviewKeyEvent = { e -> if (e.key == androidx.compose.ui.input.key.Key.Escape && dialoge.zahl > 0) false else onPreviewKeyEvent(e) }, onKeyEvent = onKeyEvent) {
         // Erneut angefordert, waehrend es schon offen ist: nach vorn holen, auch aus der Taskleiste
         LaunchedEffect(wunsch) { if (wunsch != beimOeffnen) { if (window.isMinimized) window.isMinimized = false; window.toFront() } }
-        CompositionLocalProvider(LocalFensterWunsch provides 0) { content() }
+        CompositionLocalProvider(LocalFensterWunsch provides 0, de.bgghome.webtrees.nativ.ui.LocalOffeneDialoge provides dialoge) { content() }
     }
 }
 

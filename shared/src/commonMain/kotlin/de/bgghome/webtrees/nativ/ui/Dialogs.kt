@@ -484,7 +484,7 @@ fun RelativeDialog(
     suche: (suspend (String) -> List<Person>)? = null,
     /** "Anfuegen statt neu": die gefundene Person wird mit der gewaehlten Beziehung (und Familie) verknuepft. */
     onLink: ((Person, String, String?) -> Unit)? = null,
-    /** Am PC: aufklappbare weitere Angaben (Taufe, Beruf, Begraebnis/Einaescherung), mit der Person in einem Schritt gespeichert. */
+    /** Am PC: weitere Angaben (Taufe, Beruf, Begraebnis/Einaescherung), mit der Person in einem Schritt gespeichert. */
     weitereAngaben: Boolean = false,
     /** Spitzname in den weiteren Angaben - nur, wenn der Server ihn beim Anlegen schreibt (API-Stufe 49). */
     spitzname: Boolean = false,
@@ -528,6 +528,8 @@ fun RelativeDialog(
     var dead by remember(relation) { mutableStateOf((relation == "father" || relation == "mother") && person.isDead) }
     val deathDate = rememberDateInput()
     var deathPlace by remember { mutableStateOf("") }
+    // Am PC gilt auch als verstorben, wer ein Sterbedatum oder einen Sterbeort bekommt - der Haken ist dann nicht noetig
+    val tot = dead || (weitereAngaben && (!deathDate.result.isNullOrEmpty() || deathPlace.isNotBlank()))
     val marriageDate = rememberDateInput()
     var marriagePlace by remember { mutableStateOf("") }
     val baptismDate = rememberDateInput()
@@ -586,6 +588,8 @@ fun RelativeDialog(
                     if (sexVorschlag != null) Text(stringResource(Res.string.relative_sex_suggested), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
+                if (weitereAngaben) Field(occupation, { occupation = it }, Res.string.desk_ev_occupation)
+
                 // Am PC je Akt eine Linie und eine Ueberschrift: Taufort und Heiratsdatum lesen sich sonst wie ein Block (Issue 96)
                 AktGruppe(Res.string.desk_ev_birth)
                 DateInput(birthDate, Res.string.field_birth_date)
@@ -607,30 +611,24 @@ fun RelativeDialog(
                     Checkbox(checked = dead, onCheckedChange = { dead = it })
                     Text(stringResource(Res.string.field_deceased))
                 }
-                if (dead) {
+                // Am PC stehen Datum und Ort des Todes immer da, wie bei Geburt und Taufe; der Haken ist nur fuer "verstorben, mehr nicht bekannt"
+                if (dead || weitereAngaben) {
                     DateInput(deathDate, Res.string.field_death_date)
                     PlaceField(deathPlace, { deathPlace = it }, Res.string.field_death_place, suggestPlaces)
                 }
-                if (weitereAngaben) {
-                    TextButton(onClick = { WeitereAngaben.offen = !WeitereAngaben.offen }) {
-                        Text((if (WeitereAngaben.offen) "▾ " else "▸ ") + stringResource(Res.string.relative_more))
-                    }
-                    if (WeitereAngaben.offen) {
-                        Field(occupation, { occupation = it }, Res.string.desk_ev_occupation)
-                        if (dead) {
-                            ChipRow(listOf("BURI" to stringResource(Res.string.desk_ev_burial), "CREM" to stringResource(Res.string.desk_ev_cremation)), burialTag) { burialTag = it }
-                            val buri = burialTag == "BURI"
-                            DateInput(burialDate, if (buri) Res.string.field_burial_date else Res.string.field_cremation_date)
-                            PlaceField(burialPlace, { burialPlace = it }, if (buri) Res.string.field_burial_place else Res.string.field_cremation_place, suggestPlaces)
-                        }
-                    }
+                if (weitereAngaben && tot) {
+                    AktGruppe(Res.string.desk_ev_burial)
+                    ChipRow(listOf("BURI" to stringResource(Res.string.desk_ev_burial), "CREM" to stringResource(Res.string.desk_ev_cremation)), burialTag) { burialTag = it }
+                    val buri = burialTag == "BURI"
+                    DateInput(burialDate, if (buri) Res.string.field_burial_date else Res.string.field_cremation_date)
+                    PlaceField(burialPlace, { burialPlace = it }, if (buri) Res.string.field_burial_place else Res.string.field_cremation_place, suggestPlaces)
                 }
             }
         },
         confirmButton = {
             DialogKnopf(enabled = (given.isNotBlank() || surname.isNotBlank()) && birthDate.result != null &&
-                    (!dead || deathDate.result != null) && (relation != "spouse" || marriageDate.result != null) &&
-                    (!weitereAngaben || baptismDate.result != null && (!dead || burialDate.result != null)),
+                    ((!dead && !weitereAngaben) || deathDate.result != null) && (relation != "spouse" || marriageDate.result != null) &&
+                    (!weitereAngaben || baptismDate.result != null && (!tot || burialDate.result != null)),
                 onClick = {
                     onSave(
                         AddIndividualRequest(
@@ -642,14 +640,14 @@ fun RelativeDialog(
                             sex = sex,
                             birthDate = birthDate.result?.ifEmpty { null },
                             birthPlace = birthPlace.trim().ifEmpty { null },
-                            dead = dead,
-                            deathDate = deathDate.result?.takeIf { dead }?.ifEmpty { null },
-                            deathPlace = deathPlace.trim().takeIf { dead }?.ifEmpty { null },
+                            dead = tot,
+                            deathDate = deathDate.result?.takeIf { tot }?.ifEmpty { null },
+                            deathPlace = deathPlace.trim().takeIf { tot }?.ifEmpty { null },
                             marriageDate = marriageDate.result?.takeIf { relation == "spouse" }?.ifEmpty { null },
                             marriagePlace = marriagePlace.trim().takeIf { relation == "spouse" }?.ifEmpty { null },
                             facts = if (!weitereAngaben) null else weitereFakten(
                                 baptismDate.result.orEmpty(), baptismPlace, occupation,
-                                burialTag.takeIf { dead }, burialDate.result.orEmpty(), burialPlace,
+                                burialTag.takeIf { tot }, burialDate.result.orEmpty(), burialPlace,
                             ),
                             nickname = nickname.trim().takeIf { weitereAngaben && spitzname }?.ifEmpty { null },
                         )
@@ -661,10 +659,10 @@ fun RelativeDialog(
     }
 }
 
-/** Ob "Weitere Angaben" im Verwandten-Dialog offen ist - bleibt fuer die Sitzung so, wie man es zuletzt gelassen hat. */
-internal object WeitereAngaben {
-    var offen by mutableStateOf(false)
-}
+/** Zaehlt die offenen Dialoge eines PC-Fensters: solange einer offen ist, schliesst Esc nur ihn, nicht das Fenster. */
+class OffeneDialoge { var zahl = 0 }
+
+val LocalOffeneDialoge = androidx.compose.runtime.compositionLocalOf<OffeneDialoge?> { null }
 
 /**
  * Die weiteren Angaben einer neuen Person als Ereignisse fuer AddIndividual: Taufe (CHR), Beruf (OCCU) und Begraebnis
@@ -738,6 +736,9 @@ internal fun WtAlertDialog(
     breite: androidx.compose.ui.unit.Dp? = null,
 ) {
     if (LocalDeskMode.current && LocalDeskTeile.current != null) {
+        // Solange der Dialog offen ist, gehoert Esc ihm und nicht dem Fenster darunter (Issue 108)
+        val offene = LocalOffeneDialoge.current
+        androidx.compose.runtime.DisposableEffect(offene) { offene?.let { it.zahl++ }; onDispose { offene?.let { it.zahl-- } } }
         // PC: Rahmen des Bausatzes - Titelleiste in Akzentfarbe, Inhalt, darunter abgesetzt die Knopfleiste
         val colors = MaterialTheme.colorScheme
         androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest,

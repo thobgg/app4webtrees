@@ -36,7 +36,9 @@ import kotlin.math.sqrt
 data class GovStufe(val id: String, val name: String, val von: Int?, val bis: Int?)
 
 /** Bild aus Wikimedia Commons mit Angaben fuer den Bildnachweis. */
-data class OrtBild(val bild: String, val seite: String, val urheber: String?, val lizenz: String?)
+data class OrtBild(val bild: String, val seite: String, val urheber: String?, val lizenz: String?,
+    /** Die Beschreibung des Bilds bei Wikimedia Commons - sagt, was es wirklich zeigt (etwa den Hauptort statt des Teilorts). */
+    val beschreibung: String? = null)
 
 data class OrtWikimedia(val qid: String?, val bild: OrtBild?, val wikipedia: String?, val galerie: List<OrtBild> = emptyList())
 
@@ -188,7 +190,7 @@ object OrtExtern {
             val meta = info["extmetadata"].obj()
             fun m(k: String) = meta?.get(k).obj()?.get("value").str()?.replace(Regex("<[^>]*>"), "")?.trim()?.takeIf(String::isNotEmpty)
             val url = info["thumburl"].str() ?: info["url"].str() ?: return@mapNotNull null
-            OrtBild(url, info["descriptionurl"].str() ?: return@mapNotNull null, m("Artist"), m("LicenseShortName"))
+            OrtBild(url, info["descriptionurl"].str() ?: return@mapNotNull null, m("Artist"), m("LicenseShortName"), m("ImageDescription")?.let(::klartext))
         }
     }
 
@@ -199,8 +201,12 @@ object OrtExtern {
         val meta = info["extmetadata"].obj()
         fun m(k: String) = meta?.get(k).obj()?.get("value").str()?.replace(Regex("<[^>]*>"), "")?.trim()?.takeIf(String::isNotEmpty)
         val url = info["thumburl"].str() ?: info["url"].str() ?: return null
-        return OrtBild(url, info["descriptionurl"].str() ?: "https://commons.wikimedia.org/wiki/File:" + enc(datei), m("Artist"), m("LicenseShortName"))
+        return OrtBild(url, info["descriptionurl"].str() ?: "https://commons.wikimedia.org/wiki/File:" + enc(datei), m("Artist"), m("LicenseShortName"), m("ImageDescription")?.let(::klartext))
     }
+
+    /** Beschreibung ohne HTML-Zeichenfolgen und Zeilenwechsel, auf eine lesbare Laenge gekuerzt. */
+    internal fun klartext(s: String): String? = s.replace("&amp;", "&").replace("&quot;", "\"").replace("&#039;", "’").replace("&#39;", "’").replace("&nbsp;", " ")
+        .replace("&lt;", "<").replace("&gt;", ">").replace(Regex("\\s+"), " ").trim().let { if (it.length > 300) it.take(297).trimEnd() + " …" else it }.takeIf(String::isNotEmpty)
 
     /** GenWiki-Artikel zur GOV-Kennung - nur, wenn GenWiki ihn kennt (nichts geraten). */
     fun genWiki(gov: String): String? {

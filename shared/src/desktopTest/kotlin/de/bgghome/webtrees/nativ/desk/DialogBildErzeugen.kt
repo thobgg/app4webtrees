@@ -109,7 +109,6 @@ class DialogBildErzeugen {
         val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
         for (b in bausaetze) {
             if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
-            de.bgghome.webtrees.nativ.ui.WeitereAngaben.offen = true
             for ((name, inhalt) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
                 "partner" to { de.bgghome.webtrees.nativ.ui.RelativeDialog(de.bgghome.webtrees.nativ.ui.RelativeTarget(mann, listOf("child", "spouse", "mother")), null, onDismiss = {}, onSave = {}, initialRelation = "spouse", weitereAngaben = true, spitzname = true) },
                 "ohne-verbindung" to { de.bgghome.webtrees.nativ.ui.RelativeDialog(de.bgghome.webtrees.nativ.ui.RelativeTarget(de.bgghome.webtrees.nativ.api.Person(xref = ""), listOf("none")), null, onDismiss = {}, onSave = {}, weitereAngaben = true, spitzname = true) },
@@ -124,7 +123,6 @@ class DialogBildErzeugen {
                     File(ziel, "dialog-$name" + (if (b.isEmpty()) "" else "-$b") + ".png").writeBytes(scene.render(1_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
                 }
             }
-            de.bgghome.webtrees.nativ.ui.WeitereAngaben.offen = false
         }
     }
 
@@ -199,7 +197,6 @@ class DialogBildErzeugen {
         ziel.mkdirs()
         val person = de.bgghome.webtrees.nativ.api.Person(xref = "I1", name = "Johann Falkenrath", sortName = "Falkenrath, Johann", sex = "M", isDead = true)
         val ziel2 = de.bgghome.webtrees.nativ.ui.RelativeTarget(person, listOf("child", "spouse", "father", "mother"))
-        de.bgghome.webtrees.nativ.ui.WeitereAngaben.offen = true
         val bausaetze = System.getenv("WT_BAUSATZ")?.split(' ')?.filter(String::isNotBlank) ?: listOf("")
         for (b in bausaetze) {
             if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")

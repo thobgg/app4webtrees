@@ -113,6 +113,9 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
     }
     var suche by remember { mutableStateOf("") }
     var gewaehlt by remember(start) { mutableStateOf(start?.takeIf { it.isNotEmpty() }) }
+    // Anderer Baum gewaehlt, waehrend das Fenster offen ist: der Ort des alten Baums gilt nicht mehr (Issue 108)
+    var baumDavor by remember { mutableStateOf(tree) }
+    if (baumDavor != tree) { baumDavor = tree; gewaehlt = null }
     val detail by produceState<Result<PlaceDetail>?>(null, tree, gewaehlt, neu) {
         value = null
         val n = gewaehlt
@@ -893,6 +896,8 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
                     .padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        // Was das vorgeschlagene Bild zeigt, in den Worten von Wikimedia Commons - es kann der Hauptort statt des Teilorts sein
+        if (eigenes == null) vorschlag?.beschreibung?.let { Text(it, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
     } else if (OrtBilderWeg.hat(o.name)) {
         // Alle Vorschlaege ausgeblendet: der Weg zurueck bleibt sichtbar
@@ -1187,8 +1192,11 @@ private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (Strin
                     else -> false
                 }
             }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Bildhoehe nach dem Fenster: bei kleinem Fenster wurden Unterschrift und Bildnachweis abgeschnitten (Issue 108)
+                val fensterHoehe = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() }
                 coil3.compose.AsyncImage(model = b.bild, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(600.dp).background(MaterialTheme.colorScheme.surfaceVariant))
+                    modifier = Modifier.fillMaxWidth().height((fensterHoehe - 330.dp).coerceIn(220.dp, 600.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
+                b.beschreibung?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(listOfNotNull(b.urheber?.let { "© $it" }, b.lizenz).joinToString(" · "), Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -1824,7 +1824,6 @@
     <string name="msg_person_linked">Person linked</string>
     <string name="relative_exists">May already exist:</string>
     <string name="relative_link_instead">Link instead</string>
-    <string name="relative_more">More details</string>
     <string name="field_baptism_date">Date of baptism</string>
     <string name="field_baptism_place">Place of baptism</string>
     <string name="field_burial_date">Date of burial</string>

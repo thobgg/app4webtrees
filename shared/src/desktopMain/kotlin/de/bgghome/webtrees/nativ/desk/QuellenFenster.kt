@@ -98,6 +98,9 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
     }
     var suche by remember { mutableStateOf("") }
     var gewaehlt by remember(start) { mutableStateOf(start?.takeIf { it.isNotEmpty() }) }
+    // Anderer Baum gewaehlt, waehrend das Fenster offen ist: die Quelle des alten Baums gilt nicht mehr
+    var baumDavor by remember { mutableStateOf(tree) }
+    if (baumDavor != tree) { baumDavor = tree; gewaehlt = null }
     val canEdit = state.tree?.canEdit == true
     var dialog by remember { mutableStateOf<QuellenDialog?>(null) }
     var fehler by remember { mutableStateOf<String?>(null) }

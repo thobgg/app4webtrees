@@ -138,7 +138,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                             if (stati.isNotEmpty() || filter.status.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_status), filter.status, listOf("") + stati, { aufgabenStatus(it) ?: it.ifBlank { alleText } }) { filter = filter.copy(status = it) }
                             if (kategorien.isNotEmpty() || filter.kategorie.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_category), filter.kategorie, listOf("") + kategorien, { it.ifBlank { alleText } }) { filter = filter.copy(kategorie = it) }
                             if (prios.isNotEmpty() || filter.prioritaet.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_priority), filter.prioritaet, listOf("") + prios, { it.ifBlank { alleText } }) { filter = filter.copy(prioritaet = it) }
-                            if (leute.size > 1 || filter.bearbeiter.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_user), filter.bearbeiter, listOf("") + leute, { it.ifBlank { alleText } }) { filter = filter.copy(bearbeiter = it) }
+                            if (leute.isNotEmpty() || filter.bearbeiter.isNotEmpty()) Wahl(stringResource(Res.string.desk_task_user), filter.bearbeiter, listOf("") + leute, { it.ifBlank { alleText } }) { filter = filter.copy(bearbeiter = it) }
                         }
                     }
                 }
