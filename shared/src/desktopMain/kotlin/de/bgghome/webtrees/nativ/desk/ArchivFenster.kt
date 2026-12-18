@@ -340,7 +340,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 }
                             }
                             if (darfHochladen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), { dateienWaehlen()?.let { hochladen = it } }, symbol = Symbole.bild("neu"))
-                            if (archive.galerie.isNotBlank()) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.viewer_open_web), { openWeb(archive.galerie) }, symbol = Symbole.bild("webtrees"))
+                            if (archive.galerie.isNotBlank() && de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.viewer_open_web), { openWeb(archive.galerie) }, symbol = Symbole.bild("webtrees"))
                             }
                         }
                         BoxWithConstraints(
@@ -418,7 +418,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                                         })
                                                     add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_copy_path)) { pfadeKopieren(ziel) })
                                                     add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_download)) { kopienSpeichern(ziel) })
-                                                    if (ziel.size == 1) (e.seite ?: e.original).takeIf { it.isNotBlank() }?.let { url ->
+                                                    if (ziel.size == 1 && de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) (e.seite ?: e.original).takeIf { it.isNotBlank() }?.let { url ->
                                                         add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.viewer_open_web)) { openWeb(url) })
                                                     }
                                                 }

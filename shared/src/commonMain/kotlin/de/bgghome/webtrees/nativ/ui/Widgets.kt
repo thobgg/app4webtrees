@@ -153,6 +153,10 @@ fun PersonRow(
         val baum = treeColors
         val schrift = if (selected) colors.onPrimary else colors.onSurface
         val zweit = if (selected) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant
+        val angaben = if (person.isPrivate) "" else listOf(person.lifespan, place).filter { it.isNotBlank() }.joinToString(" · ")
+        // In einer schmalen Spalte stehen Lebensjahre und Ort unter dem Namen - daneben verdraengten sie ihn ganz (Issue 110)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val schmal = maxWidth < 430.dp
         androidx.compose.foundation.layout.Row(
             Modifier.fillMaxWidth().heightIn(min = 28.dp).background(if (selected) colors.primary else Color.Transparent)
                 .then(if (onClick != null && !person.isPrivate) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 10.dp, vertical = 3.dp),
@@ -164,10 +168,12 @@ fun PersonRow(
             androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                 if (label != null) Text(label, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1)
                 Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (schmal && angaben.isNotEmpty()) Text(angaben, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!person.isPrivate) Text(listOf(person.lifespan, place).filter { it.isNotBlank() }.joinToString(" · "), Modifier.padding(start = 10.dp),
+            if (!schmal && angaben.isNotEmpty()) Text(angaben, Modifier.padding(start = 10.dp),
                 style = MaterialTheme.typography.bodyMedium, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (trailing != null) { androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp)); trailing() }
+        }
         }
         return
     }

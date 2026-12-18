@@ -159,7 +159,7 @@ fun PhotoViewer(
                         Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.viewer_edit_exif), tint = Color.White)
                     }
                 }
-                item?.webUrl?.let { url ->
+                item?.webUrl?.takeIf { WebtreesImBrowser.moeglich }?.let { url ->
                     IconButton(onClick = { onOpenWeb(url) }) {
                         Icon(Icons.Default.ExitToApp, contentDescription = stringResource(Res.string.viewer_open_web), tint = Color.White)
                     }

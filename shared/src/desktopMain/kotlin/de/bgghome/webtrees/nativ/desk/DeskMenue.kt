@@ -67,7 +67,7 @@ internal fun FrameWindowScope.DeskMenuBar(
                 if (main && onGedcom != null) Item(stringResource(Res.string.desk_file_gedcom), onClick = onGedcom)
                 if (main && onBilderSuchen != null) Item(stringResource(Res.string.desk_file_find_media), onClick = onBilderSuchen)
                 Item(stringResource(Res.string.action_reload), enabled = main, shortcut = KeyShortcut(Key.F5), onClick = viewModel::refresh)
-                Item(stringResource(Res.string.desk_open_browser), enabled = state.baseUrl.isNotEmpty(), onClick = { openWeb(state.detail?.person?.url ?: state.baseUrl) })
+                if (de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) Item(stringResource(Res.string.desk_open_browser), enabled = state.baseUrl.isNotEmpty(), onClick = { openWeb(state.detail?.person?.url ?: state.baseUrl) })
                 Separator()
                 Item(stringResource(Res.string.desk_print_sheet), enabled = main && state.root != null, shortcut = KeyShortcut(Key.P, ctrl = true), onClick = drucke::personenblatt)
                 Item(stringResource(Res.string.desk_pdf_sheet), enabled = main && state.root != null, onClick = drucke::personenblattPdf)
@@ -117,7 +117,7 @@ internal fun FrameWindowScope.DeskMenuBar(
                     onClick = { selected?.let { Loeschwahl.person = it.person.xref to it.person.name } })
                 Separator()
                 // Sonstiges
-                Item(stringResource(Res.string.chip_open_web), enabled = selected?.person?.url?.isNotBlank() == true, onClick = { selected?.let { openWeb(it.person.url) } })
+                if (de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) Item(stringResource(Res.string.chip_open_web), enabled = selected?.person?.url?.isNotBlank() == true, onClick = { selected?.let { openWeb(it.person.url) } })
                 Item(stringResource(Res.string.desk_copy_text), enabled = state.detail != null, shortcut = KeyShortcut(Key.C, ctrl = true, shift = true), onClick = { state.detail?.let(::personentextKopieren) })
                 if (GedcomAnsicht.erlaubt(state)) Item(stringResource(Res.string.desk_gedcom_show), enabled = selected != null, onClick = { selected?.let { GedcomAnsicht.xref = it.person.xref } })
                 Item(stringResource(Res.string.desk_meta_menu), enabled = state.detail != null && state.detail.person.isPrivate == false, onClick = { state.detail?.let(MetaSuche::fuer) })
@@ -139,7 +139,8 @@ internal fun FrameWindowScope.DeskMenuBar(
                     Item(stringResource(Res.string.dna_menu), enabled = state.root != null, onClick = onDna)
                 }
             }
-            Menu(stringResource(Res.string.desk_menu_webtrees), enabled = main && state.tree != null) {
+            // Beim Stammbaum auf diesem PC gibt es keinen Browser-Zugang: das Menue entfaellt
+            if (de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) Menu(stringResource(Res.string.desk_menu_webtrees), enabled = main && state.tree != null) {
                 val t = state.tree?.name.orEmpty()
                 val manager = state.tree?.role == "manager"
                 fun web(route: String) = runCatching { viewModel.client.url(route, emptyMap()).toString() }.getOrNull()?.let(openWeb)

@@ -160,14 +160,14 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
                 if (desk) {
                     DeskProfileHeader(
                         detail, isRoot = state.root == person.xref, canEdit = canEdit, canUpload = canUpload,
-                        onMakeRoot = { viewModel.setRoot(person.xref) }, onOpenWeb = person.url.takeIf { it.isNotBlank() }?.let { u -> { openWeb(u) } }, onPickPhoto = photos.pick, onShowPhoto = onShowPhoto,
+                        onMakeRoot = { viewModel.setRoot(person.xref) }, onOpenWeb = person.url.takeIf { it.isNotBlank() && WebtreesImBrowser.moeglich }?.let { u -> { openWeb(u) } }, onPickPhoto = photos.pick, onShowPhoto = onShowPhoto,
                         addMenu = addMenu, onAddMenu = { addMenu = it }, addMenuItems = addMenuItems,
                         onDelete = { dialog = ProfileDialog.DeletePerson },
                     )
                 } else Box(Modifier.fillMaxWidth()) {
                     ProfileHeader(
                         detail, isRoot = state.root == person.xref, canUpload = canUpload,
-                        onMakeRoot = { viewModel.setRoot(person.xref) }, onOpenWeb = person.url.takeIf { it.isNotBlank() }?.let { u -> { openWeb(u) } }, onPickPhoto = photos.pick, onShowPhoto = onShowPhoto,
+                        onMakeRoot = { viewModel.setRoot(person.xref) }, onOpenWeb = person.url.takeIf { it.isNotBlank() && WebtreesImBrowser.moeglich }?.let { u -> { openWeb(u) } }, onPickPhoto = photos.pick, onShowPhoto = onShowPhoto,
                         onStartperson = if (viewModel.startPersonSupported && !person.isPrivate) ({ startperson = true }) else null,
                         flach = flach,
                     )

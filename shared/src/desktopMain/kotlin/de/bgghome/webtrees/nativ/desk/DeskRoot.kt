@@ -131,6 +131,8 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
     val gedcomPruefenF = remember { FensterZustand<Boolean>(false) }; var gedcomPruefen by gedcomPruefenF
     var zusammenPaar by remember { mutableStateOf<de.bgghome.webtrees.nativ.data.Dublette?>(null) }
     val openSheet: (String) -> Unit = { xref -> viewModel.select(xref); sheetOpen = true }
+    // Stammbaum auf diesem PC: nichts bietet eine webtrees-Seite im Browser an
+    androidx.compose.runtime.SideEffect { de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich = !LokalBetrieb.istLokal(state.baseUrl) }
 
     // Zurueck/Vor zwischen Zentralpersonen: das ViewModel kennt nur den Rueckweg, den Vorwaertsweg haelt der Desktop.
     val vorwaerts = remember { mutableStateListOf<String>() }

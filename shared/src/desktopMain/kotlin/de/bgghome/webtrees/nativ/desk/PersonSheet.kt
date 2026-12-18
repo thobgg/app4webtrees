@@ -592,7 +592,7 @@ private fun NotesTab(detail: IndividualDetail, openWeb: (String) -> Unit, darfSc
         }
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
             if (darfSchreiben) Knopf(stringResource(Res.string.desk_note_new), { neu = true }, symbol = Symbole.bild("notiz"))
-            if (detail.person.url.isNotBlank()) Knopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) }, symbol = Symbole.bild("webtrees"))
+            if (detail.person.url.isNotBlank() && de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) Knopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) }, symbol = Symbole.bild("webtrees"))
         }
     }
     if (viewModel != null && (neu || bearbeiten != null)) {
@@ -712,7 +712,7 @@ private fun SourcesTab(detail: IndividualDetail, openWeb: (String) -> Unit) {
             } }
             ListenLeiste(list)
         }
-        if (detail.person.url.isNotBlank()) SchlichtKnopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) }, Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+        if (detail.person.url.isNotBlank() && de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) SchlichtKnopf(stringResource(Res.string.desk_edit_in_web), { openWeb(detail.person.url) }, Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
     }
 }
 

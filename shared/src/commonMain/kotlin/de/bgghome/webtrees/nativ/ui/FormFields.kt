@@ -90,6 +90,24 @@ internal fun ChipRow(options: List<Pair<String, String>>, selected: String, onSe
  * Ortsfeld mit Vorschlagsliste aus den Orten des Baums - so bleiben Schreibweisen einheitlich
  * ("Hannover, Niedersachsen, Deutschland" statt dreier Varianten). Ohne suggest ein einfaches Textfeld.
  */
+/**
+ * Die Eingabe in der Schreibweise eines vorhandenen Orts: stimmt sie ganz oder ab einer hoeheren Ebene mit einem bekannten
+ * Ort ueberein, nur nicht in Gross- und Kleinschreibung, kommt dessen Schreibweise zurueck; die Ebenen davor bleiben, wie
+ * sie getippt sind. null, wenn nichts zu aendern ist - auch, wenn es die getippte Schreibweise selbst schon gibt.
+ */
+internal fun ortSchreibweise(eingabe: String, bekannte: List<String>): String? {
+    fun glatt(s: String) = s.split(',').map(String::trim).filter(String::isNotEmpty)
+    val ebenen = glatt(eingabe)
+    val orte = bekannte.map { glatt(it).joinToString(", ") }
+    for (i in ebenen.indices) {
+        val rest = ebenen.drop(i).joinToString(", ")
+        if (rest in orte) return null
+        val treffer = orte.firstOrNull { it.equals(rest, ignoreCase = true) } ?: continue
+        return (ebenen.take(i) + treffer).joinToString(", ")
+    }
+    return null
+}
+
 @Composable
 internal fun PlaceField(value: String, onChange: (String) -> Unit, label: StringResource, suggest: PlaceSuggest?, hint: StringResource? = null) {
     var suggestions by remember { mutableStateOf(emptyList<String>()) }
@@ -105,7 +123,14 @@ internal fun PlaceField(value: String, onChange: (String) -> Unit, label: String
         }
         // Tippt man weiter, bricht Compose diesen Block hier ab und startet ihn mit dem neuen Wert.
         delay(PLACE_DEBOUNCE_MS)
-        suggestions = suggest(query).filter { it != query }
+        val treffer = suggest(query)
+        // Gibt es den Ort oder seine uebergeordneten Ebenen schon in anderer Gross-/Kleinschreibung, gilt die vorhandene
+        // Schreibweise - sonst entstuende "pas-de-calais, france" neben "Pas-de-Calais, France" (Issue 113)
+        val ober = query.substringAfter(',', "").trim()
+        val bekannte = treffer + if (ober.length >= 2) suggest(ober) else emptyList()
+        val vorhanden = ortSchreibweise(query, bekannte)
+        if (vorhanden != null) { settled = vorhanden; onChange(vorhanden); suggestions = emptyList(); return@LaunchedEffect }
+        suggestions = treffer.filter { it != query }
     }
 
     val ortOeffnen = LocalPlaceOpener.current

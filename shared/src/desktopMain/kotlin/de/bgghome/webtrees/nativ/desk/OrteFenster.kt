@@ -405,7 +405,7 @@ private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String)
             }
             if (onBearbeiten != null && o.canEdit && loc?.canEdit != false)
                 de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_edit), { onBearbeiten(o) }, symbol = Symbole.bild("blatt"))
-            if (loc != null && loc.url.isNotBlank()) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.chip_open_web), { openWeb(loc.url) }, symbol = Symbole.bild("webtrees"))
+            if (loc != null && loc.url.isNotBlank() && de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.chip_open_web), { openWeb(loc.url) }, symbol = Symbole.bild("webtrees"))
             onClose?.let { OutlinedButton(onClick = it, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.action_close)) } }
         }
         // Karteireiter mit Symbol; passen sie nicht in die Breite, laesst sich die Leiste waagrecht rollen

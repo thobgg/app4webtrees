@@ -659,6 +659,12 @@ fun RelativeDialog(
     }
 }
 
+/**
+ * Ob "In webtrees oeffnen" Sinn hat. Beim Stammbaum auf diesem PC nicht: der Browser zeigte nur die Anmeldeseite des
+ * eingebauten Servers, fuer die der Nutzer keine Zugangsdaten kennt (Issue 112). Am Handy immer moeglich.
+ */
+object WebtreesImBrowser { var moeglich by mutableStateOf(true) }
+
 /** Zaehlt die offenen Dialoge eines PC-Fensters: solange einer offen ist, schliesst Esc nur ihn, nicht das Fenster. */
 class OffeneDialoge { var zahl = 0 }
 
