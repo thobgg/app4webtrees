@@ -572,21 +572,7 @@ private fun Linie() {
 @Composable
 private fun Anklickbar(person: Person, a: KartenAktionen, inhalt: @Composable (Modifier) -> Unit) {
     ContextMenuArea(items = {
-        buildList {
-            add(ContextMenuItem(Texte.t(Res.string.action_make_root)) { a.viewModel.setRoot(person.xref) })
-            a.openSheet?.let { s -> add(ContextMenuItem(Texte.t(Res.string.desk_sheet)) { s(person.xref) }) }
-            // Merken wie im Navigator (Issue 84)
-            if (a.viewModel.bookmarksSupported && !person.isPrivate)
-                add(ContextMenuItem(Texte.t(if (a.viewModel.isBookmarked(person.xref)) Res.string.desk_bookmark_remove else Res.string.desk_bookmark_add)) { a.viewModel.toggleBookmark(person.xref) })
-            if (a.canEdit) add(ContextMenuItem(Texte.t(Res.string.action_add_relative)) { a.viewModel.requestAddRelative(person.xref) })
-            if (a.canEdit) add(ContextMenuItem(Texte.t(Res.string.desk_link_existing)) { Anfuegewahl.person = person })
-            add(ContextMenuItem(Texte.t(Res.string.desk_copy_text)) { personentextKopieren(a.viewModel, person.xref) })
-            if (GedcomAnsicht.erlaubt(a.viewModel)) add(ContextMenuItem(Texte.t(Res.string.desk_gedcom_show)) { GedcomAnsicht.xref = person.xref })
-            add(ContextMenuItem(Texte.t(Res.string.desk_meta_menu)) { MetaSuche.fuer(a.viewModel, person.xref) })
-            if (a.viewModel.uiState.value.root.let { it != null && it != person.xref }) add(ContextMenuItem(Texte.t(Res.string.desk_chart_way_menu)) { WegVorwahl.zeigen(person.xref) })
-            add(ContextMenuItem(Texte.t(Res.string.desk_chart_way_other)) { a.viewModel.setRoot(person.xref); WegVorwahl.waehlen(person.xref) })
-            if (a.canEdit) add(ContextMenuItem(Texte.t(Res.string.action_delete_person)) { Loeschwahl.person = person.xref to person.name })
-        }
+        personenMenue(a.viewModel, person.xref, person.name, person, person.isPrivate, oeffnen = a.openSheet, verwandteHinzufuegen = true)
     }) {
         inhalt(Modifier.fokusRahmen().combinedClickable(onDoubleClick = { a.viewModel.setRoot(person.xref) }) { a.viewModel.select(person.xref) })
     }

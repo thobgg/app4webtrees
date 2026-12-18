@@ -1230,26 +1230,9 @@ private fun IndexRow(person: Person, nummer: Int, selected: Boolean, root: Boole
         person.name.isEmpty() -> androidx.compose.ui.text.AnnotatedString(stringResource(Res.string.person_no_name))
         else -> de.bgghome.webtrees.nativ.ui.listenName(person)
     }
-    val makeRoot = stringResource(Res.string.action_make_root)
-    val profile = stringResource(Res.string.action_profile)
-    val merken = stringResource(Res.string.desk_bookmark_add); val merkWeg = stringResource(Res.string.desk_bookmark_remove)
-    val anfuegen = stringResource(Res.string.desk_link_existing)
-    val kopieren = stringResource(Res.string.desk_copy_text)
-    val gedcomText = stringResource(Res.string.desk_gedcom_show)
-    val meta = stringResource(Res.string.desk_meta_menu)
-    val weg = stringResource(Res.string.desk_chart_way_menu); val wegZu = stringResource(Res.string.desk_chart_way_other)
     ContextMenuArea(items = {
-        if (person.isPrivate) emptyList() else listOf(
-            ContextMenuItem(makeRoot) { viewModel.setRoot(person.xref) },
-            ContextMenuItem(profile) { viewModel.select(person.xref) },
-            if (viewModel.bookmarksSupported) ContextMenuItem(if (viewModel.isBookmarked(person.xref)) merkWeg else merken) { viewModel.toggleBookmark(person.xref) } else null,
-            ContextMenuItem(kopieren) { personentextKopieren(viewModel, person.xref) },
-            if (GedcomAnsicht.erlaubt(viewModel)) ContextMenuItem(gedcomText) { GedcomAnsicht.xref = person.xref } else null,
-            ContextMenuItem(meta) { MetaSuche.fuer(viewModel, person.xref) },
-            if (viewModel.uiState.value.root.let { it != null && it != person.xref }) ContextMenuItem(weg) { WegVorwahl.zeigen(person.xref) } else null,
-            ContextMenuItem(wegZu) { viewModel.setRoot(person.xref); WegVorwahl.waehlen(person.xref) },
-            if (viewModel.uiState.value.tree?.canEdit == true) ContextMenuItem(anfuegen) { Anfuegewahl.person = person } else null,
-        ).filterNotNull()
+        personenMenue(viewModel, person.xref, person.name, person, person.isPrivate, oeffnen = viewModel::select,
+            oeffnenText = Res.string.action_profile, loeschen = false)
     }) {
       // Beim Darueberfahren: Bild und Lebensdaten
       TooltipArea(tooltip = { if (!person.isPrivate) PersonKurzinfo(person) }, delayMillis = 600) {
