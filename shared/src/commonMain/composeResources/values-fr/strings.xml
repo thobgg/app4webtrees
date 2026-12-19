@@ -1741,6 +1741,11 @@
     <string name="desk_merge_keeps">reste</string>
     <string name="desk_merge_goes">absorbée par</string>
     <string name="desk_merge_swap">Inverser le sens</string>
+    <string name="desk_merge_reject">Pas un doublon</string>
+    <string name="desk_merge_reject_tip">Ce sont deux personnes différentes : ne plus proposer cette paire. Elle est alors aussi cochée dans le contrôle de plausibilité.</string>
+    <string name="desk_merge_restore">Proposer à nouveau</string>
+    <string name="desk_merge_rejected_show">Afficher les paires écartées (%1$d)</string>
+    <string name="desk_merge_rejected_hide">Masquer les paires écartées</string>
     <string name="desk_merge_same">identique</string>
     <string name="desk_merge_link_always">reste toujours</string>
     <string name="desk_merge_same_hint">Présélection : tout de la première personne, de la seconde seulement ce que la première n’a pas mot pour mot. Les liens vers les familles et les médias restent toujours.</string>

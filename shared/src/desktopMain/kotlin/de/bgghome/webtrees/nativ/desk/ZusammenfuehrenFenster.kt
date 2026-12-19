@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.key.Key
@@ -92,12 +93,28 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
             runCatching { BaumSpeicher.ganz(viewModel.client, tree) }
         }
     }
-    val paare by produceState<List<Dublette>?>(null, baum) {
+    // Wie in der Plausibilitaetspruefung: deren Grenzwerte (Spanne der Regel 228), deren Schaetzen und deren Abhakliste
+    val wahl = remember { PruefWahl(DeskLayout.prefs) }
+    val ablage = remember { AbhakAblage() }
+    var abhak by remember(neu) { mutableStateOf(ablage.laden()) }
+    var zeigeAbgelehnte by remember { mutableStateOf(false) }
+    val baumSchluessel = abhak.schluesselBaum(viewModel.client.baseUrl, tree)
+    val abgehakt = abhak.fuer(baumSchluessel)
+    val allePaare by produceState<List<Pair<Dublette, List<de.bgghome.webtrees.nativ.pruefung.Treffer>>>?>(null, baum) {
         val b = baum?.getOrNull() ?: run { value = null; return@produceState }
         value = withContext(Dispatchers.Default) {
             val aus = Regelkatalog.alle.map { it.id }.filter { it !in DUBLETTEN_REGELN }.toSet()
-            dubletten(pruefen(b, PruefOptionen(aus = aus, texte = PruefTexte.ausRessourcen(Sprache.aktiv))))
+            de.bgghome.webtrees.nativ.data.dublettenMitTreffern(pruefen(b, PruefOptionen(grenzwerte = wahl.grenzwerte(), aus = aus, schaetzen = wahl.schaetzen, texte = PruefTexte.ausRessourcen(Sprache.aktiv))))
         }
+    }
+    val paare = allePaare?.filter { (_, t) -> t.any { it.schluessel !in abgehakt } }
+    val abgelehnt = allePaare?.filter { (_, t) -> t.all { it.schluessel in abgehakt } }.orEmpty()
+    // Ablehnen hakt alle Treffer des Paars ab, Zuruecknehmen loest sie wieder; vorher frisch laden, falls die Pruefung offen ist
+    fun ablehnen(treffer: List<de.bgghome.webtrees.nativ.pruefung.Treffer>, zurueck: Boolean) {
+        var l = ablage.laden()
+        val schon = l.fuer(baumSchluessel)
+        treffer.filter { (it.schluessel in schon) == zurueck }.forEach { l = l.umschalten(baumSchluessel, it, java.time.LocalDate.now().toString()) }
+        abhak = l; ablage.sichern(l)
     }
     val protokoll by produceState<Result<List<MergeEntry>>?>(null, tree, neu) {
         value = null
@@ -129,7 +146,7 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
                 Column(Modifier.weight(1f).fillMaxWidth().offset(y = (-9).dp).shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                 meldung?.let { Text(it, Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp), color = farben.primary, style = MaterialTheme.typography.bodyMedium) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (reiter == 0) Paare(baum, paare, openSheet, onPaar = { paar = it })
+                    if (reiter == 0) Paare(baum, paare, if (zeigeAbgelehnte) abgelehnt else emptyList(), openSheet, onPaar = { paar = it }, onAblehnen = ::ablehnen)
                     else Protokoll(protokoll, onRueckgaengig = { e ->
                         scope.launch {
                             val r = withContext(Dispatchers.IO) { runCatching { viewModel.client.mergeUndo(tree, e.id, false) } }
@@ -145,6 +162,9 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_merge_add), { hinzufuegen = true }, aktiv = baum?.getOrNull() != null, symbol = Symbole.bild("neu"))
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ }, symbol = Symbole.bild("pruefung"))
+                    if (reiter == 0 && abgelehnt.isNotEmpty()) de.bgghome.webtrees.deskui.Knopf(
+                        if (zeigeAbgelehnte) stringResource(Res.string.desk_merge_rejected_hide) else stringResource(Res.string.desk_merge_rejected_show, abgelehnt.size),
+                        { zeigeAbgelehnte = !zeigeAbgelehnte })
                     Spacer(Modifier.weight(1f))
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
@@ -163,7 +183,11 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
 }
 
 @Composable
-private fun Paare(baum: Result<TreeExport>?, paare: List<Dublette>?, openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit) {
+private fun Paare(
+    baum: Result<TreeExport>?, paare: List<Pair<Dublette, List<de.bgghome.webtrees.nativ.pruefung.Treffer>>>?,
+    abgelehnt: List<Pair<Dublette, List<de.bgghome.webtrees.nativ.pruefung.Treffer>>>,
+    openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit, onAblehnen: (List<de.bgghome.webtrees.nativ.pruefung.Treffer>, Boolean) -> Unit,
+) {
     val farben = MaterialTheme.colorScheme
     val b = baum?.getOrNull()
     when {
@@ -171,11 +195,14 @@ private fun Paare(baum: Result<TreeExport>?, paare: List<Dublette>?, openSheet: 
         b == null -> Text(meldung(baum.exceptionOrNull()), Modifier.padding(12.dp), color = farben.error)
         else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(Res.string.desk_merge_hint), Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-            if (paare.isNullOrEmpty()) Text(stringResource(Res.string.desk_merge_none), Modifier.padding(horizontal = 12.dp, vertical = 20.dp), color = farben.onSurfaceVariant)
+            val offen = paare.orEmpty().size
+            val liste = paare.orEmpty() + abgelehnt
+            if (liste.isEmpty()) Text(stringResource(Res.string.desk_merge_none), Modifier.padding(horizontal = 12.dp, vertical = 20.dp), color = farben.onSurfaceVariant)
             else Box(Modifier.fillMaxWidth().weight(1f)) {
                 LazyColumn {
-                    itemsIndexed(paare, key = { _, it -> it.schluessel }) { nummer, p ->
-                        PaarZeile(p, b, nummer, openSheet, onPaar)
+                    itemsIndexed(liste, key = { _, it -> it.first.schluessel }) { nummer, (p, treffer) ->
+                        val weg = nummer >= offen
+                        PaarZeile(p, b, nummer, openSheet, onPaar, weg) { onAblehnen(treffer, weg) }
                     }
                 }
             }
@@ -184,20 +211,25 @@ private fun Paare(baum: Result<TreeExport>?, paare: List<Dublette>?, openSheet: 
 }
 
 @Composable
-private fun PaarZeile(p: Dublette, b: TreeExport, nummer: Int, openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit) {
+private fun PaarZeile(p: Dublette, b: TreeExport, nummer: Int, openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit, abgelehnt: Boolean, onAblehnen: () -> Unit) {
     val farben = MaterialTheme.colorScheme
     var richtung by remember(p.schluessel) { mutableStateOf(p) }
     val a = b.person(richtung.bleibt); val z = b.person(richtung.geht)
     // gestreift wie die uebrigen Listen
     Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(p.regel, Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).alpha(if (abgelehnt) 0.55f else 1f)) {
             PersonText(a, richtung.bleibt, true, openSheet)
             PersonText(z, richtung.geht, false, openSheet)
             Text(p.text, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Tipp(stringResource(Res.string.desk_merge_swap)) { TextButton(onClick = { richtung = richtung.umgedreht() }) { Text("⇅") } }
-        OutlinedButton(onClick = { onPaar(richtung) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_merge_do)) }
+        // Nur Paare aus den Regeln lassen sich ablehnen; ein abgelehntes kommt mit demselben Knopf zurueck
+        if (abgelehnt) OutlinedButton(onClick = onAblehnen, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_merge_restore)) }
+        else {
+            Tipp(stringResource(Res.string.desk_merge_reject_tip)) { TextButton(onClick = onAblehnen) { Text(stringResource(Res.string.desk_merge_reject)) } }
+            OutlinedButton(onClick = { onPaar(richtung) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_merge_do)) }
+        }
     }
 }
 

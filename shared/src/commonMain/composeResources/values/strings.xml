@@ -1746,6 +1746,11 @@
     <string name="desk_merge_keeps">stays</string>
     <string name="desk_merge_goes">absorbed into</string>
     <string name="desk_merge_swap">Swap direction</string>
+    <string name="desk_merge_reject">Not a duplicate</string>
+    <string name="desk_merge_reject_tip">These are two different individuals: do not suggest this pair again. It is then ticked off in the plausibility check as well.</string>
+    <string name="desk_merge_restore">Suggest again</string>
+    <string name="desk_merge_rejected_show">Show rejected (%1$d)</string>
+    <string name="desk_merge_rejected_hide">Hide rejected</string>
     <string name="desk_merge_same">identical</string>
     <string name="desk_merge_link_always">always stays</string>
     <string name="desk_merge_same_hint">Preselected: everything of the first individual, from the second only what the first does not have word for word. Links to families and media always stay.</string>

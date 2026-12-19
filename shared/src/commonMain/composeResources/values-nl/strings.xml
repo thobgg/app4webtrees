@@ -1722,6 +1722,11 @@
     <string name="desk_merge_keeps">blijft</string>
     <string name="desk_merge_goes">gaat op in</string>
     <string name="desk_merge_swap">Richting omkeren</string>
+    <string name="desk_merge_reject">Geen dubbele</string>
+    <string name="desk_merge_reject_tip">Dit zijn twee verschillende personen: dit paar niet meer voorstellen. Het is dan ook in de plausibiliteitscontrole afgevinkt.</string>
+    <string name="desk_merge_restore">Weer voorstellen</string>
+    <string name="desk_merge_rejected_show">Afgewezen tonen (%1$d)</string>
+    <string name="desk_merge_rejected_hide">Afgewezen verbergen</string>
     <string name="desk_merge_same">woordelijk gelijk</string>
     <string name="desk_merge_link_always">blijft altijd</string>
     <string name="desk_merge_same_hint">Vooraf aangevinkt: alles van de eerste persoon, van de tweede alleen wat de eerste niet woordelijk heeft. Koppelingen naar gezinnen en media blijven altijd.</string>

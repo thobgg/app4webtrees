@@ -101,6 +101,11 @@ class PruefErgebnis(val treffer: Map<String, List<Treffer>>) {
 
 // ── Modell ──
 
+/** Der Rufname einer Person: aus den Namensteilen, sonst das, was im Namen in Anfuehrungszeichen steht. */
+internal fun rufname(name: String, fakten: List<FactJson>): String =
+    fakten.firstOrNull { it.tag == "NAME" }?.nameParts?.nickname?.trim()?.takeIf { it.isNotEmpty() }
+        ?: Regex("[\"„“«]\\s*([^\"„“”«»]+?)\\s*[\"“”»]").find(name)?.groupValues?.get(1).orEmpty()
+
 internal class PPerson(
     val xref: String,
     val name: String,
@@ -125,6 +130,8 @@ internal class PPerson(
     val hatTodesfakt: Boolean,
     val eltern: List<String>,
     val fakten: List<FactJson>,
+    /** Der Rufname (2 NICK), wie ihn der Name in Anfuehrungszeichen zeigt; leer ohne. */
+    val ruf: String = "",
 ) {
     /** Partnerfamilien, nach Heirat geordnet (ohne Datum zuletzt). */
     var ehen: List<String> = emptyList()
@@ -181,6 +188,7 @@ internal fun modellAus(b: TreeExport, schaetzen: Boolean): PModell {
             hatTodesfakt = i.facts.any { it.tag in setOf("DEAT", "BURI", "CREM") },
             eltern = i.famc.filter { it in b.families },
             fakten = i.facts,
+            ruf = rufname(p.name, i.facts),
         )
     }
     val familien = b.families.mapValues { (x, f) ->
@@ -799,6 +807,10 @@ private class Regeln(
                 // Maria Anna). Ist nur eines der beiden Daten taggenau, bleibt es ein Treffer.
                 if (a.geb.voll && b.geb.voll && !a.geb.gleich(b.geb)) continue
                 if (a.tod?.voll == true && b.tod?.voll == true && !a.tod.gleich(b.tod)) continue
+                // Wer starb, bevor die andere Person geboren wurde, ist nicht dieselbe: das naechste Kind bekam den Namen
+                if (a.tod?.let { it.max < b.geb.min } == true || b.tod?.let { it.max < a.geb.min } == true) continue
+                // Zwei verschiedene Rufnamen: so haelt man Gleichnamige auseinander (Maria "1763" und Maria "1764")
+                if (a.ruf.isNotEmpty() && b.ruf.isNotEmpty() && !a.ruf.equals(b.ruf, ignoreCase = true)) continue
                 val wa = a.vn.split(' ').drop(1).map(::namensform).filter(String::isNotEmpty)
                 val wb = b.vn.split(' ').drop(1).map(::namensform).filter(String::isNotEmpty)
                 if (wa.isNotEmpty() && wb.isNotEmpty() && wa.none { it in wb }) continue

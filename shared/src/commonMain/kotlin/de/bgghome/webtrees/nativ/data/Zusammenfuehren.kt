@@ -30,5 +30,10 @@ fun paarAus(t: Treffer): Dublette? {
 fun dubletten(e: PruefErgebnis): List<Dublette> =
     DUBLETTEN_REGELN.flatMap { r -> e.treffer[r].orEmpty().mapNotNull(::paarAus) }.distinctBy { it.schluessel }
 
+/** Die Paare mit allen Treffern, die sie melden (ein Paar kann in beiden Regeln stehen), 219 vor 228 – fürs Ablehnen. */
+fun dublettenMitTreffern(e: PruefErgebnis): List<Pair<Dublette, List<Treffer>>> =
+    DUBLETTEN_REGELN.flatMap { r -> e.treffer[r].orEmpty().mapNotNull { t -> paarAus(t)?.let { it to t } } }
+        .groupBy { it.first.schluessel }.values.map { l -> l.first().first to l.map { it.second } }
+
 /** Die Kennungen der Fakten, die nach dem Vorschlag bleiben (Verknüpfungen immer). */
 fun vorschlag(fakten: List<MergeFact>): Set<String> = fakten.filter { it.keep || it.link }.map { it.id }.toSet()

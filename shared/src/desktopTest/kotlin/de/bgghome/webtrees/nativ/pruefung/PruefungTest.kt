@@ -203,6 +203,23 @@ class PruefungStufe2Test {
         assertEquals(0, paar("Johannes", "Johannes", b1 = "17 JAN 1719", b2 = "20 MAY 1719"))
         assertEquals(1, paar("Johannes", "Johannes", b1 = "21 JUN 1749", b2 = "1750"))   // nur ein voller Geburtstag
         assertEquals(1, paar("Johannes", "Johannes", b1 = "JUN 1749", b2 = "1750"))
+        // Der erste starb, bevor der zweite geboren wurde: das naechste Kind bekam den Namen
+        assertEquals(0, paar("Johannes", "Johannes", d1 = "1814", b1 = "1814", b2 = "1816"))
+        assertEquals(0, paar("Johannes", "Johannes", d2 = "3 MAR 1815", b1 = "1816", b2 = "1814"))
+        assertEquals(1, paar("Johannes", "Johannes", d1 = "1816", b1 = "1814", b2 = "1816"))   // im selben Jahr: offen
+    }
+
+    @Test
+    fun unscharfeDubletteNichtBeiVerschiedenenRufnamen() {
+        fun paar(n1: String, n2: String) = pruefen(TreeExport(1, mapOf(
+            "I1" to ExportIndividual(Person(xref = "I1", name = n1, given = "Maria", surname = "Wielath", sex = "F", isDead = true), emptyList(), emptyList(), listOf(f("b", "BIRT", "1763"))),
+            "I2" to ExportIndividual(Person(xref = "I2", name = n2, given = "Maria", surname = "Wielath", sex = "F", isDead = true), emptyList(), emptyList(), listOf(f("b", "BIRT", "1764"))),
+        ), emptyMap()), PruefOptionen(aus = emptySet(), jetzt = 2026)).treffer["228"].orEmpty().size
+        assertEquals(0, paar("Maria \"1763\" Wielath", "Maria \"1764\" Wielath"))
+        assertEquals(1, paar("Maria \"1763\" Wielath", "Maria Wielath"))               // nur eine mit Rufnamen
+        assertEquals(1, paar("Maria \"Mariele\" Wielath", "Maria „mariele“ Wielath"))  // derselbe Rufname
+        assertEquals("1763", rufname("Maria „1763“ Wielath", emptyList()))
+        assertEquals("", rufname("Maria Wielath", emptyList()))
     }
 
     @Test

@@ -1741,6 +1741,11 @@
     <string name="desk_merge_keeps">se conserva</string>
     <string name="desk_merge_goes">se integra en</string>
     <string name="desk_merge_swap">Invertir dirección</string>
+    <string name="desk_merge_reject">No es duplicado</string>
+    <string name="desk_merge_reject_tip">Son dos personas distintas: no volver a proponer esta pareja. También queda marcada en la comprobación de plausibilidad.</string>
+    <string name="desk_merge_restore">Volver a proponer</string>
+    <string name="desk_merge_rejected_show">Mostrar descartadas (%1$d)</string>
+    <string name="desk_merge_rejected_hide">Ocultar descartadas</string>
     <string name="desk_merge_same">idéntico</string>
     <string name="desk_merge_link_always">se conserva siempre</string>
     <string name="desk_merge_same_hint">Preseleccionado: todo de la primera persona, de la segunda solo lo que la primera no tiene palabra por palabra. Los enlaces a familias y medios se conservan siempre.</string>

@@ -31,6 +31,9 @@ class ZusammenfuehrenTest {
         assertEquals(listOf("I1|I9", "I3|I4"), d.map { it.schluessel })
         assertEquals("219", d[0].regel, "der sichere Treffer gewinnt")
         assertEquals(Dublette("I9", "I1", "219", "A = I9"), d[0].umgedreht())
+        val m = dublettenMitTreffern(e)
+        assertEquals(listOf("I1|I9", "I3|I4"), m.map { it.first.schluessel })
+        assertEquals(listOf("219", "228"), m[0].second.map { it.regel }, "beide Treffer des Paars, damit Ablehnen beide abhakt")
     }
 
     @Test

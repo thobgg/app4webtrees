@@ -1741,6 +1741,11 @@
     <string name="desk_merge_keeps">bleibt</string>
     <string name="desk_merge_goes">geht auf in</string>
     <string name="desk_merge_swap">Richtung tauschen</string>
+    <string name="desk_merge_reject">Kein Doppel</string>
+    <string name="desk_merge_reject_tip">Das sind zwei verschiedene Personen: dieses Paar nicht mehr vorschlagen. Es ist dann auch in der Plausibilitätsprüfung abgehakt.</string>
+    <string name="desk_merge_restore">Wieder vorschlagen</string>
+    <string name="desk_merge_rejected_show">Abgelehnte zeigen (%1$d)</string>
+    <string name="desk_merge_rejected_hide">Abgelehnte ausblenden</string>
     <string name="desk_merge_same">wortgleich</string>
     <string name="desk_merge_link_always">bleibt immer</string>
     <string name="desk_merge_same_hint">Vorbelegt: alles der ersten Person, von der zweiten nur, was die erste nicht wortgleich hat. Verknüpfungen zu Familien und Medien bleiben immer.</string>
