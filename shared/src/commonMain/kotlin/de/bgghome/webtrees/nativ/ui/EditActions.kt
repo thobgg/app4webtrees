@@ -308,7 +308,40 @@ fun AppViewModel.hauptname(factId: String) = write(Res.string.msg_saved) { tree,
 
 /** Vorhandene Person als Verwandten anfuegen (Route Link) - statt eine neue anzulegen. */
 fun AppViewModel.linkRelative(request: de.bgghome.webtrees.nativ.api.LinkRequest) = write(Res.string.msg_person_linked) { tree, _ ->
-    client.link(tree, request)
+    elternVerknuepfen(client, tree, request) ?: client.link(tree, request)
+}
+
+/**
+ * Zweiter Elternteil zu einem Kind, das bisher nur einen hat: Haben beide Eltern schon eine gemeinsame Familie, kommt
+ * das Kind dorthin und die Familie mit nur einem Elternteil verschwindet - sonst haette dasselbe Paar zwei Ehen (#118).
+ * Null, wenn der Fall nicht vorliegt; dann gilt das gewoehnliche Verknuepfen.
+ */
+internal suspend fun elternVerknuepfen(client: de.bgghome.webtrees.nativ.api.WtClient, tree: String, r: de.bgghome.webtrees.nativ.api.LinkRequest): WriteResult? {
+    if (r.relation != "father" && r.relation != "mother" || r.family != null) return null
+    val kind = client.individual(tree, r.relativeTo)
+    val gemeinsam = zielFamilie(r.relation, kind, client.individual(tree, r.individual)) ?: return null
+    val (alt, neu) = gemeinsam
+    val link = client.link(tree, de.bgghome.webtrees.nativ.api.LinkRequest(r.relativeTo, "child", r.individual, neu))
+    val los = client.unlink(tree, alt, r.relativeTo)
+    val weg = client.deleteRecord(tree, alt)
+    return link.copy(pending = link.pending || los.pending || weg.pending)
+}
+
+/**
+ * Die Entscheidung dazu, ohne Server: (Familie mit nur einem Elternteil, gemeinsame Familie beider Eltern) oder null.
+ * Nur wenn das Kind genau eine Elternfamilie hat, darin allein ist, sie kein eigenes Ereignis traegt und der andere
+ * Elternteil mit dem neuen genau eine gemeinsame Familie hat - in jedem anderen Fall bleibt es beim Ueblichen.
+ */
+internal fun zielFamilie(relation: String, kind: de.bgghome.webtrees.nativ.api.IndividualDetail, elternteil: de.bgghome.webtrees.nativ.api.IndividualDetail): Pair<String, String>? {
+    val f = kind.parentFamilies.singleOrNull() ?: return null
+    val vater = relation == "father"
+    if ((if (vater) f.husband else f.wife) != null) return null
+    val anderer = (if (vater) f.wife else f.husband) ?: return null
+    if (f.children.map { it.xref } != listOf(kind.person.xref) || f.facts.isNotEmpty() || f.marriage != null) return null
+    val gemeinsam = elternteil.spouseFamilies.filter { s ->
+        s.xref != f.xref && (s.spouse?.xref ?: (if (vater) s.wife else s.husband)?.xref) == anderer.xref
+    }.singleOrNull() ?: return null
+    return f.xref to gemeinsam.xref
 }
 
 fun AppViewModel.addRelative(request: AddIndividualRequest) = write(Res.string.msg_person_created) { tree, _ ->

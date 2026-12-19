@@ -384,7 +384,7 @@ private fun TrefferListe(treffer: List<SuchTreffer>, aktiv: String?, onKlick: (S
                 }
                 Column(Modifier.weight(1f)) {
                     t.fundstellen.take(2).forEach { f ->
-                        Text(stringResource(f.feld.titel) + ": " + f.text, style = MaterialTheme.typography.bodyMedium, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(f.feld.titel) + ": " + f.anzeige, style = MaterialTheme.typography.bodyMedium, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (t.fundstellen.size > 2) Text("+ ${t.fundstellen.size - 2}", style = MaterialTheme.typography.labelSmall, color = zweit)
                 }

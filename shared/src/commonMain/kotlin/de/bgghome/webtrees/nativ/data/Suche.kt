@@ -29,7 +29,10 @@ data class SuchAnfrage(
 )
 
 /** Eine Fundstelle: das Feld und sein Text (bei Familienereignissen mit dem Partner davor). */
-data class Fundstelle(val feld: SuchFeld, val text: String)
+/** [text] wird durchsucht; [vor] sagt nur, wozu er gehoert (Heirat mit …), und wird nicht mit durchsucht. */
+data class Fundstelle(val feld: SuchFeld, val text: String, val vor: String = "") {
+    val anzeige: String get() = vor + text
+}
 
 data class SuchTreffer(val person: Person, val fundstellen: List<Fundstelle>)
 
@@ -58,7 +61,7 @@ object Suche {
     fun felder(baum: TreeExport, i: ExportIndividual): List<Fundstelle> {
         val p = i.person
         val aus = mutableListOf<Fundstelle>()
-        fun add(feld: SuchFeld, text: String?) { if (!text.isNullOrBlank()) aus += Fundstelle(feld, text.trim()) }
+        fun add(feld: SuchFeld, text: String?, vor: String = "") { if (!text.isNullOrBlank()) aus += Fundstelle(feld, text.trim(), vor) }
         add(SuchFeld.Namen, p.name)
         if (p.call.isNotBlank() && p.call !in p.name) add(SuchFeld.Namen, p.call)
         i.facts.filter { it.tag == "NAME" && it.value.isNotBlank() }.map { it.value.replace("/", "") }.filter { it != p.name }.forEach { add(SuchFeld.Namen, it) }
@@ -66,18 +69,19 @@ object Suche {
         add(SuchFeld.Beruf, p.occupation)
         i.facts.filter { it.tag == "OCCU" || it.tag == "TITL" }.map { it.value }.filter { it != p.occupation }.forEach { add(SuchFeld.Beruf, it) }
         fun ereignis(f: FactJson, vor: String) {
-            f.date?.text?.let { add(SuchFeld.Daten, vor + it) }
-            f.place?.name?.let { add(SuchFeld.Orte, vor + it) }
-            f.sources.forEach { s -> add(SuchFeld.Quellen, vor + listOf(s.title, s.page, s.text).filter(String::isNotBlank).joinToString(", ")) }
-            f.notes.forEach { add(SuchFeld.Notizen, vor + it) }
+            f.date?.text?.let { add(SuchFeld.Daten, it, vor) }
+            f.place?.name?.let { add(SuchFeld.Orte, it, vor) }
+            f.sources.forEach { s -> add(SuchFeld.Quellen, listOf(s.title, s.page, s.text).filter(String::isNotBlank).joinToString(", "), vor) }
+            // Eine Notiz an der Person (1 NOTE) ist selbst ein Fakt: ihr Text steht im Wert, nicht unter notes
+            if (f.tag == "NOTE") add(SuchFeld.Notizen, f.gedcomValue ?: f.value, vor)
+            f.notes.forEach { add(SuchFeld.Notizen, it, vor) }
         }
         i.facts.forEach { ereignis(it, "") }
         // Familienereignisse (Heirat, Scheidung ...) mit dem Partner davor
         val fams = i.fams.mapNotNull { baum.families[it] }
         fams.forEach { f ->
             val partner = baum.person(if (f.husband == p.xref) f.wife else f.husband)
-            val vor = partner?.let { "${it.name}: " } ?: ""
-            f.facts.forEach { ereignis(it, vor) }
+            f.facts.forEach { fa -> ereignis(fa, listOfNotNull(fa.label.ifBlank { fa.tag }.takeIf { it.isNotBlank() }, partner?.name).joinToString(", ").let { if (it.isEmpty()) "" else "$it: " }) }
             partner?.let { add(SuchFeld.Partner, it.name) }
             f.children.mapNotNull(baum::person).forEach { add(SuchFeld.Kinder, it.name) }
         }

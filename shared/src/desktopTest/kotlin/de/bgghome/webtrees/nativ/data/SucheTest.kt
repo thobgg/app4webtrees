@@ -66,4 +66,25 @@ class SucheTest {
         val liste = Suche.listeLesen(Suche.listeText(v.map { SuchTreffer(it.person, emptyList()) }.distinctBy { it.person.xref }), baum)
         assertEquals(v.map { it.person.xref }.distinct().toSet(), liste.map { it.person.xref }.toSet())
     }
+
+    @Test
+    fun notizAnDerPersonUndPartnernameNichtDurchsucht() {
+        fun fa(id: String, tag: String, wert: String = "", datum: String? = null, ort: String? = null) = de.bgghome.webtrees.nativ.api.FactJson(
+            id = id, tag = tag, label = if (tag == "MARR") "Heirat" else tag, value = wert,
+            date = datum?.let { de.bgghome.webtrees.nativ.api.DateJson(text = it, gedcom = it) },
+            place = ort?.let { de.bgghome.webtrees.nativ.api.PlaceJson(name = it, short = it) })
+        val b = de.bgghome.webtrees.nativ.api.TreeExport(1, mapOf(
+            "I1" to de.bgghome.webtrees.nativ.api.ExportIndividual(de.bgghome.webtrees.nativ.api.Person(xref = "I1", name = "Alfred Dupond", given = "Alfred", surname = "Dupond", sex = "M"),
+                emptyList(), listOf("F1"), listOf(fa("n", "NOTE", "SIGNE:OUI"))),
+            "I2" to de.bgghome.webtrees.nativ.api.ExportIndividual(de.bgghome.webtrees.nativ.api.Person(xref = "I2", name = "Marie Lemoine", given = "Marie", surname = "Lemoine", sex = "F"),
+                emptyList(), listOf("F1"), emptyList()),
+        ), mapOf("F1" to de.bgghome.webtrees.nativ.api.ExportFamily("F1", husband = "I1", wife = "I2", facts = listOf(fa("m", "MARR", datum = "12 juin 1782", ort = "Frévent")))))
+        val notiz = Suche.suchen(b, SuchAnfrage("SIGNE", SuchArt.AlleWoerter, setOf(SuchFeld.Notizen)))
+        assertEquals(listOf("I1"), notiz.map { it.person.xref })
+        // Der Partnername vor Datum und Ort ist nur Beschriftung: "Dupond" findet bei Marie nichts in Daten oder Orten
+        val daten = Suche.suchen(b, SuchAnfrage("Dupond", SuchArt.Genau, setOf(SuchFeld.Daten, SuchFeld.Orte)))
+        assertEquals(emptyList(), daten.map { it.person.xref })
+        val ort = Suche.suchen(b, SuchAnfrage("Frévent", SuchArt.Genau, setOf(SuchFeld.Orte))).first { it.person.xref == "I2" }
+        assertEquals("Heirat, Alfred Dupond: Frévent", ort.fundstellen.single().anzeige)
+    }
 }
