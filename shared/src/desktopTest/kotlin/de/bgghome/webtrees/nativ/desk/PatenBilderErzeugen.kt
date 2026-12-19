@@ -102,7 +102,8 @@ class PatenBilderErzeugen {
                 ImageComposeScene(width = dw.toInt(), height = dh.toInt(), density = Density(dd.toFloat())) {
                     DeskTheme {
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                        PatenDialog(ereignis, xref, ereignis.label, suche = { emptyList() }, onSpeichern = { _, _ -> }, onDismiss = {})
+                        PatenDialog(ereignis, xref, ereignis.label, suche = { emptyList() }, onSpeichern = { _, _ -> }, onDismiss = {},
+                            anlegen = { _, _, _ -> null }, neuOffen = System.getenv("WT_NEU") != null)
                     }
                 }.use { scene ->
                     scene.render(); (1..40).forEach { scene.render(it * 25_000_000L) }

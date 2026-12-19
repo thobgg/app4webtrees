@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
  * Die Paten-/Trauzeugen-Zeile unter einem Ereignis, fuer Lebenslauf, Personenblatt und Familienansicht:
  *   Paten:  Louise Falkenrath (Patin) · Ernst Falkenrath (Pate) ⓘ ⧉ · Friedrich Plate, Anbauer zu Celle
  * Verlinkte Paten sind anklickbar (oeffnen die Person), freie stehen als Text, private nur als "privat".
- * ⓘ klappt die Notiz am Paten auf, ⧉ oeffnet die Quelle (am Desktop) oder klappt sie als Text auf.
+ * Eine kurze Notiz am Paten steht hinter dem Namen (", Onkel"), eine längere klappt ⓘ auf; ⧉ oeffnet die Quelle (am Desktop) oder klappt sie als Text auf.
  */
 
 /** "Paten", "Trauzeugen" oder "Beteiligte" als Ueberschrift der Gruppe. */
@@ -103,7 +103,9 @@ private fun PatenZeile(titel: String, eintraege: List<PatenEintrag>, onPerson: (
                     color = if (e.verlinkt) colors.primary else if (e.privat) colors.onSurfaceVariant else colors.onSurface,
                     textDecoration = if (e.verlinkt) TextDecoration.Underline else null,
                 )
-                if (e.notes.isNotEmpty()) Icon(
+                val kurz = e.kurzNotiz
+                if (kurz != null) Text(", $kurz", style = stil, color = colors.onSurfaceVariant)
+                if (e.notes.isNotEmpty() && kurz == null) Icon(
                     Icons.Outlined.Info, contentDescription = stringResource(Res.string.assoc_note),
                     Modifier.padding(start = 2.dp).size(14.dp).clickable { offen = if (i in offen) offen - i else offen + i },
                     tint = colors.onSurfaceVariant,
@@ -124,7 +126,7 @@ private fun PatenZeile(titel: String, eintraege: List<PatenEintrag>, onPerson: (
     eintraege.forEachIndexed { i, e ->
         if (i !in offen) return@forEachIndexed
         Column(Modifier.padding(start = 16.dp)) {
-            e.notes.forEach { Text(e.anzeige(privat) + ": " + it, style = stil, color = colors.onSurfaceVariant) }
+            if (e.kurzNotiz == null) e.notes.forEach { Text(e.anzeige(privat) + ": " + it, style = stil, color = colors.onSurfaceVariant) }
             e.sources.forEach { q ->
                 val klickbar = oeffnen != null && !q.istText
                 Text(

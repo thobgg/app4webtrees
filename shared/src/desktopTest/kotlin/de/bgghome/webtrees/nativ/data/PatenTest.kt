@@ -102,4 +102,14 @@ class PatenTest {
         assertEquals("k", listOf(kirch, ohne).hauptHeirat()?.id)
         assertNull(listOf(FactJson("d", "DIV")).hauptHeirat())
     }
+
+    @Test
+    fun kurzeNotizStehtInDerZeile() {
+        assertEquals("in Abwesenheit", PatenEintrag("I65", "Ernst", notes = listOf(" in Abwesenheit ")).kurzNotiz)
+        assertNull(PatenEintrag("I65", "Ernst", notes = listOf("Zeile 1\nZeile 2")).kurzNotiz)
+        assertNull(PatenEintrag("I65", "Ernst", notes = listOf("a", "b")).kurzNotiz)
+        assertNull(PatenEintrag("I65", "Ernst", notes = listOf("x".repeat(KURZ_NOTIZ + 1))).kurzNotiz)
+        assertNull(PatenEintrag("I65", "Ernst", privat = true, notes = listOf("Onkel")).kurzNotiz)
+        assertNull(PatenEintrag("I65", "Ernst").kurzNotiz)
+    }
 }

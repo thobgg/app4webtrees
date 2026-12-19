@@ -1413,6 +1413,9 @@
     <string name="assoc_dialog_title">%1$s – %2$s</string>
     <string name="assoc_add_person">Personne de l’arbre …</string>
     <string name="assoc_add_free">Texte seul …</string>
+    <string name="assoc_add_new">Nouvelle personne …</string>
+    <string name="assoc_new_create">Créer et ajouter</string>
+    <string name="assoc_new_failed">Impossible de créer la personne.</string>
     <string name="assoc_free_field">Nom en texte</string>
     <string name="assoc_free_new">nouvelle entrée</string>
     <string name="assoc_free_hint">Nom, profession, lieu – p. ex. « Friedrich Plate, cultivateur à Celle » – ne crée pas de personne dans l’arbre</string>

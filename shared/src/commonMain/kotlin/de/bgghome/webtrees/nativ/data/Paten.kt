@@ -46,7 +46,16 @@ data class PatenEintrag(
         label.isNotBlank() && xref != null -> "$text ($label)"
         else -> text
     }
+
+    /**
+     * Eine kurze, einzeilige Notiz ("Amie des parties", "Onkel des Täuflings") steht gleich hinter dem Namen;
+     * längere oder mehrere bleiben hinter dem ⓘ zum Aufklappen. Bei privaten Einträgen nie.
+     */
+    val kurzNotiz: String? get() = if (privat) null else notes.singleOrNull()?.trim()?.takeIf { it.isNotEmpty() && '\n' !in it && it.length <= KURZ_NOTIZ }
 }
+
+/** Bis zu dieser Länge steht die Notiz am Paten direkt in der Zeile. */
+const val KURZ_NOTIZ = 60
 
 data class PatenGruppe(val rolle: PatenRolle, val eintraege: List<PatenEintrag>)
 

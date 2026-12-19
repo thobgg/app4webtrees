@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.rememberCoroutineScope
+import de.bgghome.webtrees.nativ.api.AddIndividualRequest
 import de.bgghome.webtrees.nativ.api.AssociationRequest
 import de.bgghome.webtrees.nativ.api.FactJson
 import de.bgghome.webtrees.nativ.api.FreeAssociateRequest
@@ -45,6 +47,10 @@ import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.Field
 import de.bgghome.webtrees.nativ.ui.WtAlertDialog
+import de.bgghome.webtrees.nativ.ui.ChipRow
+import de.bgghome.webtrees.nativ.ui.loadPeople
+import de.bgghome.webtrees.nativ.ui.loadPending
+import kotlinx.coroutines.launch
 import de.bgghome.webtrees.nativ.ui.saveAssociation
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -111,6 +117,12 @@ internal fun PatenDialog(fact: FactJson, record: String, titel: String, tree: St
         suche = { q -> runCatching { viewModel.client.individuals(tree, q, 1).data }.getOrNull().orEmpty() },
         onSpeichern = { a, fertig -> viewModel.saveAssociation(record, a) { fehler -> fertig(!fehler) } },
         onDismiss = onDismiss,
+        anlegen = { vorname, nachname, sex ->
+            runCatching { viewModel.client.addIndividual(tree, AddIndividualRequest(relation = "none", given = vorname, surname = nachname, sex = sex)) }
+                .getOrNull()?.xref?.takeIf(String::isNotBlank)
+                ?.also { viewModel.loadPeople(reset = true); viewModel.loadPending() }
+        },
+        geschlechtVorschlag = { vn -> GeschlechtVorschlag.fuer(tree, vn) },
     )
 }
 
@@ -131,6 +143,8 @@ internal fun kannBeteiligtSein(p: de.bgghome.webtrees.nativ.api.Person, datum: S
 /**
  * Der Dialog. [record]: Person oder Familie, an der das Ereignis haengt; [titel]: Ereignis wie im Blatt ("Taufe").
  * [suche] findet Personen nach Namen, [onSpeichern] schreibt und meldet, ob es geklappt hat.
+ * [anlegen] legt eine neue Person ohne Verbindung an (Vornamen, Nachname, Geschlecht) und gibt ihre Kennung zurück,
+ * null bei Fehler - so wird ein Pate, der noch nicht im Baum steht, ohne Umweg über das Hauptfenster eingetragen.
  */
 @Composable
 internal fun PatenDialog(
@@ -138,6 +152,10 @@ internal fun PatenDialog(
     suche: suspend (String) -> List<de.bgghome.webtrees.nativ.api.Person>,
     onSpeichern: (AssociationRequest, fertig: (ok: Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,
+    anlegen: (suspend (vorname: String, nachname: String, sex: String) -> String?)? = null,
+    geschlechtVorschlag: ((String) -> String?)? = null,
+    /** Das Feld fuer eine neue Person gleich offen (Bildwerkzeug ohne Bildschirm). */
+    neuOffen: Boolean = false,
 ) {
     val privatText = stringResource(Res.string.person_private)
     val original = remember(fact.id) {
@@ -149,6 +167,13 @@ internal fun PatenDialog(
     val zeilen = remember(fact.id) { mutableStateListOf<PatenEingabe>().also { it.addAll(original) } }
     var gewaehlt by remember(fact.id) { mutableStateOf(if (original.isEmpty()) -1 else 0) }
     var suchen by remember { mutableStateOf(false) }
+    var neu by remember { mutableStateOf(neuOffen) }
+    var vorname by remember { mutableStateOf("") }
+    var nachname by remember { mutableStateOf("") }
+    var sexWahl by remember { mutableStateOf<String?>(null) }
+    var legtAn by remember { mutableStateOf(false) }
+    var anlegenFehler by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val level1Anzahl = zeilen.count { it.level1 }
     var uebernehmen by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -251,10 +276,38 @@ internal fun PatenDialog(
 
                 // ── Hinzufuegen ──
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { suchen = !suchen }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.assoc_add_person)) }
+                    OutlinedButton(onClick = { suchen = !suchen; neu = false }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.assoc_add_person)) }
+                    if (anlegen != null) OutlinedButton(onClick = { neu = !neu; suchen = false; anlegenFehler = false }, shape = MaterialTheme.shapes.small) {
+                        Text(stringResource(Res.string.assoc_add_new))
+                    }
                     if (textErlaubt(fact)) OutlinedButton(onClick = {
-                        zeilen.add(PatenEingabe(null, "", role = vorgabeRolle(fact.tag))); gewaehlt = zeilen.lastIndex; suchen = false
+                        zeilen.add(PatenEingabe(null, "", role = vorgabeRolle(fact.tag))); gewaehlt = zeilen.lastIndex; suchen = false; neu = false
                     }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.assoc_add_free)) }
+                }
+                if (neu && anlegen != null) {
+                    // Neue Person ohne Verbindung: nur, was man im Kirchenbuch liest; alles Weitere später im Personenblatt
+                    Column(Modifier.fillMaxWidth().border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Field(vorname, { vorname = it; anlegenFehler = false }, Res.string.field_given)
+                        Field(nachname, { nachname = it; anlegenFehler = false }, Res.string.field_surname)
+                        val vorschlag = if (sexWahl == null) geschlechtVorschlag?.invoke(vorname.trim()) else null
+                        ChipRow(
+                            listOf("M" to stringResource(Res.string.sex_male), "F" to stringResource(Res.string.sex_female), "U" to stringResource(Res.string.sex_unknown)),
+                            sexWahl ?: vorschlag ?: "U",
+                        ) { sexWahl = it }
+                        if (anlegenFehler) Text(stringResource(Res.string.assoc_new_failed), style = MaterialTheme.typography.bodySmall, color = colors.error)
+                        val name = listOf(vorname.trim(), nachname.trim()).filter(String::isNotEmpty).joinToString(" ")
+                        DialogKnopf(enabled = name.isNotEmpty() && !legtAn, onClick = {
+                            legtAn = true
+                            scope.launch {
+                                val xref = anlegen(vorname.trim(), nachname.trim(), sexWahl ?: vorschlag ?: "U")
+                                legtAn = false
+                                if (xref == null) anlegenFehler = true else {
+                                    zeilen.add(PatenEingabe(xref, name, role = vorgabeRolle(fact.tag))); gewaehlt = zeilen.lastIndex
+                                    neu = false; vorname = ""; nachname = ""; sexWahl = null
+                                }
+                            }
+                        }, text = stringResource(Res.string.assoc_new_create))
+                    }
                 }
                 if (suchen) {
                     PersonSuche(null, { p ->

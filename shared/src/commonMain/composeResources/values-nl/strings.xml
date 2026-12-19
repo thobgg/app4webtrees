@@ -1400,6 +1400,9 @@
     <string name="assoc_dialog_title">%1$s – %2$s</string>
     <string name="assoc_add_person">Persoon uit de stamboom …</string>
     <string name="assoc_add_free">Alleen als tekst …</string>
+    <string name="assoc_add_new">Nieuwe persoon …</string>
+    <string name="assoc_new_create">Aanmaken en toevoegen</string>
+    <string name="assoc_new_failed">De persoon kon niet worden aangemaakt.</string>
     <string name="assoc_free_field">Naam als tekst</string>
     <string name="assoc_free_new">nieuwe invoer</string>
     <string name="assoc_free_hint">Naam, beroep, plaats – bijv. „Friedrich Plate, landbouwer te Celle“ – maakt geen persoon in de stamboom aan</string>

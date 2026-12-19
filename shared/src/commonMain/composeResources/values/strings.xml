@@ -1418,6 +1418,9 @@
     <string name="assoc_dialog_title">%1$s – %2$s</string>
     <string name="assoc_add_person">Person from the tree …</string>
     <string name="assoc_add_free">Text only …</string>
+    <string name="assoc_add_new">New person …</string>
+    <string name="assoc_new_create">Create and add</string>
+    <string name="assoc_new_failed">The person could not be created.</string>
     <string name="assoc_free_field">Name as text</string>
     <string name="assoc_free_new">new entry</string>
     <string name="assoc_free_hint">Name, occupation, place – e.g. “Friedrich Plate, farmer at Celle” – does not create a person in the tree</string>
