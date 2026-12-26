@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import de.bgghome.webtrees.nativ.api.angaben
 import de.bgghome.webtrees.nativ.data.notizAnzeige
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.background
@@ -260,7 +261,7 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
             // Namensteile (ab API-Stufe 45): Praefix, Spitzname, Vorsatzwort, Zusatz, Rufname
             namensteilZeilen(fact).forEach { (l, w) -> Text("$l: $w", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             // Uebrige Angaben (ab API-Stufe 37), vom Server fertig beschriftet
-            fact.details.forEach { Text("   ".repeat(it.level) + it.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            fact.angaben.forEach { Text("   ".repeat(it.level) + it.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             // Je Verweis eine Zeile; der Titel oeffnet die Quelle (LocalSourceOpener), eine Adresse in der Seitenangabe den
             // Browser - frueher war die ganze Zeile ein Klick auf die Quelle, auch die Adresse (Issue 29).
             val oeffnen = LocalSourceOpener.current
@@ -363,7 +364,7 @@ private fun DeskTimelineItem(
             // Paten und Trauzeugen: verlinkte anklickbar, freie als Text
             PatenZeilen(fact, onPerson)
             namensteilZeilen(fact).forEach { (l, w) -> Text("$l: $w", style = klein, color = gedaempft) }
-            fact.details.forEach { Text("   ".repeat(it.level) + it.text, style = klein, color = gedaempft) }
+            fact.angaben.forEach { Text("   ".repeat(it.level) + it.text, style = klein, color = gedaempft) }
             // Je Verweis eine Zeile; der Titel oeffnet die Quelle, eine Adresse in der Seitenangabe den Browser.
             val oeffnen = LocalSourceOpener.current
             val (vorText, nachText) = stringResource(Res.string.fact_sources, "\u0000").split('\u0000').let { it.first() to it.getOrElse(1) { "" } }

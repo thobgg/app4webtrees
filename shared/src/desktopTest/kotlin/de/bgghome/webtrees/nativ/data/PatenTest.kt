@@ -4,6 +4,7 @@ import de.bgghome.webtrees.nativ.api.Associate
 import de.bgghome.webtrees.nativ.api.FactJson
 import de.bgghome.webtrees.nativ.api.FreeAssociate
 import de.bgghome.webtrees.nativ.api.SourceRef
+import de.bgghome.webtrees.nativ.api.angaben
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -111,5 +112,14 @@ class PatenTest {
         assertNull(PatenEintrag("I65", "Ernst", notes = listOf("x".repeat(KURZ_NOTIZ + 1))).kurzNotiz)
         assertNull(PatenEintrag("I65", "Ernst", privat = true, notes = listOf("Onkel")).kurzNotiz)
         assertNull(PatenEintrag("I65", "Ernst").kurzNotiz)
+    }
+
+    @Test
+    fun fortsetzungszeilenNichtAlsAngabe() {
+        val notiz = FactJson("n", "NOTE", "Notiz", details = listOf(
+            de.bgghome.webtrees.nativ.api.FactDetail("CONT", "INDI:NOTE:CONT", "Lorem ipsum"),
+            de.bgghome.webtrees.nativ.api.FactDetail("TYPE", "Typ", "Biografie"),
+        ))
+        assertEquals(listOf("TYPE"), notiz.angaben.map { it.tag })
     }
 }

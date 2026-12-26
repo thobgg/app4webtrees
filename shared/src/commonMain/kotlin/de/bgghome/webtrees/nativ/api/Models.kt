@@ -245,6 +245,12 @@ const val API_NAME_PARTS = 45
 /** Ab dieser Stufe schreibt api4webtrees die Namensteile ([FactRequest.nameParts]); darunter leitet es GIVN, SURN und NSFX aus dem Wert ab. */
 const val API_NAME_PARTS_WRITE = 46
 
+/**
+ * Die Angaben zum Anzeigen: ohne Fortsetzungszeilen (CONT/CONC). Folgt eine Fortsetzung direkt auf die erste Zeile einer
+ * Notiz, liefern Module bis 1.47 sie als eigene Angabe ("INDI:NOTE:CONT"), obwohl ihr Text schon im Wert steht.
+ */
+val FactJson.angaben: List<FactDetail> get() = details.filter { it.tag != "CONT" && it.tag != "CONC" }
+
 /** Eine Angabe am Ereignis, wie webtrees sie zeigt; [level] 0 steht direkt am Ereignis, 1 darunter ... */
 @Serializable
 data class FactDetail(val tag: String = "", val label: String = "", val value: String = "", val level: Int = 0) {

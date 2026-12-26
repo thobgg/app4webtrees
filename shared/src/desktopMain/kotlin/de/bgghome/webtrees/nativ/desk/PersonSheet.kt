@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.api.angaben
 import de.bgghome.webtrees.nativ.ui.saveFacts
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.data.notizRoh
@@ -923,7 +924,7 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                         // Namensteile (ab API-Stufe 45): Praefix, Spitzname, Vorsatzwort, Zusatz, Rufname
                         de.bgghome.webtrees.nativ.ui.namensteilZeilen(f).forEach { (l, w) -> Zeile(l, w) }
                         // Uebrige Angaben (ab API-Stufe 37), vom Server fertig beschriftet
-                        f.details.forEach { d -> Zeile("   ".repeat(d.level) + d.label, d.value) }
+                        f.angaben.forEach { d -> Zeile("   ".repeat(d.level) + d.label, d.value) }
                         val civil = heiratsartText(Heiratsart.Standesamtlich); val reli = heiratsartText(Heiratsart.Kirchlich)
                         val partners = heiratsartText(Heiratsart.Partnerschaft); val common = heiratsartText(Heiratsart.OhneTrauschein)
                         f.artZusatz { when (it) { Heiratsart.Standesamtlich -> civil; Heiratsart.Kirchlich -> reli; Heiratsart.Partnerschaft -> partners; Heiratsart.OhneTrauschein -> common } }

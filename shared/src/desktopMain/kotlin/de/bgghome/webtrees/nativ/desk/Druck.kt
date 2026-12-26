@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.api.angaben
 import de.bgghome.webtrees.nativ.data.notizAnzeige
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import de.bgghome.webtrees.nativ.Texte
@@ -240,10 +241,10 @@ fun personenblattZeilen(d: IndividualDetail): List<Zeile> = buildList {
     add(Zeile(Texte.t(Res.string.desk_tab_data), fett = true))
     d.facts.filter { it.known && it.tag != "NOTE" }.ohneDoppelteAsso().forEach { f ->
         // Ein Ereignis, das nur eine Notiz hat (Biografie), steht nur unter Notizen - keine leere Zeile unter Daten
-        if (ereignis(f).isBlank() && f.details.isEmpty() && patenZeilenText(f).isEmpty() && f.notizenOhnePaten().any(String::isNotBlank)) return@forEach
+        if (ereignis(f).isBlank() && f.angaben.isEmpty() && patenZeilenText(f).isEmpty() && f.notizenOhnePaten().any(String::isNotBlank)) return@forEach
         add(Zeile("${f.label}: ${ereignis(f)}".trimEnd(':', ' '), 1))
         patenZeilenText(f).forEach { add(Zeile(it, 2)) }
-        f.details.forEach { add(Zeile(it.text, 2 + it.level)) }
+        f.angaben.forEach { add(Zeile(it.text, 2 + it.level)) }
     }
     d.parentFamilies.firstOrNull()?.let { fam ->
         add(Zeile("")); add(Zeile(Texte.t(Res.string.desk_tab_parents), fett = true))
