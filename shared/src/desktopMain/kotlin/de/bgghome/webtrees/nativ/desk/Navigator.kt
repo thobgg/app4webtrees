@@ -219,7 +219,20 @@ fun Navigator(
     }
     // Der Eingabedialog kann eine andere Person zeigen - die Zentralperson bleibt hier stehen.
     var rootDetail by remember { mutableStateOf<IndividualDetail?>(null) }
-    LaunchedEffect(state.detail) { state.detail?.takeIf { it.person.xref == state.root }?.let { rootDetail = it } }
+    LaunchedEffect(state.root, state.detail, state.loadingDetail) {
+        val root = state.root ?: return@LaunchedEffect
+        val d = state.detail
+        when {
+            d != null && d.person.xref == root -> rootDetail = d
+            // Gewaehlt ist inzwischen eine andere Person (Klick in der Liste, Personenblatt, Rueckkehr aus einer anderen
+            // Ansicht): die Angaben der Zentralperson selbst holen - sonst fehlen Infokasten, Partner und Kinder
+            rootDetail?.person?.xref != root && !(state.selected == root && state.loadingDetail) -> state.tree?.name?.let { baum ->
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { viewModel.client.individual(baum, root, relativeTo = state.home.takeIf { it != root }.orEmpty()) }.getOrNull()
+                }?.let { geholt -> if (geholt.person.xref == state.root) rootDetail = geholt }
+            }
+        }
+    }
     val detail = rootDetail?.takeIf { it.person.xref == state.root }
     // Der Infokasten ist so hoch wie seine Angaben (zwischen 4 und 14 Zeilen); die Tafel richtet sich danach
     (INFO_RAHMEN + INFO_ZEILE * (detail?.let(::infoZeilen) ?: INFO_ZEILEN_MIN).coerceIn(INFO_ZEILEN_MIN, INFO_ZEILEN_MAX)).let { if (infoHoehe.value != it) infoHoehe.value = it }

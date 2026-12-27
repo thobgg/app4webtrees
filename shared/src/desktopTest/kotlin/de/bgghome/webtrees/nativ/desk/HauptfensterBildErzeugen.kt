@@ -90,6 +90,8 @@ class HauptfensterBildErzeugen {
             vm.setRoot(xref)
             when (System.getenv("WT_AUFBAU")) { "start" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Home); "fotos" -> vm.setSection(de.bgghome.webtrees.nativ.ui.Section.Photos) }
             Thread.sleep(5000)
+            // WT_ANDERE: danach eine andere Person waehlen (wie ein Klick in der Liste) - die Zentralperson des Navigators bleibt
+            System.getenv("WT_ANDERE")?.let { vm.select(it); Thread.sleep(3000) }
             // Versionsangabe der Statuszeile aus gradle.properties, damit Bilder nie eine alte Nummer zeigen
             val version = listOf(File("../gradle.properties"), File("gradle.properties")).firstOrNull { it.isFile }?.readLines()
                 ?.firstOrNull { it.startsWith("wtand.versionName=") }?.substringAfter('=')?.trim() ?: "dev"
