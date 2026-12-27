@@ -34,6 +34,8 @@ data class WriteResult(
     val factId: String? = null,
     /** Route MediaFromFile: true, wenn es das Medienobjekt zu der Datei schon gab. */
     val existing: Boolean? = null,
+    /** Route Media mit vorhandenem Medium (ab Stufe 66): true, wenn es dort schon hing - nichts geändert. */
+    val alreadyLinked: Boolean? = null,
     /** Route Place: so viele Ereignisse bekamen den Verweis auf den _LOC. */
     val linked: Int? = null,
     /** Route Place: Koordinaten auch in die Geografischen Daten von webtrees geschrieben. */

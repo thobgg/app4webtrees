@@ -664,20 +664,26 @@ class WtClient(
     /** Das Protokoll der Zusammenfuehrungen dieses Baums, juengste zuerst (ab Stufe 29, nur Verwalter). */
     suspend fun merges(tree: String): MergeList = get("Merges", tree, emptyMap(), MergeList.serializer())
 
-    /** Ein vorhandenes Medienobjekt mit dem Datensatz [xref] verknuepfen (ab Stufe 23). */
-    suspend fun linkMedia(tree: String, xref: String, media: String): WriteResult =
-        post("Media", tree, mapOf("xref" to xref), kotlinx.serialization.json.buildJsonObject { put("media", kotlinx.serialization.json.JsonPrimitive(media)) }
-            .toString().toRequestBody("application/json".toMediaType()))
+    /**
+     * Ein vorhandenes Medienobjekt mit dem Datensatz [xref] verknuepfen (ab Stufe 23). Mit [factId] (ab Stufe 67) haengt es
+     * am Ereignis statt am Datensatz; die Antwort nennt dann die neue Kennung des Ereignisses.
+     */
+    suspend fun linkMedia(tree: String, xref: String, media: String, factId: String? = null): WriteResult =
+        post("Media", tree, mapOf("xref" to xref), medienBody(media, factId))
+
+    private fun medienBody(media: String, factId: String?) = kotlinx.serialization.json.buildJsonObject {
+        put("media", kotlinx.serialization.json.JsonPrimitive(media))
+        if (factId != null) put("factId", kotlinx.serialization.json.JsonPrimitive(factId))
+    }.toString().toRequestBody("application/json".toMediaType())
 
     /** Medium zum Hauptbild machen: an die erste Stelle, ab Stufe 35 auch mit GEDCOM-L "_PRIM Y". */
     suspend fun primaryMedia(tree: String, xref: String, media: String): WriteResult =
         post("PrimaryMedia", tree, mapOf("xref" to xref), kotlinx.serialization.json.buildJsonObject { put("media", kotlinx.serialization.json.JsonPrimitive(media)) }
             .toString().toRequestBody("application/json".toMediaType()))
 
-    /** Verknuepfung loesen - Medienobjekt und Datei bleiben. */
-    suspend fun unlinkMedia(tree: String, xref: String, media: String): WriteResult =
-        post("UnlinkMedia", tree, mapOf("xref" to xref), kotlinx.serialization.json.buildJsonObject { put("media", kotlinx.serialization.json.JsonPrimitive(media)) }
-            .toString().toRequestBody("application/json".toMediaType()))
+    /** Verknuepfung loesen - Medienobjekt und Datei bleiben. Mit [factId] (ab Stufe 67) nur die am Ereignis, die am Datensatz bleibt. */
+    suspend fun unlinkMedia(tree: String, xref: String, media: String, factId: String? = null): WriteResult =
+        post("UnlinkMedia", tree, mapOf("xref" to xref), medienBody(media, factId))
 
     /** Titel und Art eines Medienobjekts aendern (ab Stufe 23); null = nicht anfassen. */
     suspend fun mediaObject(tree: String, xref: String, title: String?, type: String?): WriteResult {
@@ -931,12 +937,14 @@ class WtClient(
 
     /** [type]: Art der Datei ab API-Stufe 18 ("document" fuer Scans von Urkunden), sonst Foto. */
     /** [link] false (ab Stufe 18): nur das Medienobjekt anlegen; die Antwort nennt es in media, die App verknuepft es selbst. */
-    suspend fun uploadMedia(tree: String, xref: String, bytes: ByteArray, fileName: String, mime: String, title: String, type: String? = null, link: Boolean = true, note: String? = null): WriteResult {
+    suspend fun uploadMedia(tree: String, xref: String, bytes: ByteArray, fileName: String, mime: String, title: String, type: String? = null, link: Boolean = true, note: String? = null, factId: String? = null): WriteResult {
         val body = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
             .addFormDataPart("title", title)
             .apply { if (!note.isNullOrBlank()) addFormDataPart("note", note) }
             .apply { if (type != null) addFormDataPart("type", type); if (!link) addFormDataPart("link", "false") }
+            // Ab Stufe 67: die Datei haengt am Ereignis statt am Datensatz
+            .apply { if (factId != null) addFormDataPart("factId", factId) }
             .addFormDataPart("file", fileName, bytes.toRequestBody(mime.toMediaType()))
             .build()
 

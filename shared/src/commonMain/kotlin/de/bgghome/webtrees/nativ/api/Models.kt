@@ -225,6 +225,8 @@ data class FactJson(
     /** Ab API-Stufe 48: Ursache (2 CAUS) und Alter (2 AGE) wie gespeichert, null ohne. */
     val cause: String? = null,
     val age: String? = null,
+    /** Ab API-Stufe 67: Medien direkt am Ereignis (2 OBJE), etwa der Scan der Urkunde; leer ohne oder bei älterem Modul. */
+    val media: List<MediaJson> = emptyList(),
 )
 
 /** Die Teile eines Namens, wie sie im GEDCOM stehen; null, wo eine Zeile fehlt. */
@@ -346,6 +348,8 @@ data class MediaJson(
     val info: List<String> = emptyList(),
     /** Ab API-Stufe 34: GEDCOM-L "_PRIM Y" - das Bild, das andere Programme als Hauptbild zeigen. */
     val highlighted: Boolean = false,
+    /** Notizen am Medienobjekt; nur bei Medien an Fundstellen und Ereignissen. */
+    val notes: List<String> = emptyList(),
 )
 
 @Serializable
@@ -629,6 +633,12 @@ const val API_GEDCOM = 60
  * Nur innerhalb der Gruppen in [ART_GRUPPEN]; sonst antwortet der Server invalid-tag.
  */
 const val API_FACT_TAG = 65
+
+/**
+ * Ab dieser Stufe liefert jedes Ereignis seine Medien ([FactJson.media]); Media und UnlinkMedia nehmen die Kennung
+ * eines Ereignisses und hängen oder lösen das Medium dort statt am Datensatz.
+ */
+const val API_FACT_MEDIA = 67
 
 /** Ereignisarten, die sich ineinander umwandeln lassen (wie api4webtrees Stufe 65). */
 val ART_GRUPPEN: List<List<String>> = listOf(listOf("BIRT", "CHR", "BAPM"), listOf("DEAT", "BURI", "CREM"), listOf("MARR", "ENGA", "MARB"))

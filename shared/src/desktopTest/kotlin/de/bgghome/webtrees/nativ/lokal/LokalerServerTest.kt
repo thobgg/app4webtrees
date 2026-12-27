@@ -329,6 +329,60 @@ class LokaleEinrichtungTest {
      * Issue 79: die Kennung eines Ereignisses haengt an seinem Inhalt. Nach dem Schreiben gilt eine neue; wer mit der
      * alten weiterschreibt, bekommt "fact-not-found" - darum laedt das Formular erst den frischen Stand.
      */
+    /** Issue 126: Medien direkt am Ereignis (2 OBJE) lesen, anhaengen und loesen - ab api4webtrees Stufe 67. */
+    @Test fun medienAmEreignis() {
+        if (!php.canExecute() || zip?.isFile != true || api?.isFile != true) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val hier = File(basis, "quelle126").apply { mkdirs() }
+        File(hier, "bilder").mkdirs()
+        File(hier, "bilder/taufe.jpg").writeText("taufe"); File(hier, "bilder/heirat.jpg").writeText("heirat"); File(hier, "bilder/foto.jpg").writeText("foto")
+        val ged = File(hier, "medien.ged").apply { writeText(
+            "0 HEAD\n1 SOUR Test\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n" +
+            "0 @I1@ INDI\n1 NAME Anna /Muster/\n1 SEX F\n1 BIRT\n2 DATE 1 MAR 1850\n1 BAPM\n2 DATE 3 MAR 1850\n2 OBJE @M1@\n1 OBJE @M3@\n1 FAMS @F1@\n" +
+            "0 @I2@ INDI\n1 NAME Karl /Beispiel/\n1 SEX M\n1 FAMS @F1@\n" +
+            "0 @F1@ FAM\n1 HUSB @I2@\n1 WIFE @I1@\n1 MARR\n2 DATE 5 MAY 1875\n2 OBJE @M2@\n" +
+            "0 @M1@ OBJE\n1 FILE bilder/taufe.jpg\n2 FORM jpg\n2 TITL Taufeintrag\n" +
+            "0 @M2@ OBJE\n1 FILE bilder/heirat.jpg\n2 FORM jpg\n2 TITL Heiratseintrag\n" +
+            "0 @M3@ OBJE\n1 FILE bilder/foto.jpg\n2 FORM jpg\n2 TITL Foto\n0 TRLR\n") }
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("Medien am Ereignis", ged)
+        try {
+            val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+            client.baseUrl = server.adresse
+            kotlinx.coroutines.runBlocking {
+                val info = client.login(zugang.benutzer, zugang.passwort)
+                assertTrue(info.hat(de.bgghome.webtrees.nativ.api.API_FACT_MEDIA), "mitgeliefertes Modul unter Stufe 67: $info")
+                val t = zugang.baum
+                fun de.bgghome.webtrees.nativ.api.IndividualDetail.fakt(tag: String) = facts.first { it.tag == tag }
+                // Lesen: das Bild der Taufe steht an der Taufe, nicht an der Geburt; das Foto bleibt an der Person
+                val anna = client.individual(t, "I1")
+                assertEquals(listOf("M1"), anna.fakt("BAPM").media.map { it.xref })
+                assertEquals("Taufeintrag", anna.fakt("BAPM").media.single().title)
+                assertTrue(anna.fakt("BIRT").media.isEmpty())
+                assertEquals(listOf("M3"), anna.media.map { it.xref })
+                // Familienereignis: an der Heirat, in der Familie wie in den Ereignissen der Person
+                assertEquals(listOf("M2"), client.family(t, "F1").facts.first { it.tag == "MARR" }.media.map { it.xref })
+                // Anhaengen: das Foto zusaetzlich an die Geburt - die Antwort nennt die neue Kennung des Ereignisses
+                val geburt = anna.fakt("BIRT").id
+                val r = client.linkMedia(t, "I1", "M3", geburt)
+                val danach = client.individual(t, "I1")
+                assertEquals(danach.fakt("BIRT").id, r.factId)
+                assertTrue(r.factId != geburt, "Kennung blieb gleich")
+                assertEquals(listOf("M3"), danach.fakt("BIRT").media.map { it.xref })
+                assertEquals(listOf("M3"), danach.media.map { it.xref }, "die Verknuepfung an der Person bleibt")
+                // Ereignis aendern: das Medium bleibt
+                client.saveFact(t, "I1", de.bgghome.webtrees.nativ.api.FactRequest(factId = r.factId, place = "Testdorf, Testland"))
+                val geaendert = client.individual(t, "I1").fakt("BIRT")
+                assertEquals(listOf("M3"), geaendert.media.map { it.xref })
+                // Loesen nur am Ereignis
+                client.unlinkMedia(t, "I1", "M3", geaendert.id)
+                val zuletzt = client.individual(t, "I1")
+                assertTrue(zuletzt.fakt("BIRT").media.isEmpty())
+                assertEquals(listOf("M3"), zuletzt.media.map { it.xref })
+                assertEquals(listOf("M1"), zuletzt.fakt("BAPM").media.map { it.xref })
+            }
+        } finally { server.beenden() }
+    }
+
     @Test fun kennungAendertSichMitDemInhalt() {
         if (!php.canExecute() || zip?.isFile != true || api?.isFile != true) return
         System.setProperty("wtand.lokal", basis.absolutePath)
