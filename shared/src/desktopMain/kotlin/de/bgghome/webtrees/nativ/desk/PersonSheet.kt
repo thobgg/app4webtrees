@@ -801,6 +801,8 @@ private fun EreignisTabelle(
     var aufgabe by remember { mutableStateOf<AufgabeZiel?>(null) }
     aufgabe?.let { z -> viewModel?.state?.value?.tree?.let { t -> AufgabeDialog(z, viewModel, t.name, onClose = { aufgabe = null }) } }
 
+    // Medien direkt am Ereignis (ab API-Stufe 67): eigene Merkerspalte, sobald der Server sie liefert
+    val mitMedien = rows.any { it.fact.media.isNotEmpty() } || viewModel?.state?.value?.info?.hat(de.bgghome.webtrees.nativ.api.API_FACT_MEDIA) == true
     Column(modifier) {
         TabellenKopf {
             fun pfeil(s: EreignisSortierung) = if (sortierung == s) (if (absteigend) " ▼" else " ▲") else ""
@@ -810,6 +812,7 @@ private fun EreignisTabelle(
             KopfZelle(stringResource(Res.string.desk_col_age) + pfeil(EreignisSortierung.Alter), 0.06f, onClick = { kopf(EreignisSortierung.Alter) })
             KopfZelle("", breite = 28.dp) { Merker(Icons.Default.Create, stringResource(Res.string.desk_tab_notes)) }
             KopfZelle("", breite = 28.dp) { Merker(Icons.Default.Info, stringResource(Res.string.desk_tab_sources)) }
+            if (mitMedien) KopfZelle("", breite = 28.dp) { MerkerBild("fotos", stringResource(Res.string.tab_media)) }
         }
         val list = rememberLazyListState()
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -847,6 +850,7 @@ private fun EreignisTabelle(
                     Zelle(alterAnzeige(geburtJd, f, todJd), 0.06f, zweit = true)
                     MerkerWert(f.notizenOhnePaten().isNotEmpty())
                     MerkerWert(f.sources.isNotEmpty())
+                    if (mitMedien) MerkerWert(f.media.isNotEmpty())
                 }
                 }
             }
@@ -875,7 +879,8 @@ private fun EreignisTabelle(
 @Composable
 private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, canEdit: Boolean = false, detail: IndividualDetail? = null, viewModel: AppViewModel? = null) {
     val todJd = detail?.person?.death?.date?.jd ?: 0
-    var reiter by remember { mutableStateOf(0) }
+    val vorwahlReiter = LocalBlattVorwahl.current.detailReiter
+    var reiter by remember { mutableStateOf(vorwahlReiter) }
     val colors = MaterialTheme.colorScheme
     val f = row?.fact
     // Verweise bearbeiten (Stufe 2): nur mit Bearbeitungsrecht und einem Server ab API-Stufe 18 (LocalQuelleOeffnen gesetzt)
@@ -887,12 +892,16 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
     var entfernen by remember { mutableStateOf<ZitatZiel?>(null) }
     var patenFuer by remember { mutableStateOf<FactJson?>(null) }
     val tree = viewModel?.state?.value?.tree?.name.orEmpty()
+    // Medien direkt am Ereignis (ab API-Stufe 67): vierter Reiter, sobald der Server sie liefert
+    val mitMedien = f?.media?.isNotEmpty() == true || viewModel?.state?.value?.info?.hat(de.bgghome.webtrees.nativ.api.API_FACT_MEDIA) == true
+    if (!mitMedien && reiter > 2) reiter = 0
     Column(modifier) {
         Reiter(
             listOf(stringResource(Res.string.desk_detail_data), stringResource(Res.string.desk_tab_notes) + (f?.notizenOhnePaten()?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: ""),
-                stringResource(Res.string.desk_tab_sources) + (f?.sources?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: "")),
+                stringResource(Res.string.desk_tab_sources) + (f?.sources?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: "")) +
+                (if (mitMedien) listOf(stringResource(Res.string.tab_media) + (f?.media?.size?.takeIf { it > 0 }?.let { " ($it)" } ?: "")) else emptyList()),
             reiter, { reiter = it }, Modifier.padding(horizontal = 8.dp),
-            bilder = listOf("daten", "notiz", "quellen").map(Symbole::bild),
+            bilder = listOf("daten", "notiz", "quellen", "fotos").map(Symbole::bild),
         )
         val scroll = rememberScrollState()
         Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
@@ -939,6 +948,8 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                     }
                     1 -> if (f.notizenOhnePaten().isEmpty()) UiText(stringResource(Res.string.desk_detail_no_notes), farbe = Ui.aktuell.farben.textZweit)
                         else f.notizenOhnePaten().forEach { de.bgghome.webtrees.nativ.ui.NotizText(it, style = Ui.aktuell.schrift.text) }
+                    3 -> if (f.media.isEmpty()) UiText(stringResource(Res.string.media_none), farbe = Ui.aktuell.farben.textZweit)
+                        else MedienReihe(f.media, LocalOpenWeb.current)
                     else -> if (f.sources.isEmpty()) UiText(stringResource(Res.string.desk_detail_no_sources), farbe = Ui.aktuell.farben.textZweit)
                         else f.sources.forEachIndexed { i, q ->
                             Box(Modifier.fillMaxWidth().background(if (schreiben && i == gewaehlt) Ui.aktuell.farben.akzent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(Ui.aktuell.masse.eckeKlein))
@@ -976,7 +987,7 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
 }
 
 /** Anfangs gewaehlter Reiter und Tabellenzeile - nur fuer Bildwerkzeuge, sonst Reiter Daten ohne Auswahl. */
-internal data class BlattVorwahl(val reiter: Int = 0, val zeile: Int = -1)
+internal data class BlattVorwahl(val reiter: Int = 0, val zeile: Int = -1, val detailReiter: Int = 0)
 internal val LocalBlattVorwahl = androidx.compose.runtime.staticCompositionLocalOf { BlattVorwahl() }
 
 /** Aus dem Personenblatt eine Quelle in der Quellenverwaltung oeffnen (null: Server kennt keine Quellen-Routen). */
@@ -987,6 +998,13 @@ val LocalOpenWeb = androidx.compose.runtime.staticCompositionLocalOf<(String) ->
 @Composable
 private fun Merker(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String) {
     Tipp(name) { Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = name, Modifier.size(14.dp), tint = Ui.aktuell.farben.textZweit) } }
+}
+
+@Composable
+private fun MerkerBild(symbol: String, name: String) {
+    Tipp(name) { Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+        Symbole.bild(symbol)?.let { androidx.compose.foundation.Image(it, contentDescription = name, modifier = Modifier.size(16.dp)) }
+    } }
 }
 
 @Composable

@@ -26,7 +26,7 @@ import kotlin.test.Test
  *   WTAND_WEBTREES_ZIP=... WTAND_API_ZIP=... ./gradlew :shared:desktopTest --rerun --tests '*PersonenblattBildErzeugen*'
  *
  * WT_XREF (Vorgabe I1), WT_BILD="Breite:Hoehe" (Vorgabe 1100:820), WT_REITER="0 1 2" (je Reiter ein Bild, Vorgabe 0),
- * WT_ZEILE (gewaehlte Tabellenzeile, Vorgabe keine), WT_EINFACH=1 (Reiter Daten als Formular).
+ * WT_ZEILE (gewaehlte Tabellenzeile, Vorgabe keine), WT_DETAILREITER (Reiter im Ereignisdetail, Vorgabe 0), WT_EINFACH=1 (Reiter Daten als Formular).
  * WT_TITEL (Titel des Stammbaums, Vorgabe falkenrath). WT_ZIEHEN="x1:y1:x2:y2": vor dem Bild mit gedrueckter Maustaste
  * von Punkt 1 nach Punkt 2 ziehen (Markieren von Text); die Zwischenablage ist dabei eine eigene, nicht die des Systems.
  */
@@ -79,7 +79,7 @@ class PersonenblattBildErzeugen {
                 if (b.isNotEmpty()) System.setProperty("wtand.bausatz", b) else System.clearProperty("wtand.bausatz")
                 ImageComposeScene(width = bw, height = bh, density = Density(1f)) {
                     val st by vm.state.collectAsState()
-                    DeskTheme { androidx.compose.runtime.CompositionLocalProvider(LocalBlattVorwahl provides BlattVorwahl(r, zeile)) {
+                    DeskTheme { androidx.compose.runtime.CompositionLocalProvider(LocalBlattVorwahl provides BlattVorwahl(r, zeile, System.getenv("WT_DETAILREITER")?.toIntOrNull() ?: 0)) {
                         PersonSheetInhalt(st, vm, {}, null, einfach = System.getenv("WT_EINFACH") == "1", onEinfach = {}, canPrev = true, canNext = true,
                             onStep = {}, onFirst = {}, onLast = {}, onClose = {})
                     } }

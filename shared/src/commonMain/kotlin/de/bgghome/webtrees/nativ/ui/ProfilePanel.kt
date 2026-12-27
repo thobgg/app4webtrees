@@ -236,12 +236,19 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
                 }
 
                 when (tab) {
-                    0 -> Timeline(
+                    // Medien am Ereignis: Bilder im Betrachter (blaettern durch die Bilder dieses Ereignisses), PDF im eigenen Betrachter
+                    0 -> androidx.compose.runtime.CompositionLocalProvider(LocalEreignisMedienOeffnen provides { alle: List<de.bgghome.webtrees.nativ.api.MediaJson>, item: de.bgghome.webtrees.nativ.api.MediaJson ->
+                        when {
+                            item.isImage -> viewModel.openMediaViewer(ViewerSource.Profile, alle.filter { it.isImage }, item, owner = detail.person.name)
+                            item.mime == "application/pdf" -> viewModel.openPdf(item.file, item.title, item.url)
+                            item.url.isNotBlank() -> openWeb(item.url)
+                        }
+                    }) { Timeline(
                         detail, canEdit,
                         onEdit = { fact, record -> dialog = if (fact.tag == "SEX") ProfileDialog.Sex else ProfileDialog.EditFact(fact, record) },
                         onDelete = { fact, record -> dialog = ProfileDialog.DeleteFact(fact, record) },
                         onPerson = viewModel::select,
-                    )
+                    ) }
                     1 -> Column(Modifier.fillMaxSize()) {
                         // Gruppenbilder aus dem Archiv, auf denen die Person markiert ist (Sammlungen ab Stufe 5)
                         state.archive?.takeIf { it.api >= 5 && it.personenFilter }?.let {

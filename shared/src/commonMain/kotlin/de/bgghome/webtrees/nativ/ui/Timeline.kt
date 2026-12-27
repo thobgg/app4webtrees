@@ -5,6 +5,11 @@ import de.bgghome.webtrees.nativ.data.notizAnzeige
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import de.bgghome.webtrees.nativ.api.MediaJson
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -76,6 +81,34 @@ private data class TimelineRow(
  */
 /** Desktop: eine Quelle in der Quellenverwaltung oeffnen; null (Handy, alte Server): Verweise nur als Text. */
 val LocalSourceOpener = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+/** Ein Medium eines Ereignisses oeffnen: alle Medien des Ereignisses und das angetippte (null: nur ansehen als Vorschau). */
+val LocalEreignisMedienOeffnen = staticCompositionLocalOf<((List<MediaJson>, MediaJson) -> Unit)?> { null }
+
+/**
+ * Medien direkt am Ereignis (2 OBJE, ab API-Stufe 67), etwa der Scan der Urkunde: kleine Vorschaubilder unter dem
+ * Ereignis; was kein Bild ist, als Feld mit dem Format (PDF). Antippen oeffnet das Medium.
+ */
+@Composable
+internal fun EreignisMedien(media: List<MediaJson>, modifier: Modifier = Modifier) {
+    if (media.isEmpty()) return
+    val oeffnen = LocalEreignisMedienOeffnen.current
+    Row(modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        media.forEach { m ->
+            val klick = if (oeffnen != null) Modifier.clickable { oeffnen(media, m) } else Modifier
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)).then(klick), contentAlignment = Alignment.Center) {
+                if (m.isImage && m.thumb != null) {
+                    Thumbnail(m.thumb, m.title, rounded = false)
+                } else {
+                    Text(
+                        (m.format ?: m.mime.substringAfter('/').substringBefore(';')).uppercase().take(5).ifEmpty { "?" },
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
 
 /** Am Desktop: Ort in der Ortsverwaltung oeffnen (voller Ortsname); am Handy null - der Ort bleibt Text. */
 val LocalPlaceOpener = staticCompositionLocalOf<((String) -> Unit)?> { null }
@@ -283,6 +316,7 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            EreignisMedien(fact.media)
         }
         if (row.editable) {
             IconButton(onClick = { onEdit(fact, row.record) }) {
@@ -383,6 +417,7 @@ private fun DeskTimelineItem(
                     style = klein, color = gedaempft,
                 )
             }
+            EreignisMedien(fact.media)
         }
         if (row.editable) {
             DeskZeilenAktion(Icons.Default.Edit, stringResource(Res.string.action_edit)) { onEdit(fact, row.record) }
