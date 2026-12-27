@@ -315,6 +315,8 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // Scan der Fundstelle (3 OBJE am Quellenverweis) gleich unter ihr
+                EreignisMedien(q.media, Modifier.padding(bottom = 4.dp))
             }
             EreignisMedien(fact.media)
         }
@@ -416,6 +418,7 @@ private fun DeskTimelineItem(
                     },
                     style = klein, color = gedaempft,
                 )
+                EreignisMedien(q.media, Modifier.padding(bottom = 4.dp))
             }
             EreignisMedien(fact.media)
         }

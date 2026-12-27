@@ -104,7 +104,9 @@ import kotlin.math.roundToInt
 
 @Composable
 fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb: (String) -> Unit, onClose: () -> Unit, onBlatt: ((String) -> Unit)? = null,
-    bereinigen: Boolean = false) {
+    bereinigen: Boolean = false,
+    /** Eine Quelle in der Quellenverwaltung oeffnen (null: Server kennt keine Quellen-Routen). */
+    onQuelle: ((String) -> Unit)? = null) {
     val tree = state.tree?.name
     var neu by remember { mutableStateOf(0) }
     val liste by produceState<Result<PlaceSummaryList>?>(null, tree, neu) {
@@ -193,7 +195,7 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
         val verweise = meldung
         // Erfolgsmeldungen (Gespeichert, Verweise) verschwinden nach einigen Sekunden von selbst
         LaunchedEffect(meldung) { if (meldung != null) { kotlinx.coroutines.delay(8000); meldung = null } }
-        DeskTheme { MitBetrachter(openWeb) {
+        DeskTheme { androidx.compose.runtime.CompositionLocalProvider(LocalQuelleOeffnen provides onQuelle) { MitBetrachter(openWeb) {
             fehlerDialog?.let { f -> de.bgghome.webtrees.nativ.ui.MeldungDialog(meldung(f), (f as? Exception)?.let(::details), onClose = { fehlerDialog = null }) }
             OrteInhalt(liste, detail, gewaehlt, { gewaehlt = it }, suche, { suche = it }, viewModel, openWeb,
                 onBearbeiten = if (darf) ({ bearbeiten = it }) else null, meldung = verweise,
@@ -247,7 +249,7 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
                     neu++
                 }
             }
-        } }
+        } } }
     }
 }
 
@@ -1042,14 +1044,21 @@ private fun OrtQuellen(o: PlaceDetail, pflege: OrtPflege?, openWeb: ((String) ->
     val q = o.location?.sources.orEmpty()
     if (q.isEmpty() && pflege == null) Leer()
     val farben = MaterialTheme.colorScheme
+    val quelleOeffnen = LocalQuelleOeffnen.current
     q.forEachIndexed { nummer, s ->
         val titel = s.title ?: s.xref.orEmpty()
         // Eine Quelle als reiner Text kann eine Internetadresse sein (so schreiben es andere Programme) - dann anklickbar
         val adresse = titel.trim().takeIf { s.xref == null && (it.startsWith("http://") || it.startsWith("https://")) }
         Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 8.dp, vertical = 5.dp)) {
-            Text(titel, Modifier.width(360.dp).then(if (adresse != null && openWeb != null) Modifier.clickable { openWeb(adresse) } else Modifier),
+            // Der Titel oeffnet die Quelle in der Quellenverwaltung
+            val kennung = s.xref?.takeIf { quelleOeffnen != null && it.isNotBlank() }
+            Text(titel, Modifier.width(360.dp).then(when {
+                    adresse != null && openWeb != null -> Modifier.clickable { openWeb(adresse) }
+                    kennung != null -> Modifier.clickable { quelleOeffnen?.invoke(kennung) }
+                    else -> Modifier
+                }),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                color = if (adresse != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                color = if (adresse != null || kennung != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             Text(s.page.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

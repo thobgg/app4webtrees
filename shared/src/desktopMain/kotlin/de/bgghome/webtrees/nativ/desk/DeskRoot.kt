@@ -386,7 +386,8 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                 dialoge = { if (imBlatt) verwandtenDialog() }) }
         }
         quellenF.Vorn { quellen?.let { start -> if (state.tree != null) QuellenFenster(state, viewModel, start, openWeb, onClose = { quellen = null }, onBlatt = openSheet) } }
-        orteF.Vorn { orte?.let { start -> if (state.tree != null) OrteFenster(state, viewModel, start, openWeb, onClose = { orte = null; orteBereinigen = false }, onBlatt = openSheet, bereinigen = orteBereinigen) } }
+        orteF.Vorn { orte?.let { start -> if (state.tree != null) OrteFenster(state, viewModel, start, openWeb, onClose = { orte = null; orteBereinigen = false }, onBlatt = openSheet, bereinigen = orteBereinigen,
+            onQuelle = if (quellenApi) ({ quellen = it }) else null) } }
         if (goTo) GoToDialog(state, viewModel, openWeb, onClose = { goTo = false })
         LoeschRueckfrage(viewModel)
         MetaSucheDialog(festhalten = if (state.info.hat(de.bgghome.webtrees.nativ.api.API_SOURCES)) { d, ereignis, quelle, adresse ->
