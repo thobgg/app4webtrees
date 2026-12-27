@@ -697,6 +697,7 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
 @Composable
 private fun SourcesTab(detail: IndividualDetail, openWeb: (String) -> Unit) {
     val quellen = quellenVon(detail)
+    val quelleOeffnen = LocalQuelleOeffnen.current
     Column(Modifier.fillMaxSize()) {
         val list = rememberLazyListState()
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -704,9 +705,12 @@ private fun SourcesTab(detail: IndividualDetail, openWeb: (String) -> Unit) {
                 if (quellen.isEmpty()) item { UiText(stringResource(Res.string.desk_sources_none), Modifier.padding(12.dp), farbe = Ui.aktuell.farben.textZweit) }
                 items(quellen) { q ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        UiText(q.titel, stil = Ui.aktuell.schrift.betont)
+                        // Der Titel oeffnet die Quelle in der Quellenverwaltung, die Scans der Fundstellen den Betrachter
+                        if (quelleOeffnen != null && q.xref != null) UiText(q.titel, Modifier.clickable { quelleOeffnen(q.xref) }, stil = Ui.aktuell.schrift.betont, farbe = Ui.aktuell.farben.akzent)
+                        else UiText(q.titel, stil = Ui.aktuell.schrift.betont)
                         UiText(q.wo.joinToString(", "), farbe = Ui.aktuell.farben.textZweit)
                         q.texte.forEach { UiText(it, Modifier.padding(start = 12.dp, top = 2.dp)) }
+                        if (q.medien.isNotEmpty()) Box(Modifier.padding(top = 6.dp)) { MedienReihe(q.medien, openWeb) }
                     }
                     de.bgghome.webtrees.deskui.Trenner()
                 }

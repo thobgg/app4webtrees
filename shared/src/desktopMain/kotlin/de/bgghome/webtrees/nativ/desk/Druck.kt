@@ -306,7 +306,13 @@ fun notizenVon(d: IndividualDetail): List<Pair<String, String>> =
         (d.facts + d.spouseFamilies.flatMap { it.facts }).filter { it.tag != "NOTE" }.flatMap { f -> f.notizenOhnePaten().filter(String::isNotBlank).map { f.label to it } }
 
 /** Eine Quelle der Person: Titel, die Ereignisse, die sie belegt, und der Text der Fundstellen ("Geburt – Text: ..."). */
-data class QuelleDerPerson(val titel: String, val wo: List<String>, val texte: List<String>)
+data class QuelleDerPerson(
+    val titel: String, val wo: List<String>, val texte: List<String>,
+    /** Kennung des Quellendatensatzes; null bei einer Quelle, die nur als Text am Ereignis steht. */
+    val xref: String? = null,
+    /** Medien der Fundstellen (Scan der Seite), jedes einmal. */
+    val medien: List<de.bgghome.webtrees.nativ.api.MediaJson> = emptyList(),
+)
 
 /** Quellen einer Person: Titel und die Ereignisse, die sie belegen (mit Seitenangabe in Klammern), dazu der Quellentext. */
 fun quellenVon(d: IndividualDetail): List<QuelleDerPerson> =
@@ -315,7 +321,9 @@ fun quellenVon(d: IndividualDetail): List<QuelleDerPerson> =
         .map { (titel, belege) ->
             QuelleDerPerson(titel,
                 belege.map { (f, q) -> f.label + q.page.replace('\n', ' ').trim().let { if (it.isEmpty()) "" else " ($it)" } }.distinct(),
-                belege.mapNotNull { (f, q) -> q.textZeile?.let { "${f.label} – ${Texte.t(Res.string.fact_text)}: $it" } }.distinct())
+                belege.mapNotNull { (f, q) -> q.textZeile?.let { "${f.label} – ${Texte.t(Res.string.fact_text)}: $it" } }.distinct(),
+                belege.firstOrNull { (_, q) -> !q.istText && q.xref.isNotBlank() }?.second?.xref,
+                belege.flatMap { (_, q) -> q.media }.distinctBy { it.xref })
         }
 
 /** Den Druckdialog des Systems zeigen und drucken; das Dokument wird danach geschlossen. */
