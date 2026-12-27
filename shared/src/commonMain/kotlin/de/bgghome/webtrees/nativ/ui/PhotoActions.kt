@@ -87,5 +87,19 @@ fun AppViewModel.linkMedia(media: String) = write(Res.string.msg_saved) { tree, 
 /** Verknuepfung der gewaehlten Person mit einem Medium loesen. */
 fun AppViewModel.unlinkMedia(media: String) = write(Res.string.msg_saved) { tree, xref -> client.unlinkMedia(tree, xref, media) }
 
+/**
+ * Medien direkt am Ereignis (2 OBJE, ab API-Stufe 67): [record] ist der Datensatz des Ereignisses (Person oder Familie),
+ * [factId] seine Kennung. Danach laedt die Person neu - die Kennung des Ereignisses aendert sich mit jedem Schreiben.
+ */
+fun AppViewModel.linkFactMedia(record: String, factId: String, media: String) = write(Res.string.msg_saved) { tree, _ -> client.linkMedia(tree, record, media, factId) }
+
+/** Datei hochladen und gleich an das Ereignis haengen. */
+fun AppViewModel.uploadFactMediaFile(record: String, factId: String, bytes: ByteArray, name: String, mime: String, title: String) = write(Res.string.msg_photo_uploaded) { tree, _ ->
+    client.uploadMedia(tree, record, bytes, name, mime, title, factId = factId)
+}
+
+/** Medium nur am Ereignis loesen; Medienobjekt, Datei und eine Verknuepfung am Datensatz selbst bleiben. */
+fun AppViewModel.unlinkFactMedia(record: String, factId: String, media: String) = write(Res.string.msg_saved) { tree, _ -> client.unlinkMedia(tree, record, media, factId) }
+
 /** Titel und Art eines Mediums aendern; danach die Person neu laden. */
 fun AppViewModel.editMedia(media: String, title: String?, type: String?) = write(Res.string.msg_saved) { tree, _ -> client.mediaObject(tree, media, title, type) }

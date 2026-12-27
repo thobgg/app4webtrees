@@ -379,6 +379,15 @@ class LokaleEinrichtungTest {
                 assertTrue(zuletzt.fakt("BIRT").media.isEmpty())
                 assertEquals(listOf("M3"), zuletzt.media.map { it.xref })
                 assertEquals(listOf("M1"), zuletzt.fakt("BAPM").media.map { it.xref })
+                // Hochladen direkt ans Ereignis: die Datei haengt am Tod der neu angelegten Zeile, nicht an der Person
+                client.saveFact(t, "I1", de.bgghome.webtrees.nativ.api.FactRequest(tag = "DEAT", date = "2 FEB 1920"))
+                val tod = client.individual(t, "I1").fakt("DEAT").id
+                val png = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+                val hoch = client.uploadMedia(t, "I1", png, "sterbeeintrag.png", "image/png", "Sterbeeintrag", factId = tod)
+                val mitTod = client.individual(t, "I1")
+                assertEquals(listOf(hoch.media), mitTod.fakt("DEAT").media.map { it.xref })
+                assertEquals("Sterbeeintrag", mitTod.fakt("DEAT").media.single().title)
+                assertEquals(listOf("M3"), mitTod.media.map { it.xref }, "die hochgeladene Datei haengt nur am Ereignis")
             }
         } finally { server.beenden() }
     }

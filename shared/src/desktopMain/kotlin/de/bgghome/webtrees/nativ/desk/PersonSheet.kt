@@ -948,8 +948,7 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                     }
                     1 -> if (f.notizenOhnePaten().isEmpty()) UiText(stringResource(Res.string.desk_detail_no_notes), farbe = Ui.aktuell.farben.textZweit)
                         else f.notizenOhnePaten().forEach { de.bgghome.webtrees.nativ.ui.NotizText(it, style = Ui.aktuell.schrift.text) }
-                    3 -> if (f.media.isEmpty()) UiText(stringResource(Res.string.media_none), farbe = Ui.aktuell.farben.textZweit)
-                        else MedienReihe(f.media, LocalOpenWeb.current)
+                    3 -> EreignisMedienReiter(f, row.record ?: detail?.person?.xref, canEdit, viewModel)
                     else -> if (f.sources.isEmpty()) UiText(stringResource(Res.string.desk_detail_no_sources), farbe = Ui.aktuell.farben.textZweit)
                         else f.sources.forEachIndexed { i, q ->
                             Box(Modifier.fillMaxWidth().background(if (schreiben && i == gewaehlt) Ui.aktuell.farben.akzent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(Ui.aktuell.masse.eckeKlein))
@@ -984,6 +983,42 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
             onConfirm = { entfernen = null; viewModel!!.saveCitations(listOf(record to zitatLoeschen(z))) { gewaehlt = 0 } },
         )
     }
+}
+
+/**
+ * Reiter "Medien" im Ereignisdetail: die Medien direkt am Ereignis (2 OBJE). Mit Bearbeitungsrecht und Server ab Stufe 67
+ * eine Datei hochladen, ein vorhandenes Medium anhaengen und wieder loesen - nur an Ereignissen, an Name und Geschlecht
+ * sieht GEDCOM kein Medium vor.
+ */
+@Composable
+private fun EreignisMedienReiter(f: FactJson, datensatz: String?, canEdit: Boolean, viewModel: AppViewModel?) {
+    var waehlen by remember { mutableStateOf(false) }
+    val openWeb = LocalOpenWeb.current
+    val vm = viewModel?.takeIf {
+        canEdit && datensatz != null && f.id.isNotBlank() && f.tag != "NAME" && f.tag != "SEX" && it.state.value.info.hat(de.bgghome.webtrees.nativ.api.API_FACT_MEDIA)
+    }
+    val xref = datensatz.orEmpty()
+    if (vm == null) {
+        if (f.media.isEmpty()) UiText(stringResource(Res.string.media_none), farbe = Ui.aktuell.farben.textZweit) else MedienReihe(f.media, openWeb)
+        return
+    }
+    // Bilder links, die Knoepfe rechts daneben: der Detailbereich ist niedrig, untereinander laege "loesen" oder ein Knopf
+    // ausserhalb der Sicht
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.weight(1f)) {
+            if (f.media.isEmpty()) UiText(stringResource(Res.string.media_none), farbe = Ui.aktuell.farben.textZweit)
+            else MedienReihe(f.media, openWeb, onLoesen = { m -> vm.unlinkFactMedia(xref, f.id, m.xref) })
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
+            Knopf(stringResource(Res.string.desk_source_add_file), {
+                val datei = dateiOeffnen(scanDialogTitel())
+                if (datei != null) vm.uploadFactMediaFile(xref, f.id, datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei))
+            }, symbol = Symbole.bild("neu"))
+            Knopf(stringResource(Res.string.desk_media_existing), { waehlen = true })
+        }
+    }
+    if (waehlen) MedienWahlDialog(vm.state.value.tree?.name.orEmpty(), vm.client, f.media.map { it.xref }.toSet(), onDismiss = { waehlen = false },
+        archive = vm.state.value.archive, rechteXref = xref) { neu -> waehlen = false; vm.linkFactMedia(xref, f.id, neu.xref) }
 }
 
 /** Anfangs gewaehlter Reiter und Tabellenzeile - nur fuer Bildwerkzeuge, sonst Reiter Daten ohne Auswahl. */
