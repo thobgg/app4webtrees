@@ -119,6 +119,13 @@ expect fun rememberNotificationPermission(onGranted: () -> Unit): () -> Unit
 @Composable
 expect fun rememberTeilen(): ((String) -> Unit)?
 
+/**
+ * QR-Code der Seite "App" mit der Kamera lesen (Android): liefert eine Funktion, die den Scanner oeffnet; [onText] bekommt
+ * den gelesenen Verbinden-Link. null, wo es keine Kamera gibt (Desktop, Geraete ohne Kamera).
+ */
+@Composable
+expect fun rememberQrScan(onText: (String) -> Unit): (() -> Unit)?
+
 /** Lebensstationen auf der Karte. */
 @Composable
 expect fun LifeMap(facts: List<FactJson>)

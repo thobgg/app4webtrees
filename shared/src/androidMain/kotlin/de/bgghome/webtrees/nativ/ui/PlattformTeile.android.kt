@@ -95,6 +95,16 @@ actual fun rememberNotificationPermission(onGranted: () -> Unit): () -> Unit {
     }
 }
 
+@Composable
+actual fun rememberQrScan(onText: (String) -> Unit): (() -> Unit)? {
+    val context = LocalContext.current
+    val scan = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { ergebnis ->
+        ergebnis.data?.getStringExtra(QrScanActivity.ERGEBNIS)?.let(onText)
+    }
+    if (!context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) return null
+    return { scan.launch(android.content.Intent(context, QrScanActivity::class.java)) }
+}
+
 actual fun zwischenablageText(): String? = null
 
 actual val zwischenablageLesbar: Boolean = false

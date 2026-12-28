@@ -81,7 +81,8 @@ fun LoadingScreen() {
 }
 
 @Composable
-fun SetupScreen(state: UiState, onSubmit: (String, BasicAuth?) -> Unit) {
+fun SetupScreen(state: UiState, onQr: (String) -> Unit = {}, onSubmit: (String, BasicAuth?) -> Unit) {
+    val qrScannen = rememberQrScan(onQr)
     var url by rememberSaveable { mutableStateOf(state.baseUrl) }
     var ausAblage by rememberSaveable { mutableStateOf(false) }
     var getippt by rememberSaveable { mutableStateOf(false) }
@@ -153,6 +154,11 @@ fun SetupScreen(state: UiState, onSubmit: (String, BasicAuth?) -> Unit) {
         Text(stringResource(Res.string.setup_address_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!zwischenablageLesbar) {
             Text(stringResource(Res.string.setup_pair_hint), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+            if (qrScannen != null) {
+                androidx.compose.material3.OutlinedButton(onClick = qrScannen, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(Res.string.qr_scan))
+                }
+            }
         }
     }
 }

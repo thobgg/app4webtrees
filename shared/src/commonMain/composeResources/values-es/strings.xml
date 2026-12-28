@@ -392,6 +392,9 @@
     <string name="setup_from_clipboard">Dirección tomada del portapapeles: compruébela y pulse «Conectar».</string>
     <string name="setup_pair_hint_desk">Lo más fácil: en webtrees, abra el menú «App» y haga clic en «Conectar con %1$s»; %1$s se encarga entonces de todo y aquí no hay que escribir nada. A mano: haga clic ahí en «Copiar dirección», %1$s rellena aquí la dirección; después inicie sesión con su nombre de usuario y contraseña de webtrees.</string>
     <string name="setup_pair_hint">Aún más fácil: en webtrees, abra el menú «App» y toque «Conectar ahora»; así no hay que escribir nada aquí.</string>
+    <string name="qr_scan">Escanear código QR</string>
+    <string name="qr_hint">Apunte la cámara al código QR que webtrees muestra en el PC en el menú «App».</string>
+    <string name="qr_foreign">Este código QR no es un código de conexión de webtrees.</string>
     <string name="connect_confirm_title">¿Conectar con este servidor?</string>
     <string name="connect_confirm_text">Servidor: %1$s\nCuenta: %2$s\nÁrbol genealógico: %3$s\n\nLa app iniciará sesión con esta cuenta; una sesión existente será reemplazada. Conecte solo si usted mismo activó este enlace en webtrees.</string>
     <string name="connect_confirm_action">Conectar</string>

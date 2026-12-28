@@ -246,7 +246,7 @@ schon dabei) verbindet ein Klick das Programm mit dem eigenen Konto – Adresse 
   Das Programm übernimmt den Verbinden-Link aus der Zwischenablage oder bekommt ihn direkt vom Browser
   (`wtwin://`, `wttux://` – unter Windows trägt das der Installer ab 1.42 ein, sonst meldet sich das Programm beim
   ersten Start selbst an, ohne Adminrechte), fragt einmal nach und öffnet den Baum.
-- **wtAnd:** am Handy auf „Jetzt verbinden“ tippen, oder am PC den QR-Code mit der Handy-Kamera scannen.
+- **wtAnd:** am Handy auf „Jetzt verbinden“ tippen, oder am PC den QR-Code scannen – mit der Handy-Kamera oder in wtAnd auf der Anmeldeseite mit „QR-Code scannen“.
 
 Der Link trägt einen Einmal-Code, der 10 Minuten und genau einmal gilt; das Passwort erreicht das Gerät nie.
 

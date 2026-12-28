@@ -276,3 +276,45 @@ fun AppViewModel.chooseTree(tree: TreeInfo) {
         }
     }
 }
+
+/**
+ * Inhalt des QR-Codes der Seite "App": die Adresse der Verbinden-Seite des Moduls, Code, Baum und Benutzer im Fragment -
+ * `https://example.org/webtrees/index.php?route=%2Fmodule%2F_api4webtrees_%2FConnect#code=…&tree=…&user=…`, mit
+ * schoenen Adressen `https://example.org/webtrees/module/_api4webtrees_/Connect#code=…`. Die Serveradresse ist der Teil
+ * vor index.php bzw. vor /module/. Ein Verbinden-Link (siehe [verbindungAusText]) gilt ebenso. Alles andere: null.
+ */
+fun verbindungAusQr(text: String?): ConnectRequest? {
+    verbindungAusText(text)?.let { return it }
+    val t = text?.trim() ?: return null
+    if (t.length > 1000 || t.any { it.isWhitespace() }) return null
+    if (!t.startsWith("http://", ignoreCase = true) && !t.startsWith("https://", ignoreCase = true)) return null
+    val seite = t.substringBefore('#')
+    val url = if ("/index.php?" in seite) {
+        val route = seite.substringAfter("/index.php?").split('&').firstOrNull { it.startsWith("route=") }
+            ?.let { runCatching { java.net.URLDecoder.decode(it.removePrefix("route="), "UTF-8") }.getOrNull() } ?: return null
+        if (!VERBINDEN_SEITE.containsMatchIn(route)) return null
+        seite.substringBefore("/index.php?")
+    } else {
+        val pfad = seite.substringBefore('?')
+        if (!VERBINDEN_SEITE.containsMatchIn(pfad)) return null
+        pfad.replace(VERBINDEN_SEITE, "")
+    }
+    if (url.substringAfter("://").substringBefore('/').isEmpty()) return null
+    val q = t.substringAfter('#', "").split('&').mapNotNull { teil ->
+        val kv = teil.split('=', limit = 2)
+        if (kv.size != 2) null else runCatching { java.net.URLDecoder.decode(kv[0], "UTF-8") to java.net.URLDecoder.decode(kv[1], "UTF-8") }.getOrNull()
+    }.toMap()
+    val code = q["code"].orEmpty()
+    if (code.isEmpty()) return null
+    return ConnectRequest(url = url, tree = q["tree"].orEmpty(), code = code, user = q["user"].orEmpty())
+}
+
+/** Seite "Connect" des Moduls (api4webtrees, bis 1.2 webtreesand-api) am Ende des Pfads. */
+private val VERBINDEN_SEITE = Regex("/module/_(api4webtrees|webtreesand-api)_/Connect/?$")
+
+/** Gescannter QR-Code (siehe [verbindungAusQr]) - fragt wie beim Verbinden-Link erst nach. */
+fun AppViewModel.connectQr(text: String): Boolean {
+    val r = verbindungAusQr(text) ?: return false
+    connect(r.url, r.tree, r.code, r.user)
+    return true
+}

@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Nur fuer die (abschaltbare) taegliche Erinnerung an Jahrestage; wird erst beim Einschalten erfragt. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Nur fuer "QR-Code scannen" auf der Anmeldeseite; wird erst beim ersten Scannen erfragt. Ohne Kamera laeuft die App genauso. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- allowBackup=false: Der Sitzungs-Cookie und spaeter der Lese-Cache enthalten
          Daten lebender Personen und duerfen nicht in ein Cloud-Backup wandern. -->
@@ -38,6 +41,8 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- QR-Code der Seite "App" lesen; gibt nur den gelesenen Verbinden-Link an die MainActivity zurueck. -->
+        <activity android:name=".ui.QrScanActivity" android:exported="false" />
         <!-- Kamera-Aufnahmen landen in einer eigenen Datei im Cache; die Kamera-App bekommt nur fuer diese Datei Schreibrecht. -->
         <provider
             android:name="androidx.core.content.FileProvider"

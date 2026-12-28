@@ -247,7 +247,7 @@ one click connects the program to your own account – nobody has to type the ad
   The program takes the connect link from the clipboard or gets it straight from the browser (`wtwin://`, `wttux://` –
   on Windows the installer registers this from 1.42, otherwise the program registers itself at first start, without
   admin rights), asks once and opens the tree.
-- **wtAnd:** tap “Connect now” on the phone, or scan the QR code with the phone camera at the PC.
+- **wtAnd:** tap “Connect now” on the phone, or scan the QR code shown on the PC – with the phone camera, or in wtAnd on the sign-in screen with “Scan QR code”.
 
 The link carries a one-time code that is valid for 10 minutes and exactly once; the password never reaches the device.
 

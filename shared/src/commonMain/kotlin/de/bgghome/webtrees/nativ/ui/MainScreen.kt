@@ -156,7 +156,7 @@ fun AppRoot(viewModel: AppViewModel) {
 
     when (state.screen) {
         Screen.Loading -> LoadingScreen()
-        Screen.Setup -> SetupScreen(state) { url, basicAuth -> viewModel.submitUrl(url, basicAuth) }
+        Screen.Setup -> SetupScreen(state, onQr = { viewModel.connectQr(it) }) { url, basicAuth -> viewModel.submitUrl(url, basicAuth) }
         Screen.Login -> LoginScreen(state, viewModel.versionName, viewModel::login, viewModel::continueAsGuest, viewModel::changeServer)
         Screen.Trees -> TreesScreen(state, viewModel::chooseTree, viewModel::logout, viewModel::showLogin, onCancel = if (state.tree != null) viewModel::cancelTreePicker else null)
         Screen.Main -> {

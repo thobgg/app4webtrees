@@ -392,6 +392,9 @@
     <string name="setup_from_clipboard">Adresse aus der Zwischenablage übernommen – prüfen und auf „Verbinden“ klicken.</string>
     <string name="setup_pair_hint_desk">Am einfachsten: In webtrees im Menü „App“ auf „Mit %1$s verbinden“ klicken – %1$s übernimmt dann alles von selbst, du musst hier nichts eingeben. Von Hand: dort „Adresse kopieren“, %1$s setzt die Adresse hier ein; danach mit deinem webtrees-Benutzernamen und Passwort anmelden.</string>
     <string name="setup_pair_hint">Noch einfacher: In webtrees im Menü „App“ auf „Jetzt verbinden“ tippen – dann musst du hier gar nichts eingeben.</string>
+    <string name="qr_scan">QR-Code scannen</string>
+    <string name="qr_hint">Kamera auf den QR-Code richten, den webtrees am PC im Menü „App“ zeigt.</string>
+    <string name="qr_foreign">Dieser QR-Code ist kein Verbinden-Code von webtrees.</string>
     <string name="connect_confirm_title">Mit diesem Server verbinden?</string>
     <string name="connect_confirm_text">Server: %1$s\nKonto: %2$s\nStammbaum: %3$s\n\nDie App meldet sich mit diesem Konto an; eine bestehende Anmeldung wird ersetzt. Verbinde nur, wenn du diesen Link selbst in webtrees ausgelöst hast.</string>
     <string name="connect_confirm_action">Verbinden</string>

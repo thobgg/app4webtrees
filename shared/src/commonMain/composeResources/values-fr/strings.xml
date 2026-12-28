@@ -392,6 +392,9 @@
     <string name="setup_from_clipboard">Adresse reprise du presse-papiers – vérifiez-la et cliquez sur « Connecter ».</string>
     <string name="setup_pair_hint_desk">Le plus simple : dans webtrees, ouvrez le menu « App » et cliquez sur « Connecter avec %1$s » – %1$s s’occupe alors de tout, il n’y a rien à saisir ici. À la main : cliquez là-bas sur « Copier l’adresse », %1$s remplit l’adresse ici ; connectez-vous ensuite avec votre nom d’utilisateur et votre mot de passe webtrees.</string>
     <string name="setup_pair_hint">Encore plus simple : dans webtrees, ouvrez le menu « App » et touchez « Connecter maintenant » – il n’y a alors rien à saisir ici.</string>
+    <string name="qr_scan">Scanner le code QR</string>
+    <string name="qr_hint">Dirigez l’appareil photo vers le code QR que webtrees affiche sur le PC dans le menu « App ».</string>
+    <string name="qr_foreign">Ce code QR n’est pas un code de connexion de webtrees.</string>
     <string name="connect_confirm_title">Se connecter à ce serveur ?</string>
     <string name="connect_confirm_text">Serveur : %1$s\nCompte : %2$s\nArbre généalogique : %3$s\n\nL’application se connectera avec ce compte ; une connexion existante sera remplacée. Ne vous connectez que si vous avez déclenché ce lien vous-même dans webtrees.</string>
     <string name="connect_confirm_action">Connecter</string>

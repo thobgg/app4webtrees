@@ -143,6 +143,9 @@ actual fun rememberNotificationPermission(onGranted: () -> Unit): () -> Unit = o
 @Composable
 actual fun rememberTeilen(): ((String) -> Unit)? = null
 
+@Composable
+actual fun rememberQrScan(onText: (String) -> Unit): (() -> Unit)? = null
+
 // Karte: LifeMap.desktop.kt (Kachelkarte).
 
 // ── PDF: PDFBox zeichnet die Seiten, die Datei kommt ueber die Sitzung der App ──

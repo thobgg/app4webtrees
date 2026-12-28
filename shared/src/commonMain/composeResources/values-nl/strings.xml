@@ -385,6 +385,9 @@
     <string name="setup_from_clipboard">Adres uit het klembord overgenomen – controleer het en klik op „Verbinden“.</string>
     <string name="setup_pair_hint_desk">Het eenvoudigst: open in webtrees het menu „App“ en klik op „Verbinden met %1$s“ – %1$s regelt dan alles zelf, u hoeft hier niets in te voeren. Handmatig: klik daar op „Adres kopiëren“, %1$s vult het adres hier in; meld u daarna aan met uw webtrees-gebruikersnaam en -wachtwoord.</string>
     <string name="setup_pair_hint">Nog eenvoudiger: open in webtrees het menu „App“ en tik op „Nu verbinden“ – dan hoeft u hier niets in te voeren.</string>
+    <string name="qr_scan">QR-code scannen</string>
+    <string name="qr_hint">Richt de camera op de QR-code die webtrees op de pc in het menu „App“ toont.</string>
+    <string name="qr_foreign">Deze QR-code is geen verbindingscode van webtrees.</string>
     <string name="connect_confirm_title">Met deze server verbinden?</string>
     <string name="connect_confirm_text">Server: %1$s\nAccount: %2$s\nStamboom: %3$s\n\nDe app meldt zich met dit account aan; een bestaande aanmelding wordt vervangen. Verbind alleen als u deze link zelf in webtrees hebt gestart.</string>
     <string name="connect_confirm_action">Verbinden</string>
