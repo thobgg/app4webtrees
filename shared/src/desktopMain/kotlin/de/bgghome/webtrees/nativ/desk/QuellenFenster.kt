@@ -292,6 +292,12 @@ internal fun QuelleDetail(
                     Text(wert, Modifier.clickable { onArchiv(r.xref) }, style = MaterialTheme.typography.bodyMedium, color = farben.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline) }
             }
             Zeile(Res.string.desk_source_id, q.xref)
+            if (!q.data.leer) {
+                Abschnitt(Res.string.source_data)
+                q.data.events.forEach { e -> Text(e.zeile(), style = MaterialTheme.typography.bodyMedium) }
+                Zeile(Res.string.source_data_agency, q.data.agency)
+                q.data.notes.forEach { de.bgghome.webtrees.nativ.ui.NotizText(it, style = MaterialTheme.typography.bodyMedium) }
+            }
             if (q.text.isNotBlank()) { Abschnitt(Res.string.desk_source_text); Text(q.text, style = MaterialTheme.typography.bodyMedium) }
             if (q.notes.isNotEmpty()) { Abschnitt(Res.string.desk_tab_notes); q.notes.forEach { de.bgghome.webtrees.nativ.ui.NotizText(it, style = MaterialTheme.typography.bodyMedium) } }
             if (q.media.isNotEmpty() || (canEdit && q.canEdit)) {

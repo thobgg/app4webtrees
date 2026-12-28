@@ -392,6 +392,62 @@ class LokaleEinrichtungTest {
         } finally { server.beenden() }
     }
 
+    /** Issue 101: was die Quelle enthaelt (1 DATA) lesen, aendern, entfernen und beim Anlegen setzen - ab api4webtrees Stufe 68. */
+    @Test fun inhaltDerQuelle() {
+        if (!php.canExecute() || zip?.isFile != true || api?.isFile != true) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val ged = File(basis, "quelle101.ged").apply { writeText(
+            "0 HEAD\n1 SOUR Test\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n" +
+            "0 @I1@ INDI\n1 NAME Anna /Muster/\n1 SEX F\n1 SOUR @S1@\n" +
+            "0 @S1@ SOUR\n1 TITL Kirchenbuch Winterbach\n1 DATA\n2 EVEN BAPM, MARR\n3 DATE FROM 1700 TO 1750\n3 PLAC Winterbach, Testland\n4 _GOV WINACH_W1234\n" +
+            "2 EVEN BURI\n3 DATE FROM 1720 TO 1750\n3 PLAC Winterbach, Testland\n2 AGNC Pfarramt Winterbach\n2 NOTE Band 3 fehlt\n0 TRLR\n") }
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("Inhalt der Quelle", ged)
+        try {
+            val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+            client.baseUrl = server.adresse
+            kotlinx.coroutines.runBlocking {
+                val info = client.login(zugang.benutzer, zugang.passwort)
+                if (!info.hat(de.bgghome.webtrees.nativ.api.API_SOURCE_DATA)) return@runBlocking
+                val t = zugang.baum
+                fun de.bgghome.webtrees.nativ.api.SourceData.eintraege() =
+                    events.map { e -> de.bgghome.webtrees.nativ.api.SourceDataEventRequest(e.types.map { it.tag }, e.date?.gedcom.orEmpty(), e.place) }
+                // Lesen
+                val q = client.source(t, "S1")
+                assertEquals(listOf(listOf("BAPM", "MARR"), listOf("BURI")), q.data.events.map { e -> e.types.map { it.tag } })
+                assertEquals(listOf("FROM 1700 TO 1750", "FROM 1720 TO 1750"), q.data.events.map { it.date?.gedcom })
+                assertTrue(q.data.events.all { e -> e.types.all { it.label.isNotBlank() && it.label != it.tag } && e.date!!.text.isNotBlank() }, "Beschriftungen fehlen: ${q.data}")
+                assertEquals("Winterbach, Testland", q.data.events[0].place)
+                assertEquals("Pfarramt Winterbach", q.data.agency)
+                assertEquals(listOf("Band 3 fehlt"), q.data.notes)
+                // Unveraendert gespeichert geht nichts an den Server
+                assertEquals(null, de.bgghome.webtrees.nativ.api.quelleDatenAnfrage(q.data, q.data.eintraege(), q.data.agency))
+                // Nur die Behoerde: die Eintraege bleiben, auch die Angabe unter dem Ort
+                client.saveSource(t, "S1", de.bgghome.webtrees.nativ.api.SourceRequest(data = de.bgghome.webtrees.nativ.api.quelleDatenAnfrage(q.data, q.data.eintraege(), "Dekanat Winterbach")))
+                val b = client.source(t, "S1")
+                assertEquals("Dekanat Winterbach", b.data.agency); assertEquals(q.data.events, b.data.events); assertEquals("Kirchenbuch Winterbach", b.title)
+                // Zeitraum des ersten Eintrags aendern, eine Art dazu, den zweiten Eintrag loeschen, einen neuen anhaengen
+                val neu = listOf(b.data.eintraege()[0].copy(types = listOf("BAPM", "MARR", "CONF"), date = "FROM 1700 TO 1760"),
+                    de.bgghome.webtrees.nativ.api.SourceDataEventRequest(listOf("DEAT"), "FROM 1800 TO 1850", "Neudorf, Testland"))
+                client.saveSource(t, "S1", de.bgghome.webtrees.nativ.api.SourceRequest(data = de.bgghome.webtrees.nativ.api.quelleDatenAnfrage(b.data, neu, b.data.agency)))
+                val c = client.source(t, "S1")
+                assertEquals(neu, c.data.eintraege())
+                assertEquals("Dekanat Winterbach", c.data.agency); assertEquals(listOf("Band 3 fehlt"), c.data.notes)
+                if (info.hat(de.bgghome.webtrees.nativ.api.API_GEDCOM)) assertTrue("_GOV WINACH_W1234" in client.gedcomText(t, "S1").gedcom, "Angabe unter dem Ort ging verloren")
+                // Alles entfernen: Eintraege und Behoerde weg, die Notiz bleibt
+                client.saveSource(t, "S1", de.bgghome.webtrees.nativ.api.SourceRequest(data = de.bgghome.webtrees.nativ.api.quelleDatenAnfrage(c.data, emptyList(), "")))
+                val d = client.source(t, "S1")
+                assertTrue(d.data.events.isEmpty() && d.data.agency.isEmpty(), "nicht entfernt: ${d.data}")
+                assertEquals(listOf("Band 3 fehlt"), d.data.notes)
+                // Neue Quelle gleich mit Inhalt
+                val x = client.saveSource(t, null, de.bgghome.webtrees.nativ.api.SourceRequest(title = "Standesamt Neudorf",
+                    data = de.bgghome.webtrees.nativ.api.quelleDatenAnfrage(null, listOf(de.bgghome.webtrees.nativ.api.SourceDataEventRequest(listOf("BIRT"), "FROM 1876", "Neudorf, Testland")), "Standesamt Neudorf"))).xref
+                val n = client.source(t, x)
+                assertEquals(listOf(de.bgghome.webtrees.nativ.api.SourceDataEventRequest(listOf("BIRT"), "FROM 1876", "Neudorf, Testland")), n.data.eintraege())
+                assertEquals("Standesamt Neudorf", n.data.agency)
+            }
+        } finally { server.beenden() }
+    }
+
     @Test fun kennungAendertSichMitDemInhalt() {
         if (!php.canExecute() || zip?.isFile != true || api?.isFile != true) return
         System.setProperty("wtand.lokal", basis.absolutePath)

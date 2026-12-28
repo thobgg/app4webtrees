@@ -1343,6 +1343,17 @@
     <string name="desk_source_title_hint">z. B. „Kirchenbuch Bienenbüttel, Taufen 1800–1850“</string>
     <string name="desk_source_publication_hint">Verlag, Ort, Jahr – oder die Internetadresse bei Online-Quellen</string>
     <string name="desk_source_call_number">Signatur</string>
+    <string name="source_data">Inhalt der Quelle</string>
+    <string name="source_data_hint">Welche Einträge die Quelle enthält, für welchen Zeitraum und welchen Ort – etwa Taufen von 1700 bis 1750 in einer Pfarrei.</string>
+    <string name="source_data_add_type">Ereignisart hinzufügen …</string>
+    <string name="source_data_period">Zeitraum</string>
+    <string name="source_data_place">Ort</string>
+    <string name="source_data_agency">Behörde</string>
+    <string name="source_data_agency_hint">Wer die Quelle geführt hat, etwa das Pfarramt.</string>
+    <string name="source_data_add">Weiterer Eintrag</string>
+    <string name="source_data_remove">Eintrag entfernen</string>
+    <string name="source_data_ssn">Sozialversicherungsnummer</string>
+    <string name="source_data_none">Noch keine Einträge.</string>
     <string name="desk_source_call_number_hint">Bestell- oder Aktenzeichen im Archiv</string>
     <string name="desk_source_text_hint">Abschrift oder Beschreibung – wird durchsuchbar</string>
     <string name="desk_source_add_file">Scan oder Datei hinzufügen …</string>

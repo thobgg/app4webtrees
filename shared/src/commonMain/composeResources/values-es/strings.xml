@@ -1343,6 +1343,17 @@
     <string name="desk_source_title_hint">p. ej. «Libro parroquial de Bienenbüttel, bautismos 1800–1850»</string>
     <string name="desk_source_publication_hint">Editorial, lugar, año, o la dirección web para fuentes en línea</string>
     <string name="desk_source_call_number">Signatura</string>
+    <string name="source_data">Contenido de la fuente</string>
+    <string name="source_data_hint">Qué actas contiene la fuente, para qué periodo y qué lugar; por ejemplo, bautismos de 1700 a 1750 de una parroquia.</string>
+    <string name="source_data_add_type">Añadir un tipo de evento …</string>
+    <string name="source_data_period">Periodo</string>
+    <string name="source_data_place">Lugar</string>
+    <string name="source_data_agency">Organismo</string>
+    <string name="source_data_agency_hint">Quién llevó la fuente, por ejemplo la parroquia.</string>
+    <string name="source_data_add">Otra entrada</string>
+    <string name="source_data_remove">Quitar la entrada</string>
+    <string name="source_data_ssn">Número de la seguridad social</string>
+    <string name="source_data_none">Aún no hay entradas.</string>
     <string name="desk_source_call_number_hint">Número de referencia en el archivo</string>
     <string name="desk_source_text_hint">Transcripción o descripción; se puede buscar</string>
     <string name="desk_source_add_file">Añadir escaneo o archivo …</string>

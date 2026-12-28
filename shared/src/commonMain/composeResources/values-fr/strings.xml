@@ -1343,6 +1343,17 @@
     <string name="desk_source_title_hint">p. ex. « Registre paroissial de Bienenbüttel, baptêmes 1800–1850 »</string>
     <string name="desk_source_publication_hint">Éditeur, lieu, année – ou l’adresse web pour les sources en ligne</string>
     <string name="desk_source_call_number">Cote</string>
+    <string name="source_data">Contenu de la source</string>
+    <string name="source_data_hint">Quels actes la source contient, pour quelle période et quel lieu – par exemple les baptêmes de 1700 à 1750 d’une paroisse.</string>
+    <string name="source_data_add_type">Ajouter un type d’évènement …</string>
+    <string name="source_data_period">Période</string>
+    <string name="source_data_place">Lieu</string>
+    <string name="source_data_agency">Organisme</string>
+    <string name="source_data_agency_hint">Qui a tenu la source, par exemple la paroisse.</string>
+    <string name="source_data_add">Autre entrée</string>
+    <string name="source_data_remove">Retirer l’entrée</string>
+    <string name="source_data_ssn">Numéro de sécurité sociale</string>
+    <string name="source_data_none">Aucune entrée pour l’instant.</string>
     <string name="desk_source_call_number_hint">Référence dans le dépôt d’archives</string>
     <string name="desk_source_text_hint">Transcription ou description – devient consultable par la recherche</string>
     <string name="desk_source_add_file">Ajouter un scan ou un fichier …</string>

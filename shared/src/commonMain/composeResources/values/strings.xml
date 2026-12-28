@@ -1348,6 +1348,17 @@
     <string name="desk_source_title_hint">e.g. “Parish register Bienenbüttel, baptisms 1800–1850”</string>
     <string name="desk_source_publication_hint">Publisher, place, year – or the web address for online sources</string>
     <string name="desk_source_call_number">Call number</string>
+    <string name="source_data">What the source records</string>
+    <string name="source_data_hint">Which entries the source contains, for which period and place – for example baptisms from 1700 to 1750 in one parish.</string>
+    <string name="source_data_add_type">Add a type of event …</string>
+    <string name="source_data_period">Period</string>
+    <string name="source_data_place">Place</string>
+    <string name="source_data_agency">Agency</string>
+    <string name="source_data_agency_hint">Who kept the source, for example the parish office.</string>
+    <string name="source_data_add">Another entry</string>
+    <string name="source_data_remove">Remove entry</string>
+    <string name="source_data_ssn">Social security number</string>
+    <string name="source_data_none">No entries yet.</string>
     <string name="desk_source_call_number_hint">Reference number in the archive</string>
     <string name="desk_source_text_hint">Transcript or description – becomes searchable</string>
     <string name="desk_source_add_file">Add scan or file …</string>

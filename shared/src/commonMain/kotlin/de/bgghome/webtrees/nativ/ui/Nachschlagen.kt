@@ -200,6 +200,10 @@ private fun QuelleSeite(tree: String, xref: String, viewModel: AppViewModel, onZ
                     val archive = q.repositories.ifEmpty { null }?.joinToString("\n") { r -> listOf(r.name, r.callNumber).filter { it.isNotBlank() }.joinToString(" · ") }
                         ?: listOf(q.repository, q.callNumber).filter { it.isNotBlank() }.joinToString(" · ")
                     Feld(stringResource(Res.string.desk_source_repository), archive)
+                    if (!q.data.leer) {
+                        Feld(stringResource(Res.string.source_data), (q.data.events.map { it.zeile() } + q.data.notes).joinToString("\n"))
+                        Feld(stringResource(Res.string.source_data_agency), q.data.agency)
+                    }
                     Feld(stringResource(Res.string.desk_source_text), q.text)
                     if (q.notes.isNotEmpty()) Feld(stringResource(Res.string.desk_tab_notes), q.notes.joinToString("\n\n"))
                     Medien(q.media, viewModel)

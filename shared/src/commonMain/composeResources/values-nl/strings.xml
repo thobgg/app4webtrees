@@ -1332,6 +1332,17 @@
     <string name="desk_source_title_hint">bijv. „Doopboek Bienenbüttel 1800–1850“</string>
     <string name="desk_source_publication_hint">Uitgever, plaats, jaar – of het webadres bij online bronnen</string>
     <string name="desk_source_call_number">Inventarisnummer</string>
+    <string name="source_data">Inhoud van de bron</string>
+    <string name="source_data_hint">Welke akten de bron bevat, voor welke periode en welke plaats – bijvoorbeeld dopen van 1700 tot 1750 in één parochie.</string>
+    <string name="source_data_add_type">Soort gebeurtenis toevoegen …</string>
+    <string name="source_data_period">Periode</string>
+    <string name="source_data_place">Plaats</string>
+    <string name="source_data_agency">Instantie</string>
+    <string name="source_data_agency_hint">Wie de bron heeft bijgehouden, bijvoorbeeld de parochie.</string>
+    <string name="source_data_add">Nog een vermelding</string>
+    <string name="source_data_remove">Vermelding verwijderen</string>
+    <string name="source_data_ssn">Socialezekerheidsnummer</string>
+    <string name="source_data_none">Nog geen vermeldingen.</string>
     <string name="desk_source_call_number_hint">Toegangs- of inventarisnummer in het archief</string>
     <string name="desk_source_text_hint">Afschrift of beschrijving – wordt doorzoekbaar</string>
     <string name="desk_source_add_file">Scan of bestand toevoegen …</string>

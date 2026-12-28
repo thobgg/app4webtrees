@@ -3,6 +3,9 @@ package de.bgghome.webtrees.nativ.desk
 import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +29,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.bgghome.webtrees.nativ.Texte
+import de.bgghome.webtrees.nativ.api.API_SOURCE_DATA
+import de.bgghome.webtrees.nativ.api.QUELLE_EREIGNISARTEN
 import de.bgghome.webtrees.nativ.api.RepositorySummary
+import de.bgghome.webtrees.nativ.api.SourceData
+import de.bgghome.webtrees.nativ.api.SourceDataEventRequest
+import de.bgghome.webtrees.nativ.api.SourceDataType
+import de.bgghome.webtrees.nativ.api.hat
+import de.bgghome.webtrees.nativ.api.quelleDatenAnfrage
+import de.bgghome.webtrees.nativ.ui.DateInput
+import de.bgghome.webtrees.nativ.ui.DateInputState
 import de.bgghome.webtrees.nativ.api.SourceDetail
 import de.bgghome.webtrees.nativ.api.SourceRequest
 import de.bgghome.webtrees.nativ.api.SourceSummary
@@ -89,6 +101,21 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
     var speichert by remember { mutableStateOf(false) }
     var fehler by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    // Inhalt der Quelle (1 DATA): nur, wenn der Server ihn liest und schreibt
+    val mitDaten = viewModel.state.value.info.hat(API_SOURCE_DATA)
+    val bloecke = remember { androidx.compose.runtime.mutableStateListOf<DatenBlock>().apply { alt?.data?.events?.forEach { add(DatenBlock(it.types, it.date?.gedcom.orEmpty(), it.date?.text.orEmpty(), it.place)) } } }
+    var behoerde by remember { mutableStateOf(alt?.data?.agency.orEmpty()) }
+    val ssn = stringResource(Res.string.source_data_ssn)
+    val orte: de.bgghome.webtrees.nativ.ui.PlaceSuggest = remember(tree) {
+        { q -> try { viewModel.client.places(tree, q).data } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() } }
+    }
+    val arten by produceState<List<SourceDataType>>(emptyList(), tree, mitDaten) {
+        if (!mitDaten) return@produceState
+        val namen = withContext(Dispatchers.IO) {
+            runCatching { (viewModel.client.tags(tree, "INDI", alle = true).data + viewModel.client.tags(tree, "FAM", alle = true).data).associate { it.tag to it.label } }.getOrDefault(emptyMap())
+        }
+        value = QUELLE_EREIGNISARTEN.map { SourceDataType(it, namen[it]?.ifBlank { null } ?: if (it == "SSN") ssn else it) }.sortedBy { it.label.lowercase() }
+    }
     val archive by produceState<List<RepositorySummary>?>(null, tree) {
         value = withContext(Dispatchers.IO) { runCatching { viewModel.client.repositories(tree).repositories }.getOrDefault(emptyList()) }
     }
@@ -104,6 +131,7 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
             abbreviation = f(kurz, alt?.abbreviation), text = f(text, alt?.text), note = f(notiz, alt?.notes?.firstOrNull()),
             repository = repoXref.takeIf { alt == null && it.isNotEmpty() || alt != null && it != altRepo },
             callNumber = f(signatur, alt?.callNumber),
+            data = if (mitDaten) quelleDatenAnfrage(alt?.data, bloecke.map { it.eintrag() }, behoerde) else null,
         )
     }
 
@@ -125,6 +153,7 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
                 }
                 if (archiv == NEUES_ARCHIV) Field(neuesArchiv, { neuesArchiv = it }, Res.string.desk_repo_name)
                 if (archiv.isNotEmpty()) Field(signatur, { signatur = it }, Res.string.desk_source_call_number, hint = Res.string.desk_source_call_number_hint)
+                if (mitDaten) QuelleDatenAbschnitt(bloecke, behoerde, { behoerde = it }, arten, orte)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(text, { text = it }, Res.string.desk_source_text, hint = Res.string.desk_source_text_hint, minLines = 8)
@@ -135,7 +164,7 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
         },
         breite = 1040.dp,
         confirmButton = {
-            DialogKnopf(enabled = titel.isNotBlank() && !speichert && (archiv != NEUES_ARCHIV || neuesArchiv.isNotBlank()), onClick = {
+            DialogKnopf(enabled = titel.isNotBlank() && !speichert && (archiv != NEUES_ARCHIV || neuesArchiv.isNotBlank()) && bloecke.all { it.speicherbar }, onClick = {
                 speichert = true; fehler = null
                 scope.launch {
                     runCatching {
@@ -148,6 +177,72 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
         },
         dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !speichert, text = stringResource(Res.string.action_cancel)) },
     )
+}
+
+/** Ein Eintrag "Inhalt der Quelle" im Dialog: Ereignisarten, Zeitraum, Ort (eine Zeile 2 EVEN der Quelle). */
+@androidx.compose.runtime.Stable
+internal class DatenBlock(arten: List<SourceDataType> = emptyList(), private val altGedcom: String = "", anzeige: String = "", ort: String = "") {
+    var arten by mutableStateOf(arten)
+    /** Ein neuer Eintrag beginnt als Zeitraum (von - bis), das Uebliche bei Kirchenbuechern und Registern. */
+    val datum = DateInputState(altGedcom, anzeige).apply {
+        if (altGedcom.isEmpty() && anzeige.isEmpty()) form = form.copy(qualifier = de.bgghome.webtrees.nativ.data.DateQualifier.FROM_TO)
+    }
+    var ort by mutableStateOf(ort)
+
+    /** Ein unveraenderter Zeitraum geht so zurueck, wie er gespeichert ist. */
+    fun eintrag() = SourceDataEventRequest(arten.map { it.tag }, if (datum.changed) datum.result.orEmpty() else altGedcom, ort)
+
+    /** Ein halb ausgefuellter Zeitraum laesst sich nicht speichern. */
+    val speicherbar: Boolean get() = !datum.changed || datum.result != null
+}
+
+/**
+ * Abschnitt "Inhalt der Quelle" des Quellendialogs: je Eintrag die Ereignisarten (aus [arten], den von webtrees
+ * angebotenen), Zeitraum und Ort; darunter die Behoerde. Arten, die schon am Eintrag stehen und nicht in [arten] sind,
+ * bleiben stehen.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun QuelleDatenAbschnitt(
+    bloecke: MutableList<DatenBlock>, behoerde: String, onBehoerde: (String) -> Unit, arten: List<SourceDataType>,
+    orte: de.bgghome.webtrees.nativ.ui.PlaceSuggest? = null,
+) {
+    val farben = MaterialTheme.colorScheme
+    de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.source_data), Modifier.padding(top = 10.dp))
+    Text(stringResource(Res.string.source_data_hint), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+    if (bloecke.isEmpty()) Text(stringResource(Res.string.source_data_none), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
+    bloecke.toList().forEach { b ->
+        androidx.compose.runtime.key(b) {
+            Column(
+                Modifier.fillMaxWidth().border(1.dp, farben.outlineVariant, MaterialTheme.shapes.small).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (b.arten.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    b.arten.forEach { a ->
+                        Row(Modifier.background(farben.surfaceVariant, MaterialTheme.shapes.small).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(a.label.ifBlank { a.tag }, style = MaterialTheme.typography.bodyMedium)
+                            Text("✕", Modifier.clickable { b.arten = b.arten - a }.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                val frei = arten.filter { a -> b.arten.none { it.tag == a.tag } }
+                val hinzu = stringResource(Res.string.source_data_add_type)
+                // Gleiche Beschriftungen (webtrees nennt manche Arten gleich) bekommen die Kennung dazu
+                val doppelt = frei.groupingBy { it.label }.eachCount()
+                val namen = frei.map { a -> if ((doppelt[a.label] ?: 0) > 1) a.label + " (" + a.tag + ")" else a.label }
+                if (frei.isNotEmpty()) Auswahl(hinzu, namen) { w -> frei.getOrNull(namen.indexOf(w))?.let { b.arten = b.arten + it } }
+                androidx.compose.runtime.CompositionLocalProvider(de.bgghome.webtrees.nativ.ui.LocalFeldBeschriftungOben provides true) {
+                    DateInput(b.datum, Res.string.source_data_period)
+                    de.bgghome.webtrees.nativ.ui.PlaceField(b.ort, { b.ort = it }, Res.string.source_data_place, orte)
+                }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.source_data_remove), { bloecke.remove(b) }, symbol = Symbole.bild("loeschen"))
+                }
+            }
+        }
+    }
+    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.source_data_add), { bloecke.add(DatenBlock()) }, symbol = Symbole.bild("neu"))
+    Field(behoerde, onBehoerde, Res.string.source_data_agency, hint = Res.string.source_data_agency_hint)
 }
 
 /** Unbenutzte Quellen auswaehlen und loeschen; alle vorgewaehlt, jede laesst sich abhaken. */

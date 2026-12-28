@@ -77,7 +77,7 @@ The arrangement is computed by the bundled program Graphviz (Eclipse Public Lice
 
 A click on the **repository** of a source opens its entry with the address and all sources kept there.
 
-With edit rights: **+ New source** (title, author, publication, abbreviation, repository with call number – also a new repository –, text, note), **Edit**, **Add scan or file …** (attaches the file to the source as a document) and **Delete** (with a warning if the source is still cited). **Remove unused …** lists all sources nobody cites, to tick and delete. In the citation dialog, **New source …** creates a source directly and **Source from file …** creates one from a scan: title from the file name, the file attached, the source selected right away.
+With edit rights: **+ New source** (title, author, publication, abbreviation, repository with call number – also a new repository –, text, note; plus **What the source records**: which types of event it covers for which period and place, and which agency kept it), **Edit**, **Add scan or file …** (attaches the file to the source as a document) and **Delete** (with a warning if the source is still cited). **Remove unused …** lists all sources nobody cites, to tick and delete. In the citation dialog, **New source …** creates a source directly and **Source from file …** creates one from a scan: title from the file name, the file attached, the source selected right away.
 
 **Documents** are attached in two places, as in webtrees: to the **source** (the digitised parish register) or to the single **citation** (the scan of exactly this baptism). In both places you can **upload a file** or choose **existing media** of the tree; “unlink” or ✕ only removes the link, media object and file are kept.
 
