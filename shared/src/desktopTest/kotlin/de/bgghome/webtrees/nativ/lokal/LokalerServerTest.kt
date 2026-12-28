@@ -407,7 +407,7 @@ class LokaleEinrichtungTest {
             client.baseUrl = server.adresse
             kotlinx.coroutines.runBlocking {
                 val info = client.login(zugang.benutzer, zugang.passwort)
-                if (!info.hat(de.bgghome.webtrees.nativ.api.API_SOURCE_DATA)) return@runBlocking
+                assertTrue(info.hat(de.bgghome.webtrees.nativ.api.API_SOURCE_DATA), "mitgeliefertes Modul unter Stufe 68: $info")
                 val t = zugang.baum
                 fun de.bgghome.webtrees.nativ.api.SourceData.eintraege() =
                     events.map { e -> de.bgghome.webtrees.nativ.api.SourceDataEventRequest(e.types.map { it.tag }, e.date?.gedcom.orEmpty(), e.place) }
