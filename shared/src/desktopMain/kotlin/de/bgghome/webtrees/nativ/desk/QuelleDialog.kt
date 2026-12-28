@@ -141,7 +141,10 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
         text = {
             // Zwei Spalten: links die Angaben zur Quelle, rechts Text und Notiz mit Platz
             Row(Modifier.width(980.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Mit mehreren Einträgen unter "Inhalt der Quelle" wird die linke Spalte lang: sichtbare Bildlaufleiste
+            val linksRollen = rememberScrollState()
+            Box(Modifier.weight(1f)) {
+            Column(Modifier.verticalScroll(linksRollen).padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(titel, { titel = it }, Res.string.desk_source_title, hint = Res.string.desk_source_title_hint)
                 Field(autor, { autor = it }, Res.string.desk_source_author)
                 Field(publikation, { publikation = it }, Res.string.desk_source_publication, hint = Res.string.desk_source_publication_hint)
@@ -154,6 +157,8 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
                 if (archiv == NEUES_ARCHIV) Field(neuesArchiv, { neuesArchiv = it }, Res.string.desk_repo_name)
                 if (archiv.isNotEmpty()) Field(signatur, { signatur = it }, Res.string.desk_source_call_number, hint = Res.string.desk_source_call_number_hint)
                 if (mitDaten) QuelleDatenAbschnitt(bloecke, behoerde, { behoerde = it }, arten, orte)
+            }
+            SenkrechteLeiste(linksRollen)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(text, { text = it }, Res.string.desk_source_text, hint = Res.string.desk_source_text_hint, minLines = 8)
