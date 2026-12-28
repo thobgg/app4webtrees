@@ -1,0 +1,1 @@
+Version 2.7: what a source records – a source now shows which types of event it covers for which period and place (for example baptisms and marriages from 1700 to 1750 in one parish) and which agency kept it. On the PC you can enter and change these details in the source dialog, on the phone they appear in the source view (needs api4webtrees 1.49).

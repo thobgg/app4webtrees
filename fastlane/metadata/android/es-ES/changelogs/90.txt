@@ -1,0 +1,1 @@
+Versión 2.7: contenido de la fuente – una fuente muestra ahora qué tipos de evento recoge, para qué periodo y qué lugar (por ejemplo, bautismos y matrimonios de 1700 a 1750 de una parroquia), y qué organismo la llevó. En el PC estos datos se introducen y modifican en el diálogo de la fuente; en el teléfono aparecen en la vista de la fuente (requiere api4webtrees 1.49).

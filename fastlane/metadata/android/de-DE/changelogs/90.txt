@@ -1,0 +1,1 @@
+Version 2.7: Inhalt der Quelle – eine Quelle zeigt jetzt, welche Ereignisarten sie für welchen Zeitraum und welchen Ort verzeichnet (etwa Taufen und Heiraten von 1700 bis 1750 in einer Pfarrei) und welche Behörde sie geführt hat. Am PC lassen sich diese Angaben im Quellendialog eintragen und ändern, am Handy stehen sie in der Quellenansicht (braucht api4webtrees 1.49).

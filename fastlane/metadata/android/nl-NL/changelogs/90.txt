@@ -1,0 +1,1 @@
+Versie 2.7: inhoud van de bron – een bron toont nu welke soorten gebeurtenissen ze bevat, voor welke periode en welke plaats (bijvoorbeeld dopen en huwelijken van 1700 tot 1750 in één parochie), en welke instantie ze heeft bijgehouden. Op de pc kunt u deze gegevens in het bronvenster invoeren en wijzigen, op de telefoon staan ze in de bronweergave (vereist api4webtrees 1.49).
