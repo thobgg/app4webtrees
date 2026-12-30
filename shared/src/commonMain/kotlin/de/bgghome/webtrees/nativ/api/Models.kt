@@ -3,6 +3,7 @@ package de.bgghome.webtrees.nativ.api
 import de.bgghome.webtrees.nativ.data.Lebensjahre
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 // JSON-Formen des webtrees-Moduls "api4webtrees" (siehe README des Moduls: github.com/thobgg/api4webtrees).
 
@@ -37,6 +38,16 @@ data class Info(
  */
 @Serializable
 data class LegalLink(val types: List<String> = emptyList(), val title: String = "", val url: String = "")
+
+/**
+ * Liegt [url] auf dem webtrees-Server [baseUrl] (gleicher Rechner und Port)? Solche Seiten zeigt webtrees oft nur
+ * Angemeldeten - der Browser des Geraets kennt die Anmeldung der App nicht und bekaeme statt der Seite einen Fehler.
+ */
+fun aufDiesemServer(url: String, baseUrl: String): Boolean {
+    val a = url.toHttpUrlOrNull() ?: return false
+    val b = baseUrl.toHttpUrlOrNull() ?: return false
+    return a.host.equals(b.host, ignoreCase = true) && a.port == b.port
+}
 
 /** Nur Eintraege mit Titel und http(s)-Adresse - alles andere oeffnet die App nicht. */
 fun Info?.rechtsseiten(): List<LegalLink> = this?.legalLinks.orEmpty().filter {

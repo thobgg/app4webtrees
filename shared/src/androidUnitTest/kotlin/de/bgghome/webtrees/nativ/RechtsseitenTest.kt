@@ -2,7 +2,9 @@ package de.bgghome.webtrees.nativ
 
 import de.bgghome.webtrees.nativ.api.Info
 import de.bgghome.webtrees.nativ.api.MediaRotateResult
+import de.bgghome.webtrees.nativ.api.aufDiesemServer
 import de.bgghome.webtrees.nativ.api.rechtsseiten
+import org.junit.Assert.assertFalse
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,6 +31,16 @@ class RechtsseitenTest {
             {"types":["privacy"],"title":"Datei","url":"file:///etc/passwd"}]}""")
         assertEquals(listOf("Impressum und Datenschutz", "Hausordnung"), info.rechtsseiten().map { it.title })
         assertEquals(listOf("imprint", "privacy"), info.rechtsseiten().first().types)
+    }
+
+    @Test
+    fun eigeneSeitenErkennen() {
+        val basis = "https://baum.example.org/webtrees/"
+        assertTrue(aufDiesemServer("https://BAUM.example.org/webtrees/index.php?route=%2Fmodule%2Fprivacy-policy%2FPage%2Ft", basis))
+        assertTrue(aufDiesemServer("http://192.168.1.5:8095/index.php?route=x", "http://192.168.1.5:8095"))
+        assertFalse(aufDiesemServer("https://example.org/impressum/", basis))
+        assertFalse(aufDiesemServer("http://192.168.1.5:8096/x", "http://192.168.1.5:8095"))
+        assertFalse(aufDiesemServer("kein", basis) || aufDiesemServer("https://baum.example.org/", ""))
     }
 
     @Test

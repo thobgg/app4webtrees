@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import de.bgghome.webtrees.nativ.api.aufDiesemServer
 import de.bgghome.webtrees.nativ.api.rechtsseiten
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -350,7 +351,9 @@ fun MainMenu(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit)
             } else {
                 DropdownMenuItem(text = { Text(stringResource(Res.string.action_sign_in)) }, onClick = { open = false; viewModel.showLogin() })
             }
-            // Impressum, Datenschutzerklaerung des Betreibers (ab Stufe 70) - im Browser, die Adressen koennen ausserhalb liegen
+            // Impressum, Datenschutzerklaerung des Betreibers (ab Stufe 70). Seiten auf dem webtrees-Server oeffnen in der
+            // webtrees-Ansicht der App, die die Anmeldung mitbringt - der Browser bekaeme bei einem Baum nur fuer Angemeldete
+            // einen Fehler. Adressen ausserhalb gehen in den Browser.
             val rechtsseiten = state.info.rechtsseiten()
             if (rechtsseiten.isNotEmpty()) {
                 val browser = androidx.compose.ui.platform.LocalUriHandler.current
@@ -363,7 +366,10 @@ fun MainMenu(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit)
                                 Text(stringResource(Res.string.legal_operator), style = MaterialTheme.typography.labelSmall)
                             }
                         },
-                        onClick = { open = false; runCatching { browser.openUri(seite.url) } },
+                        onClick = {
+                            open = false
+                            if (aufDiesemServer(seite.url, state.baseUrl)) openWeb(seite.url) else runCatching { browser.openUri(seite.url) }
+                        },
                     )
                 }
             }
