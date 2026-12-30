@@ -103,6 +103,8 @@ fun PhotoViewer(
     /** Drehung dauerhaft speichern: ob es fuer ein Bild geht, und der Auftrag mit den Vierteldrehungen im Uhrzeigersinn (1 bis 3) */
     kannDrehungSpeichern: (ViewerItem) -> Boolean = { false },
     onDrehungSpeichern: (ViewerItem, Int) -> Unit = { _, _ -> },
+    /** Ansage des Knopfs fuer die Webseite des Bildes (null: "In webtrees oeffnen"); gwAnd sagt "Im Browser oeffnen" */
+    openWebLabel: String? = null,
 ) {
     var bearbeitenGesichter by remember { mutableStateOf<ArchiveEntry?>(null) }
     bearbeitenGesichter?.let { e -> gesichterBearbeiten?.let { ansicht -> ansicht(e) { bearbeitenGesichter = null }; return } }
@@ -168,7 +170,7 @@ fun PhotoViewer(
                 }
                 item?.webUrl?.takeIf { WebtreesImBrowser.moeglich }?.let { url ->
                     IconButton(onClick = { onOpenWeb(url) }) {
-                        Icon(Icons.Default.ExitToApp, contentDescription = stringResource(Res.string.viewer_open_web), tint = Color.White)
+                        Icon(Icons.Default.ExitToApp, contentDescription = openWebLabel ?: stringResource(Res.string.viewer_open_web), tint = Color.White)
                     }
                 }
             }
