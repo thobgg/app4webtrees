@@ -48,6 +48,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -99,6 +100,9 @@ fun PhotoViewer(
     /** Gesichter bearbeiten (Handy/Tablet): ob es fuer ein Bild geht, und die Bearbeiten-Ansicht (null: kein Knopf, z. B. am PC) */
     kannGesichterBearbeiten: (ViewerItem) -> Boolean = { false },
     gesichterBearbeiten: (@Composable (ArchiveEntry, () -> Unit) -> Unit)? = null,
+    /** Drehung dauerhaft speichern: ob es fuer ein Bild geht, und der Auftrag mit den Vierteldrehungen im Uhrzeigersinn (1 bis 3) */
+    kannDrehungSpeichern: (ViewerItem) -> Boolean = { false },
+    onDrehungSpeichern: (ViewerItem, Int) -> Unit = { _, _ -> },
 ) {
     var bearbeitenGesichter by remember { mutableStateOf<ArchiveEntry?>(null) }
     bearbeitenGesichter?.let { e -> gesichterBearbeiten?.let { ansicht -> ansicht(e) { bearbeitenGesichter = null }; return } }
@@ -109,11 +113,13 @@ fun PhotoViewer(
     LaunchedEffect(pagerState.currentPage) { onIndex(pagerState.currentPage) }
 
     val item = viewer.items.getOrNull(pagerState.currentPage)
-    // Drehen zum Lesen (quer beschriebene Postkarten), je Bild in Vierteldrehungen - reine Ansicht, nichts wird gespeichert
+    // Drehen zum Lesen (quer beschriebene Postkarten), je Bild in Vierteldrehungen - zunaechst reine Ansicht; gespeichert
+    // wird nur auf "Drehung speichern" und nach Rueckfrage
     val drehung = remember(viewer.items) { mutableStateMapOf<Int, Int>() }
     // Gesichter (Modul Sammlungen ab Stufe 5): Rahmen ueber dem Bild, Antippen zeigt den Namen; per Knopf ein/aus
     var gesichter by remember { mutableStateOf(true) }
     fun drehen(um: Int) { val p = pagerState.currentPage; drehung[p] = ((drehung[p] ?: 0) + um + 4) % 4 }
+    var drehungFrage by remember { mutableStateOf<Pair<ViewerItem, Int>?>(null) }
     val scope = rememberCoroutineScope()
     val fokus = remember { FocusRequester() }
     fun gehe(i: Int) { if (i in viewer.items.indices) scope.launch { pagerState.animateScrollToPage(i) } }
@@ -137,8 +143,9 @@ fun PhotoViewer(
         }
 
         AnimatedVisibility(chrome, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
+            Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.55f)).statusBarsPadding()) {
             Row(
-                Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.55f)).statusBarsPadding().padding(horizontal = 4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.action_close), tint = Color.White) }
@@ -165,6 +172,24 @@ fun PhotoViewer(
                     }
                 }
             }
+            // Nur solange das Bild gedreht dasteht: die Drehung dauerhaft speichern
+            val gedreht = drehung[pagerState.currentPage] ?: 0
+            if (item != null && gedreht != 0 && kannDrehungSpeichern(item)) {
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { drehungFrage = item to gedreht }) { Text(stringResource(Res.string.viewer_save_rotation)) }
+                }
+            }
+            }
+        }
+
+        drehungFrage?.let { (bild, um) ->
+            ConfirmDialog(
+                title = stringResource(Res.string.viewer_save_rotation_title),
+                text = stringResource(Res.string.viewer_save_rotation_text),
+                confirm = stringResource(Res.string.viewer_save_rotation),
+                onDismiss = { drehungFrage = null },
+                onConfirm = { drehungFrage = null; onDrehungSpeichern(bild, um) },
+            )
         }
 
         editing?.let { entry ->

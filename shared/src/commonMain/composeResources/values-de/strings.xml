@@ -2461,4 +2461,12 @@
     <string name="desk_file_find_media_running">Bilder werden gesucht und übernommen …</string>
     <string name="desk_file_find_media_done">%1$d Bilder in den Stammbaum übernommen.</string>
     <string name="desk_file_find_media_missing">%1$d fehlen noch – sie liegen nicht in diesem Ordner. Sie können einen weiteren Ordner durchsuchen.</string>
+    <string name="viewer_save_rotation">Drehung speichern</string>
+    <string name="viewer_save_rotation_title">Bild gedreht speichern?</string>
+    <string name="viewer_save_rotation_text">Das Bild wird gedreht im Stammbaum gespeichert, für alle, die es sehen dürfen. Markierte Bildausschnitte drehen sich mit.</string>
+    <string name="msg_rotation_saved">Bild gedreht gespeichert</string>
+    <string name="err_crop_locked">Zu diesem Bild gibt es einen markierten Ausschnitt, den du nicht ändern darfst. Es wurde nichts gedreht.</string>
+    <string name="err_not_an_image">Diese Datei lässt sich nicht drehen.</string>
+    <string name="legal_operator">Betreiber dieser Website</string>
+    <string name="legal_operator_item">Betreiber dieser Website: %1$s</string>
 </resources>

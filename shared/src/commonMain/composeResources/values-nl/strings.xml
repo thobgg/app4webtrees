@@ -2442,4 +2442,12 @@
     <string name="desk_file_find_media_running">Afbeeldingen worden gezocht en overgenomen …</string>
     <string name="desk_file_find_media_done">%1$d afbeeldingen in de stamboom overgenomen.</string>
     <string name="desk_file_find_media_missing">%1$d ontbreken nog – ze staan niet in deze map. U kunt een andere map doorzoeken.</string>
+    <string name="viewer_save_rotation">Draaiing opslaan</string>
+    <string name="viewer_save_rotation_title">Afbeelding gedraaid opslaan?</string>
+    <string name="viewer_save_rotation_text">De afbeelding wordt gedraaid in de stamboom opgeslagen, voor iedereen die haar mag zien. Gemarkeerde uitsneden draaien mee.</string>
+    <string name="msg_rotation_saved">Afbeelding gedraaid opgeslagen</string>
+    <string name="err_crop_locked">Bij deze afbeelding hoort een gemarkeerde uitsnede die u niet mag wijzigen. Er is niets gedraaid.</string>
+    <string name="err_not_an_image">Dit bestand kan niet worden gedraaid.</string>
+    <string name="legal_operator">Beheerder van deze website</string>
+    <string name="legal_operator_item">Beheerder van deze website: %1$s</string>
 </resources>

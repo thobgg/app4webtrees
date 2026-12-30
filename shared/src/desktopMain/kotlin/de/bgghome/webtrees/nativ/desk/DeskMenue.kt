@@ -2,6 +2,7 @@
 
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.api.rechtsseiten
 import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.ui.toggleTreeBookmark
 import de.bgghome.webtrees.nativ.ui.isTreeBookmarked
@@ -224,6 +225,12 @@ internal fun FrameWindowScope.DeskMenuBar(
             Menu(stringResource(Res.string.desk_menu_help)) {
                 Item(stringResource(Res.string.desk_help), shortcut = KeyShortcut(Key.F1), onClick = onHilfe)
                 Separator()
+                // Impressum, Datenschutzerklaerung des Betreibers (ab Stufe 70); beim Stammbaum auf diesem PC gibt es keinen Betreiber
+                val rechtsseiten = if (de.bgghome.webtrees.nativ.lokal.LokalBetrieb.istLokal(viewModel.client.baseUrl)) emptyList() else state.info.rechtsseiten()
+                if (rechtsseiten.isNotEmpty()) {
+                    rechtsseiten.forEach { seite -> Item(stringResource(Res.string.legal_operator_item, seite.title), onClick = { openBrowser(seite.url) }) }
+                    Separator()
+                }
                 CheckboxItem(stringResource(Res.string.desk_update_check), checked = UpdatePruefung.aktiv.value, onCheckedChange = { UpdatePruefung.setzen(it) })
                 Item(stringResource(Res.string.desk_update_now), onClick = onUpdate)
                 Separator()

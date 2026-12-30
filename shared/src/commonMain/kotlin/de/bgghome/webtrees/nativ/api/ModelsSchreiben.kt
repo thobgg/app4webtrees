@@ -23,6 +23,23 @@ data class ExtractRequest(
     val filename: String? = null,
 )
 
+/** Antwort von POST MediaRotate: [file] ist der neue Pfad im Medienordner, [turnedCrops] die mitgedrehten Ausschnitte. */
+@Serializable
+data class MediaRotateResult(
+    val ok: Boolean = false,
+    val xref: String = "",
+    val pending: Boolean = false,
+    val file: String = "",
+    val turnedCrops: Int = 0,
+)
+
+@Serializable
+internal data class MediaRotateRequest(val quarterTurns: Int)
+
+/** Aus GET MediaObject nur die Dateien - nach dem Drehen die neuen Adressen des Bildes. */
+@Serializable
+data class MediaObjectFiles(val files: List<MediaJson> = emptyList())
+
 @Serializable
 data class WriteResult(
     val ok: Boolean = false,

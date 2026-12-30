@@ -2466,4 +2466,12 @@
     <string name="desk_file_find_media_running">Looking for the pictures and copying them …</string>
     <string name="desk_file_find_media_done">%1$d pictures copied into the family tree.</string>
     <string name="desk_file_find_media_missing">%1$d are still missing – they are not in this folder. You can search another folder.</string>
+    <string name="viewer_save_rotation">Save rotation</string>
+    <string name="viewer_save_rotation_title">Save the image rotated?</string>
+    <string name="viewer_save_rotation_text">The image is saved rotated in the family tree, for everyone who can see it. Marked image sections turn with it.</string>
+    <string name="msg_rotation_saved">Image saved rotated</string>
+    <string name="err_crop_locked">This image has a marked section that you are not allowed to change. Nothing was rotated.</string>
+    <string name="err_not_an_image">This file cannot be rotated.</string>
+    <string name="legal_operator">Operator of this website</string>
+    <string name="legal_operator_item">Operator of this website: %1$s</string>
 </resources>

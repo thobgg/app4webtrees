@@ -133,7 +133,7 @@ Vereist api4webtrees 1.18 of nieuwer op de server; de stamboom op deze pc brengt
 
 - **Start** (Ctrl+1): begroeting, komende gedenkdagen, recente wijzigingen in de stamboom, de startpersoon. Moderators zien hier openstaande wijzigingen en keuren ze goed of af.
 - **Boom** (Ctrl+2): navigator, boomweergave of gezin.
-- **Foto's** (Ctrl+3): alle afbeeldingen van de stamboom; een klik opent de viewer. Draait de module Sammlungen (collecties) op de server, dan verschijnt hier ook het archief.
+- **Foto's** (Ctrl+3): alle afbeeldingen van de stamboom; een klik opent de viewer. Draait de module Sammlungen (collecties) op de server, dan verschijnt hier ook het archief. In de viewer draait **R** of ↻ de afbeelding; met het recht om bestanden te uploaden slaat **Draaiing opslaan** haar zo op in de stamboom (vanaf api4webtrees 1.50). Gemarkeerde uitsneden draaien mee.
 
 ## Beeld
 
@@ -156,3 +156,5 @@ Onderaan: server, account (of „gast“) en programmaversie. **F5** laadt de st
 **Extra › Datumcalculator** berekent het verschil tussen twee datums in jaren, maanden en dagen, de geboortedatum uit overlijdensdatum en leeftijd (‘oud 63 j. 4 m. 2 d.’) en rekent een datum om tussen de juliaanse en gregoriaanse kalender, met weekdag en dag in het kerkelijk jaar. **Extra › Kerkelijk jaar en feestdagen** toont Pasen en alle zondagen en feesten van een jaar (Duitse en Latijnse namen, protestants of katholiek, gregoriaans of juliaans), vindt de datum bij ‘Laetare 1734’ of ‘Dom. III p. Trin.’ en zegt welke zondag of feestdag een datum was. Beide rekenen op deze pc zonder server; resultaten kunnen als GEDCOM-datum worden gekopieerd.
 
 Staat in de overlijdensakte alleen de leeftijd in jaren, dan noemt de datumcalculator het geboortejaar en de periode waarin de geboorte valt („Geboren rond 1775”), te kopiëren als berekende datum. In het veld voor één datum kunt u ook de Franse republikeinse kalender invoeren („23 prairial an VIII”); bij elke dag tussen 22 september 1792 en 31 december 1805 staat ook de republikeinse datum.
+
+**Colofon en privacyverklaring van de beheerder:** biedt de website zulke pagina’s aan, dan staan ze in het menu **Help** als „Beheerder van deze website: …” en op de aanmeldpagina; ze openen in de browser (vanaf api4webtrees 1.50).

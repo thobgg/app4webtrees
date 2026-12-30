@@ -133,7 +133,7 @@ Needs api4webtrees 1.18 or newer on the server; the family tree on this PC inclu
 
 - **Home** (Ctrl+1): greeting, upcoming anniversaries, recent changes in the tree, the start person. Moderators see pending changes here and accept or reject them.
 - **Tree** (Ctrl+2): navigator, tree view or family.
-- **Photos** (Ctrl+3): all pictures of the tree; a click opens the viewer. If the Collections module runs on the server, its archive appears here too.
+- **Photos** (Ctrl+3): all pictures of the tree; a click opens the viewer. If the Collections module runs on the server, its archive appears here too. In the viewer, **R** or ↻ turns the picture; with the right to upload files, **Save rotation** stores it that way in the family tree (api4webtrees 1.50 or later). Marked image sections turn with it.
 
 ## View
 
@@ -156,3 +156,5 @@ At the bottom: server, account (or "guest") and program version. **F5** reloads 
 **Tools › Date calculator** works out the difference between two dates in years, months and days, the date of birth from the date of death and age (“aged 63 y. 4 m. 2 d.”), and converts a date between the Julian and Gregorian calendars, with weekday and day in the church year. **Tools › Church year and feast days** shows Easter and all Sundays and feasts of a year (German and Latin names, Protestant or Catholic, Gregorian or Julian), finds the date for “Laetare 1734” or “Dom. III p. Trin.” and tells which Sunday or feast a given date was. Both calculate on this PC without a server; results can be copied as GEDCOM dates.
 
 If the death entry gives only the age in years, the date calculator names the year of birth and the span in which the birth lies (“Born about 1775”), to be copied as a calculated date. The field for a single date also takes the French Republican calendar (“23 prairial an VIII”); for every day between 22 September 1792 and 31 December 1805 the Republican date is shown as well.
+
+**Legal notice and privacy policy of the operator:** if the website offers such pages, they appear in the **Help** menu as “Operator of this website: …” and on the sign-in page; they open in the browser (api4webtrees 1.50 or later).

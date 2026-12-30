@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import de.bgghome.webtrees.nativ.api.API_MEDIA_ROTATE
 import de.bgghome.webtrees.nativ.api.hat
 import androidx.lifecycle.viewModelScope
 import de.bgghome.webtrees.nativ.res.*
@@ -103,3 +104,50 @@ fun AppViewModel.unlinkFactMedia(record: String, factId: String, media: String) 
 
 /** Titel und Art eines Mediums aendern; danach die Person neu laden. */
 fun AppViewModel.editMedia(media: String, title: String?, type: String?) = write(Res.string.msg_saved) { tree, _ -> client.mediaObject(tree, media, title, type) }
+
+// ── Drehung speichern ────────────────────────────────────────────
+
+/** Ob sich die Drehung dieses Bildes speichern laesst: Medienobjekt mit eigener Datei, Recht zum Hochladen, Server ab Stufe 69. */
+fun AppViewModel.kannDrehungSpeichern(item: ViewerItem): Boolean =
+    item.xref != null && item.path != null && uiState.value.tree?.canUpload == true && uiState.value.info.hat(API_MEDIA_ROTATE)
+
+/**
+ * Das Bild um [turns] Vierteldrehungen im Uhrzeigersinn gedreht speichern. Der Server legt eine neue Datei an; deshalb holt
+ * die App danach die neuen Adressen und tauscht sie in Betrachter und Fotouebersicht aus. Gelingt das nicht, schliesst der
+ * Betrachter - sonst staende das alte Bild mit der Ansichtsdrehung da und liesse sich ein zweites Mal speichern.
+ */
+fun AppViewModel.drehungSpeichern(item: ViewerItem, turns: Int) {
+    val tree = uiState.value.tree ?: return
+    val xref = item.xref ?: return
+    if (turns !in 1..3) return
+
+    uiState.update { it.copy(busy = true) }
+
+    viewModelScope.launch {
+        try {
+            val result = client.mediaRotate(tree.name, xref, turns)
+            val dateien = runCatching { client.mediaFiles(tree.name, xref) }.getOrDefault(emptyList())
+            val neu = dateien.firstOrNull { it.path == result.file } ?: dateien.firstOrNull { it.isImage }
+            val done = text(Res.string.msg_rotation_saved)
+
+            uiState.update { state ->
+                state.copy(
+                    busy = false, message = if (result.pending) text(Res.string.msg_pending, done) else done,
+                    media = if (neu == null) state.media else state.media.map { m ->
+                        if (m.xref == xref && m.path == item.path) m.copy(file = neu.file, thumb = neu.thumb, path = neu.path) else m
+                    },
+                    viewer = if (neu == null) null else state.viewer?.let { v ->
+                        v.copy(items = v.items.map { i ->
+                            if (i.xref == xref && i.path == item.path) i.copy(image = neu.file.ifEmpty { neu.thumb.orEmpty() }, thumb = neu.thumb, path = neu.path) else i
+                        })
+                    },
+                )
+            }
+            uiState.value.selected?.let { select(it) }
+            loadPending()
+        } catch (e: Exception) {
+            uiState.update { it.copy(busy = false) }
+            fail(e)
+        }
+    }
+}

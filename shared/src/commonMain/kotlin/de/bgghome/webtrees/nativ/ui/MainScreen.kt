@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.ui
 
+import de.bgghome.webtrees.nativ.api.rechtsseiten
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -99,6 +100,7 @@ fun AppRoot(viewModel: AppViewModel) {
                 onEdit = viewModel::editExif, onCancelEdit = viewModel::cancelExif, onSaveExif = viewModel::writeExif,
                 kannGesichterBearbeiten = viewModel::kannGesichterBearbeiten,
                 gesichterBearbeiten = { e, fertig -> GesichterBearbeiten(e, viewModel, fertig) },
+                kannDrehungSpeichern = viewModel::kannDrehungSpeichern, onDrehungSpeichern = viewModel::drehungSpeichern,
             )
         }
         return
@@ -347,6 +349,23 @@ fun MainMenu(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit)
                 )
             } else {
                 DropdownMenuItem(text = { Text(stringResource(Res.string.action_sign_in)) }, onClick = { open = false; viewModel.showLogin() })
+            }
+            // Impressum, Datenschutzerklaerung des Betreibers (ab Stufe 70) - im Browser, die Adressen koennen ausserhalb liegen
+            val rechtsseiten = state.info.rechtsseiten()
+            if (rechtsseiten.isNotEmpty()) {
+                val browser = androidx.compose.ui.platform.LocalUriHandler.current
+                HorizontalDivider()
+                rechtsseiten.forEach { seite ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(seite.title)
+                                Text(stringResource(Res.string.legal_operator), style = MaterialTheme.typography.labelSmall)
+                            }
+                        },
+                        onClick = { open = false; runCatching { browser.openUri(seite.url) } },
+                    )
+                }
             }
 
             // Wer und welche Fassung - hilft bei Rueckfragen ("welche Version hast du?"). Nur Anzeige, kein Knopf.

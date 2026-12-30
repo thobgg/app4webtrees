@@ -2461,4 +2461,12 @@
     <string name="desk_file_find_media_running">Buscando y copiando las imágenes …</string>
     <string name="desk_file_find_media_done">%1$d imágenes copiadas al árbol.</string>
     <string name="desk_file_find_media_missing">%1$d faltan todavía: no están en esta carpeta. Puede buscar en otra carpeta.</string>
+    <string name="viewer_save_rotation">Guardar el giro</string>
+    <string name="viewer_save_rotation_title">¿Guardar la imagen girada?</string>
+    <string name="viewer_save_rotation_text">La imagen se guarda girada en el árbol genealógico, para todos los que pueden verla. Los recortes marcados giran con ella.</string>
+    <string name="msg_rotation_saved">Imagen guardada girada</string>
+    <string name="err_crop_locked">Esta imagen tiene un recorte marcado que no tiene permiso para cambiar. No se ha girado nada.</string>
+    <string name="err_not_an_image">Este archivo no se puede girar.</string>
+    <string name="legal_operator">Responsable de este sitio web</string>
+    <string name="legal_operator_item">Responsable de este sitio web: %1$s</string>
 </resources>

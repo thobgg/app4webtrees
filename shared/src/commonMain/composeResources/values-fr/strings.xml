@@ -2461,4 +2461,12 @@
     <string name="desk_file_find_media_running">Recherche et copie des images …</string>
     <string name="desk_file_find_media_done">%1$d images copiées dans l’arbre.</string>
     <string name="desk_file_find_media_missing">%1$d manquent encore – elles ne sont pas dans ce dossier. Vous pouvez chercher dans un autre dossier.</string>
+    <string name="viewer_save_rotation">Enregistrer la rotation</string>
+    <string name="viewer_save_rotation_title">Enregistrer l’image pivotée ?</string>
+    <string name="viewer_save_rotation_text">L’image est enregistrée pivotée dans l’arbre généalogique, pour tous ceux qui peuvent la voir. Les zones marquées pivotent avec elle.</string>
+    <string name="msg_rotation_saved">Image enregistrée pivotée</string>
+    <string name="err_crop_locked">Cette image comporte une zone marquée que vous n’êtes pas autorisé à modifier. Rien n’a été pivoté.</string>
+    <string name="err_not_an_image">Ce fichier ne peut pas être pivoté.</string>
+    <string name="legal_operator">Exploitant de ce site</string>
+    <string name="legal_operator_item">Exploitant de ce site : %1$s</string>
 </resources>

@@ -551,6 +551,17 @@ class WtClient(
     suspend fun mediaFromFile(tree: String, xref: String, file: String, title: String, type: String = "document"): WriteResult =
         post("MediaFromFile", tree, mapOf("xref" to xref), jsonBody(MediaFromFileRequest.serializer(), MediaFromFileRequest(file, title, type)))
 
+    /**
+     * Ab API-Stufe 69: das Bild eines Medienobjekts im Uhrzeigersinn drehen und so speichern ([turns] 1 bis 3 Vierteldrehungen).
+     * Der Server legt eine neue Datei an und dreht die Ausschnitte aller Verweise mit.
+     */
+    suspend fun mediaRotate(tree: String, xref: String, turns: Int): MediaRotateResult =
+        post("MediaRotate", tree, mapOf("xref" to xref), jsonBody(MediaRotateRequest.serializer(), MediaRotateRequest(turns)), MediaRotateResult.serializer())
+
+    /** Die Dateien eines Medienobjekts mit ihren aktuellen Adressen (GET MediaObject, ab Stufe 40). */
+    suspend fun mediaFiles(tree: String, xref: String): List<MediaJson> =
+        get("MediaObject", tree, mapOf("xref" to xref), MediaObjectFiles.serializer()).files
+
     /** Eine Familie mit ihren Medien - die Familien im Personenblatt (spouseFamilies) tragen keine. */
     suspend fun family(tree: String, xref: String): FamilyJson = get("Family", tree, mapOf("xref" to xref), FamilyJson.serializer())
 

@@ -72,6 +72,8 @@ fun explain(e: Exception): String = when (e) {
         "family-required" -> Texte.t(Res.string.err_family_required)
         "name-required" -> Texte.t(Res.string.err_name_required)
         "upload-not-allowed" -> Texte.t(Res.string.err_upload_not_allowed)
+        "crop-locked" -> Texte.t(Res.string.err_crop_locked)
+        "not-an-image" -> Texte.t(Res.string.err_not_an_image)
         "upload-failed" -> Texte.t(Res.string.err_upload_failed)
         "link-not-found" -> Texte.t(Res.string.err_link_not_found)
         "not-moderator" -> Texte.t(Res.string.err_not_moderator)

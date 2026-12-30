@@ -133,7 +133,7 @@ Braucht api4webtrees ab 1.18 auf dem Server; der Stammbaum auf diesem PC bringt 
 
 - **Start** (Strg+1): Begrüßung, die nächsten Jahrestage, letzte Änderungen im Stammbaum, die Startperson. Moderatoren sehen hier ausstehende Änderungen und nehmen sie an oder verwerfen sie.
 - **Baum** (Strg+2): Navigator, Baumansicht bzw. Familie.
-- **Fotos** (Strg+3): alle Bilder des Stammbaums; ein Klick öffnet den Betrachter. Läuft auf dem Server das Modul Sammlungen, erscheint hier auch dessen Archiv.
+- **Fotos** (Strg+3): alle Bilder des Stammbaums; ein Klick öffnet den Betrachter. Läuft auf dem Server das Modul Sammlungen, erscheint hier auch dessen Archiv. Im Betrachter dreht **R** oder ↻ das Bild; mit dem Recht, Dateien hochzuladen, speichert **Drehung speichern** es so im Stammbaum (ab api4webtrees 1.50). Markierte Bildausschnitte drehen sich mit.
 
 ## Ansicht
 
@@ -156,3 +156,5 @@ Unten stehen Server, Konto (oder „Gast“) und die Programmversion. **F5** lä
 **Extras › Datumsrechner** rechnet den Abstand zweier Daten in Jahren, Monaten und Tagen aus, das Geburtsdatum aus Sterbedatum und Alter („alt 63 J. 4 M. 2 T.“) und rechnet ein Datum zwischen julianischem und gregorianischem Kalender um, mit Wochentag und Tag im Kirchenjahr. **Extras › Kirchenjahr und Feiertage** zeigt Ostern und alle Sonntage und Feste eines Jahres (deutsch und lateinisch, evangelisch oder katholisch, gregorianisch oder julianisch), findet zu „Lätare 1734“ oder „Dom. III p. Trin.“ das Datum und sagt zu einem Datum, welcher Sonntag oder Festtag es war. Beides rechnet auf diesem PC, ohne Server; Ergebnisse lassen sich als GEDCOM-Datum kopieren.
 
 Steht im Sterbeeintrag nur das Alter in Jahren, nennt der Datumsrechner das Geburtsjahr und die Spanne, in der die Geburt liegt („Geboren um 1775“), zum Kopieren als berechnetes Datum. Im Feld für ein einzelnes Datum geht auch der französische Revolutionskalender („23 prairial an VIII“); zu jedem Tag zwischen dem 22.09.1792 und dem 31.12.1805 steht das Datum im Revolutionskalender dabei.
+
+**Impressum und Datenschutz des Betreibers:** Bietet die Website solche Seiten an, stehen sie im Menü **Hilfe** als „Betreiber dieser Website: …“ und auf der Anmeldeseite; sie öffnen sich im Browser (ab api4webtrees 1.50).

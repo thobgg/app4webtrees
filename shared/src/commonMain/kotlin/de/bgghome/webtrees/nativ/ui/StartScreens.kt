@@ -46,7 +46,9 @@ import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalUriHandler
 import de.bgghome.webtrees.nativ.api.BasicAuth
+import de.bgghome.webtrees.nativ.api.rechtsseiten
 import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.res.*
 
@@ -191,6 +193,25 @@ fun LoginScreen(state: UiState, appVersion: String, onLogin: (String, String) ->
             TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.login_guest)) }
         }
         TextButton(onClick = onChangeServer, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.login_other_address)) }
+        Rechtsseiten(info)
+    }
+}
+
+/**
+ * Impressum, Datenschutzerklaerung und Aehnliches des Betreibers der Website (ab api4webtrees Stufe 70), schon vor der
+ * Anmeldung. Die Adressen koennen ausserhalb von webtrees liegen - sie oeffnen im Browser des Geraets.
+ */
+@Composable
+internal fun Rechtsseiten(info: de.bgghome.webtrees.nativ.api.Info?) {
+    val seiten = info.rechtsseiten()
+    if (seiten.isEmpty()) return
+    val browser = LocalUriHandler.current
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(Res.string.legal_operator), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        seiten.forEach { seite ->
+            TextButton(onClick = { runCatching { browser.openUri(seite.url) } }, modifier = Modifier.fillMaxWidth()) { Text(seite.title) }
+        }
     }
 }
 

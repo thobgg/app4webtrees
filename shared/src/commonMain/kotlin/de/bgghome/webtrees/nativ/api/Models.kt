@@ -23,7 +23,25 @@ data class Info(
      * Liste und nicht die Stufe in [api]; null, wenn der Server das Feld nicht kennt.
      */
     val features: List<String>? = null,
+    /**
+     * Ab Stufe 70: Impressum, Datenschutzerklaerung und Aehnliches des Betreibers, auch ohne Anmeldung; leer, wenn die
+     * Website nichts anbietet oder der Server das Feld nicht kennt.
+     */
+    val legalLinks: List<LegalLink> = emptyList(),
 )
+
+/**
+ * Eine Rechtsseite des Betreibers ([Info.legalLinks]): [types] nennt, was sie abdeckt (imprint, privacy, terms; andere
+ * Werte moeglich), [title] ist reiner Text in der Sprache der Anfrage, [url] eine vollstaendige Adresse, auch ausserhalb
+ * von webtrees.
+ */
+@Serializable
+data class LegalLink(val types: List<String> = emptyList(), val title: String = "", val url: String = "")
+
+/** Nur Eintraege mit Titel und http(s)-Adresse - alles andere oeffnet die App nicht. */
+fun Info?.rechtsseiten(): List<LegalLink> = this?.legalLinks.orEmpty().filter {
+    it.title.isNotBlank() && (it.url.startsWith("https://", ignoreCase = true) || it.url.startsWith("http://", ignoreCase = true))
+}
 
 /** Die Faehigkeit, die eine API-Stufe freischaltet; null, wenn es dafuer keine eigene Faehigkeit gibt. */
 internal fun faehigkeitFuerStufe(stufe: Int): String? = when (stufe) {
@@ -639,6 +657,9 @@ const val API_FACT_TAG = 65
  * eines Ereignisses und hängen oder lösen das Medium dort statt am Datensatz.
  */
 const val API_FACT_MEDIA = 67
+
+/** Ab dieser Stufe dreht POST MediaRotate das Bild eines Medienobjekts dauerhaft (neue Datei, Ausschnitte drehen mit). */
+const val API_MEDIA_ROTATE = 69
 
 /** Ereignisarten, die sich ineinander umwandeln lassen (wie api4webtrees Stufe 65). */
 val ART_GRUPPEN: List<List<String>> = listOf(listOf("BIRT", "CHR", "BAPM"), listOf("DEAT", "BURI", "CREM"), listOf("MARR", "ENGA", "MARB"))

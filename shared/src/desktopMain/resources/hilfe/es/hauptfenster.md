@@ -133,7 +133,7 @@ Requiere api4webtrees 1.18 o posterior en el servidor; el árbol en este PC lo i
 
 - **Inicio** (Ctrl+1): saludo, próximos aniversarios, cambios recientes en el árbol, la persona de inicio. Los moderadores ven aquí los cambios pendientes y los aceptan o rechazan.
 - **Árbol** (Ctrl+2): navegador, vista de árbol o familia.
-- **Fotos** (Ctrl+3): todas las imágenes del árbol; un clic abre el visor. Si el módulo Sammlungen (colecciones) está instalado en el servidor, su archivo también aparece aquí.
+- **Fotos** (Ctrl+3): todas las imágenes del árbol; un clic abre el visor. Si el módulo Sammlungen (colecciones) está instalado en el servidor, su archivo también aparece aquí. En el visor, **R** o ↻ gira la imagen; con permiso para subir archivos, **Guardar el giro** la guarda así en el árbol (a partir de api4webtrees 1.50). Los recortes marcados giran con ella.
 
 ## Ver
 
@@ -156,3 +156,5 @@ Abajo: servidor, cuenta (o «Invitado») y versión del programa. **F5** recarga
 **Herramientas › Calculadora de fechas** calcula la diferencia entre dos fechas en años, meses y días, la fecha de nacimiento a partir de la fecha de defunción y la edad («de 63 a. 4 m. 2 d.») y convierte una fecha entre el calendario juliano y el gregoriano, con el día de la semana y el día del año litúrgico. **Herramientas › Año litúrgico y fiestas** muestra la Pascua y todos los domingos y fiestas de un año (nombres alemanes y latinos, protestante o católico, gregoriano o juliano), encuentra la fecha de «Laetare 1734» o «Dom. III p. Trin.» e indica qué domingo o fiesta fue una fecha. Ambas calculan en este PC sin servidor; los resultados se pueden copiar como fechas GEDCOM.
 
 Si la partida de defunción solo da la edad en años, la calculadora de fechas indica el año de nacimiento y el intervalo en el que cae el nacimiento («Nacido/a hacia 1775»), para copiarlo como fecha calculada. El campo para una sola fecha admite también el calendario republicano francés («23 prairial an VIII»); para cada día entre el 22 de septiembre de 1792 y el 31 de diciembre de 1805 se muestra además la fecha republicana.
+
+**Aviso legal y protección de datos del responsable:** si el sitio web ofrece estas páginas, aparecen en el menú **Ayuda** como «Responsable de este sitio web: …» y en la página de inicio de sesión; se abren en el navegador (a partir de api4webtrees 1.50).

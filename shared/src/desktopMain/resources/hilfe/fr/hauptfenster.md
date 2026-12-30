@@ -133,7 +133,7 @@ Nécessite api4webtrees 1.18 ou plus sur le serveur ; l’arbre sur ce PC l’in
 
 - **Accueil** (Ctrl+1) : message d'accueil, anniversaires à venir, modifications récentes de l'arbre, la personne de départ. Les modérateurs voient ici les modifications en attente et les acceptent ou les refusent.
 - **Arbre** (Ctrl+2) : navigateur, vue de l'arbre ou famille.
-- **Photos** (Ctrl+3) : toutes les images de l'arbre ; un clic ouvre la visionneuse. Si le module Sammlungen (collections) tourne sur le serveur, ses archives apparaissent aussi ici.
+- **Photos** (Ctrl+3) : toutes les images de l'arbre ; un clic ouvre la visionneuse. Si le module Sammlungen (collections) tourne sur le serveur, ses archives apparaissent aussi ici. Dans la visionneuse, **R** ou ↻ fait pivoter l’image ; avec le droit d’envoyer des fichiers, **Enregistrer la rotation** l’enregistre ainsi dans l’arbre (à partir d’api4webtrees 1.50). Les zones marquées pivotent avec elle.
 
 ## Affichage
 
@@ -156,3 +156,5 @@ En bas : serveur, compte (ou « invité ») et version du programme. **F5** rech
 **Outils › Calculateur de dates** calcule l’écart entre deux dates en années, mois et jours, la date de naissance d’après la date de décès et l’âge (« âgé de 63 a. 4 m. 2 j. ») et convertit une date entre calendriers julien et grégorien, avec le jour de la semaine et le jour de l’année liturgique. **Outils › Année liturgique et fêtes** affiche Pâques et tous les dimanches et fêtes d’une année (noms allemands et latins, protestant ou catholique, grégorien ou julien), trouve la date de « Laetare 1734 » ou « Dom. III p. Trin. » et indique quel dimanche ou quelle fête correspond à une date. Les deux calculent sur ce PC sans serveur ; les résultats se copient comme dates GEDCOM.
 
 Si l’acte de décès ne donne que l’âge en années, le calculateur de dates indique l’année de naissance et l’intervalle dans lequel se situe la naissance (« Né(e) vers 1775 »), à copier comme date calculée. Le champ pour une seule date accepte aussi le calendrier républicain (« 23 prairial an VIII ») ; pour chaque jour entre le 22 septembre 1792 et le 31 décembre 1805, la date républicaine est indiquée.
+
+**Mentions légales et protection des données de l’exploitant :** si le site propose de telles pages, elles figurent dans le menu **Aide** sous « Exploitant de ce site : … » et sur la page de connexion ; elles s’ouvrent dans le navigateur (à partir d’api4webtrees 1.50).

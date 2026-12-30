@@ -44,6 +44,8 @@ data class ViewerItem(
     val path: String? = null,
     /** Laengerer Text unter dem Bild - bei Postkarten Motiv (Vorderseite) bzw. Transkription (Rueckseite) */
     val text: String = "",
+    /** Kennung des Medienobjekts bei Bildern aus Baum und Profil - fuer das Speichern der Drehung; null bei Archivbildern */
+    val xref: String? = null,
 )
 
 /** Woher die Bilder im Betrachter kommen - entscheidet, wo beim Erreichen des Endes nachgeladen wird. */
