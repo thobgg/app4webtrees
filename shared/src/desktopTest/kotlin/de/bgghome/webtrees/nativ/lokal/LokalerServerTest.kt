@@ -448,6 +448,38 @@ class LokaleEinrichtungTest {
         } finally { server.beenden() }
     }
 
+    /** Drehung speichern (ab api4webtrees Stufe 69): neue Datei im Medienordner, GET MediaObject nennt sie, das Bild steht im Uhrzeigersinn gedreht. */
+    @Test fun drehungSpeichern() {
+        if (!php.canExecute() || zip?.isFile != true || api?.isFile != true) return
+        System.setProperty("wtand.lokal", basis.absolutePath)
+        val ged = File(basis, "drehen.ged").apply { writeText(
+            "0 HEAD\n1 SOUR Test\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Anna /Muster/\n1 SEX F\n0 TRLR\n") }
+        val (server, zugang) = LokaleEinrichtung(php, zip, api).einrichten("Drehung", ged)
+        try {
+            val client = de.bgghome.webtrees.nativ.api.WtClient(SpeicherAblage(), SpeicherAblage(), userAgent = "test")
+            client.baseUrl = server.adresse
+            kotlinx.coroutines.runBlocking {
+                val info = client.login(zugang.benutzer, zugang.passwort)
+                assertTrue(info.hat(de.bgghome.webtrees.nativ.api.API_MEDIA_ROTATE), "mitgeliefertes Modul unter Stufe 69: $info")
+                val t = zugang.baum
+                // Querformat 30 x 20, die Ecke oben links rot - nach einer Vierteldrehung im Uhrzeigersinn liegt sie oben rechts
+                val quer = java.awt.image.BufferedImage(30, 20, java.awt.image.BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 0xFF0000) }
+                val png = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(quer, "png", it) }.toByteArray()
+                val m = client.uploadMedia(t, "I1", png, "quer.png", "image/png", "Quer").media!!
+                val vorher = client.individual(t, "I1").media.single()
+                val r = client.mediaRotate(t, m, 1)
+                assertTrue(r.ok && r.file.isNotBlank() && r.file != vorher.path, "keine neue Datei: $r")
+                val neu = client.mediaFiles(t, m).single()
+                assertEquals(r.file, neu.path)
+                assertTrue(neu.file != vorher.file && neu.thumb != vorher.thumb, "Adressen unveraendert: $neu")
+                assertEquals(neu.path, client.individual(t, "I1").media.single().path)
+                val bild = javax.imageio.ImageIO.read(File(LokalOrte.webtrees, "data/media/" + r.file))
+                assertEquals(20 to 30, bild.width to bild.height)
+                assertEquals(0xFF0000, bild.getRGB(19, 0) and 0xFFFFFF)
+            }
+        } finally { server.beenden() }
+    }
+
     @Test fun kennungAendertSichMitDemInhalt() {
         if (!php.canExecute() || zip?.isFile != true || api?.isFile != true) return
         System.setProperty("wtand.lokal", basis.absolutePath)
