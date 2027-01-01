@@ -28,11 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.API_SOURCE_DATA
 import de.bgghome.webtrees.nativ.api.QUELLE_EREIGNISARTEN
 import de.bgghome.webtrees.nativ.api.RepositorySummary
-import de.bgghome.webtrees.nativ.api.SourceData
 import de.bgghome.webtrees.nativ.api.SourceDataEventRequest
 import de.bgghome.webtrees.nativ.api.SourceDataType
 import de.bgghome.webtrees.nativ.api.hat
@@ -42,7 +40,6 @@ import de.bgghome.webtrees.nativ.ui.DateInputState
 import de.bgghome.webtrees.nativ.api.SourceDetail
 import de.bgghome.webtrees.nativ.api.SourceRequest
 import de.bgghome.webtrees.nativ.api.SourceSummary
-import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.Field
@@ -68,19 +65,6 @@ fun dateiOeffnen(titel: String): File? {
     val dialog = FileDialog(null as Frame?, titel, FileDialog.LOAD).apply { isVisible = true }
     val name = dialog.file ?: return null
     return File(dialog.directory, name)
-}
-
-/** MIME-Typ nach Dateiendung fuer die Uebertragung an webtrees. */
-fun mimeVon(datei: File): String = when (datei.extension.lowercase()) {
-    "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "gif" -> "image/gif"; "webp" -> "image/webp"
-    "tif", "tiff" -> "image/tiff"; "pdf" -> "application/pdf"; "mp3" -> "audio/mpeg"; "mp4" -> "video/mp4"
-    else -> "application/octet-stream"
-}
-
-/** Eine Datei als Dokument an eine Quelle haengen. Wirft bei Fehlern. */
-suspend fun scanHochladen(client: WtClient, tree: String, quelle: String, datei: File) {
-    val bytes = withContext(Dispatchers.IO) { datei.readBytes() }
-    client.uploadMedia(tree, quelle, bytes, datei.name, mimeVon(datei), datei.nameWithoutExtension, type = "document")
 }
 
 /**
@@ -287,9 +271,3 @@ fun UnbenutzteDialog(tree: String, quellen: List<SourceSummary>, viewModel: AppV
         dismissButton = { DialogKnopf(onClick = onDismiss, enabled = !laeuft, text = stringResource(Res.string.action_cancel)) },
     )
 }
-
-/** Titel fuer eine Quelle, die aus einer Datei entsteht: der Dateiname ohne Endung, Unterstriche als Leerzeichen. */
-fun titelAusDatei(datei: File): String = datei.nameWithoutExtension.replace('_', ' ').replace('-', ' ').trim().ifEmpty { datei.name }
-
-/** Der Name des Systemdialogs "Datei waehlen" fuer Scans. */
-fun scanDialogTitel(): String = Texte.t(Res.string.desk_source_add_file)

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +29,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,8 +51,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import coil3.compose.AsyncImage
 import de.bgghome.webtrees.nativ.api.MediaJson
 import de.bgghome.webtrees.nativ.api.SourceDetail
@@ -78,9 +74,6 @@ import org.jetbrains.compose.resources.stringResource
  * Archiv und Signatur, Text, Notizen, Medien und wer sie zitiert - Personen und Familien mit den Ereignissen.
  * Stufe 1 liest nur; anlegen und aendern geht vorerst in webtrees ("In webtrees oeffnen").
  */
-
-/** Die Qualitaet eines Verweises (GEDCOM QUAY) als Text. */
-fun qualitaet(q: Int?): StringResource? = de.bgghome.webtrees.nativ.ui.qualitaetText(q)
 
 @Composable
 fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb: (String) -> Unit, onClose: () -> Unit, onBlatt: ((String) -> Unit)? = null) {

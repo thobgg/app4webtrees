@@ -1,7 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
 import de.bgghome.webtrees.nativ.api.angaben
-import de.bgghome.webtrees.nativ.data.notizAnzeige
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.halfSiblings
@@ -23,7 +22,6 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font
 import org.apache.pdfbox.pdmodel.font.PDType1Font
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 import org.apache.pdfbox.printing.PDFPageable
-import java.awt.Color
 import java.awt.FileDialog
 import java.awt.Frame
 import java.awt.print.PrinterJob
@@ -300,32 +298,6 @@ internal fun notizZeilen(text: String, einzug: Int): List<Zeile> = buildList {
     }
 }
 
-/** Notizen einer Person: eigene NOTE-Eintraege und die Notizen an Ereignissen, jeweils mit dem Ereignis davor. */
-fun notizenVon(d: IndividualDetail): List<Pair<String, String>> =
-    d.facts.filter { it.tag == "NOTE" && it.value.isNotBlank() }.map { "" to it.notizAnzeige } +
-        (d.facts + d.spouseFamilies.flatMap { it.facts }).filter { it.tag != "NOTE" }.flatMap { f -> f.notizenOhnePaten().filter(String::isNotBlank).map { f.label to it } }
-
-/** Eine Quelle der Person: Titel, die Ereignisse, die sie belegt, und der Text der Fundstellen ("Geburt – Text: ..."). */
-data class QuelleDerPerson(
-    val titel: String, val wo: List<String>, val texte: List<String>,
-    /** Kennung des Quellendatensatzes; null bei einer Quelle, die nur als Text am Ereignis steht. */
-    val xref: String? = null,
-    /** Medien der Fundstellen (Scan der Seite), jedes einmal. */
-    val medien: List<de.bgghome.webtrees.nativ.api.MediaJson> = emptyList(),
-)
-
-/** Quellen einer Person: Titel und die Ereignisse, die sie belegen (mit Seitenangabe in Klammern), dazu der Quellentext. */
-fun quellenVon(d: IndividualDetail): List<QuelleDerPerson> =
-    (d.facts + d.spouseFamilies.flatMap { it.facts }).flatMap { f -> f.sources.map { q -> f to q } }
-        .groupBy { (_, q) -> q.title.ifBlank { q.xref } }
-        .map { (titel, belege) ->
-            QuelleDerPerson(titel,
-                belege.map { (f, q) -> f.label + q.page.replace('\n', ' ').trim().let { if (it.isEmpty()) "" else " ($it)" } }.distinct(),
-                belege.mapNotNull { (f, q) -> q.textZeile?.let { "${f.label} – ${Texte.t(Res.string.fact_text)}: $it" } }.distinct(),
-                belege.firstOrNull { (_, q) -> !q.istText && q.xref.isNotBlank() }?.second?.xref,
-                belege.flatMap { (_, q) -> q.media }.distinctBy { it.xref })
-        }
-
 /** Den Druckdialog des Systems zeigen und drucken; das Dokument wird danach geschlossen. */
 fun drucken(doc: PDDocument, titel: String) {
     val job = PrinterJob.getPrinterJob()
@@ -370,4 +342,3 @@ fun alsPdf(doc: PDDocument, vorschlag: String) {
     doc.use { it.save(ziel) }
     runCatching { java.awt.Desktop.getDesktop().open(ziel) }
 }
-

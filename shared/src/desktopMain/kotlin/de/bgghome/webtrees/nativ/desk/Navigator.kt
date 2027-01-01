@@ -2,9 +2,6 @@ package de.bgghome.webtrees.nativ.desk
 
 import androidx.compose.ui.draw.shadow
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
-import de.bgghome.webtrees.nativ.Texte
-import de.bgghome.webtrees.nativ.data.vornamen
-import androidx.compose.ui.ExperimentalComposeUiApi
 import kotlin.math.pow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -12,7 +9,6 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.foundation.ContextMenuArea
-import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -46,7 +42,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.DropdownMenu
 import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
@@ -71,7 +66,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,7 +73,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import kotlin.math.roundToInt
 import de.bgghome.webtrees.nativ.api.FactJson
 import de.bgghome.webtrees.nativ.api.IndividualDetail
@@ -197,14 +190,6 @@ private fun boxColors(sex: String): BoxColors {
         "F" -> if (dark) BoxColors(Color(0xFF5E2F36), Color(0xFFE09AA2)) else BoxColors(Color(0xFFF4B8B0), Color(0xFFA40000))
         else -> if (dark) BoxColors(Color(0xFF3A4242), Color(0xFF8E9998)) else BoxColors(Color(0xFFD3D7CF), Color(0xFF555753))
     }
-}
-
-/** "Nachname, Vorname" wie in einem Register - mit Namenszusatz ("de' Medici, Cosimo I"), wenn der Server ihn liefert. */
-internal fun registerName(person: Person, privateLabel: String, noName: String): String = when {
-    person.isPrivate -> privateLabel
-    person.surname.isNotBlank() || person.vornamen.isNotBlank() -> listOf(person.surname, person.vornamen).filter(String::isNotBlank).joinToString(", ")
-    person.sortName.isNotBlank() -> person.sortName.replace(Regex(",(?=\\S)"), ", ")
-    else -> person.name.ifBlank { noName }
 }
 
 private fun gen(n: Int) = 31 - Integer.numberOfLeadingZeros(n)
@@ -405,14 +390,6 @@ private fun TextKnopf(zeichen: String, beschreibung: String, breit: Boolean = fa
     }
 }
 
-/** Anstelle eines fehlenden Partners: "Mutter unbekannt" bei einem Mann, "Vater unbekannt" bei einer Frau. */
-@Composable
-internal fun unbekannterPartner(sex: String): String = stringResource(when (sex) {
-    "M" -> Res.string.desk_unknown_mother
-    "F" -> Res.string.desk_unknown_father
-    else -> Res.string.desk_unknown_partner
-})
-
 /**
  * Lebensdaten fuer den Navigator: ein genau bekanntes Datum (Tag, Monat, Jahr) in kurzer Form der Sprache
  * ("08.02.1928"), sonst das Jahr; ohne beide die Lebensjahre wie bisher. Genau ist ein Datum, dessen Text aus einer
@@ -434,13 +411,6 @@ internal fun lebensdaten(p: Person): String {
     val geb = kurz(p.birth?.date); val tod = kurz(p.death?.date)
     return if (geb == null && tod == null) jahre(p) else lebensspanne(geb, tod, p.isDead)
 }
-
-/** Lebensjahre ohne den Platzhalter von webtrees ("…–…" bei fehlenden Daten wird leer). */
-internal fun jahre(p: Person): String = p.lifespan.takeIf { l -> l.any(Char::isDigit) }.orEmpty()
-
-/** Name in natuerlicher Folge ohne die Platzhalter von webtrees ("Henry II …" wird "Henry II"). */
-internal fun klarName(p: Person): String =
-    listOf(p.vornamen, p.surname).filter(String::isNotBlank).joinToString(" ").ifBlank { p.name.replace("…", "").replace("@N.N.", "").trim() }.ifBlank { p.name }
 
 /** Die Masse der Tafel in dp vor dem Zeichnen - fuer das Einpassen. [xs] ist der linke Rand je Generation. */
 private class ChartMasse(

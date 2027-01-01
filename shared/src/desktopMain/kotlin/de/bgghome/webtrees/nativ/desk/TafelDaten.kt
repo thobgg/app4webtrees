@@ -17,12 +17,6 @@ import java.awt.image.BufferedImage
  * der obersten Reihe aus nachlaedt (hasParents sagt, bei wem sich das lohnt).
  */
 
-/** Ein Vorfahr mit Kekule-Nummer (Long: Linien reichen bis 30 Generationen). */
-class AhnenEintrag(val person: Person, val hatEltern: Boolean, val geschwister: List<Person>? = null)
-
-/** Generation einer Kekule-Nummer: 1 = 0, 2..3 = 1, 4..7 = 2 ... */
-fun reihe(n: Long): Int = 63 - java.lang.Long.numberOfLeadingZeros(n)
-
 /**
  * Vorfahren bis [generationen] tief. Wer in der obersten gelieferten Reihe steht und Eltern hat, bekommt eine
  * eigene Anfrage - aber nur, wenn [weiter] fuer seine Nummer zustimmt (bei Linien nur die Linie selbst).

@@ -20,12 +20,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import okhttp3.Request
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import javax.imageio.ImageIO
 
 /*
  * Buecher (26.09.2026): ein neutrales Dokument (Titelblatt, Ueberschriften, Absaetze mit Hervorhebungen und Verweisen,
@@ -235,11 +233,6 @@ private fun generationTitel(g: Int): String = Texte.t(Res.string.desk_book_gener
     3 -> Texte.t(Res.string.desk_gen_great); 4 -> Texte.t(Res.string.desk_gen_greatgreat); else -> Texte.t(Res.string.desk_book_ancestors)
 })
 
-/** Nachname, Vorname - wie in Registern. */
-internal fun registerName(p: Person) = listOf(p.surname, p.vornamen).filter(String::isNotBlank).joinToString(", ").ifBlank { p.name.ifBlank { "?" } }
-
-// ── Gemeinsame Bausteine ──
-
 /**
  * Reihenfolge in Verzeichnissen nach der Sprache: Oe/Ö bei O, nicht hinter Z (Issue 89). Gross- und Kleinschreibung gleich,
  * Akzente nur zur Unterscheidung - "Öttinger" und "Ottinger" bleiben zwei Eintraege, stehen aber beieinander.
@@ -273,9 +266,6 @@ internal class BuchRegister {
             listOf("" to quellen.map { it.key to it.value.sorted() }), 1, etiketten))
     }
 }
-
-/** Text der Fundstelle (DATA/TEXT) in einer Zeile, null ohne. */
-internal val SourceRef.textZeile: String? get() = text.replace(Regex("\\s*\\n\\s*"), " ").trim().takeIf(String::isNotEmpty)
 
 /** Titel, Seite und Text der Fundstelle wie in webtrees: "Kirchenbuch X, S. 12, Text: Auch in F 235 III". */
 internal fun SourceRef.fundstelle(): String = mitSeite() + textZeile?.let { ", ${Texte.t(Res.string.fact_text)}: $it" }.orEmpty()
@@ -370,18 +360,6 @@ internal fun wohnortBesitz(fakten: List<FactJson>): List<List<FactJson>> {
         } else gruppen += mutableListOf(f)
     }
     return gruppen
-}
-
-/** "von 1814 bis 1850" aus den Daten einer Gruppe: gleiche Angabe einmal, sonst fruehestes bis spaetestes Jahr. */
-/**
- * Lebensspanne in der Form von webtrees, ueberall gleich (Issue 19): "1850 – 1925", lebend "1950 –", gestorben ohne
- * Todesdatum "1850 – …", ohne Geburtsdatum "… – 1925". Ein Jahr steht nie allein, sonst liest man ein Todesjahr als Geburt.
- */
-internal fun lebensspanne(geburt: String?, tod: String?, gestorben: Boolean): String = when {
-    geburt == null && tod == null -> ""
-    tod != null -> "${geburt ?: "…"} – $tod"
-    gestorben -> "$geburt – …"
-    else -> "$geburt –"
 }
 
 /** Lebensjahre einer Person (Titelblatt von Ahnen- und Nachfahrenbuch, Ersatz, wenn webtrees keine Lebensdaten liefert). */
