@@ -93,13 +93,13 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
     }
     val liste = alle?.map { l -> l.filter(filter::passt) }
 
-    Window(
+    Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_tasks_window) + " – " + state.tree.title.orEmpty(),
-        state = arbeitsfenster("fenster_aufgaben", 900, 600),
+        name = "fenster_aufgaben", breite = 900, hoehe = 600,
         onPreviewKeyEvent = { e ->
             when {
                 e.type == KeyEventType.KeyDown && e.key == Key.Escape -> { onClose(); true }
-                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { Hilfe.oeffnen("hauptfenster"); true }
+                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { hilfeOeffnen("hauptfenster"); true }
                 else -> false
             }
         },

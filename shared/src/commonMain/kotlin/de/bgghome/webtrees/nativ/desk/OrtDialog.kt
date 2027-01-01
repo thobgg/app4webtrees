@@ -275,8 +275,8 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(if (koordOk) Res.string.desk_place_coords_hint else Res.string.desk_place_invalid_coords), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                         color = if (koordOk) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
-                    TextButton(onClick = {
-                        val text = runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as String }.getOrNull()
+                    if (de.bgghome.webtrees.nativ.ui.zwischenablageLesbar) TextButton(onClick = {
+                        val text = de.bgghome.webtrees.nativ.ui.zwischenablageText()
                         val paar = text?.let(::koordinatenPaar)
                         if (paar == null) hinweis = keineInAblage else { lat = dezimalEinzeln(paar.first); lng = dezimalEinzeln(paar.second); hinweis = null }
                     }) { Text(stringResource(Res.string.desk_place_from_clipboard)) }

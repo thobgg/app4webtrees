@@ -77,7 +77,7 @@ class OfbFensterBildErzeugen {
             val st by vm.state.collectAsState()
             DeskTheme {
                 Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    ClassicToolbar(st, vm, {}, {}, {}, DeskNav(true, false, {}, {}), DeskDruck(st, vm, "wtTux"), symboltexte = true,
+                    ClassicToolbar(st, vm, {}, {}, {}, DeskNav(true, false, {}, {}), {}, symboltexte = true,
                         onMerkliste = {}, onListe = {}, onTabelle = {}, onTafel = {}, onPruefung = {}, onQuellen = {}, onOrte = {},
                         layout = DeskLayout.Ofb, onAufgaben = {}, onAenderungen = {}, onArchiv = {})
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

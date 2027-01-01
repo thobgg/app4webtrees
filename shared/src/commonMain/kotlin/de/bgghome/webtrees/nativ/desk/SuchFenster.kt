@@ -106,13 +106,13 @@ private val ErsetzFeld.titel: StringResource get() = when (this) {
 
 @Composable
 fun SuchFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) -> Unit, onTabelle: (Set<String>) -> Unit, onClose: () -> Unit) {
-    Window(
+    Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_search_window) + " – " + state.tree?.title.orEmpty(),
-        state = arbeitsfenster("fenster_suche", 980, 760),
+        name = "fenster_suche", breite = 980, hoehe = 760,
         onPreviewKeyEvent = { e ->
             when {
                 e.type == KeyEventType.KeyDown && e.key == Key.Escape -> { onClose(); true }
-                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { Hilfe.oeffnen("suche"); true }
+                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { hilfeOeffnen("suche"); true }
                 else -> false
             }
         },
@@ -246,15 +246,13 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
                     }
                     Reiter.Liste -> {
                         Text(stringResource(Res.string.desk_search_list_hint), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (Geraet.dateiwahl) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(enabled = !treffer.isNullOrEmpty(), onClick = {
-                                val d = java.awt.FileDialog(null as java.awt.Frame?, Texte.t(Res.string.desk_search_save), java.awt.FileDialog.SAVE).apply { file = "*.wtliste"; isVisible = true }
-                                d.file?.let { f -> runCatching { java.io.File(d.directory, if (f.endsWith(".wtliste", true)) f else "$f.wtliste").writeText(Suche.listeText(treffer.orEmpty())) }.onFailure { meldung = meldung(it) } }
+                                dateiSpeichern(Texte.t(Res.string.desk_search_save), "*.wtliste", ".wtliste")?.let { datei -> runCatching { datei.writeText(Suche.listeText(treffer.orEmpty())) }.onFailure { meldung = meldung(it) } }
                             }) { Text(stringResource(Res.string.desk_search_save)) }
                             OutlinedButton(enabled = baum?.isSuccess == true, onClick = {
                                 val b = baum?.getOrNull() ?: return@OutlinedButton
-                                val d = java.awt.FileDialog(null as java.awt.Frame?, Texte.t(Res.string.desk_search_load), java.awt.FileDialog.LOAD).apply { file = "*.wtliste"; isVisible = true }
-                                d.file?.let { f -> runCatching { java.io.File(d.directory, f).readText() }.onSuccess { treffer = Suche.listeLesen(it, b); vorschau = null; meldung = null }.onFailure { meldung = meldung(it) } }
+                                dateiOeffnen(Texte.t(Res.string.desk_search_load), "*.wtliste")?.let { datei -> runCatching { datei.readText() }.onSuccess { treffer = Suche.listeLesen(it, b); vorschau = null; meldung = null }.onFailure { meldung = meldung(it) } }
                             }) { Text(stringResource(Res.string.desk_search_load)) }
                         }
                     }

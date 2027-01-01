@@ -104,18 +104,32 @@ actual fun inZwischenablage(text: String) {
     runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null) }
 }
 
-actual fun dateiOeffnen(titel: String): File? {
-    val dialog = java.awt.FileDialog(null as java.awt.Frame?, titel, java.awt.FileDialog.LOAD).apply { isVisible = true }
+actual fun dateiOeffnen(titel: String, muster: String?): File? {
+    val dialog = java.awt.FileDialog(null as java.awt.Frame?, titel, java.awt.FileDialog.LOAD).apply { if (muster != null) file = muster; isVisible = true }
     val name = dialog.file ?: return null
     return File(dialog.directory, name)
+}
+
+actual fun dateiSpeichern(titel: String, vorschlag: String, endung: String): File? {
+    val dialog = java.awt.FileDialog(null as java.awt.Frame?, titel, java.awt.FileDialog.SAVE).apply { file = vorschlag; isVisible = true }
+    val name = dialog.file ?: return null
+    return File(dialog.directory, if (name.endsWith(endung, true)) name else name + endung)
 }
 
 internal actual val deskCacheOrdner: File get() = de.bgghome.webtrees.nativ.Desktop.plattform.cacheOrdner
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-actual fun TippMitInhalt(tipp: @Composable () -> Unit, inhalt: @Composable () -> Unit) =
-    androidx.compose.foundation.TooltipArea(tooltip = tipp, delayMillis = 600) { inhalt() }
+actual fun TippMitInhalt(tipp: @Composable () -> Unit, verzug: Int, inhalt: @Composable () -> Unit) =
+    androidx.compose.foundation.TooltipArea(tooltip = tipp, delayMillis = verzug) { inhalt() }
+
+@Composable
+actual fun Arbeitsfenster(
+    onCloseRequest: () -> Unit, title: String, name: String, breite: Int, hoehe: Int,
+    onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean, content: @Composable () -> Unit,
+) = Window(onCloseRequest = onCloseRequest, title = title, state = arbeitsfenster(name, breite, hoehe), onPreviewKeyEvent = onPreviewKeyEvent) { content() }
+
+actual fun hilfeOeffnen(thema: String) = Hilfe.oeffnen(thema)
 
 internal actual object Geraet {
     actual val dateiwahl: Boolean = true

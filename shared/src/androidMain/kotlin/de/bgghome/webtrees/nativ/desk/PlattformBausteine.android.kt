@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +48,7 @@ import de.bgghome.webtrees.deskui.Bausatz
 import de.bgghome.webtrees.nativ.data.Ablage
 import de.bgghome.webtrees.nativ.res.Res
 import de.bgghome.webtrees.nativ.res.action_cancel
+import de.bgghome.webtrees.nativ.res.action_close
 import de.bgghome.webtrees.nativ.res.note_apply
 import java.io.File
 import kotlin.math.roundToInt
@@ -171,12 +174,41 @@ actual fun inZwischenablage(text: String) {
 }
 
 /** Android waehlt Dateien ueber eine eigene Ansicht mit spaeterer Antwort - diesen Aufruf gibt es hier nicht. */
-actual fun dateiOeffnen(titel: String): File? = null
+actual fun dateiOeffnen(titel: String, muster: String?): File? = null
+
+actual fun dateiSpeichern(titel: String, vorschlag: String, endung: String): File? = null
 
 internal actual val deskCacheOrdner: File get() = deskApp.cacheDir
 
 @Composable
-actual fun TippMitInhalt(tipp: @Composable () -> Unit, inhalt: @Composable () -> Unit) = inhalt()
+actual fun TippMitInhalt(tipp: @Composable () -> Unit, verzug: Int, inhalt: @Composable () -> Unit) = inhalt()
+
+/** Am Tablet eine Seite ueber dem Hauptfenster: Titelzeile mit "Schliessen", darunter der Inhalt; Zurueck schliesst. */
+@Composable
+actual fun Arbeitsfenster(
+    onCloseRequest: () -> Unit, title: String, name: String, breite: Int, hoehe: Int,
+    onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean, content: @Composable () -> Unit,
+) {
+    androidx.activity.compose.BackHandler(onBack = onCloseRequest)
+    DeskTheme {
+        val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxSize().background(ui.farben.fenster).pointerInput(Unit) {},
+        ) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                de.bgghome.webtrees.deskui.UiText(title, Modifier.weight(1f), stil = ui.schrift.betont, zeilen = 1)
+                de.bgghome.webtrees.deskui.Knopf(de.bgghome.webtrees.nativ.Texte.t(de.bgghome.webtrees.nativ.res.Res.string.action_close), onCloseRequest)
+            }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(ui.farben.flaecheRahmen))
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        }
+    }
+}
+
+actual fun hilfeOeffnen(thema: String) {}
 
 internal actual object Geraet {
     actual val dateiwahl: Boolean = false

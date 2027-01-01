@@ -3,7 +3,6 @@
 package de.bgghome.webtrees.nativ.desk
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Place
@@ -90,8 +89,8 @@ private val UEBERLAUF_RANG = listOf("webtrees", "aenderungen", "aufgaben", "merk
 @Composable
 internal fun ClassicToolbar(
     state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onGoTo: () -> Unit, onSheet: () -> Unit,
-    nav: DeskNav, drucke: DeskDruck, symboltexte: Boolean,
-    onMerkliste: () -> Unit, onListe: (ListenArt) -> Unit, onTabelle: () -> Unit, onTafel: (TafelArt) -> Unit, onPruefung: () -> Unit,
+    nav: DeskNav, onDrucken: (() -> Unit)?, symboltexte: Boolean,
+    onMerkliste: () -> Unit, onListe: ((ListenArt) -> Unit)?, onTabelle: () -> Unit, onTafel: ((TafelArt) -> Unit)?, onPruefung: (() -> Unit)?,
     onQuellen: (() -> Unit)? = null,
     onOrte: (() -> Unit)? = null,
     layout: DeskLayout = DeskLayout.Navigator,
@@ -120,17 +119,19 @@ internal fun ClassicToolbar(
         add(Trenner)
         add(Knopf(Icons.AutoMirrored.Filled.List, stringResource(Res.string.desk_list), "liste", enabled = state.root != null, menu = { close ->
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_table_window)) }, onClick = { close(); onTabelle() })
-            HorizontalDivider()
-            DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_ancestors)) }, onClick = { close(); onListe(ListenArt.Ahnen) })
-            DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_descendants)) }, onClick = { close(); onListe(ListenArt.Stamm) })
-            DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_events)) }, onClick = { close(); onListe(ListenArt.Ereignisse) })
-            DropdownMenuItem(text = { Text(stringResource(Res.string.desk_title_sheet, state.detail?.person?.name ?: "…")) }, onClick = { close(); onListe(ListenArt.Personenblatt) })
+            if (onListe != null) {
+                HorizontalDivider()
+                DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_ancestors)) }, onClick = { close(); onListe(ListenArt.Ahnen) })
+                DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_descendants)) }, onClick = { close(); onListe(ListenArt.Stamm) })
+                DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_events)) }, onClick = { close(); onListe(ListenArt.Ereignisse) })
+                DropdownMenuItem(text = { Text(stringResource(Res.string.desk_title_sheet, state.detail?.person?.name ?: "…")) }, onClick = { close(); onListe(ListenArt.Personenblatt) })
+            }
         }))
-        add(Knopf(TreeIcon, stringResource(Res.string.desk_chart), "tafel", enabled = state.root != null, menu = { close ->
+        if (onTafel != null) add(Knopf(TreeIcon, stringResource(Res.string.desk_chart), "tafel", enabled = state.root != null, menu = { close ->
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_chart_ancestors_open)) }, onClick = { close(); onTafel(TafelArt.Ahnen) })
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_chart_open)) }, onClick = { close(); onTafel(TafelArt.Stamm) })
         }))
-        add(Knopf(DruckerIcon, stringResource(Res.string.desk_print), "drucken", enabled = state.root != null, onClick = drucke::personenblatt))
+        if (onDrucken != null) add(Knopf(DruckerIcon, stringResource(Res.string.desk_print), "drucken", enabled = state.root != null, onClick = onDrucken))
         add(Trenner)
         add(Knopf(Icons.Default.Home, stringResource(Res.string.nav_home), "start", active = state.section == Section.Home) { viewModel.setSection(Section.Home) })
         add(Knopf(TreeIcon, stringResource(when (layout) { DeskLayout.Family -> Res.string.nav_family; DeskLayout.Ofb -> Res.string.desk_layout_ofb; DeskLayout.Kinship -> Res.string.desk_layout_kinship; DeskLayout.Navigator -> Res.string.desk_layout_navigator; else -> Res.string.nav_tree }), "baum",
@@ -139,12 +140,12 @@ internal fun ClassicToolbar(
         if (onArchiv != null) add(Knopf(de.bgghome.webtrees.nativ.ui.ArchiveIcon, stringResource(Res.string.desk_archive_window), "archiv", onClick = onArchiv))
         add(Trenner)
         // Die Plausibilitaetspruefung des Programms; "Stammbaum pruefen" von webtrees bleibt im Menue webtrees.
-        add(Knopf(Icons.Default.Check, stringResource(Res.string.desk_check), "pruefung", enabled = state.tree != null, onClick = onPruefung))
+        if (onPruefung != null) add(Knopf(Icons.Default.Check, stringResource(Res.string.desk_check), "pruefung", enabled = state.tree != null, onClick = onPruefung))
         add(Knopf(Icons.Default.Place, stringResource(Res.string.desk_web_places), "orte", enabled = state.tree != null) { onOrte?.invoke() ?: web("/tree/$t/place-list") })
         add(Knopf(SourceIcon, stringResource(Res.string.desk_web_sources), "quellen", enabled = state.tree != null) { onQuellen?.invoke() ?: web("/tree/$t/source-list") })
         if (onAufgaben != null) add(Knopf(de.bgghome.webtrees.nativ.ui.TaskIcon, stringResource(Res.string.desk_tasks_window), "aufgaben", enabled = state.tree != null, onClick = onAufgaben))
         if (onAenderungen != null) add(Knopf(de.bgghome.webtrees.nativ.ui.HistoryIcon, stringResource(Res.string.desk_tb_changes), "aenderungen", enabled = state.tree != null, onClick = onAenderungen))
-        add(Knopf(Icons.AutoMirrored.Filled.ExitToApp, "webtrees", "webtrees") { openWeb(state.detail?.person?.url ?: state.baseUrl) })
+        if (Geraet.arbeitsfenster) add(Knopf(Icons.AutoMirrored.Filled.ExitToApp, "webtrees", "webtrees") { openWeb(state.detail?.person?.url ?: state.baseUrl) })
     }
     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -206,7 +207,7 @@ private fun LeistenKnopf(k: Knopf, mitText: Boolean, breite: Dp) {
             k.menu?.let { inhalt -> DropdownMenu(expanded = open, onDismissRequest = { open = false }) { inhalt { open = false } } }
         }
     }
-    if (mitText) knopf() else TooltipArea(tooltip = { Hinweis(k.label) }, delayMillis = 400) { knopf() }
+    if (mitText) knopf() else TippMitInhalt(tipp = { Hinweis(k.label) }, verzug = 400) { knopf() }
 }
 
 /** "Mehr" am rechten Ende: was nicht in die Leiste passt. Knoepfe mit eigenem Menue zeigen es an derselben Stelle. */
@@ -217,7 +218,7 @@ private fun MehrKnopf(rest: List<Knopf>, mitText: Boolean = false) {
     var unter by remember { mutableStateOf<Knopf?>(null) }
     val schliessen = { open = false; unter = null }
     val label = stringResource(Res.string.desk_more)
-    TooltipArea(tooltip = { Hinweis(label) }, delayMillis = 400) {
+    TippMitInhalt(tipp = { Hinweis(label) }, verzug = 400) {
         Box {
             // mit Wort, nicht nur mit drei Punkten: so ist erkennbar, dass dahinter weitere Befehle stehen
             ToolItem(Icons.Default.MoreVert, if (mitText) "$label ▾" else label, mitText = mitText, breite = (KNOPF_TEXT - 8f).dp) { open = true }

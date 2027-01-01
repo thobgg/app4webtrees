@@ -2,6 +2,8 @@
 
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.material3.Text
+import androidx.compose.foundation.clickable
 import de.bgghome.webtrees.nativ.api.hat
 import kotlinx.coroutines.launch
 import de.bgghome.webtrees.nativ.ui.StartpersonDialog
@@ -11,27 +13,19 @@ import de.bgghome.webtrees.nativ.Sprache
 import de.bgghome.webtrees.nativ.Texte
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -45,19 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import de.bgghome.webtrees.nativ.api.Person
-import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.*
 import de.bgghome.webtrees.nativ.lokal.LokalBetrieb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -252,7 +242,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                     // Eine Symbolleiste fuer alle vier Aufbauten; "Gehe zu" springt im Navigator in den Dialog, sonst ins Suchfeld.
                     // Personenblatt: die in der Personentafel gewaehlte Person, sonst der Proband - wie im Menue.
                     ClassicToolbar(state, viewModel, openWeb, onGoTo = { suche = true },
-                        onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) }, nav = nav, drucke = drucke,
+                        onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) }, nav = nav, onDrucken = drucke::personenblatt,
                         symboltexte = symboltexte, onMerkliste = { merkliste = true }, onListe = { liste = it }, onTabelle = { tabelle = true }, onTafel = { tafel = it }, onPruefung = { pruefung = true },
                         onQuellen = if (quellenApi) ({ quellen = "" }) else null, onOrte = if (orteApi) ({ orte = "" }) else null,
                         layout = layout, onAufgaben = if (stufe30) ({ aufgaben = true }) else null, onAenderungen = if (stufe30) ({ aenderungen = true }) else null,
@@ -268,7 +258,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                         if (aufbau == DeskLayout.Ofb) DeskOfb(state, viewModel, openWeb, openSheet) else DeskVerwandtschaftsbild(state, viewModel, openWeb, openSheet)
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    StatusBar(state, viewModel.versionName, appName)
+                    StatusBar(state, viewModel.versionName, appName) { UpdateHinweis() }
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
 
@@ -382,29 +372,17 @@ class DeskDruck(private val state: UiState, private val viewModel: AppViewModel,
     fun personenblattPdf() = blatt(true)
 }
 
+/** Neuere Version (UpdatePruefung) in der Statuszeile: Klick oeffnet die Download-Seite, x ueberspringt diese Version. */
 @Composable
-internal fun StatusBar(state: UiState, version: String, appName: String) {
-    val host = state.baseUrl.toHttpUrlOrNull()?.let { url -> url.host + (if (url.port != 80 && url.port != 443) ":${url.port}" else "") } ?: state.baseUrl
-    val user = state.info?.user
-    val who = if (user?.loggedIn == true) stringResource(Res.string.trees_signed_in_as, user.userName) else stringResource(Res.string.desk_guest)
-    val parts = listOfNotNull(host.takeIf { it.isNotEmpty() }, state.tree?.title, state.tree?.individuals?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.desk_status_persons, it, it) },
-        who, state.tree?.role?.let { roleLabel(it) },
-        if (WtClient.isCleartext(state.baseUrl)) stringResource(Res.string.http_home_hint) else null)
-    // Statuszeile im Fenstergrund, wie bei Programmen des Systems
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(parts.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1)
-            // Neuere Version (UpdatePruefung): eine Zeile, Klick oeffnet die Download-Seite, x ueberspringt diese Version
-            UpdatePruefung.neueVersion.value?.let { v ->
-                Tipp(stringResource(Res.string.desk_update_tip)) {
-                    Text(stringResource(Res.string.desk_update_available, v) + " – " + stringResource(Res.string.desk_update_download),
-                        Modifier.clickable { openBrowser(UpdatePruefung.seite) }.padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                }
-                Tipp(stringResource(Res.string.desk_update_skip)) {
-                    Text("×", Modifier.clickable { UpdatePruefung.ueberspringen(v) }.padding(end = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Text("$appName $version", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun UpdateHinweis() {
+    // Neuere Version (UpdatePruefung): eine Zeile, Klick oeffnet die Download-Seite, x ueberspringt diese Version
+    UpdatePruefung.neueVersion.value?.let { v ->
+        Tipp(stringResource(Res.string.desk_update_tip)) {
+            Text(stringResource(Res.string.desk_update_available, v) + " – " + stringResource(Res.string.desk_update_download),
+                Modifier.clickable { openBrowser(UpdatePruefung.seite) }.padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        }
+        Tipp(stringResource(Res.string.desk_update_skip)) {
+            Text("×", Modifier.clickable { UpdatePruefung.ueberspringen(v) }.padding(end = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

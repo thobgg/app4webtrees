@@ -78,14 +78,30 @@ internal expect fun GrossesTextfenster(titel: String, text: String, onSchliessen
 expect fun inZwischenablage(text: String)
 
 /** Datei zum Oeffnen waehlen (Systemdialog); null = abgebrochen oder auf diesem Geraet nicht vorhanden ([Geraet.dateiwahl]). */
-expect fun dateiOeffnen(titel: String): File?
+expect fun dateiOeffnen(titel: String, muster: String? = null): File?
+
+/** Eine Datei zum Speichern waehlen; [vorschlag] steht als Name im Dialog, [endung] wird angefuegt, wenn sie fehlt. */
+expect fun dateiSpeichern(titel: String, vorschlag: String, endung: String): File?
 
 /** Ordner fuer Zwischengespeichertes (der ganze Baum fuer Listen und Vorschlaege). */
 internal expect val deskCacheOrdner: File
 
+/**
+ * Ein Arbeitsfenster der PC-Ansichten (Quellen, Orte, Suche ...): am PC ein eigenes Fenster, dessen Groesse sich unter
+ * [name] merkt; am Tablet eine Seite ueber dem Hauptfenster mit Titelzeile und "Schliessen".
+ */
+@Composable
+expect fun Arbeitsfenster(
+    onCloseRequest: () -> Unit, title: String, name: String, breite: Int, hoehe: Int,
+    onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false }, content: @Composable () -> Unit,
+)
+
+/** Die Hilfe zu einem Thema oeffnen (F1) - wo es das Hilfefenster gibt. */
+expect fun hilfeOeffnen(thema: String)
+
 /** Beim Ueberfahren mit der Maus ein eigener Inhalt (Bild und Lebensdaten); am Tablet nur der Inhalt. */
 @Composable
-expect fun TippMitInhalt(tipp: @Composable () -> Unit, inhalt: @Composable () -> Unit)
+expect fun TippMitInhalt(tipp: @Composable () -> Unit, verzug: Int = 600, inhalt: @Composable () -> Unit)
 
 /** Was ein Geraet (noch) nicht kann; die Ansichten lassen die zugehoerigen Knoepfe dann weg. */
 internal expect object Geraet {

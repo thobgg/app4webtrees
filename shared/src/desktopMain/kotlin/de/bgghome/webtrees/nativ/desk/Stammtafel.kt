@@ -61,14 +61,6 @@ class TafelPerson(
 /** Eine Ehe der Stammtafel mit Partnerkasten: der Partner (ohne Vorfahren) und die gemeinsamen [kinder] (Teil von [TafelPerson.kinder]). */
 class TafelEhe(val partner: TafelPerson, val kinder: List<TafelPerson>)
 
-/**
- * Stammtafel: Ausgangsperson oben, Nachfahren darunter. Ahnentafel: Ausgangsperson unten, Vorfahren darueber.
- * Sanduhr: beides. Paar: die Vorfahren beider Partner oben nebeneinander, die gemeinsamen Nachfahren darunter. Linien (Stammlinie, Mutterstamm, aeltester Vorfahr): eine Folge von Elternpaaren.
- * AhnenSeiten: die Ahnentafel in Stuecken zu vier Generationen je A4-Seite, StammSeiten ebenso die Stammtafel (StammSeiten.kt). Faecher und Kreis: Ringe um den
- * Probanden (Faechertafel.kt).
- */
-enum class TafelArt { Ahnen, AhnenSeiten, Faecher, Kreis, Stammlinie, Mutterstamm, Aeltester, Stamm, StammSeiten, Cousins, Sanduhr, Paar, Verwandt, Zeitleiste, Weg }
-
 enum class TafelStil { Pergament, Klassisch, Farbig, Schwarzweiss }
 
 /** Form der Kaesten (C2): wie der Stil (Pergament/Farbig abgerundet, sonst eckig), eckig, abgerundet, oval mit rundem Foto, Schild. */

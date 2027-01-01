@@ -1,6 +1,5 @@
 package de.bgghome.webtrees.nativ.desk
 
-import de.bgghome.webtrees.nativ.Desktop
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -53,7 +52,7 @@ object OrtExtern {
     private val http by lazy { OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build() }
     private val json = Json { ignoreUnknownKeys = true }
 
-    private fun ordner(): File = (runCatching { File(Desktop.plattform.cacheOrdner, "orte") }.getOrNull()
+    private fun ordner(): File = (runCatching { File(deskCacheOrdner, "orte") }.getOrNull()
         ?: File(System.getProperty("java.io.tmpdir"), "app4webtrees-orte")).apply { mkdirs() }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")

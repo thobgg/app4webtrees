@@ -26,7 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,8 +44,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.DescendantNode
 import de.bgghome.webtrees.nativ.api.EventJson
@@ -70,8 +67,6 @@ import org.jetbrains.compose.resources.stringResource
  * Vorfahren: Ahnenliste, Spitzenahnen, Stammlinie, Mutterstamm, Ahnenwertung. Nachfahren: Stammliste (Nummerierung
  * nach Saragossa, d'Aboville, Henry oder fortlaufend), Nachfahren je Generation. Dazu Ereignisliste und Personenblatt.
  */
-
-enum class ListenArt { Ahnen, Spitzenahnen, Stammlinie, Mutterstamm, Ahnenwertung, Stamm, Nachfahrenzahl, Ereignisse, Namen, Orte, Familien, Fakten, Taufpaten, Vollstaendigkeit, Personenblatt }
 
 enum class Nummerierung { Saragossa, Aboville, Henry, Fortlaufend }
 

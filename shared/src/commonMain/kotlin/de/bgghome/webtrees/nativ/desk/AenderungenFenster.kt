@@ -1,6 +1,5 @@
 package de.bgghome.webtrees.nativ.desk
 
-import de.bgghome.webtrees.nativ.ui.meldung
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -17,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.key.Key
@@ -38,12 +37,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import de.bgghome.webtrees.nativ.api.ChangeEntry
+import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.UiState
+import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.ui.setRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -63,13 +62,13 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
         value = null
         value = withContext(Dispatchers.IO) { runCatching { viewModel.client.changes(tree, 200).changes } }
     }
-    Window(
+    Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_changes_window) + " – " + state.tree.title.orEmpty(),
-        state = arbeitsfenster("fenster_aenderungen", 820, 600),
+        name = "fenster_aenderungen", breite = 820, hoehe = 600,
         onPreviewKeyEvent = { e ->
             when {
                 e.type == KeyEventType.KeyDown && e.key == Key.Escape -> { onClose(); true }
-                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { Hilfe.oeffnen("hauptfenster"); true }
+                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { hilfeOeffnen("hauptfenster"); true }
                 else -> false
             }
         },
@@ -123,3 +122,9 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
         }
     }
 }
+
+/** "2026-10-05T14:49:45+02:00" -> "05.10.2026 14:49" in der Schreibweise der Oberflaeche. */
+internal fun isoZeit(iso: String): String = runCatching {
+    java.time.OffsetDateTime.parse(iso).toLocalDateTime()
+        .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT).withLocale(java.util.Locale.getDefault()))
+}.getOrDefault(iso)

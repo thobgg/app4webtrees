@@ -104,7 +104,7 @@ class HauptfensterBildErzeugen {
                     val st by vm.state.collectAsState()
                     DeskTheme {
                         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                            ClassicToolbar(st, vm, {}, onGoTo = {}, onSheet = {}, nav = DeskNav(true, false, {}, {}), drucke = DeskDruck(st, vm, "wtTux"),
+                            ClassicToolbar(st, vm, {}, onGoTo = {}, onSheet = {}, nav = DeskNav(true, false, {}, {}), onDrucken = {},
                                 symboltexte = true, onMerkliste = {}, onListe = {}, onTabelle = {}, onTafel = {}, onPruefung = {},
                                 onQuellen = {}, onOrte = {}, layout = DeskLayout.TreeCentre, onAufgaben = {}, onAenderungen = {}, onArchiv = {})
                             if (System.getenv("WT_AUFBAU") == "navigator") Box(Modifier.weight(1f).fillMaxWidth()) { Navigator(st, vm, {}, {}) }

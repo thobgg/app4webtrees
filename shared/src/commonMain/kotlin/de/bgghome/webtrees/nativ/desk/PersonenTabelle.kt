@@ -6,8 +6,6 @@ import androidx.compose.foundation.border
 import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
-import androidx.compose.foundation.ContextMenuArea
-import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,8 +51,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.DateJson
 import de.bgghome.webtrees.nativ.api.EventJson
@@ -71,8 +67,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 
 /*
@@ -197,13 +191,13 @@ fun PersonenTabelle(state: UiState, viewModel: AppViewModel, openSheet: (String)
     onZusammenfuehren: ((String) -> Unit)? = null, vorauswahl: Set<String>? = null) {
     // Die Tasten (Pfeile, Enter) gehoeren zum Fenster, ihr Ziel (die Zeilen) zum Inhalt: der Inhalt reicht seinen Handler herauf.
     val tasten = remember { mutableStateOf<(KeyEvent) -> Boolean>({ false }) }
-    Window(
+    Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_table_window) + " – " + state.tree?.title.orEmpty(),
-        state = arbeitsfenster("fenster_tabelle", 1280, 820),
+        name = "fenster_tabelle", breite = 1280, hoehe = 820,
         onPreviewKeyEvent = { e ->
             if (e.type != KeyEventType.KeyDown) false else when (e.key) {
                 Key.Escape -> { onClose(); true }
-                Key.F1 -> { Hilfe.oeffnen("tabelle"); true }
+                Key.F1 -> { hilfeOeffnen("tabelle"); true }
                 else -> tasten.value(e)
             }
         },
@@ -286,9 +280,8 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                             Text(stringResource(Res.string.desk_table_clear))
                         }
                     }
-                    OutlinedButton(onClick = {
-                        val dialog = FileDialog(null as Frame?, Texte.t(Res.string.desk_table_csv), FileDialog.SAVE).apply { file = "personen.csv"; isVisible = true }
-                        dialog.file?.let { name -> runCatching { File(dialog.directory, if (name.endsWith(".csv", true)) name else "$name.csv").writeText(csv(zeilen, titel, namenTitel)) } }
+                    if (Geraet.dateiwahl) OutlinedButton(onClick = {
+                        dateiSpeichern(Texte.t(Res.string.desk_table_csv), "personen.csv", ".csv")?.let { datei -> runCatching { datei.writeText(csv(zeilen, titel, namenTitel)) } }
                     }, enabled = zeilen.isNotEmpty(), shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_table_csv)) }
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte)
@@ -326,7 +319,7 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                             LazyColumn(Modifier.fillMaxSize(), state = liste) {
                                 itemsIndexed(zeilen, key = { _, z -> z.xref }) { i, z ->
                                     val aktiv = z.xref == gewaehlt
-                                    ContextMenuArea(items = {
+                                    Kontextmenue(items = {
                                         personenMenue(viewModel, z.xref, z.name, oeffnen = openSheet, zusammenfuehren = onZusammenfuehren)
                                     }) {
                                         Row(

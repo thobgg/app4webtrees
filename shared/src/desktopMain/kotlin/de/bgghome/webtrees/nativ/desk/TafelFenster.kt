@@ -710,16 +710,6 @@ internal fun Gruppe(name: String, titel: String, vorgabe: Boolean, tipp: String?
 }
 
 @Composable
-internal fun Haken(text: String, wert: Boolean, tipp: String? = null, onWechsel: (Boolean) -> Unit) {
-    Tipp(tipp) {
-        Row(Modifier.clickable { onWechsel(!wert) }, verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = wert, onCheckedChange = onWechsel, modifier = Modifier.size(32.dp))
-            Text(text, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
 internal fun ArtGruppe(text: String) {
     de.bgghome.webtrees.deskui.Abschnitt(text, Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
 }

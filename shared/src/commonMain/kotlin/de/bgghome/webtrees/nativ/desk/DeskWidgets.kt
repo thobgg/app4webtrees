@@ -1,11 +1,18 @@
 package de.bgghome.webtrees.nativ.desk
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.onFocusChanged
@@ -13,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
+import de.bgghome.webtrees.nativ.api.hat
+import de.bgghome.webtrees.nativ.res.*
 
 /** Rahmen, solange das Element den Tastaturfokus hat. Vor clickable/combinedClickable setzen. */
 fun Modifier.fokusRahmen(): Modifier = composed {
@@ -33,4 +42,14 @@ val DruckerIcon: androidx.compose.ui.graphics.vector.ImageVector by lazy {
             fill = androidx.compose.ui.graphics.SolidColor(Color.Black),
         )
     }.build()
+}
+
+@Composable
+internal fun Haken(text: String, wert: Boolean, tipp: String? = null, onWechsel: (Boolean) -> Unit) {
+    Tipp(tipp) {
+        Row(Modifier.clickable { onWechsel(!wert) }, verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = wert, onCheckedChange = onWechsel, modifier = Modifier.size(32.dp))
+            Text(text, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }

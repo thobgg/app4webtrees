@@ -18,11 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,8 +43,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import de.bgghome.webtrees.nativ.Sprache
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.MergeEntry
@@ -54,7 +50,6 @@ import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.api.TreeExport
 import de.bgghome.webtrees.nativ.data.DUBLETTEN_REGELN
 import de.bgghome.webtrees.nativ.data.Dublette
-import de.bgghome.webtrees.nativ.data.dubletten
 import de.bgghome.webtrees.nativ.pruefung.PruefOptionen
 import de.bgghome.webtrees.nativ.pruefung.PruefTexte
 import de.bgghome.webtrees.nativ.pruefung.Regelkatalog
@@ -277,12 +272,6 @@ private fun Protokoll(protokoll: Result<List<MergeEntry>>?, onRueckgaengig: (Mer
         }
     }
 }
-
-/** "2026-10-05T14:49:45+02:00" -> "05.10.2026 14:49" in der Schreibweise der Oberflaeche. */
-internal fun isoZeit(iso: String): String = runCatching {
-    java.time.OffsetDateTime.parse(iso).toLocalDateTime()
-        .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT).withLocale(java.util.Locale.getDefault()))
-}.getOrDefault(iso)
 
 /** Zwei Personen frei waehlen - fuer Doppelte, die die Regeln nicht finden (gleichnamige Kinder ohne Daten). */
 @Composable

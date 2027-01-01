@@ -14,7 +14,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
-import androidx.compose.ui.draganddrop.dragData
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -120,13 +119,13 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
         if (tree != null && n != null) value = withContext(Dispatchers.IO) { runCatching { viewModel.client.place(tree, n) } }
     }
 
-    Window(
+    Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_places_window) + " – " + state.tree?.title.orEmpty(),
-        state = arbeitsfenster("fenster_orte", 1180, 800),
+        name = "fenster_orte", breite = 1180, hoehe = 800,
         onPreviewKeyEvent = { e ->
             when {
                 e.type == KeyEventType.KeyDown && e.key == Key.Escape -> { onClose(); true }
-                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { Hilfe.oeffnen("hauptfenster"); true }
+                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { hilfeOeffnen("hauptfenster"); true }
                 else -> false
             }
         },
@@ -860,10 +859,10 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
     val galerieAlle = aussen?.wiki?.galerie.orEmpty().filter { !OrtBilderWeg.ist(o.name, it.seite) }
     // Bilder aus Wikimedia Commons zum Grossansehen: der Vorschlag (wenn er oben steht) und die Galerie darunter
     val commons = listOfNotNull(vorschlag.takeIf { eigenes == null }) + galerieAlle
-    val wegMenue: (OrtBild) -> List<androidx.compose.foundation.ContextMenuItem> = { b ->
+    val wegMenue: (OrtBild) -> List<Menuepunkt> = { b ->
         listOfNotNull(
-            androidx.compose.foundation.ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_place_image_hide)) { OrtBilderWeg.weg(o.name, b.seite) },
-            if (OrtBilderWeg.hat(o.name)) androidx.compose.foundation.ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_place_images_unhide)) { OrtBilderWeg.zurueck(o.name) } else null,
+            Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_place_image_hide)) { OrtBilderWeg.weg(o.name, b.seite) },
+            if (OrtBilderWeg.hat(o.name)) Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_place_images_unhide)) { OrtBilderWeg.zurueck(o.name) } else null,
         )
     }
     var gross by remember(o.name) { mutableStateOf<Int?>(null) }
@@ -882,7 +881,7 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
     }
     gross?.let { i -> CommonsBetrachter(commons, i, openWeb, uebernehmen, verbergen = { b -> OrtBilderWeg.weg(o.name, b.seite) }) { gross = null } }
     val bild: @Composable () -> Unit = { if (eigenes != null || vorschlag != null) {
-        androidx.compose.foundation.ContextMenuArea(items = { if (eigenes == null && vorschlag != null) wegMenue(vorschlag) else emptyList() }) {
+        Kontextmenue(items = { if (eigenes == null && vorschlag != null) wegMenue(vorschlag) else emptyList() }) {
         Box(Modifier.fillMaxWidth().height(200.dp).border(1.dp, farben.outlineVariant)
             .then(if (eigenes == null && vorschlag != null) Modifier.clickable { gross = 0 } else Modifier)) {
             coil3.compose.AsyncImage(model = eigenes?.thumb ?: vorschlag?.bild, contentDescription = o.name,
@@ -910,7 +909,7 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
             (0 until 6).forEach { i ->
                 val b = galerie.getOrNull(i)
                 Box(Modifier.weight(1f).aspectRatio(1f)) {
-                    if (b != null) androidx.compose.foundation.ContextMenuArea(items = { wegMenue(b) }) {
+                    if (b != null) Kontextmenue(items = { wegMenue(b) }) {
                         Tipp(listOfNotNull(b.urheber?.let { "© $it" }, b.lizenz).joinToString(" · ").ifBlank { null }) {
                             coil3.compose.AsyncImage(model = b.bild, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize().border(1.dp, farben.outlineVariant).clickable { gross = commons.indexOf(b).coerceAtLeast(i) })
@@ -1102,8 +1101,7 @@ private fun OrtMedien(o: PlaceDetail, pflege: OrtPflege?, openWeb: (String) -> U
             override fun onEnded(event: androidx.compose.ui.draganddrop.DragAndDropEvent) { ziehtDarueber = false }
             override fun onDrop(event: androidx.compose.ui.draganddrop.DragAndDropEvent): Boolean {
                 ziehtDarueber = false
-                val liste = event.dragData() as? androidx.compose.ui.draganddrop.DragData.FilesList ?: return false
-                val dateien = liste.readFiles().mapNotNull { runCatching { java.io.File(java.net.URI(it)) }.getOrNull() }.filter { it.isFile }
+                val dateien = abgelegteDateien(event)
                 hochladen(dateien)
                 return dateien.isNotEmpty()
             }
