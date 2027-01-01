@@ -8,6 +8,8 @@ plugins {
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    // src/main uebersetzt auch das Modul :shared mit (fuer PC und Tablet); src/pc ist, was es nur am PC gibt.
+    sourceSets.main { kotlin.srcDir("src/pc/kotlin") }
 }
 
 java {

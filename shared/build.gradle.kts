@@ -26,6 +26,10 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
+        // Bausteine der PC-Oberflaeche (Windows 11 / GNOME klassisch): dieselben Quellen wie im Modul :deskui, hier
+        // mit uebersetzt, damit sie auch dem Tablet zur Verfuegung stehen. :deskui bleibt ein reines JVM-Modul
+        // (Musterseite), das niemand mehr als Abhaengigkeit braucht.
+        commonMain { kotlin.srcDir("../deskui/src/main/kotlin") }
         commonMain.dependencies {
             // api statt implementation: die Huellen (:app, :desktop) bauen
             // ihre Oberflaeche mit denselben Compose-Artefakten.
@@ -74,8 +78,6 @@ kotlin {
                 api(libs.kotlinx.coroutines.swing)
                 // PDF-Seiten rendern (Android: PdfRenderer im System)
                 implementation("org.apache.pdfbox:pdfbox:3.0.8")
-                // Bausteine der Desktop-Oberflaeche (Windows 11 / GNOME klassisch)
-                api(project(":deskui"))
             }
         }
         val desktopTest by getting {
