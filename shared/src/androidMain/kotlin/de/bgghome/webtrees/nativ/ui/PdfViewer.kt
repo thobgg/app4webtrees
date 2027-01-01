@@ -111,6 +111,12 @@ actual fun PdfViewer(target: PdfTarget, onClose: () -> Unit, onOpenWeb: (String)
                     Text(pluralStringResource(Res.plurals.pdf_pages, it.pageCount, it.pageCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            // Tablet: das PDF neben die App legen, damit man abschreiben kann
+            rememberDanebenOeffnen()?.let { daneben ->
+                androidx.compose.material3.TextButton(onClick = { daneben(target.url, target.title, "application/pdf", onClose) }) {
+                    Text(stringResource(Res.string.viewer_open_beside), maxLines = 1)
+                }
+            }
             target.webUrl?.let { url ->
                 IconButton(onClick = { onOpenWeb(url) }) { Icon(Icons.Default.ExitToApp, contentDescription = stringResource(Res.string.viewer_open_web)) }
             }

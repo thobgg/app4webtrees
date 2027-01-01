@@ -248,6 +248,9 @@
     <string name="collection_empty">No hay nada en esta colección.</string>
     <string name="viewer_position">%1$d / %2$d</string>
     <string name="viewer_open_web">Abrir en webtrees</string>
+    <string name="viewer_open_beside">Abrir al lado</string>
+    <string name="viewer_open_beside_failed">No se pudo pasar el archivo a otra aplicación.</string>
+    <string name="viewer_open_beside_none">En este dispositivo no hay ninguna aplicación que abra este archivo.</string>
     <string name="archive_badge_gedcom">GEDCOM</string>
     <string name="archive_badge_free">libre</string>
     <string name="archive_link_object">Objeto multimedia, no vinculado a nadie</string>

@@ -253,6 +253,9 @@
     <string name="collection_empty">Nothing in this collection.</string>
     <string name="viewer_position">%1$d / %2$d</string>
     <string name="viewer_open_web">Open in webtrees</string>
+    <string name="viewer_open_beside">Open alongside</string>
+    <string name="viewer_open_beside_failed">The file could not be handed to another app.</string>
+    <string name="viewer_open_beside_none">No app on this device can open this file.</string>
     <string name="archive_badge_gedcom">GEDCOM</string>
     <string name="archive_badge_free">free</string>
     <string name="archive_link_object">Media object, linked to nobody</string>

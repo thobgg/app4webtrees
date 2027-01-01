@@ -120,6 +120,15 @@ expect fun rememberNotificationPermission(onGranted: () -> Unit): () -> Unit
 expect fun rememberTeilen(): ((String) -> Unit)?
 
 /**
+ * Eine Datei (PDF, Bild) an die App des Geraets uebergeben, die sie oeffnet - am Tablet im geteilten Bildschirm daneben,
+ * damit die Vorlage beim Abschreiben sichtbar bleibt. Nur auf ausdruecklichen Tipp. Null, wo es das nicht gibt (Handy, PC).
+ * Aufruf: Adresse der Datei auf dem Server, Anzeigename, Medientyp (gilt, wenn der Server keinen nennt), und was nach
+ * der Uebergabe geschehen soll (die eigene Ansicht schliessen).
+ */
+@Composable
+expect fun rememberDanebenOeffnen(): ((String, String, String, () -> Unit) -> Unit)?
+
+/**
  * QR-Code der Seite "App" mit der Kamera lesen (Android): liefert eine Funktion, die den Scanner oeffnet; [onText] bekommt
  * den gelesenen Verbinden-Link. null, wo es keine Kamera gibt (Desktop, Geraete ohne Kamera).
  */

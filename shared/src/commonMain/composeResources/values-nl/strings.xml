@@ -245,6 +245,9 @@
     <string name="collection_empty">Niets in deze collectie.</string>
     <string name="viewer_position">%1$d / %2$d</string>
     <string name="viewer_open_web">Openen in webtrees</string>
+    <string name="viewer_open_beside">Ernaast openen</string>
+    <string name="viewer_open_beside_failed">Het bestand kon niet aan een andere app worden doorgegeven.</string>
+    <string name="viewer_open_beside_none">Op dit apparaat staat geen app die dit bestand kan openen.</string>
     <string name="archive_badge_gedcom">GEDCOM</string>
     <string name="archive_badge_free">vrij</string>
     <string name="archive_link_object">Mediaobject, aan niemand gekoppeld</string>

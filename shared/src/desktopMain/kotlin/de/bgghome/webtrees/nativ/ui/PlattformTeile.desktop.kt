@@ -144,6 +144,9 @@ actual fun rememberNotificationPermission(onGranted: () -> Unit): () -> Unit = o
 actual fun rememberTeilen(): ((String) -> Unit)? = null
 
 @Composable
+actual fun rememberDanebenOeffnen(): ((String, String, String, () -> Unit) -> Unit)? = null
+
+@Composable
 actual fun rememberQrScan(onText: (String) -> Unit): (() -> Unit)? = null
 
 // Karte: LifeMap.desktop.kt (Kachelkarte).

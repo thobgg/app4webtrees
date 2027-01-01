@@ -163,6 +163,11 @@ fun PhotoViewer(
                 if (gesichterBearbeiten != null && item != null && kannGesichterBearbeiten(item)) IconButton(onClick = { bearbeitenGesichter = item.entry }) {
                     Icon(Icons.Default.Person, contentDescription = stringResource(Res.string.desk_faces_mark), tint = Color.White)
                 }
+                // Tablet: das Bild neben die App legen, damit man abschreiben kann
+                val daneben = rememberDanebenOeffnen()
+                if (daneben != null && item != null) androidx.compose.material3.TextButton(onClick = { daneben(item.image, item.caption, "image/jpeg", onClose) }) {
+                    Text(stringResource(Res.string.viewer_open_beside), color = Color.White, maxLines = 1)
+                }
                 IconButton(onClick = { drehen(1) }) { Text("↻", color = Color.White, style = MaterialTheme.typography.titleLarge) }
                 item?.takeIf(canEdit)?.let { editable ->
                     IconButton(onClick = { onEdit(editable) }) {
