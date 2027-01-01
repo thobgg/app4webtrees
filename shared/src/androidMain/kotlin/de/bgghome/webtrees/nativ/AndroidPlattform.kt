@@ -12,7 +12,9 @@ import java.io.File
 
 /** Android-Umsetzung von [Plattform]: SharedPreferences, WorkManager-Erinnerung, Cache der App. */
 class AndroidPlattform(private val app: Application) : Plattform {
-    override val versionName: String = BuildConfig.VERSION_NAME
+    // Die Version der installierten App (die Testfassung traegt "-test"); die Bibliothek kennt nur die Grundversion.
+    override val versionName: String =
+        runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: BuildConfig.VERSION_NAME
     override val isDebug: Boolean = (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
     override val settings = Settings(AndroidAblage(app, "settings"))
         .also { de.bgghome.webtrees.nativ.data.EreignisNamen.ablage = AndroidAblage(app, "settings") }
