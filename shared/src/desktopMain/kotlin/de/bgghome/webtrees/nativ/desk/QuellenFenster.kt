@@ -80,13 +80,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 
 /** Die Qualitaet eines Verweises (GEDCOM QUAY) als Text. */
-fun qualitaet(q: Int?): StringResource? = when (q) {
-    0 -> Res.string.desk_quality_0
-    1 -> Res.string.desk_quality_1
-    2 -> Res.string.desk_quality_2
-    3 -> Res.string.desk_quality_3
-    else -> null
-}
+fun qualitaet(q: Int?): StringResource? = de.bgghome.webtrees.nativ.ui.qualitaetText(q)
 
 @Composable
 fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb: (String) -> Unit, onClose: () -> Unit, onBlatt: ((String) -> Unit)? = null) {

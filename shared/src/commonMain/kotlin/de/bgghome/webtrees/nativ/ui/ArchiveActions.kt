@@ -309,5 +309,6 @@ internal fun viewerItem(media: MediaJson, owner: String? = null) = ViewerItem(
     webUrl = media.url,
     link = if (media.people.isNotEmpty() || owner != null) LinkState.Persons else LinkState.ObjectOnly,
     path = media.path,
+    text = media.notes.filter(String::isNotBlank).joinToString("\n\n"),
     xref = media.xref.takeIf { it.isNotBlank() },
 )

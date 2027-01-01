@@ -36,6 +36,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import org.jetbrains.compose.resources.StringResource
+import androidx.compose.ui.text.style.TextOverflow
+import de.bgghome.webtrees.nativ.api.SourceRef
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -87,27 +90,75 @@ val LocalEreignisMedienOeffnen = staticCompositionLocalOf<((List<MediaJson>, Med
 
 /**
  * Medien direkt am Ereignis (2 OBJE, ab API-Stufe 67), etwa der Scan der Urkunde: kleine Vorschaubilder unter dem
- * Ereignis; was kein Bild ist, als Feld mit dem Format (PDF). Antippen oeffnet das Medium.
+ * Ereignis; was kein Bild ist, als Feld mit dem Format (PDF). Antippen oeffnet das Medium. Ein Medium mit Notiz
+ * (1 NOTE am Medienobjekt) bekommt eine eigene Zeile mit Titel und Notiz neben dem Bild.
  */
 @Composable
 internal fun EreignisMedien(media: List<MediaJson>, modifier: Modifier = Modifier) {
     if (media.isEmpty()) return
     val oeffnen = LocalEreignisMedienOeffnen.current
-    Row(modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        media.forEach { m ->
-            val klick = if (oeffnen != null) Modifier.clickable { oeffnen(media, m) } else Modifier
-            Box(Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)).then(klick), contentAlignment = Alignment.Center) {
-                if (m.isImage && m.thumb != null) {
-                    Thumbnail(m.thumb, m.title, rounded = false)
-                } else {
-                    Text(
-                        (m.format ?: m.mime.substringAfter('/').substringBefore(';')).uppercase().take(5).ifEmpty { "?" },
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    val (beschrieben, uebrige) = media.partition { m -> m.notes.any(String::isNotBlank) }
+    Column(modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        beschrieben.forEach { m ->
+            Row(if (oeffnen != null) Modifier.clickable { oeffnen(media, m) } else Modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MedienKachel(m)
+                Column(Modifier.weight(1f)) {
+                    if (m.title.isNotBlank()) {
+                        Text(m.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    m.notes.filter(String::isNotBlank).forEach {
+                        NotizText(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
+        if (uebrige.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                uebrige.forEach { m -> MedienKachel(m, if (oeffnen != null) Modifier.clickable { oeffnen(media, m) } else Modifier) }
+            }
+        }
     }
+}
+
+@Composable
+private fun MedienKachel(m: MediaJson, klick: Modifier = Modifier) {
+    Box(Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)).then(klick), contentAlignment = Alignment.Center) {
+        if (m.isImage && m.thumb != null) {
+            Thumbnail(m.thumb, m.title, rounded = false)
+        } else {
+            Text(
+                (m.format ?: m.mime.substringAfter('/').substringBefore(';')).uppercase().take(5).ifEmpty { "?" },
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Die Qualitaet eines Verweises (GEDCOM QUAY) als Text. */
+internal fun qualitaetText(q: Int?): StringResource? = when (q) {
+    0 -> Res.string.desk_quality_0
+    1 -> Res.string.desk_quality_1
+    2 -> Res.string.desk_quality_2
+    3 -> Res.string.desk_quality_3
+    else -> null
+}
+
+/**
+ * Was am Quellenverweis ausser Titel und Seite steht: der Wortlaut der Fundstelle (DATA/TEXT), die Notizen, das Datum
+ * des Eintrags (DATA/DATE) und die Qualitaet (QUAY).
+ */
+@Composable
+internal fun FundstellenAngaben(q: SourceRef) {
+    val stil = MaterialTheme.typography.bodySmall
+    val farbe = MaterialTheme.colorScheme.onSurfaceVariant
+    val ein = Modifier.padding(start = 12.dp)
+    if (q.text.isNotBlank()) Text(stringResource(Res.string.desk_citation_text) + ": " + q.text.trim(), ein, style = stil, color = farbe)
+    q.notes.filter(String::isNotBlank).forEach { NotizText(it, ein, style = stil, color = farbe) }
+    val rest = listOfNotNull(
+        q.date?.text?.takeIf(String::isNotBlank)?.let { stringResource(Res.string.desk_citation_date) + ": " + it },
+        qualitaetText(q.quality)?.let { stringResource(Res.string.desk_citation_quality) + ": " + stringResource(it) },
+    ).joinToString(" · ")
+    if (rest.isNotEmpty()) Text(rest, ein, style = stil, color = farbe)
 }
 
 /** Am Desktop: Ort in der Ortsverwaltung oeffnen (voller Ortsname); am Handy null - der Ort bleibt Text. */
@@ -315,6 +366,7 @@ private fun TimelineItem(row: TimelineRow, onEdit: (FactJson, String?) -> Unit, 
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                FundstellenAngaben(q)
                 // Scan der Fundstelle (3 OBJE am Quellenverweis) gleich unter ihr
                 EreignisMedien(q.media, Modifier.padding(bottom = 4.dp))
             }
