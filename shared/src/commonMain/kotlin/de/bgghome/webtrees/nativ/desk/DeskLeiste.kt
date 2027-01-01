@@ -117,9 +117,11 @@ internal fun ClassicToolbar(
         }))
         add(Knopf(Icons.Default.Person, stringResource(Res.string.home_start_person), "startperson", enabled = state.home != null) { state.home?.let(viewModel::setRoot) })
         add(Trenner)
-        add(Knopf(Icons.AutoMirrored.Filled.List, stringResource(Res.string.desk_list), "liste", enabled = state.root != null, menu = { close ->
+        // Ohne die gedruckten Listen bleibt nur die Personentabelle: dann oeffnet der Knopf sie gleich, ohne Menue mit einem Eintrag
+        if (onListe == null) add(Knopf(Icons.AutoMirrored.Filled.List, stringResource(Res.string.desk_list), "liste", enabled = state.root != null, onClick = onTabelle))
+        else add(Knopf(Icons.AutoMirrored.Filled.List, stringResource(Res.string.desk_list), "liste", enabled = state.root != null, menu = { close ->
             DropdownMenuItem(text = { Text(stringResource(Res.string.desk_table_window)) }, onClick = { close(); onTabelle() })
-            if (onListe != null) {
+            run {
                 HorizontalDivider()
                 DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_ancestors)) }, onClick = { close(); onListe(ListenArt.Ahnen) })
                 DropdownMenuItem(text = { Text(stringResource(Res.string.desk_list_descendants)) }, onClick = { close(); onListe(ListenArt.Stamm) })

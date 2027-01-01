@@ -746,14 +746,3 @@ private fun SchriftEinstellungen(o: TafelOptionen, schriften: List<String>?, onC
     schrift(stringResource(Res.string.desk_chart_font_boxes), o.schriftKasten) { onChange(o.copy(schriftKasten = it)) }
     farbe(stringResource(Res.string.desk_chart_color_boxes), o.farbeKasten) { onChange(o.copy(farbeKasten = it)) }
 }
-
-@Composable
-internal fun Knopf(text: String, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = enabled, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) { Text(text) }
-}
-
-/** Knopf mit Erklaerung beim Ueberfahren; eigene Ueberladung, weil viele Aufrufe onClick als dritten Wert uebergeben. */
-@Composable
-internal fun Knopf(text: String, enabled: Boolean, tipp: String, onClick: () -> Unit) {
-    Tipp(tipp) { Knopf(text, enabled, onClick) }
-}

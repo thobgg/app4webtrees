@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.setRoot
 import de.bgghome.webtrees.nativ.ui.tasksSupported
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -72,6 +73,8 @@ private sealed interface Seite {
     data object Aufgaben : Seite
     data object Aenderungen : Seite
     data object Merkliste : Seite
+    data object Pruefung : Seite
+    data class Zusammen(val start: String) : Seite
 }
 
 /** [onEinfach] fuehrt zurueck zur einfachen Ansicht (Start, Baum, Suche, Fotos). */
@@ -120,6 +123,12 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         val quellenApi = state.info.hat(API_SOURCES)
         val orteApi = state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_LIST)
         val stufe30 = viewModel.tasksSupported
+        // Personen zusammenfuehren: nur Verwalter des Stammbaums, wie in webtrees selbst
+        val mergeApi = state.tree?.role == "manager" && state.info.hat(de.bgghome.webtrees.nativ.api.API_MERGE)
+        val bereinigen = orteApi && state.tree?.canEdit == true && state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_RENAME)
+        var orteBereinigen by remember { mutableStateOf(false) }
+        var zusammenPaar by remember { mutableStateOf<de.bgghome.webtrees.nativ.data.Dublette?>(null) }
+        var aufgabeNeu by remember { mutableStateOf<AufgabeZiel?>(null) }
         val quelleOeffnen: ((String) -> Unit)? = if (quellenApi) ({ x: String -> oeffne(Seite.Quellen(x)) }) else null
         // Ortsnamen in der Personentafel und in den Dialogen oeffnen die Ortsverwaltung, wenn der Server sie kennt
         val ortOeffnen: ((String) -> Unit)? = if (orteApi) ({ n: String -> oeffne(Seite.Orte(n)) }) else null
@@ -141,7 +150,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                 ClassicToolbar(state, viewModel, openWeb, onGoTo = { oeffne(Seite.Suche) },
                     onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) }, nav = nav, onDrucken = null,
                     symboltexte = deskPrefs.getBoolean("symboltexte", true), onMerkliste = { oeffne(Seite.Merkliste) }, onListe = null,
-                    onTabelle = { oeffne(Seite.Tabelle(null)) }, onTafel = null, onPruefung = null,
+                    onTabelle = { oeffne(Seite.Tabelle(null)) }, onTafel = null, onPruefung = { oeffne(Seite.Pruefung) },
                     onQuellen = if (quellenApi) ({ oeffne(Seite.Quellen("")) }) else null, onOrte = if (orteApi) ({ oeffne(Seite.Orte("")) }) else null,
                     layout = layout, onAufgaben = if (stufe30) ({ oeffne(Seite.Aufgaben) }) else null,
                     onAenderungen = if (stufe30) ({ oeffne(Seite.Aenderungen) }) else null)
@@ -174,12 +183,19 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                                     }
                                 }
                                 is Seite.Quellen -> if (state.tree != null) QuellenFenster(state, viewModel, seite.start, openWeb, onClose = { schliesse(seite) }, onBlatt = openSheet)
-                                is Seite.Orte -> if (state.tree != null) OrteFenster(state, viewModel, seite.start, openWeb, onClose = { schliesse(seite) }, onBlatt = openSheet, onQuelle = quelleOeffnen)
+                                is Seite.Orte -> if (state.tree != null) OrteFenster(state, viewModel, seite.start, openWeb, onClose = { schliesse(seite); orteBereinigen = false }, onBlatt = openSheet,
+                                    bereinigen = orteBereinigen, onQuelle = quelleOeffnen)
                                 is Seite.Suche -> if (state.tree != null) SuchFenster(state, viewModel, openSheet, onTabelle = { oeffne(Seite.Tabelle(it)) }, onClose = { schliesse(seite) })
-                                is Seite.Tabelle -> if (state.tree != null) PersonenTabelle(state, viewModel, openSheet, openWeb, onClose = { schliesse(seite) }, vorauswahl = seite.auswahl)
+                                is Seite.Tabelle -> if (state.tree != null) PersonenTabelle(state, viewModel, openSheet, openWeb, onClose = { schliesse(seite) }, vorauswahl = seite.auswahl,
+                                    onZusammenfuehren = if (mergeApi) ({ oeffne(Seite.Zusammen(it)) }) else null)
                                 is Seite.Aufgaben -> if (state.tree != null) AufgabenFenster(state, viewModel, openSheet, onClose = { schliesse(seite) })
                                 is Seite.Aenderungen -> if (state.tree != null) AenderungenFenster(state, viewModel, openSheet, onClose = { schliesse(seite) })
                                 is Seite.Merkliste -> MerklisteFenster(state, viewModel, openSheet, onClose = { schliesse(seite) })
+                                is Seite.Pruefung -> if (state.tree != null) PruefFenster(state, viewModel, openSheet, onClose = { schliesse(seite) },
+                                    onOrteBereinigen = if (bereinigen) ({ orteBereinigen = true; oeffne(Seite.Orte("")) }) else null,
+                                    onZusammenfuehren = if (mergeApi) ({ zusammenPaar = it }) else null,
+                                    onAufgabe = if (stufe30 && state.tree?.canEdit == true) ({ aufgabeNeu = it }) else null)
+                                is Seite.Zusammen -> if (state.tree != null) ZusammenfuehrenFenster(state, viewModel, seite.start, openSheet, onClose = { schliesse(seite) })
                             }
                         }
                     }
@@ -212,6 +228,8 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                 viewModel.fundstelleFesthalten(d.person.xref, ereignis?.id, quelle, adresse)
             } else null)
             Anfuegewahl.person?.let { z -> state.tree?.let { t -> if (t.canEdit) AnfuegenDialog(z, viewModel, t.name, onClose = { Anfuegewahl.person = null }) } }
+            zusammenPaar?.let { p -> state.tree?.let { t -> ZusammenfuehrenDialog(p, viewModel, t.name, onClose = { geaendert -> zusammenPaar = null; if (geaendert) viewModel.refresh() }) } }
+            aufgabeNeu?.let { z -> state.tree?.let { t -> AufgabeDialog(z, viewModel, t.name, onClose = { ok -> aufgabeNeu = null; if (ok) viewModel.setRoot(z.xref, remember = false) }) } }
             if (schliessenFragen) UngespeichertDialog(viewModel, onWeiter = { schliessenFragen = false; seiten.clear() }, onAbbrechen = { schliessenFragen = false })
         }
     }

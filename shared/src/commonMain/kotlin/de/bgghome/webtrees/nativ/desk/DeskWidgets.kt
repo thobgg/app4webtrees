@@ -3,6 +3,7 @@ package de.bgghome.webtrees.nativ.desk
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -52,4 +53,15 @@ internal fun Haken(text: String, wert: Boolean, tipp: String? = null, onWechsel:
             Text(text, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+@Composable
+internal fun Knopf(text: String, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) { Text(text) }
+}
+
+/** Knopf mit Erklaerung beim Ueberfahren; eigene Ueberladung, weil viele Aufrufe onClick als dritten Wert uebergeben. */
+@Composable
+internal fun Knopf(text: String, enabled: Boolean, tipp: String, onClick: () -> Unit) {
+    Tipp(tipp) { Knopf(text, enabled, onClick) }
 }

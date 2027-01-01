@@ -161,7 +161,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_new), { dialog = AufgabeZiel(root!!, name) }, aktiv = root != null && state.tree.canEdit == true, symbol = Symbole.bild("neu"))
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ })
                     Spacer(Modifier.weight(1f))
-                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
+                    if (Geraet.arbeitsfenster) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
             }
         }

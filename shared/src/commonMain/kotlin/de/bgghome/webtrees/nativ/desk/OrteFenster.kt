@@ -343,7 +343,7 @@ internal fun OrteInhalt(
             }
             // Schliessen oben rechts - beim Ort steht der Knopf in seiner Kopfzeile neben "In webtrees oeffnen"
             val mitKopf = !karte && gewaehlt != null && detail?.isSuccess == true
-            if (onClose != null && !mitKopf) OutlinedButton(onClick = onClose, shape = MaterialTheme.shapes.small,
+            if (onClose != null && !mitKopf && Geraet.arbeitsfenster) OutlinedButton(onClick = onClose, shape = MaterialTheme.shapes.small,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 16.dp)) { Text(stringResource(Res.string.action_close)) }
             meldung?.let {
                 androidx.compose.material3.Surface(Modifier.align(Alignment.BottomCenter).padding(16.dp), shape = MaterialTheme.shapes.small,
@@ -402,7 +402,7 @@ private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String)
             }
             if (onBearbeiten != null && o.canEdit && loc?.canEdit != false)
                 de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_edit), { onBearbeiten(o) }, symbol = Symbole.bild("blatt"))
-            onClose?.let { OutlinedButton(onClick = it, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.action_close)) } }
+            if (Geraet.arbeitsfenster) onClose?.let { OutlinedButton(onClick = it, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.action_close)) } }
         }
         // Karteireiter mit Symbol; passen sie nicht in die Breite, laesst sich die Leiste waagrecht rollen
         val farben = MaterialTheme.colorScheme

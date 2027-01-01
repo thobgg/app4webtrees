@@ -63,8 +63,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import de.bgghome.webtrees.nativ.Sprache
 import de.bgghome.webtrees.nativ.Texte
 import de.bgghome.webtrees.nativ.api.API_NAME_PARTS_WRITE
@@ -98,8 +96,6 @@ import de.bgghome.webtrees.nativ.ui.setRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 
 /*
@@ -138,12 +134,7 @@ internal fun regelnDerListe(g: RegelGruppe, nurTreffer: Boolean, gewaehlt: Strin
 
 /** Die Abhakliste liegt als Datei bei den Einstellungen des Programms (nicht im Zwischenspeicher, der darf weg). */
 internal class AbhakAblage(private val programm: String = de.bgghome.webtrees.nativ.PROGRAMM_ORDNER) {
-    val datei: File by lazy {
-        val basis = System.getenv("APPDATA")?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: File(System.getProperty("user.home"), ".config")
-        File(basis, programm).apply { mkdirs() }.resolve("pruefung-abgehakt.json")
-    }
+    val datei: File by lazy { einstellungsOrdner(programm).apply { mkdirs() }.resolve("pruefung-abgehakt.json") }
     fun laden(): Abhakliste = runCatching { Abhakliste.ausJson(datei.readText()) }.getOrElse { Abhakliste() }
     fun sichern(l: Abhakliste) { runCatching { datei.writeText(l.alsJson()) } }
 }
@@ -223,23 +214,13 @@ internal fun pruefTabelle(e: PruefErgebnis, b: TreeExport, schwere: Map<String, 
 
 /** Speichert die Tabelle unter einem gewaehlten Namen (UTF-8 mit Kennung, damit Umlaute im Tabellenprogramm stimmen) und oeffnet sie. */
 internal fun alsCsv(inhalt: String, vorschlag: String) {
-    val dialog = FileDialog(null as Frame?, Texte.t(Res.string.desk_save_csv), FileDialog.SAVE).apply {
-        file = vorschlag.replace(Regex("[\\\\/:*?\"<>|]"), "_") + ".csv"
-        isVisible = true
-    }
-    val name = dialog.file ?: return
-    val ziel = File(dialog.directory, if (name.endsWith(".csv", true)) name else "$name.csv")
+    val ziel = dateiSpeichern(Texte.t(Res.string.desk_save_csv), vorschlag.replace(Regex("[\\\\/:*?\"<>|]"), "_") + ".csv", ".csv") ?: return
     ziel.writeText("\uFEFF" + inhalt, Charsets.UTF_8)
-    runCatching { java.awt.Desktop.getDesktop().open(ziel) }
+    dateiAnzeigen(ziel)
 }
 
 internal fun dateiWaehlen(titel: String, speichern: Boolean, vorschlag: String = ""): File? {
-    val dialog = FileDialog(null as Frame?, titel, if (speichern) FileDialog.SAVE else FileDialog.LOAD).apply {
-        if (vorschlag.isNotEmpty()) file = vorschlag
-        isVisible = true
-    }
-    val name = dialog.file ?: return null
-    return File(dialog.directory, if (speichern && !name.endsWith(".json", true)) "$name.json" else name)
+    return if (speichern) dateiSpeichern(titel, vorschlag, ".json") else dateiOeffnen(titel, vorschlag.ifEmpty { null })
 }
 
 /** Ein Ereignis, das gerade bearbeitet wird: der Fakt, sein Datensatz und die Person, zu der er gehoert. */
@@ -309,10 +290,10 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
         PruefWahl.grenzwerte(v.grenzwerte); PruefWahl.schwere(v.schwere); PruefWahl.schaetzen = v.schaetzen; PruefWahl.voreinstellung = v.id
     }
 
-    Window(
+    Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_check_window),
-        state = arbeitsfenster("fenster_pruefung", 1240, 860),
-        onPreviewKeyEvent = { e -> when { e.key == Key.Escape && bearbeiten == null -> { onClose(); true }; e.key == Key.F1 && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown -> { Hilfe.oeffnen("pruefung"); true }; else -> false } },
+        name = "fenster_pruefung", breite = 1240, hoehe = 860,
+        onPreviewKeyEvent = { e -> when { e.key == Key.Escape && bearbeiten == null -> { onClose(); true }; e.key == Key.F1 && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown -> { hilfeOeffnen("pruefung"); true }; else -> false } },
     ) {
         DeskTheme {
             // Grund cremefarben; Regeln und Treffer auf weissen Karten mit Schatten
@@ -366,7 +347,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Text(stringResource(Res.string.desk_check_hint), Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (Geraet.dateiwahl) Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.weight(1f)) {
                             Knopf(stringResource(Res.string.desk_check_ticks_export), abhak.anzahl(baumSchluessel) > 0, stringResource(Res.string.tipp_ticks_export)) {
                                 dateiWaehlen(Texte.t(Res.string.desk_check_ticks_export), true, "pruefung-abgehakt.json")?.let { runCatching { it.writeText(abhak.alsJson()) } }
@@ -434,13 +415,13 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                     // Knoepfe in natuerlicher Breite, einzeilig; bei schmalem Fenster in die naechste Zeile
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val bereit = e != null && b != null
-                        fun doc() = listenPdf(pruefZeilen(e!!, b!!, baumTitel, grenzwerte, schwere, abgehakt), appName, baumTitel)
+                        fun zeilen() = pruefZeilen(e!!, b!!, baumTitel, grenzwerte, schwere, abgehakt)
                         val titel = stringResource(Res.string.desk_check_title, baumTitel)
                         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ }, aktiv = baum != null, symbol = Symbole.bild("pruefung"))
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { drucken(doc(), titel) }, aktiv = bereit, symbol = Symbole.bild("drucken"))
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { alsPdf(doc(), titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_csv), { alsCsv(pruefTabelle(e!!, b!!, schwere, abgehakt), titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.CenterVertically))
+                        if (Geraet.druck) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { ZeilenDruck.drucken(zeilen(), appName, baumTitel, titel) }, aktiv = bereit, symbol = Symbole.bild("drucken"))
+                        if (Geraet.druck) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { ZeilenDruck.alsPdf(zeilen(), appName, baumTitel, titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
+                        if (Geraet.dateiwahl) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_csv), { alsCsv(pruefTabelle(e!!, b!!, schwere, abgehakt), titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
+                        if (Geraet.arbeitsfenster) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.CenterVertically))
                     }
                 }
             }

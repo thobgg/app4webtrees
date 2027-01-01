@@ -83,6 +83,12 @@ expect fun dateiOeffnen(titel: String, muster: String? = null): File?
 /** Eine Datei zum Speichern waehlen; [vorschlag] steht als Name im Dialog, [endung] wird angefuegt, wenn sie fehlt. */
 expect fun dateiSpeichern(titel: String, vorschlag: String, endung: String): File?
 
+/** Ordner fuer Dateien, die bleiben sollen (Abhakliste der Pruefung) - nicht der Zwischenspeicher. */
+internal expect fun einstellungsOrdner(programm: String): File
+
+/** Eine eben gespeicherte Datei mit dem Programm des Systems oeffnen - wo das geht. */
+internal expect fun dateiAnzeigen(datei: File)
+
 /** Ordner fuer Zwischengespeichertes (der ganze Baum fuer Listen und Vorschlaege). */
 internal expect val deskCacheOrdner: File
 

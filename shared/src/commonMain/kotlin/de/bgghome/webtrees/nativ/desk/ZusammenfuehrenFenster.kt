@@ -116,13 +116,13 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
         value = withContext(Dispatchers.IO) { runCatching { viewModel.client.merges(tree).merges } }
     }
 
-    Window(
+    Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_merge_window) + " – " + state.tree.title.orEmpty(),
-        state = arbeitsfenster("fenster_zusammenfuehren", 980, 680),
+        name = "fenster_zusammenfuehren", breite = 980, hoehe = 680,
         onPreviewKeyEvent = { e ->
             when {
                 e.type == KeyEventType.KeyDown && e.key == Key.Escape -> { onClose(); true }
-                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { Hilfe.oeffnen("person"); true }
+                e.type == KeyEventType.KeyDown && e.key == Key.F1 -> { hilfeOeffnen("person"); true }
                 else -> false
             }
         },
@@ -161,7 +161,7 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
                         if (zeigeAbgelehnte) stringResource(Res.string.desk_merge_rejected_hide) else stringResource(Res.string.desk_merge_rejected_show, abgelehnt.size),
                         { zeigeAbgelehnte = !zeigeAbgelehnte })
                     Spacer(Modifier.weight(1f))
-                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
+                    if (Geraet.arbeitsfenster) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
             }
         }

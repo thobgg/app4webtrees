@@ -178,6 +178,10 @@ actual fun dateiOeffnen(titel: String, muster: String?): File? = null
 
 actual fun dateiSpeichern(titel: String, vorschlag: String, endung: String): File? = null
 
+internal actual fun einstellungsOrdner(programm: String): File = File(deskApp.filesDir, programm)
+
+internal actual fun dateiAnzeigen(datei: File) {}
+
 internal actual val deskCacheOrdner: File get() = deskApp.cacheDir
 
 @Composable

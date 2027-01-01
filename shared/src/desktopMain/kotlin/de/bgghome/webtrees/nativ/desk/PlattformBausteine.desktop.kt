@@ -116,6 +116,15 @@ actual fun dateiSpeichern(titel: String, vorschlag: String, endung: String): Fil
     return File(dialog.directory, if (name.endsWith(endung, true)) name else name + endung)
 }
 
+internal actual fun einstellungsOrdner(programm: String): File {
+    val basis = System.getenv("APPDATA")?.takeIf { it.isNotBlank() }?.let(::File)
+        ?: System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() }?.let(::File)
+        ?: File(System.getProperty("user.home"), ".config")
+    return File(basis, programm)
+}
+
+internal actual fun dateiAnzeigen(datei: File) { runCatching { java.awt.Desktop.getDesktop().open(datei) } }
+
 internal actual val deskCacheOrdner: File get() = de.bgghome.webtrees.nativ.Desktop.plattform.cacheOrdner
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
