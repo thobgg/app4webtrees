@@ -8,11 +8,11 @@ import java.util.concurrent.ConcurrentHashMap
  * Farbige Symbole der Desktop-Oberflaeche (resources/symbole, 64 x 64 Pixel, gezeigt in 32 dp - scharf bis 200 %).
  * Herkunft und Lizenz: resources/symbole/LIZENZ.txt.
  */
-object Symbole {
+actual object Symbole {
     private val geladen = ConcurrentHashMap<String, java.util.Optional<ImageBitmap>>()
 
     /** Das Symbol [name] (ohne Endung) oder null, wenn es fehlt - dann zeichnet der Aufrufer sein einfarbiges Symbol. */
-    fun bild(name: String): ImageBitmap? = geladen.getOrPut(name) {
+    actual fun bild(name: String): ImageBitmap? = geladen.getOrPut(name) {
         java.util.Optional.ofNullable(runCatching {
             Symbole::class.java.classLoader?.getResourceAsStream("symbole/$name.png")?.use {
                 org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()

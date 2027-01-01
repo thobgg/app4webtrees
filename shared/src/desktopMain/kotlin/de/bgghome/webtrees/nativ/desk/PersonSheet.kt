@@ -44,11 +44,8 @@ import de.bgghome.webtrees.nativ.ui.editMedia
 import de.bgghome.webtrees.nativ.ui.unlinkMedia
 import de.bgghome.webtrees.nativ.ui.linkMedia
 import de.bgghome.webtrees.nativ.ui.uploadMediaFile
-import androidx.compose.ui.draganddrop.dragData
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ContextMenuArea
-import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -645,8 +642,7 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
             override fun onEnded(event: androidx.compose.ui.draganddrop.DragAndDropEvent) { ziehtDarueber = false }
             override fun onDrop(event: androidx.compose.ui.draganddrop.DragAndDropEvent): Boolean {
                 ziehtDarueber = false
-                val liste = event.dragData() as? androidx.compose.ui.draganddrop.DragData.FilesList ?: return false
-                val dateien = liste.readFiles().mapNotNull { runCatching { java.io.File(java.net.URI(it)) }.getOrNull() }.filter { it.isFile }
+                val dateien = abgelegteDateien(event)
                 hochladen(dateien)
                 return dateien.isNotEmpty()
             }
@@ -836,15 +832,15 @@ private fun EreignisTabelle(
                 val wechsel = if (canEdit && viewModel != null && detail != null && viewModel.state.value.info.hat(de.bgghome.webtrees.nativ.api.API_FACT_TAG))
                     de.bgghome.webtrees.nativ.api.artWechsel(f.tag).map { neu -> Texte.t(Res.string.desk_fact_change_to, artName(neu)) to neu } else emptyList()
                 // Rechtsklick (Issue 14): die Zeile als Text in die Zwischenablage, oder gleich der ganze Personentext
-                ContextMenuArea(items = { listOf(
-                    ContextMenuItem(zeileKopieren) { selected = i; inZwischenablage(listOf(row.label, f.date?.text.orEmpty(), where, alterBeiEreignis(geburtJd, f, todJd)?.toString().orEmpty()).filter(String::isNotBlank).joinToString("\t")) },
-                    ContextMenuItem(textKopieren) { detail?.let(::personentextKopieren) },
-                    ContextMenuItem(metaSuche) { detail?.let(MetaSuche::fuer) },
-                ) + (if (mitAufgabe) listOf(ContextMenuItem(aufgabeNeu) {
+                Kontextmenue(items = { listOf(
+                    Menuepunkt(zeileKopieren) { selected = i; inZwischenablage(listOf(row.label, f.date?.text.orEmpty(), where, alterBeiEreignis(geburtJd, f, todJd)?.toString().orEmpty()).filter(String::isNotBlank).joinToString("\t")) },
+                    Menuepunkt(textKopieren) { detail?.let(::personentextKopieren) },
+                    Menuepunkt(metaSuche) { detail?.let(MetaSuche::fuer) },
+                ) + (if (mitAufgabe) listOf(Menuepunkt(aufgabeNeu) {
                     selected = i
                     aufgabe = AufgabeZiel(detail!!.person.xref, detail.person.name, vorgabe = listOf(row.label, f.date?.text.orEmpty()).filter(String::isNotBlank).joinToString(" ") + ": ")
                 }) else emptyList()) + wechsel.map { (text, neu) ->
-                    ContextMenuItem(text) {
+                    Menuepunkt(text) {
                         viewModel?.saveFacts(detail!!.person.xref, listOf(row.record to de.bgghome.webtrees.nativ.api.FactRequest(factId = f.id, tag = neu)), onGespeichert = {}, onFertig = {})
                     }
                 } }) {

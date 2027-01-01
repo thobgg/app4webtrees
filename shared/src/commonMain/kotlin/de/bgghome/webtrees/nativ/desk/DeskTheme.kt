@@ -3,12 +3,8 @@ package de.bgghome.webtrees.nativ.desk
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.border
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.platform.SystemFont
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.foundation.ScrollbarStyle
-import androidx.compose.foundation.LocalScrollbarStyle
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -43,36 +39,30 @@ fun DeskTheme(content: @Composable () -> Unit) {
                 large = RoundedCornerShape(6.dp), extraLarge = RoundedCornerShape(8.dp),
             ),
         ) {
-            CompositionLocalProvider(
-                LocalMinimumInteractiveComponentSize provides 0.dp,
-                LocalDeskMode provides true,
-                de.bgghome.webtrees.nativ.ui.LocalDeskTeile provides BausatzTeile,
-                // Rechtsklick-Menues in den Farben des Bausatzes
-                androidx.compose.foundation.LocalContextMenuRepresentation provides androidx.compose.foundation.DefaultContextMenuRepresentation(
-                    backgroundColor = MaterialTheme.colorScheme.surface, textColor = MaterialTheme.colorScheme.onSurface,
-                    itemHoverColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
-                de.bgghome.webtrees.nativ.ui.LocalHauptKnopfRechts provides (bausatz == de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch),
-                LocalScrollbarStyle provides ScrollbarStyle(
-                    minimalHeight = 24.dp, thickness = 10.dp, shape = RoundedCornerShape(2.dp), hoverDurationMillis = 200,
-                    unhoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-                    hoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                ),
-            ) {
-                // Neue Bausteine (Modul deskui): Bausatz nach System, hell/dunkel wie oben
-                de.bgghome.webtrees.deskui.DeskUiThema(bausatz, dunkel, inhalt = content)
+            // Was nur der PC kennt (Rechtsklick-Menues und Bildlaufleisten in den Farben des Bausatzes), setzt die Plattform
+            PlattformThema {
+                CompositionLocalProvider(
+                    LocalMinimumInteractiveComponentSize provides 0.dp,
+                    LocalDeskMode provides true,
+                    de.bgghome.webtrees.nativ.ui.LocalDeskTeile provides BausatzTeile,
+                    de.bgghome.webtrees.nativ.ui.LocalHauptKnopfRechts provides (bausatz == de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch),
+                ) {
+                    // Neue Bausteine (Modul deskui): Bausatz nach System, hell/dunkel wie oben
+                    de.bgghome.webtrees.deskui.DeskUiThema(bausatz, dunkel, inhalt = content)
+                }
             }
         }
     }
 }
 
 /**
- * Welcher Bausatz: unter Linux (wtTux, deb) GNOME klassisch, sonst (wtWin exe, wtMac) Windows 11.
+ * Welcher Bausatz: unter Linux (wtTux, deb) GNOME klassisch, sonst (wtWin exe, wtMac) Windows 11 - siehe [bausatzDesSystems].
  * Im Menue Ansicht umschaltbar; die Wahl wird gemerkt und gilt fuer alle Fenster.
  * Zum Vergleichen und fuer Bildwerkzeuge: -Dwtand.bausatz=windows11|gnome - das geht der gemerkten Wahl vor.
  */
 object DeskBausatz {
     enum class Wahl { System, Gnome, Windows }
-    private val prefs = de.bgghome.webtrees.nativ.data.DesktopAblage("desk")
+    private val prefs get() = deskPrefs
     val wahl = mutableStateOf(Wahl.entries.firstOrNull { it.name == prefs.getString("bausatz", null) } ?: Wahl.System)
     fun setzen(w: Wahl) { wahl.value = w; prefs.putString("bausatz", w.name) }
     val aktiv: de.bgghome.webtrees.deskui.Bausatz get() = when (System.getProperty("wtand.bausatz")?.lowercase()) {
@@ -81,8 +71,7 @@ object DeskBausatz {
         else -> when (wahl.value) {
             Wahl.Gnome -> de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch
             Wahl.Windows -> de.bgghome.webtrees.deskui.Bausatz.Windows11
-            Wahl.System -> if (System.getProperty("os.name").orEmpty().startsWith("Linux")) de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch
-            else de.bgghome.webtrees.deskui.Bausatz.Windows11
+            Wahl.System -> bausatzDesSystems
         }
     }
 }

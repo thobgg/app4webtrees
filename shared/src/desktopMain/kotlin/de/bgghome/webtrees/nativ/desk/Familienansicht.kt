@@ -12,8 +12,6 @@ import de.bgghome.webtrees.nativ.ui.toggleBookmark
 import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.meldung
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
-import androidx.compose.foundation.ContextMenuArea
-import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.widthIn
@@ -85,10 +83,6 @@ import de.bgghome.webtrees.nativ.ui.setRoot
 import de.bgghome.webtrees.nativ.ui.setSection
 import de.bgghome.webtrees.nativ.ui.treeColors
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isCtrlPressed
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -337,12 +331,7 @@ private fun Familie(
             Spacer(Modifier.width(8.dp))
         }
         val zoomJetzt by androidx.compose.runtime.rememberUpdatedState(zoomAkt.value)
-        Box(Modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll, PointerEventPass.Initial) { e ->
-            val c = e.changes.firstOrNull() ?: return@onPointerEvent
-            if (!e.keyboardModifiers.isCtrlPressed || c.scrollDelta.y == 0f) return@onPointerEvent
-            zoomWahl = (zoomJetzt * 1.1f.pow(-c.scrollDelta.y)).coerceIn(ZOOM_MIN, ZOOM_MAX)
-            c.consume()
-        }) {
+        Box(Modifier.fillMaxSize().beiStrgRad { rad -> zoomWahl = (zoomJetzt * 1.1f.pow(-rad)).coerceIn(ZOOM_MIN, ZOOM_MAX) }) {
           androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
           val fensterHoehe = maxHeight
           val fensterBreite = maxWidth
@@ -571,7 +560,7 @@ private fun Linie() {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Anklickbar(person: Person, a: KartenAktionen, inhalt: @Composable (Modifier) -> Unit) {
-    ContextMenuArea(items = {
+    Kontextmenue(items = {
         personenMenue(a.viewModel, person.xref, person.name, person, person.isPrivate, oeffnen = a.openSheet, verwandteHinzufuegen = true)
     }) {
         inhalt(Modifier.fokusRahmen().combinedClickable(onDoubleClick = { a.viewModel.setRoot(person.xref) }) { a.viewModel.select(person.xref) })

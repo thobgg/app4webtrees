@@ -33,7 +33,7 @@ import org.jetbrains.compose.resources.stringResource
  * seine Groesse behaelt. [onUebernehmen] gibt den Text an das Feld zurueck, aus dem er kam - gespeichert wird dort.
  */
 @Composable
-internal fun GrossesTextfenster(titel: String, text: String, onSchliessen: () -> Unit, onUebernehmen: (String) -> Unit) {
+internal actual fun GrossesTextfenster(titel: String, text: String, onSchliessen: () -> Unit, onUebernehmen: (String) -> Unit) {
     val prefs = DeskLayout.prefs
     val zustand = rememberDialogState(width = (prefs.getString("textfenster_b", null)?.toFloatOrNull() ?: 900f).dp, height = (prefs.getString("textfenster_h", null)?.toFloatOrNull() ?: 700f).dp)
     LaunchedEffect(zustand) {

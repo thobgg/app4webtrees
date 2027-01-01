@@ -1,0 +1,100 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
+package de.bgghome.webtrees.nativ.desk
+
+import androidx.compose.foundation.ContextMenuArea
+import androidx.compose.foundation.ContextMenuItem
+import androidx.compose.foundation.DefaultContextMenuRepresentation
+import androidx.compose.foundation.LocalContextMenuRepresentation
+import androidx.compose.foundation.LocalScrollbarStyle
+import androidx.compose.foundation.ScrollbarStyle
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragData
+import androidx.compose.ui.draganddrop.dragData
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.unit.dp
+import de.bgghome.webtrees.deskui.Bausatz
+import de.bgghome.webtrees.nativ.data.Ablage
+import de.bgghome.webtrees.nativ.data.DesktopAblage
+import java.io.File
+
+/* Die PC-Fassung der Bausteine: Rechtsklick, Mausrad, Mauszeiger, Ziehen aus dem Dateimanager. */
+
+actual typealias Menuepunkt = ContextMenuItem
+
+@Composable
+actual fun Kontextmenue(items: () -> List<Menuepunkt>, enabled: Boolean, content: @Composable () -> Unit) =
+    ContextMenuArea(items, enabled = enabled, content = content)
+
+/**
+ * Mauszeiger ↔ fuer Trennstriche. Java kennt keinen Doppelpfeil (E_RESIZE ist unter Linux ein Pfeil nach rechts), also
+ * selbst gezeichnet: schwarz mit weissem Rand, sichtbar auf hellem und dunklem Grund.
+ */
+private val doppelpfeil: PointerIcon by lazy { pfeilZeiger(senkrecht = false) }
+
+private val doppelpfeilSenkrecht: PointerIcon by lazy { pfeilZeiger(senkrecht = true) }
+
+private fun pfeilZeiger(senkrecht: Boolean): PointerIcon =
+    runCatching {
+        val tk = java.awt.Toolkit.getDefaultToolkit()
+        val groesse = tk.getBestCursorSize(32, 32).let { if (it.width < 16) java.awt.Dimension(32, 32) else it }
+        val w = groesse.width; val h = groesse.height
+        val bild = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val g = bild.createGraphics()
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+        // Senkrecht: derselbe Pfeil um 90 Grad gedreht
+        if (senkrecht) g.rotate(Math.PI / 2, w / 2.0, h / 2.0)
+        val cy = h / 2.0; val l = w * 0.12; val r = w * 0.88; val spitze = w * 0.24; val halb = h * 0.2; val schaft = h * 0.06
+        val pfeil = java.awt.geom.Path2D.Double().apply {
+            moveTo(l, cy); lineTo(l + spitze, cy - halb); lineTo(l + spitze, cy - schaft); lineTo(r - spitze, cy - schaft)
+            lineTo(r - spitze, cy - halb); lineTo(r, cy); lineTo(r - spitze, cy + halb); lineTo(r - spitze, cy + schaft)
+            lineTo(l + spitze, cy + schaft); lineTo(l + spitze, cy + halb); closePath()
+        }
+        g.color = java.awt.Color.WHITE; g.stroke = java.awt.BasicStroke(w / 10f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND); g.draw(pfeil)
+        g.color = java.awt.Color.BLACK; g.fill(pfeil)
+        g.dispose()
+        PointerIcon(tk.createCustomCursor(bild, java.awt.Point(w / 2, h / 2), if (senkrecht) "doppelpfeil-senkrecht" else "doppelpfeil"))
+    }.getOrElse { PointerIcon(java.awt.Cursor(if (senkrecht) java.awt.Cursor.N_RESIZE_CURSOR else java.awt.Cursor.E_RESIZE_CURSOR)) }
+
+internal actual fun ziehZeiger(senkrecht: Boolean): PointerIcon = if (senkrecht) doppelpfeilSenkrecht else doppelpfeil
+
+internal actual fun Modifier.beiStrgRad(onRad: (Float) -> Unit): Modifier = onPointerEvent(PointerEventType.Scroll, PointerEventPass.Initial) { e ->
+    val c = e.changes.firstOrNull() ?: return@onPointerEvent
+    if (!e.keyboardModifiers.isCtrlPressed || c.scrollDelta.y == 0f) return@onPointerEvent
+    onRad(c.scrollDelta.y)
+    c.consume()
+}
+
+internal actual fun abgelegteDateien(event: DragAndDropEvent): List<File> {
+    val liste = event.dragData() as? DragData.FilesList ?: return emptyList()
+    return liste.readFiles().mapNotNull { runCatching { File(java.net.URI(it)) }.getOrNull() }.filter { it.isFile }
+}
+
+internal actual val deskPrefs: Ablage = DesktopAblage("desk")
+
+/** Unter Linux (wtTux, deb) GNOME klassisch, sonst (wtWin exe, wtMac) Windows 11. */
+internal actual val bausatzDesSystems: Bausatz
+    get() = if (System.getProperty("os.name").orEmpty().startsWith("Linux")) Bausatz.GnomeKlassisch else Bausatz.Windows11
+
+@Composable
+internal actual fun PlattformThema(content: @Composable () -> Unit) = CompositionLocalProvider(
+    // Rechtsklick-Menues in den Farben des Bausatzes
+    LocalContextMenuRepresentation provides DefaultContextMenuRepresentation(
+        backgroundColor = MaterialTheme.colorScheme.surface, textColor = MaterialTheme.colorScheme.onSurface,
+        itemHoverColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+    LocalScrollbarStyle provides ScrollbarStyle(
+        minimalHeight = 24.dp, thickness = 10.dp, shape = RoundedCornerShape(2.dp), hoverDurationMillis = 200,
+        unhoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+        hoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+    ),
+    content = content,
+)
