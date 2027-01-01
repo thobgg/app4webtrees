@@ -21,13 +21,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.DropdownMenu
-import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -48,17 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.*
-import de.bgghome.webtrees.nativ.ui.tree.FamilyTreeView
-import de.bgghome.webtrees.nativ.ui.tree.TreeLayout
 import de.bgghome.webtrees.nativ.lokal.LokalBetrieb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -135,14 +128,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
     androidx.compose.runtime.SideEffect { de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich = !LokalBetrieb.istLokal(state.baseUrl) }
 
     // Zurueck/Vor zwischen Zentralpersonen: das ViewModel kennt nur den Rueckweg, den Vorwaertsweg haelt der Desktop.
-    val vorwaerts = remember { mutableStateListOf<String>() }
-    var eigenerSchritt by remember { mutableStateOf(false) }
-    LaunchedEffect(state.root) { if (!eigenerSchritt) vorwaerts.clear(); eigenerSchritt = false }
-    val nav = DeskNav(
-        kannZurueck = state.rootHistory.isNotEmpty(), kannVor = vorwaerts.isNotEmpty(),
-        zurueck = { if (state.rootHistory.isNotEmpty()) { state.root?.let { vorwaerts.add(it) }; eigenerSchritt = true; viewModel.back() } },
-        vor = { vorwaerts.removeLastOrNull()?.let { eigenerSchritt = true; viewModel.setRoot(it) } },
-    )
+    val nav = rememberDeskNav(state, viewModel)
 
     // Farbkodierung nach Mary Hill, bezogen auf die Startperson; die Wahl bleibt gespeichert.
     var farbkodierung by remember { mutableStateOf(DeskLayout.prefs.getBoolean("farbkodierung", false)) }
@@ -275,54 +261,11 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
                     Box(Modifier.fillMaxWidth().height(3.dp)) {
                         if (state.busy || state.loadingDetail || state.loadingPeople) LinearProgressIndicator(Modifier.fillMaxSize())
                     }
-                    if (layout == DeskLayout.Navigator) Box(Modifier.weight(1f).fillMaxWidth()) {
-                        when (state.section) {
-                            Section.Home -> HomeSection(state, viewModel, openWeb)
-                            Section.Photos -> PhotosSection(state, viewModel, openWeb)
-                            else -> Navigator(state, viewModel, openSheet, openWeb, farben, zoom, onZoom = { zoom = it; DeskLayout.prefs.putString("zoom", it.toString()) })
-                        }
-                    } else Row(Modifier.weight(1f).fillMaxWidth()) {
-                        // Vollbild (Knopf im Baum oder Esc zurueck): nur der Baum, ohne Personenliste und Personentafel.
-                        // Fotos/Archiv brauchen die ganze Breite (wie im Aufbau Navigator) - dort ebenfalls ohne Seitenleisten.
-                        val vollbild = ((layout == DeskLayout.TreeCentre || layout == DeskLayout.Kinship) && state.treeFullscreen && state.section != Section.Home && state.section != Section.Photos) ||
-                            state.section == Section.Photos
-                        // Breite der Seitenleisten: am Griff ziehbar, bleibt gespeichert
-                        var linksBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_links", null)?.toFloatOrNull() ?: 330f) }
-                        var rechtsBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_rechts", null)?.toFloatOrNull() ?: 400f) }
-                        val dichte = LocalDensity.current.density
-                        // Im OFB-Aufbau ist die Familienliste die Navigation, die Personenliste bleibt weg
-                        if (!vollbild && layout != DeskLayout.Ofb) {
-                            PersonIndex(state, viewModel, openWeb, search, Modifier.width(linksBreite.dp).fillMaxHeight())
-                            Ziehgriff(onZiehen = { linksBreite = (linksBreite + it / dichte).coerceIn(180f, 600f) }) { DeskLayout.prefs.putString("panel_links", linksBreite.toString()) }
-                        }
-                        Box(Modifier.weight(1f).fillMaxHeight()) {
-                            when (state.section) {
-                                Section.Home -> HomeSection(state, viewModel, openWeb)
-                                Section.Photos -> PhotosSection(state, viewModel, openWeb)
-                                else -> when (layout) {
-                                    DeskLayout.Family -> DeskFamilie(state, viewModel, openWeb, openSheet, onSuche = { goTo = true })
-                                    DeskLayout.Ofb -> DeskOfb(state, viewModel, openWeb, openSheet)
-                                    DeskLayout.Kinship -> DeskVerwandtschaftsbild(state, viewModel, openWeb, openSheet)
-                                    else -> DeskTree(state, viewModel, openWeb)
-                                }
-                            }
-                        }
-                        if (!vollbild) {
-                            Ziehgriff(onZiehen = { rechtsBreite = (rechtsBreite - it / dichte).coerceIn(260f, 720f) }) { DeskLayout.prefs.putString("panel_rechts", rechtsBreite.toString()) }
-                            Box(Modifier.width(rechtsBreite.dp).fillMaxHeight()) {
-                                val detail = state.detail
-                                if (detail != null) {
-                                    CompositionLocalProvider(de.bgghome.webtrees.nativ.ui.LocalSourceOpener provides (if (quellenApi) ({ x: String -> quellen = x }) else null)) {
-                                        ProfilePanel(state, detail, viewModel, openWeb, onClose = null)
-                                    }
-                                } else {
-                                    Text(
-                                        stringResource(Res.string.detail_choose), Modifier.align(Alignment.Center).padding(24.dp),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
+                    DeskHauptbereich(state, viewModel, openWeb, layout, search, openSheet, onSuche = { goTo = true }, farben = farben,
+                        zoom = zoom, onZoom = { zoom = it; DeskLayout.prefs.putString("zoom", it.toString()) },
+                        quelleOeffnen = if (quellenApi) ({ x: String -> quellen = x }) else null,
+                    ) { aufbau ->
+                        if (aufbau == DeskLayout.Ofb) DeskOfb(state, viewModel, openWeb, openSheet) else DeskVerwandtschaftsbild(state, viewModel, openWeb, openSheet)
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     StatusBar(state, viewModel.versionName, appName)
@@ -424,23 +367,6 @@ internal object NeuePerson {
     var offen by mutableStateOf(false)
 }
 
-/** Die waehlbaren Aufbauten des Hauptfensters; die Wahl bleibt in den Desktop-Einstellungen. */
-enum class DeskLayout {
-    Navigator, TreeCentre, Family, Ofb, Kinship;
-
-    companion object {
-        val prefs = de.bgghome.webtrees.nativ.data.DesktopAblage("desk")
-        // Das Verwandtschaftsbild braucht das Anordnungsprogramm; fehlt es, gilt der Navigator
-        fun load(): DeskLayout = entries.firstOrNull { it.name == prefs.getString("layout", null) }?.takeIf { it != Kinship || VbildGraphviz.programm != null } ?: Navigator
-        fun save(layout: DeskLayout) = prefs.putString("layout", layout.name)
-    }
-}
-
-// ── Klassische Symbolleiste (Aufbau Navigator) ───────────────────────
-
-/** Zurueck und Vor zwischen Zentralpersonen. */
-class DeskNav(val kannZurueck: Boolean, val kannVor: Boolean, val zurueck: () -> Unit, val vor: () -> Unit)
-
 /** Druck und PDF fuer die Zentralperson: Personenblatt und Ahnentafel. */
 class DeskDruck(private val state: UiState, private val viewModel: AppViewModel, private val appName: String) {
     private val baum get() = state.tree?.title.orEmpty()
@@ -455,63 +381,6 @@ class DeskDruck(private val state: UiState, private val viewModel: AppViewModel,
     fun personenblatt() = blatt(false)
     fun personenblattPdf() = blatt(true)
 }
-
-@Composable
-internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit) {
-    val pedigree = state.pedigree
-    val descendants = state.descendants
-    val canEdit = state.tree?.canEdit == true
-
-    LaunchedEffect(state.root, pedigree == null || descendants == null) {
-        if (state.root != null && (pedigree == null || descendants == null)) viewModel.loadChart()
-    }
-    val siblings = if (state.showSiblings) state.siblings.orEmpty() else emptyMap()
-    val cousins = state.showSiblings && state.showCousins
-    val cousinSpouses = cousins && state.showCousinSpouses
-    val layout = remember(pedigree, descendants, canEdit, siblings, cousins, cousinSpouses) {
-        if (pedigree != null && descendants != null) TreeLayout.build(pedigree, descendants.tree, canEdit, siblings, cousins, cousinSpouses) else null
-    }
-
-    // Kontextmenue einer Karte: Person und Stelle des Rechtsklicks
-    var menu by remember { mutableStateOf<Pair<Person, Offset>?>(null) }
-    val density = LocalDensity.current
-
-    Box(Modifier.fillMaxSize()) {
-        FamilyTreeView(
-            layout = layout,
-            selected = state.selected,
-            fullscreen = state.treeFullscreen,
-            initialScale = 1f,
-            compact = false,
-            onToggleFullscreen = { viewModel.setTreeFullscreen(!state.treeFullscreen) },
-            onPerson = { viewModel.select(it.xref) },
-            onPlus = { viewModel.requestAddRelative(it.xref) },
-            onExpand = viewModel::expandAncestors,
-            onExpandDown = viewModel::expandDescendants,
-            onCollapse = viewModel::collapseDescendants,
-            onSecondary = { person, at -> viewModel.select(person.xref); menu = person to at },
-            onOpen = { viewModel.setRoot(it.xref) },
-            showFullscreen = true,
-            feste = if (BaumFesteWahl.an.value) remember(state.anniversaries) { de.bgghome.webtrees.nativ.ui.tree.BaumFeste.aus(state.anniversaries) } else de.bgghome.webtrees.nativ.ui.tree.BaumFeste.KEINE,
-        )
-        menu?.let { (person, at) ->
-            val offset = with(density) { DpOffset(at.x.toDp(), at.y.toDp()) }
-            Box(Modifier.offset(offset.x, offset.y)) {
-                DropdownMenu(expanded = true, onDismissRequest = { menu = null }) {
-                    DropdownMenuItem(text = { Text(stringResource(Res.string.action_make_root)) }, onClick = { menu = null; viewModel.setRoot(person.xref) })
-                    if (canEdit) {
-                        DropdownMenuItem(text = { Text(stringResource(Res.string.action_add_relative)) }, onClick = { menu = null; viewModel.requestAddRelative(person.xref) })
-                    }
-                    // Merken wie im Navigator (Issue 84)
-                    if (viewModel.bookmarksSupported && !person.isPrivate)
-                        DropdownMenuItem(text = { Text(stringResource(if (viewModel.isBookmarked(person.xref)) Res.string.desk_bookmark_remove else Res.string.desk_bookmark_add)) }, onClick = { menu = null; viewModel.toggleBookmark(person.xref) })
-                }
-            }
-        }
-    }
-}
-
-// ── Statuszeile ──────────────────────────────────────────────────────
 
 @Composable
 internal fun StatusBar(state: UiState, version: String, appName: String) {
@@ -538,13 +407,4 @@ internal fun StatusBar(state: UiState, version: String, appName: String) {
             Text("$appName $version", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-}
-
-/**
- * Ballons (Geburtstag) und Herz (Hochzeitstag) im Baum: am PC nur auf Wunsch (Ansicht), von Haus aus bleibt der Baum
- * nuechtern. Gemerkt ueber die Sitzung hinaus.
- */
-internal object BaumFesteWahl {
-    val an = mutableStateOf(DeskLayout.prefs.getBoolean("baum_feste", false))
-    fun setzen(wert: Boolean) { an.value = wert; DeskLayout.prefs.putBoolean("baum_feste", wert) }
 }

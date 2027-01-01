@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.AppViewModel
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -174,10 +175,16 @@ actual fun dateiOeffnen(titel: String): File? = null
 
 internal actual val deskCacheOrdner: File get() = deskApp.cacheDir
 
+@Composable
+actual fun TippMitInhalt(tipp: @Composable () -> Unit, inhalt: @Composable () -> Unit) = inhalt()
+
 internal actual object Geraet {
     actual val dateiwahl: Boolean = false
     actual val druck: Boolean = false
     actual val arbeitsfenster: Boolean = false
+    // Ortsfamilienbuch und Verwandtschaftsbild haengen an Bausteinen, die es am Tablet noch nicht gibt
+    actual fun kann(aufbau: DeskLayout): Boolean = aufbau == DeskLayout.Navigator || aufbau == DeskLayout.TreeCentre || aufbau == DeskLayout.Family
+    actual fun personenblattDrucken(viewModel: AppViewModel, appName: String) {}
 }
 
 internal actual object ZeilenDruck {

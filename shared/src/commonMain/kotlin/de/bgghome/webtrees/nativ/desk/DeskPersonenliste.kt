@@ -7,9 +7,7 @@ import de.bgghome.webtrees.deskui.KopfZelle
 import de.bgghome.webtrees.nativ.ui.fillForSex
 import de.bgghome.webtrees.nativ.ui.forSex
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
-import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.BasicTextField
@@ -184,12 +182,12 @@ private fun IndexRow(person: Person, nummer: Int, selected: Boolean, root: Boole
         person.name.isEmpty() -> androidx.compose.ui.text.AnnotatedString(stringResource(Res.string.person_no_name))
         else -> de.bgghome.webtrees.nativ.ui.listenName(person)
     }
-    ContextMenuArea(items = {
+    Kontextmenue(items = {
         personenMenue(viewModel, person.xref, person.name, person, person.isPrivate, oeffnen = viewModel::select,
             oeffnenText = Res.string.action_profile, loeschen = false)
     }) {
       // Beim Darueberfahren: Bild und Lebensdaten
-      TooltipArea(tooltip = { if (!person.isPrivate) PersonKurzinfo(person) }, delayMillis = 600) {
+      TippMitInhalt(tipp = { if (!person.isPrivate) PersonKurzinfo(person) }) {
         // Tabellenzeile: Punkt in Geschlechtsfarbe, Name, Geburts- und Sterbejahr; gestreift, Auswahl voll in Akzentfarbe
         val ui = de.bgghome.webtrees.deskui.Ui.aktuell
         val schrift = if (selected) ui.farben.aufAkzent else MaterialTheme.colorScheme.onSurface

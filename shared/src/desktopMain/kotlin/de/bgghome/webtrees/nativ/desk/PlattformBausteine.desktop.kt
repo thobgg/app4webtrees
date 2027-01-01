@@ -2,6 +2,7 @@
 
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.AppViewModel
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.DefaultContextMenuRepresentation
@@ -111,10 +112,18 @@ actual fun dateiOeffnen(titel: String): File? {
 
 internal actual val deskCacheOrdner: File get() = de.bgghome.webtrees.nativ.Desktop.plattform.cacheOrdner
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+actual fun TippMitInhalt(tipp: @Composable () -> Unit, inhalt: @Composable () -> Unit) =
+    androidx.compose.foundation.TooltipArea(tooltip = tipp, delayMillis = 600) { inhalt() }
+
 internal actual object Geraet {
     actual val dateiwahl: Boolean = true
     actual val druck: Boolean = true
     actual val arbeitsfenster: Boolean = true
+    // Das Verwandtschaftsbild braucht das Anordnungsprogramm
+    actual fun kann(aufbau: DeskLayout): Boolean = aufbau != DeskLayout.Kinship || VbildGraphviz.programm != null
+    actual fun personenblattDrucken(viewModel: AppViewModel, appName: String) = DeskDruck(viewModel.uiState.value, viewModel, appName).personenblatt()
 }
 
 internal actual object ZeilenDruck {

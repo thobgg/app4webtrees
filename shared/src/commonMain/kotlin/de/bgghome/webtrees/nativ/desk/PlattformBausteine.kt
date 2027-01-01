@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.AppViewModel
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -82,6 +83,10 @@ expect fun dateiOeffnen(titel: String): File?
 /** Ordner fuer Zwischengespeichertes (der ganze Baum fuer Listen und Vorschlaege). */
 internal expect val deskCacheOrdner: File
 
+/** Beim Ueberfahren mit der Maus ein eigener Inhalt (Bild und Lebensdaten); am Tablet nur der Inhalt. */
+@Composable
+expect fun TippMitInhalt(tipp: @Composable () -> Unit, inhalt: @Composable () -> Unit)
+
 /** Was ein Geraet (noch) nicht kann; die Ansichten lassen die zugehoerigen Knoepfe dann weg. */
 internal expect object Geraet {
     /** Eine Datei ueber den Dialog des Systems waehlen ([dateiOeffnen]). */
@@ -90,6 +95,10 @@ internal expect object Geraet {
     val druck: Boolean
     /** Eigene Fenster fuer den GEDCOM-Text eines Datensatzes und fuer die Tafeln (Verwandtschaftsweg). */
     val arbeitsfenster: Boolean
+    /** Ob das Geraet diesen Aufbau des Hauptfensters zeigen kann. */
+    fun kann(aufbau: DeskLayout): Boolean
+    /** Das Personenblatt der gewaehlten Person drucken - nur, wo [druck] gilt. */
+    fun personenblattDrucken(viewModel: AppViewModel, appName: String)
 }
 
 /** Ein Blatt aus Textzeilen drucken oder als PDF speichern - nur, wo [Geraet.druck] gilt. */

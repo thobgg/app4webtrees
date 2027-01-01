@@ -1,5 +1,11 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.pointer.pointerInput
+import de.bgghome.webtrees.deskui.Umschalter
+import de.bgghome.webtrees.deskui.Flaeche
+import de.bgghome.webtrees.nativ.ui.Section
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,9 +36,8 @@ import de.bgghome.webtrees.deskui.UiText
 import de.bgghome.webtrees.nativ.api.API_SOURCES
 import de.bgghome.webtrees.nativ.api.MediaJson
 import de.bgghome.webtrees.nativ.api.hat
-import de.bgghome.webtrees.nativ.res.Res
-import de.bgghome.webtrees.nativ.res.desk_layout_family
-import de.bgghome.webtrees.nativ.res.view_simple
+import de.bgghome.webtrees.nativ.res.*
+import de.bgghome.webtrees.nativ.ui.setSection
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.HauptBetrachter
 import de.bgghome.webtrees.nativ.ui.PdfViewer
@@ -49,8 +54,8 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Die vollstaendige Ansicht am grossen Tablet: Familienansicht und Personenblatt der PC-Oberflaeche. Ein Scan oder
- * Foto aus einer Medienreihe erscheint neben dem Blatt statt darueber - so bleibt die Vorlage beim Abschreiben sichtbar.
+ * Die vollstaendige Ansicht am grossen Tablet: das Hauptfenster der PC-Oberflaeche mit seinen Aufbauten und das
+ * Personenblatt. Ein Scan oder Foto aus dem Blatt erscheint daneben statt darueber - so bleibt die Vorlage beim Abschreiben sichtbar.
  */
 
 /** [onEinfach] fuehrt zurueck zur einfachen Ansicht (Start, Baum, Suche, Fotos). */
@@ -86,32 +91,59 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
             if (index >= 0) people.getOrNull(index + delta)?.let { viewModel.select(it.xref) }
         }
 
+        // Das Hauptfenster der PC-Oberflaeche: derselbe Arbeitsbereich, dieselben Aufbauten (soweit das Geraet sie kann)
+        var layout by remember { mutableStateOf(DeskLayout.load()) }
+        val aufbauten = remember { DeskLayout.entries.filter { Geraet.kann(it) } }
+        val nav = rememberDeskNav(state, viewModel)
+        var zoom by remember { mutableStateOf(deskPrefs.getString("zoom", null)?.toFloatOrNull() ?: 1f) }
+        val suchfeld = remember { FocusRequester() }
+        var geheZu by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { if (state.section != Section.Tree) viewModel.setSection(Section.Tree) }
+
         Column(Modifier.fillMaxSize().background(ui.farben.fenster).windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Knopf(stringResource(Res.string.view_simple), onEinfach)
-                UiText(state.tree?.title.orEmpty(), Modifier.weight(1f), stil = ui.schrift.betont, zeilen = 1)
-                if (blatt && detail != null) Knopf(stringResource(Res.string.desk_layout_family), blattSchliessen)
+                Knopf(stringResource(Res.string.action_back), nav.zurueck, aktiv = nav.kannZurueck, symbol = Symbole.bild("zurueck"))
+                Knopf(stringResource(Res.string.desk_forward), nav.vor, aktiv = nav.kannVor, symbol = Symbole.bild("vor"))
+                UiText(state.tree?.title.orEmpty(), Modifier.weight(1f).padding(horizontal = 4.dp), stil = ui.schrift.betont, zeilen = 1)
+                Knopf(stringResource(Res.string.desk_goto) + " …", { geheZu = true }, symbol = Symbole.bild("suchen"))
+                Umschalter(aufbauten.map { stringResource(it.titel()) }, aufbauten.indexOf(layout), { i ->
+                    layout = aufbauten[i]; DeskLayout.save(layout)
+                    if (blatt) blattSchliessen()
+                })
             }
             CompositionLocalProvider(LocalMedienOeffnen provides oeffnen) {
-                Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                        if (blatt && detail != null) PersonSheetInhalt(
-                            state, viewModel, openWeb, onQuelle = null, einfach = einfach, onEinfach = { einfach = it; deskPrefs.putBoolean("blatt_einfach", it) },
-                            canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
-                            onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = blattSchliessen,
-                            verwandte = !vorlage,
-                        ) else DeskFamilie(state, viewModel, openWeb, openSheet = { xref -> viewModel.select(xref); blatt = true })
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    // Der Arbeitsbereich bleibt unter Blatt und Vorlage stehen - beim Zurueckkehren steht alles, wo es war
+                    Column(Modifier.fillMaxSize()) {
+                        DeskHauptbereich(state, viewModel, openWeb, layout, suchfeld, openSheet = { xref -> viewModel.select(xref); blatt = true },
+                            onSuche = { geheZu = true }, farben = emptyMap(), zoom = zoom, onZoom = { zoom = it; deskPrefs.putString("zoom", it.toString()) },
+                            quelleOeffnen = null)
                     }
-                    if (vorlage) {
-                        Box(Modifier.fillMaxHeight().width(1.dp).background(ui.farben.flaecheRahmen))
+                    if (blatt && detail != null) Row(Modifier.fillMaxSize().background(ui.farben.fenster).pointerInput(Unit) {}) {
                         Box(Modifier.weight(1f).fillMaxHeight()) {
-                            state.pdf?.let { PdfViewer(it, onClose = viewModel::closePdf, onOpenWeb = openWeb) }
-                                ?: state.viewer?.let { HauptBetrachter(state, viewModel, it) }
+                            PersonSheetInhalt(
+                                state, viewModel, openWeb, onQuelle = null, einfach = einfach, onEinfach = { einfach = it; deskPrefs.putBoolean("blatt_einfach", it) },
+                                canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
+                                onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = blattSchliessen,
+                                verwandte = !vorlage,
+                            )
                         }
-                    }
+                        if (vorlage) {
+                            Box(Modifier.fillMaxHeight().width(1.dp).background(ui.farben.flaecheRahmen))
+                            Box(Modifier.weight(1f).fillMaxHeight()) { Vorlage(state, viewModel, openWeb) }
+                        }
+                    } else if (vorlage) Box(Modifier.fillMaxSize().pointerInput(Unit) {}) { Vorlage(state, viewModel, openWeb) }
                 }
             }
+        }
+
+        // "Gehe zu": die Personenliste mit Suchfeld; eine Wahl macht die Person zur Zentralperson
+        if (geheZu) androidx.compose.ui.window.Dialog(onDismissRequest = { geheZu = false }) {
+            val start = remember { state.root }
+            LaunchedEffect(state.root) { if (state.root != start) geheZu = false }
+            Flaeche(Modifier.size(420.dp, 600.dp)) { PersonIndex(state, viewModel, openWeb, remember { FocusRequester() }, Modifier.fillMaxSize()) }
         }
 
         // Vornamen des Baums zaehlen, sobald eine Person angelegt werden soll (Geschlecht vorschlagen)
@@ -126,4 +158,19 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         Anfuegewahl.person?.let { z -> state.tree?.let { t -> if (t.canEdit) AnfuegenDialog(z, viewModel, t.name, onClose = { Anfuegewahl.person = null }) } }
         if (schliessenFragen) UngespeichertDialog(viewModel, onWeiter = { schliessenFragen = false; blatt = false }, onAbbrechen = { schliessenFragen = false })
     }
+}
+
+/** Scan, Foto oder PDF im Betrachter der App. */
+@Composable
+private fun Vorlage(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit) {
+    state.pdf?.let { PdfViewer(it, onClose = viewModel::closePdf, onOpenWeb = openWeb) }
+        ?: state.viewer?.let { HauptBetrachter(state, viewModel, it) }
+}
+
+private fun DeskLayout.titel() = when (this) {
+    DeskLayout.Navigator -> Res.string.desk_layout_navigator
+    DeskLayout.TreeCentre -> Res.string.desk_layout_tree
+    DeskLayout.Family -> Res.string.desk_layout_family
+    DeskLayout.Ofb -> Res.string.desk_layout_ofb
+    DeskLayout.Kinship -> Res.string.desk_layout_kinship
 }

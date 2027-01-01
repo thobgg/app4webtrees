@@ -4,11 +4,9 @@ import androidx.compose.ui.draw.shadow
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import kotlin.math.pow
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -325,12 +323,7 @@ fun Navigator(
         CompositionLocalProvider(LocalFarben provides farben, LocalNavStil provides stil, LocalBasisDichte provides basis, LocalDensity provides Density(basis.density * skala, basis.fontScale)) {
             // Strg+Mausrad zoomt (wie in der Tafel-Vorschau), ohne Strg rollt das Rad wie gewohnt
             val aktZoom by rememberUpdatedState(zoom)
-            Box(Modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll, PointerEventPass.Initial) { e ->
-                val c = e.changes.firstOrNull() ?: return@onPointerEvent
-                if (!e.keyboardModifiers.isCtrlPressed || c.scrollDelta.y == 0f) return@onPointerEvent
-                onZoom((aktZoom * 1.1f.pow(-c.scrollDelta.y)).coerceIn(ZOOM_MIN, ZOOM_MAX))
-                c.consume()
-            }) {
+            Box(Modifier.fillMaxSize().beiStrgRad { rad -> onZoom((aktZoom * 1.1f.pow(-rad)).coerceIn(ZOOM_MIN, ZOOM_MAX)) }) {
                 Box(Modifier.fillMaxSize().horizontalScroll(quer).verticalScroll(hoch).padding(12.dp)) {
                     Chart(detail, zentral, ahnen, g, canEdit, mitNachkommen, viewModel, onOpenSheet, openWeb, masse,
                         familie, fIndex, familien.size, onNaechste = { gewaehlt = (fIndex + 1) % familien.size })
@@ -571,7 +564,7 @@ private fun Chart(
                 onVerwandte = if (canEdit && !zentral.isPrivate) ({ viewModel.requestAddRelative(zentral.xref) }) else null,
                 gemerkt = viewModel.isBookmarked(zentral.xref),
                 onMerken = if (viewModel.bookmarksSupported && !zentral.isPrivate) ({ viewModel.toggleBookmark(zentral.xref) }) else null,
-                onDrucken = { DeskDruck(viewModel.uiState.value, viewModel, appName).personenblatt() })
+                onDrucken = if (Geraet.druck) ({ Geraet.personenblattDrucken(viewModel, appName) }) else null)
         }
 
         // Kinder in eigenem Rollbereich: viele Kinder rollen, statt die Tafel zu verkleinern
@@ -777,7 +770,7 @@ private fun PersonBox(
     // am Kasten darin, laegen die Menuebereiche aller Kinder oben in der Spalte uebereinander, und der des letzten Kindes
     // verschluckte die Klicks auf das erste (Issue 8).
     Box(modifier) {
-    ContextMenuArea(items = {
+    Kontextmenue(items = {
         personenMenue(viewModel, person.xref, person.name, person, person.isPrivate, alsProband = art != Art.Zentral,
             alsProbandText = Res.string.desk_as_centre, oeffnen = onOpenSheet)
     }) {
