@@ -52,6 +52,8 @@ class HandyBildErzeugen {
         val basis = createTempDirectory("wthandy").toFile()
         System.setProperty("wtand.lokal", basis.absolutePath)
         System.setProperty("java.util.prefs.userRoot", File(basis, "prefs").absolutePath)
+        // WT_BAUSATZ=windows11|gnome: der Bausatz fuer das, was nicht mit dem Finger bedient wird
+        System.getenv("WT_BAUSATZ")?.let { System.setProperty("wtand.bausatz", it) }
         // Das Archiv braucht sein Modul: die ZIPs liegen neben dem von webtrees
         fun modul(anfang: String) = zip.parentFile.listFiles { f -> f.name.startsWith(anfang) && f.name.endsWith(".zip") }?.firstOrNull()
         val (server, zugang) = LokaleEinrichtung(php, zip, api, modul("sammlungen"), modul("dna4webtrees")).einrichten(System.getenv("WT_TITEL") ?: "falkenrath", ged)

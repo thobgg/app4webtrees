@@ -27,32 +27,36 @@ fun DeskTheme(finger: Boolean = LocalFinger.current, content: @Composable () -> 
     // Am PC immer hell: Karten, Kaesten und Symbole sind fuer helle Flaechen entworfen
     val dunkel = false
     val bausatz = DeskBausatz.aktiv
-    val ui = androidx.compose.runtime.remember(bausatz, dunkel, finger) { de.bgghome.webtrees.deskui.DeskUi.von(bausatz, dunkel, finger = finger) }
+    // Mit dem Finger (Tablet) gilt Material: Farben, Formen und Schrift der App selbst, wie in der einfachen Ansicht
+    val ui = androidx.compose.runtime.remember(bausatz, dunkel, finger) { de.bgghome.webtrees.deskui.DeskUi.von(bausatz, dunkel, finger = finger, material = finger) }
+    val inhalt = @Composable {
+        // Was nur der PC kennt (Rechtsklick-Menues und Bildlaufleisten in den Farben des Bausatzes), setzt die Plattform
+        PlattformThema {
+            CompositionLocalProvider(
+                LocalMinimumInteractiveComponentSize provides ui.masse.ziel,
+                LocalFinger provides finger,
+                LocalDeskMode provides true,
+                de.bgghome.webtrees.nativ.ui.LocalDeskTeile provides BausatzTeile,
+                de.bgghome.webtrees.deskui.LocalSystemBausteine provides (if (finger) MaterialBausteine else null),
+                de.bgghome.webtrees.nativ.ui.LocalHauptKnopfRechts provides (finger || bausatz == de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch),
+            ) {
+                // Neue Bausteine (Modul deskui): Bausatz nach System, hell/dunkel wie oben
+                de.bgghome.webtrees.deskui.DeskUiThema(bausatz, dunkel, finger = finger, material = finger, inhalt = content)
+            }
+        }
+    }
     WtTheme(dark = dunkel) {
-        // Brücke: Fenster, die noch Material-Bauteile nutzen, bekommen Farben und Schrift des Bausatzes -
+        // Brücke am PC: Fenster, die noch Material-Bauteile nutzen, bekommen Farben und Schrift des Bausatzes -
         // so gilt eine Stiländerung an einer Stelle für alle Fenster.
-        MaterialTheme(
+        if (finger) inhalt() else MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.ausBausatz(ui),
             typography = MaterialTheme.typography.dichter(ui.schrift.text.fontFamily),
             shapes = Shapes(
                 extraSmall = RoundedCornerShape(2.dp), small = RoundedCornerShape(3.dp), medium = RoundedCornerShape(4.dp),
                 large = RoundedCornerShape(6.dp), extraLarge = RoundedCornerShape(8.dp),
             ),
-        ) {
-            // Was nur der PC kennt (Rechtsklick-Menues und Bildlaufleisten in den Farben des Bausatzes), setzt die Plattform
-            PlattformThema {
-                CompositionLocalProvider(
-                    LocalMinimumInteractiveComponentSize provides ui.masse.ziel,
-                    LocalFinger provides finger,
-                    LocalDeskMode provides true,
-                    de.bgghome.webtrees.nativ.ui.LocalDeskTeile provides BausatzTeile,
-                    de.bgghome.webtrees.nativ.ui.LocalHauptKnopfRechts provides (bausatz == de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch),
-                ) {
-                    // Neue Bausteine (Modul deskui): Bausatz nach System, hell/dunkel wie oben
-                    de.bgghome.webtrees.deskui.DeskUiThema(bausatz, dunkel, finger = finger, inhalt = content)
-                }
-            }
-        }
+            content = inhalt,
+        )
     }
 }
 

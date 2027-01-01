@@ -36,10 +36,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Die Menueleiste der vollstaendigen Ansicht am Tablet: die Menues des Hauptfensters, soweit das Geraet sie
- * ausfuehren kann (ohne Druck, Dateien und Browser). Ein Untermenue oeffnet an derselben Stelle - ein Fingertipp
- * statt einer Mausbewegung - und fuehrt mit seiner Kopfzeile zurueck. Die Eintraege haben die Hoehe, die ein Finger
- * braucht (48 Punkte), nicht die engere der Maus-Menues.
+ * Das Menue der vollstaendigen Ansicht am Tablet (die drei Punkte der oberen Leiste): die Menues des Hauptfensters
+ * als Untermenues, soweit das Geraet sie ausfuehren kann (ohne Druck, Dateien und Browser). Ein Untermenue oeffnet an
+ * derselben Stelle - ein Fingertipp statt einer Mausbewegung - und fuehrt mit seiner Kopfzeile zurueck.
  */
 
 /** Ein Eintrag eines Menues. */
@@ -50,27 +49,31 @@ internal sealed interface Menuezeile {
     data object Strich : Menuezeile
 }
 
-/** Ein Titel der Menueleiste mit seinem Menue. */
+/** Das Menue hinter [anker] (dem Knopf mit den drei Punkten); [anker] bekommt, was das Menue oeffnet. */
 @Composable
-internal fun MenueTitel(text: String, punkte: List<Menuezeile>, aktiv: Boolean = true) {
+internal fun Ueberlaufmenue(punkte: List<Menuezeile>, anker: @Composable (oeffnen: () -> Unit) -> Unit) {
     var offen by remember { mutableStateOf(false) }
-    // Das offene Untermenue am Namen gemerkt: die Liste entsteht bei jedem Zeichnen neu
-    var unter by remember { mutableStateOf<String?>(null) }
+    // Der Weg durch die Untermenues, an den Namen gemerkt: die Liste entsteht bei jedem Zeichnen neu
+    var pfad by remember { mutableStateOf(listOf<String>()) }
     Box {
-        UiText(text, Modifier.alpha(if (aktiv) 1f else 0.45f).clickable(enabled = aktiv) { unter = null; offen = true }
-            .heightIn(min = 44.dp).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 14.dp), zeilen = 1)
+        anker { pfad = emptyList(); offen = true }
         DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) {
-            val gewaehlt = punkte.filterIsInstance<Menuezeile.Unter>().firstOrNull { it.text == unter }
-            if (gewaehlt != null) {
-                DropdownMenuItem(text = { Text(gewaehlt.text, fontWeight = FontWeight.SemiBold) }, onClick = { unter = null },
+            var liste = punkte
+            var kopf: String? = null
+            for (name in pfad) {
+                val u = liste.filterIsInstance<Menuezeile.Unter>().firstOrNull { it.text == name } ?: break
+                liste = u.punkte; kopf = u.text
+            }
+            if (kopf != null) {
+                DropdownMenuItem(text = { Text(kopf, fontWeight = FontWeight.SemiBold) }, onClick = { pfad = pfad.dropLast(1) },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null) })
                 HorizontalDivider()
             }
-            val hatHaken = (gewaehlt?.punkte ?: punkte).any { it is Menuezeile.Punkt && it.haken != null }
-            (gewaehlt?.punkte ?: punkte).forEach { z ->
+            val hatHaken = liste.any { it is Menuezeile.Punkt && it.haken != null }
+            liste.forEach { z ->
                 when (z) {
                     is Menuezeile.Strich -> HorizontalDivider()
-                    is Menuezeile.Unter -> DropdownMenuItem(text = { Text(z.text) }, onClick = { unter = z.text }, enabled = z.aktiv,
+                    is Menuezeile.Unter -> DropdownMenuItem(text = { Text(z.text) }, onClick = { pfad = pfad + z.text }, enabled = z.aktiv,
                         leadingIcon = if (hatHaken) ({ Spacer(Modifier.size(24.dp)) }) else null,
                         trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) })
                     is Menuezeile.Punkt -> DropdownMenuItem(text = { Text(z.text) }, onClick = { offen = false; z.onClick() }, enabled = z.aktiv,
@@ -81,33 +84,38 @@ internal fun MenueTitel(text: String, punkte: List<Menuezeile>, aktiv: Boolean =
     }
 }
 
-/** Die Menues Datei, Person, Ansicht, Extras und Hilfe; die Aufrufe mit null entfallen, wo Server oder Recht sie nicht hergeben. */
+/**
+ * Die Eintraege des Menues: der Weg zurueck zur einfachen Ansicht, darunter Datei, Person, Ansicht, Extras und Hilfe
+ * als Untermenues; die Aufrufe mit null entfallen, wo Server oder Recht sie nicht hergeben.
+ */
 @Composable
-internal fun VollMenue(
+internal fun vollMenue(
     state: UiState, viewModel: AppViewModel, nav: DeskNav,
     layout: DeskLayout, aufbauten: List<Pair<DeskLayout, String>>, onLayout: (DeskLayout) -> Unit,
     onEinfach: () -> Unit, onSuche: () -> Unit, onGeheZu: () -> Unit, onSheet: () -> Unit, onMerkliste: () -> Unit, onTabelle: () -> Unit,
     onPruefung: () -> Unit, onOrtsanzeige: () -> Unit, onDatumsrechner: () -> Unit, onKirchenjahr: () -> Unit,
-    farbkodierung: Boolean, onFarbkodierung: (Boolean) -> Unit, symboltexte: Boolean, onSymboltexte: (Boolean) -> Unit,
+    farbkodierung: Boolean, onFarbkodierung: (Boolean) -> Unit,
     onQuellen: (() -> Unit)?, onOrte: (() -> Unit)?, onAufgaben: (() -> Unit)?, onAenderungen: (() -> Unit)?,
     onZusammenfuehren: (() -> Unit)?, onOrteBereinigen: (() -> Unit)?, onAufgabeNeu: ((AufgabeZiel) -> Unit)?, onStartperson: (() -> Unit)?,
-) {
+): List<Menuezeile> {
+    val menues = ArrayList<Menuezeile>()
+    menues += Menuezeile.Punkt(stringResource(Res.string.view_simple), onClick = onEinfach)
+    menues += Menuezeile.Strich
+    fun menue(t: String, p: List<Menuezeile>) { menues += Menuezeile.Unter(t, punkte = p) }
     val selected = state.detail
     val root = state.root
     fun person(p: de.bgghome.webtrees.nativ.api.Person) = p.name + if (p.lifespan.isNotBlank()) "  (${p.lifespan})" else ""
 
-    MenueTitel(stringResource(Res.string.desk_menu_file), buildList {
+    menue(stringResource(Res.string.desk_menu_file), buildList {
         if ((state.info?.trees?.size ?: 0) > 1) add(Menuezeile.Punkt(stringResource(Res.string.menu_switch_tree), onClick = viewModel::showTreePicker))
         add(Menuezeile.Punkt(stringResource(Res.string.action_reload), onClick = viewModel::refresh))
-        add(Menuezeile.Strich)
-        add(Menuezeile.Punkt(stringResource(Res.string.view_simple), onClick = onEinfach))
         if (state.info?.user?.loggedIn == true) {
             add(Menuezeile.Strich)
             add(Menuezeile.Punkt(stringResource(Res.string.menu_sign_out_user, state.info.user.userName.orEmpty()), onClick = viewModel::logout))
         }
     })
 
-    MenueTitel(stringResource(Res.string.desk_menu_person), buildList {
+    menue(stringResource(Res.string.desk_menu_person), buildList {
         // Finden und Springen
         add(Menuezeile.Punkt(stringResource(Res.string.desk_search_menu), onClick = onSuche))
         add(Menuezeile.Punkt(stringResource(Res.string.desk_goto), onClick = onGeheZu))
@@ -149,7 +157,7 @@ internal fun VollMenue(
             onClick = { state.detail?.let(MetaSuche::fuer) }))
     })
 
-    MenueTitel(stringResource(Res.string.desk_menu_view), buildList {
+    menue(stringResource(Res.string.desk_menu_view), buildList {
         // Wirkt sofort; Beschriftungen vom Server (Ereignisarten, Orte) kommen mit dem Neuladen nach.
         val gewaehlt = Sprache.wahl.value
         add(Menuezeile.Unter(stringResource(Res.string.menu_language), punkte = buildList {
@@ -160,7 +168,6 @@ internal fun VollMenue(
         add(Menuezeile.Unter(stringResource(Res.string.desk_layout), punkte = aufbauten.map { (art, titel) ->
             Menuezeile.Punkt(titel, haken = layout == art, onClick = { onLayout(art) })
         }))
-        add(Menuezeile.Punkt(stringResource(Res.string.desk_toolbar_labels), haken = symboltexte, onClick = { onSymboltexte(!symboltexte) }))
         add(Menuezeile.Strich)
         add(Menuezeile.Punkt(stringResource(Res.string.nav_home), onClick = { viewModel.setSection(Section.Home) }))
         add(Menuezeile.Punkt(stringResource(Res.string.nav_tree), onClick = { viewModel.setSection(Section.Tree) }))
@@ -192,7 +199,7 @@ internal fun VollMenue(
     })
 
     // Werkzeuge fuer den ganzen Stammbaum, dazu reine Rechnung auf dem Geraet
-    MenueTitel(stringResource(Res.string.desk_menu_extras), buildList {
+    menue(stringResource(Res.string.desk_menu_extras), buildList {
         add(Menuezeile.Punkt(stringResource(Res.string.desk_check_window) + " …", aktiv = state.tree != null, onClick = onPruefung))
         onZusammenfuehren?.let { add(Menuezeile.Punkt(stringResource(Res.string.desk_merge_menu), aktiv = state.tree != null, onClick = it)) }
         onOrteBereinigen?.let { add(Menuezeile.Punkt(stringResource(Res.string.pruef_places_cleanup), aktiv = state.tree != null, onClick = it)) }
@@ -203,6 +210,7 @@ internal fun VollMenue(
 
     // Impressum und Datenschutzerklaerung des Betreibers; ohne sie entfaellt das Menue
     val rechtsseiten = state.info.rechtsseiten()
-    if (rechtsseiten.isNotEmpty()) MenueTitel(stringResource(Res.string.desk_menu_help),
+    if (rechtsseiten.isNotEmpty()) menue(stringResource(Res.string.desk_menu_help),
         rechtsseiten.map { seite -> Menuezeile.Punkt(stringResource(Res.string.legal_operator_item, seite.title), onClick = { openBrowser(seite.url) }) })
+    return menues
 }

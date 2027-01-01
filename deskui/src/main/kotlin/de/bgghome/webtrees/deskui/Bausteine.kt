@@ -82,8 +82,12 @@ private fun Modifier.fokusRand(an: Boolean, farbe: Color, breite: Float, ecke: F
 @Composable
 private fun KnopfGrund(
     stil: KnopfStil, onClick: () -> Unit, modifier: Modifier, aktiv: Boolean, zeigeZustand: Zustand?, zeigeFokus: Boolean,
+    /** Welcher Knopf des Systems an seine Stelle tritt, wo das System die Bausteine zeichnet; null: immer der eigene. */
+    art: KnopfArt? = null,
     inhalt: @Composable (Color) -> Unit,
 ) {
+    val system = if (art != null && zeigeZustand == null) LocalSystemBausteine.current else null
+    if (system != null && art != null) { system.Knopf(art, onClick, modifier, aktiv, inhalt); return }
     val ui = Ui.aktuell
     val quelle = remember { MutableInteractionSource() }
     val maus by quelle.collectIsHoveredAsState()
@@ -116,6 +120,19 @@ private fun KnopfGrund(
 /** Art eines Knopfs für [KnopfMitInhalt]. */
 enum class KnopfArt { Normal, Haupt, Schlicht }
 
+/**
+ * Bausteine, die das System selbst zeichnet: Wo die Oberfläche mit dem Finger bedient wird (Tablet), kommen Knopf,
+ * Haken und Umschalter vom System statt aus dem Bausatz – sie sehen aus und verhalten sich dort wie in jeder anderen App.
+ */
+interface SystemBausteine {
+    @Composable fun Knopf(art: KnopfArt, onClick: () -> Unit, modifier: Modifier, aktiv: Boolean, inhalt: @Composable (Color) -> Unit)
+    @Composable fun Haken(gewaehlt: Boolean, onWahl: (Boolean) -> Unit, text: String, modifier: Modifier, aktiv: Boolean)
+    @Composable fun Umschalter(optionen: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: Modifier)
+}
+
+/** Gesetzt, wo das System die Bausteine zeichnet; sonst null (PC). */
+val LocalSystemBausteine = androidx.compose.runtime.staticCompositionLocalOf<SystemBausteine?> { null }
+
 /** Knopf des Bausatzes mit freiem Inhalt (Symbol und Text in eigener Anordnung); [innen] ersetzt den Innenabstand. */
 @Composable
 fun KnopfMitInhalt(
@@ -124,7 +141,7 @@ fun KnopfMitInhalt(
 ) {
     val ui = Ui.aktuell
     val stil = when (art) { KnopfArt.Normal -> ui.knopf; KnopfArt.Haupt -> ui.hauptKnopf; KnopfArt.Schlicht -> ui.schlichtKnopf }
-    KnopfGrund(if (innen != null) stil.eng(innen) else stil, onClick, modifier, aktiv, null, false, inhalt)
+    KnopfGrund(if (innen != null) stil.eng(innen) else stil, onClick, modifier, aktiv, null, false, if (innen == null) art else null, inhalt)
 }
 
 /** Gewöhnlicher Knopf. */
@@ -135,7 +152,7 @@ fun Knopf(
     /** Farbiges Symbol vor dem Text. */
     symbol: androidx.compose.ui.graphics.ImageBitmap? = null,
 ) = KnopfGrund(Ui.aktuell.knopf.let { if (symbol != null) it.eng(androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 4.dp, end = 12.dp, bottom = 4.dp)) else it },
-    onClick, modifier, aktiv, zeigeZustand, zeigeFokus) { farbe ->
+    onClick, modifier, aktiv, zeigeZustand, zeigeFokus, KnopfArt.Normal) { farbe ->
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (symbol != null) Image(symbol, null, Modifier.size(22.dp), alpha = if (aktiv) 1f else 0.4f)
         UiText(text, farbe = farbe, zeilen = 1)
@@ -147,7 +164,7 @@ fun Knopf(
 fun HauptKnopf(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktiv: Boolean = true,
     zeigeZustand: Zustand? = null, zeigeFokus: Boolean = false,
-) = KnopfGrund(Ui.aktuell.hauptKnopf, onClick, modifier, aktiv, zeigeZustand, zeigeFokus) { farbe ->
+) = KnopfGrund(Ui.aktuell.hauptKnopf, onClick, modifier, aktiv, zeigeZustand, zeigeFokus, KnopfArt.Haupt) { farbe ->
     UiText(text, farbe = farbe, zeilen = 1)
 }
 
@@ -156,7 +173,7 @@ fun HauptKnopf(
 fun SchlichtKnopf(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktiv: Boolean = true,
     zeigeZustand: Zustand? = null,
-) = KnopfGrund(Ui.aktuell.schlichtKnopf, onClick, modifier, aktiv, zeigeZustand, false) { farbe ->
+) = KnopfGrund(Ui.aktuell.schlichtKnopf, onClick, modifier, aktiv, zeigeZustand, false, KnopfArt.Schlicht) { farbe ->
     UiText(text, farbe = farbe, zeilen = 1)
 }
 
@@ -186,10 +203,10 @@ fun Feld(
                     Modifier.fillMaxWidth()
                         .clip(form)
                         .background(if (an) f.feldGrundAktiv else f.feldGrund, form)
-                        .border(1.dp, if (gnome && an) f.akzent else f.feldRahmen, form)
+                        .border(if (ui.material && an) 2.dp else 1.dp, if ((gnome || ui.material) && an) f.akzent else f.feldRahmen, form)
                         .drawWithContent {
                             drawContent()
-                            if (!gnome) {
+                            if (!gnome && !ui.material) {
                                 val dicke = if (an) 2.dp.toPx() else 1.dp.toPx()
                                 drawRect(if (an) f.akzent else f.feldUnterkante, Offset(0f, size.height - dicke), Size(size.width, dicke))
                             }
@@ -254,6 +271,7 @@ fun AuswahlFeld(wert: String, onWert: (String) -> Unit, onPfeil: () -> Unit, mod
 /** Kontrollkästchen mit Text. */
 @Composable
 fun Haken(gewaehlt: Boolean, onWahl: (Boolean) -> Unit, text: String, modifier: Modifier = Modifier, aktiv: Boolean = true) {
+    LocalSystemBausteine.current?.let { it.Haken(gewaehlt, onWahl, text, modifier, aktiv); return }
     val ui = Ui.aktuell
     val f = ui.farben
     val gnome = ui.bausatz == Bausatz.GnomeKlassisch
@@ -301,6 +319,26 @@ fun Reiter(
     val ecke = if (windows) 4.dp else 3.dp
     val hell = if (windows) f.feldGrundAktiv else f.flaeche
     val abgesetzt = if (windows) f.fenster.schattiert(if (ui.dunkel) 1.25f else 0.93f) else f.fenster.schattiert(0.9f)
+    if (ui.material) {
+        // Material: flache Reiter, der gewählte in Akzentfarbe mit Strich darunter
+        Row(modifier, verticalAlignment = Alignment.Bottom) {
+            titel.forEachIndexed { i, t ->
+                val an = i == gewaehlt
+                Row(
+                    Modifier.height(maxOf(48.dp, ui.masse.ziel)).clickable(role = Role.Tab) { onWahl(i) }
+                        .drawWithContent {
+                            drawContent()
+                            if (an) drawRect(f.akzent, Offset(12.dp.toPx(), size.height - 3.dp.toPx()), Size(size.width - 24.dp.toPx(), 3.dp.toPx()))
+                        }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    bilder.getOrNull(i)?.let { Image(it, null, Modifier.size(20.dp)) }
+                    UiText(t, stil = ui.schrift.betont, farbe = if (an) f.akzent else f.textZweit, zeilen = 1)
+                }
+            }
+        }
+        return
+    }
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
         titel.forEachIndexed { i, t ->
             val quelle = remember { MutableInteractionSource() }
@@ -515,11 +553,12 @@ fun SymbolKnopf(
     rahmen: Boolean = false,
     inhalt: @Composable (Color) -> Unit,
 ) = KnopfGrund((if (rahmen) Ui.aktuell.knopf else Ui.aktuell.schlichtKnopf).let { if (innen != null) it.eng(innen) else it }, onClick,
-    modifier.semantics { contentDescription = beschreibung }, aktiv, null, false, inhalt)
+    modifier.semantics { contentDescription = beschreibung }, aktiv, null, false, null, inhalt)
 
 /** Umschalter zwischen wenigen Möglichkeiten (Windows: Segmente; GNOME: gedrückte Knöpfe). */
 @Composable
 fun Umschalter(optionen: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: Modifier = Modifier) {
+    LocalSystemBausteine.current?.let { it.Umschalter(optionen, gewaehlt, onWahl, modifier); return }
     val ui = Ui.aktuell
     val f = ui.farben
     if (ui.bausatz == Bausatz.Windows11) {
@@ -574,7 +613,7 @@ fun Dialogleiste(
         if (hilfe != null) Knopf(hilfe.first, hilfe.second)
         links()
         Spacer(Modifier.weight(1f))
-        if (gnome) {
+        if (gnome || ui.material) {
             weitere.forEach { (t, a) -> Knopf(t, a) }
             Knopf(abbrechen, onAbbrechen)
             HauptKnopf(haupt, onHaupt, aktiv = hauptAktiv)

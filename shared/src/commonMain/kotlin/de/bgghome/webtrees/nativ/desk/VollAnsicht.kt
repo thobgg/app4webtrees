@@ -7,6 +7,8 @@ import de.bgghome.webtrees.nativ.ui.RelativeTarget
 import de.bgghome.webtrees.nativ.ui.RelativeDialog
 import androidx.compose.foundation.layout.BoxWithConstraints
 import de.bgghome.webtrees.nativ.ui.setRoot
+import de.bgghome.webtrees.nativ.ui.requestAddRelative
+import androidx.compose.material.icons.filled.MoreVert
 import de.bgghome.webtrees.nativ.ui.tasksSupported
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -49,7 +51,22 @@ import de.bgghome.webtrees.nativ.api.API_SOURCES
 import de.bgghome.webtrees.nativ.api.MediaJson
 import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.res.*
+import de.bgghome.webtrees.nativ.ui.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.VerticalDivider
 import de.bgghome.webtrees.nativ.ui.HauptBetrachter
 import de.bgghome.webtrees.nativ.ui.PdfViewer
 import de.bgghome.webtrees.nativ.ui.closePdf
@@ -122,7 +139,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
             if (index >= 0) people.getOrNull(index + delta)?.let { viewModel.select(it.xref) }
         }
 
-        // Das Hauptfenster der PC-Oberflaeche: dieselbe Symbolleiste, derselbe Arbeitsbereich, dieselbe Statuszeile
+        // Der Arbeitsbereich und die Statuszeile des PC-Hauptfensters; Menue- und Symbolleiste ersetzen Rand- und Kopfleiste
         var layout by remember { mutableStateOf(DeskLayout.load()) }
         val aufbauten = remember { DeskLayout.entries.filter { Geraet.kann(it) } }
         val nav = rememberDeskNav(state, viewModel)
@@ -140,7 +157,6 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         var aufgabeNeu by remember { mutableStateOf<AufgabeZiel?>(null) }
         var startperson by remember { mutableStateOf(false) }
         var ortsanzeige by remember { mutableStateOf(false) }
-        var symboltexte by remember { mutableStateOf(deskPrefs.getBoolean("symboltexte", true)) }
         // Farbkodierung der Ahnenlinien, bezogen auf die Startperson; die Wahl bleibt gespeichert
         var farbkodierung by remember { mutableStateOf(deskPrefs.getBoolean("farbkodierung", false)) }
         val farben = farbkodierungFarben(state, viewModel, farbkodierung)
@@ -154,46 +170,61 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         val ortOeffnen: ((String) -> Unit)? = if (orteApi) ({ n: String -> oeffne(Seite.Orte(n)) }) else null
 
         CompositionLocalProvider(LocalMedienOeffnen provides oeffnen, de.bgghome.webtrees.nativ.ui.LocalPlaceOpener provides ortOeffnen) {
-            Column(Modifier.fillMaxSize().background(ui.farben.fenster).windowInsetsPadding(WindowInsets.safeDrawing)) {
-                // Die Menueleiste; rechts daneben der Weg zurueck zur einfachen Ansicht und, wo Platz ist, die Wahl des Aufbaus
+            // Rand- und Kopfleiste liegen auf der Flaeche der App wie in der einfachen Ansicht; der Arbeitsbereich hat den Fenstergrund
+            Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val titel = aufbauten.map { it to stringResource(it.titel()) }
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val breit = maxWidth >= 1150.dp
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        VollMenue(state, viewModel, nav, layout, titel, aufbauWaehlen, onEinfach = onEinfach,
-                            onSuche = { oeffne(Seite.Suche) }, onGeheZu = { geheZu = true },
-                            onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) },
-                            onMerkliste = { oeffne(Seite.Merkliste) }, onTabelle = { oeffne(Seite.Tabelle(null)) },
-                            onPruefung = { oeffne(Seite.Pruefung) }, onOrtsanzeige = { ortsanzeige = true },
-                            onDatumsrechner = { oeffne(Seite.Datumsrechner) }, onKirchenjahr = { oeffne(Seite.Kirchenjahr) },
-                            farbkodierung = farbkodierung, onFarbkodierung = { farbkodierung = it; deskPrefs.putBoolean("farbkodierung", it) },
-                            symboltexte = symboltexte, onSymboltexte = { symboltexte = it; deskPrefs.putBoolean("symboltexte", it) },
-                            onQuellen = if (quellenApi) ({ oeffne(Seite.Quellen("")) }) else null, onOrte = if (orteApi) ({ oeffne(Seite.Orte("")) }) else null,
-                            onAufgaben = if (stufe30) ({ oeffne(Seite.Aufgaben) }) else null, onAenderungen = if (stufe30) ({ oeffne(Seite.Aenderungen) }) else null,
-                            onZusammenfuehren = if (mergeApi) ({ oeffne(Seite.Zusammen("")) }) else null,
-                            onOrteBereinigen = if (bereinigen) ({ orteBereinigen = true; oeffne(Seite.Orte("")) }) else null,
-                            onAufgabeNeu = if (stufe30 && state.tree?.canEdit == true) ({ aufgabeNeu = it }) else null,
-                            onStartperson = if (viewModel.startPersonSupported) ({ startperson = true }) else null)
-                        Box(Modifier.weight(1f))
-                        if (breit) {
-                            UiText(stringResource(Res.string.desk_layout), Modifier.padding(end = 12.dp), farbe = ui.farben.textZweit)
-                            Umschalter(titel.map { it.second }, aufbauten.indexOf(layout), { i -> aufbauWaehlen(aufbauten[i]) })
-                        }
-                        Knopf(stringResource(Res.string.view_simple), onEinfach, Modifier.padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp))
-                    }
-                }
-                ClassicToolbar(state, viewModel, openWeb, onGoTo = { oeffne(Seite.Suche) },
-                    onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) }, nav = nav, onDrucken = null,
-                    symboltexte = symboltexte, onMerkliste = { oeffne(Seite.Merkliste) }, onListe = null,
-                    onTabelle = { oeffne(Seite.Tabelle(null)) }, onTafel = null, onPruefung = { oeffne(Seite.Pruefung) },
+                val oben = seiten.lastOrNull()
+                Randleiste(buildList {
+                    add(RandZiel(TreeIcon, stringResource(Res.string.nav_tree), aktiv = oben == null || oben is Seite.Blatt) { viewModel.setSection(Section.Tree); aufbauWaehlen(layout) })
+                    add(RandZiel(Icons.Default.Search, stringResource(Res.string.desk_search_window), aktiv = oben is Seite.Suche) { oeffne(Seite.Suche) })
+                    add(RandZiel(Icons.AutoMirrored.Filled.List, stringResource(Res.string.desk_list), aktiv = oben is Seite.Tabelle) { oeffne(Seite.Tabelle(null)) })
+                    if (quellenApi) add(RandZiel(SourceIcon, stringResource(Res.string.desk_web_sources), aktiv = oben is Seite.Quellen) { oeffne(Seite.Quellen("")) })
+                    if (orteApi) add(RandZiel(Icons.Default.Place, stringResource(Res.string.desk_web_places), aktiv = oben is Seite.Orte) { oeffne(Seite.Orte("")) })
+                    if (stufe30) add(RandZiel(TaskIcon, stringResource(Res.string.desk_tasks_window), aktiv = oben is Seite.Aufgaben) { oeffne(Seite.Aufgaben) })
+                    add(RandZiel(Icons.Default.CheckCircle, stringResource(Res.string.desk_check), aktiv = oben is Seite.Pruefung) { oeffne(Seite.Pruefung) })
+                })
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                val menue = vollMenue(state, viewModel, nav, layout, titel, aufbauWaehlen, onEinfach = onEinfach,
+                    onSuche = { oeffne(Seite.Suche) }, onGeheZu = { geheZu = true },
+                    onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) },
+                    onMerkliste = { oeffne(Seite.Merkliste) }, onTabelle = { oeffne(Seite.Tabelle(null)) },
+                    onPruefung = { oeffne(Seite.Pruefung) }, onOrtsanzeige = { ortsanzeige = true },
+                    onDatumsrechner = { oeffne(Seite.Datumsrechner) }, onKirchenjahr = { oeffne(Seite.Kirchenjahr) },
+                    farbkodierung = farbkodierung, onFarbkodierung = { farbkodierung = it; deskPrefs.putBoolean("farbkodierung", it) },
                     onQuellen = if (quellenApi) ({ oeffne(Seite.Quellen("")) }) else null, onOrte = if (orteApi) ({ oeffne(Seite.Orte("")) }) else null,
-                    layout = layout, onAufgaben = if (stufe30) ({ oeffne(Seite.Aufgaben) }) else null,
-                    onAenderungen = if (stufe30) ({ oeffne(Seite.Aenderungen) }) else null)
-                Box(Modifier.fillMaxWidth().height(1.dp).background(ui.farben.flaecheRahmen))
-                Box(Modifier.fillMaxWidth().height(3.dp)) {
+                    onAufgaben = if (stufe30) ({ oeffne(Seite.Aufgaben) }) else null, onAenderungen = if (stufe30) ({ oeffne(Seite.Aenderungen) }) else null,
+                    onZusammenfuehren = if (mergeApi) ({ oeffne(Seite.Zusammen("")) }) else null,
+                    onOrteBereinigen = if (bereinigen) ({ orteBereinigen = true; oeffne(Seite.Orte("")) }) else null,
+                    onAufgabeNeu = if (stufe30 && state.tree?.canEdit == true) ({ aufgabeNeu = it }) else null,
+                    onStartperson = if (viewModel.startPersonSupported) ({ startperson = true }) else null)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    // Die Wahl des Aufbaus steht in der Leiste, wo sie neben Stammbaum und Befehlen Platz hat; sonst im Menue (Ansicht)
+                    val breit = maxWidth >= 600.dp + 200.dp * aufbauten.size
+                    val person = state.detail?.person?.xref ?: state.root
+                    Kopfleiste(
+                        titel = { TreePicker(state, viewModel) },
+                        befehle = buildList {
+                            add(KopfBefehl(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.action_back), nav.kannZurueck, nav.zurueck))
+                            add(KopfBefehl(Icons.AutoMirrored.Filled.ArrowForward, stringResource(Res.string.desk_forward), nav.kannVor, nav.vor))
+                            add(KopfBefehl(Icons.Default.Home, stringResource(Res.string.home_start_person), state.home != null) { state.home?.let { viewModel.setRoot(it) } })
+                            add(KopfBefehl(Icons.Default.AccountBox, stringResource(Res.string.desk_sheet), person != null) { person?.let(openSheet) })
+                            add(KopfBefehl(PersonAddIcon, stringResource(Res.string.desk_tb_add_relative), state.tree?.canEdit == true && state.root != null) { state.root?.let(viewModel::requestAddRelative) })
+                            add(KopfBefehl(BookmarkIcon, stringResource(Res.string.desk_bookmarks)) { oeffne(Seite.Merkliste) })
+                        },
+                        davor = { if (breit) Umschalter(titel.map { it.second }, aufbauten.indexOf(layout), { i -> aufbauWaehlen(aufbauten[i]) }, Modifier.padding(end = 8.dp)) },
+                        menue = {
+                            Ueberlaufmenue(menue) { oeffnen ->
+                                IconButton(onClick = oeffnen) { Icon(Icons.Default.MoreVert, stringResource(Res.string.desk_more)) }
+                            }
+                        },
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Box(Modifier.fillMaxWidth().height(3.dp).background(ui.farben.fenster)) {
                     if (state.busy || state.loadingDetail || state.loadingPeople) LinearProgressIndicator(Modifier.fillMaxSize())
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.weight(1f).fillMaxWidth().background(ui.farben.fenster)) {
                     // Der Arbeitsbereich bleibt unter den Seiten stehen - beim Zurueckkehren steht alles, wo es war
                     Column(Modifier.fillMaxSize()) {
                         DeskHauptbereich(state, viewModel, openWeb, layout, suchfeld, openSheet = openSheet, onSuche = { geheZu = true },
@@ -239,8 +270,9 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                     // Eine Vorlage, die nicht neben dem Blatt steht (aus Personentafel, Quellen, Orten), liegt obenauf
                     if (vorlage && seiten.lastOrNull() !is Seite.Blatt) Box(Modifier.fillMaxSize().pointerInput(Unit) {}) { Vorlage(state, viewModel, openWeb) }
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(ui.farben.flaecheRahmen))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 StatusBar(state, viewModel.versionName, appName)
+                }
             }
 
             // Zurueck: erst die Vorlage, dann das Blatt, wenn es obenauf liegt (die anderen Seiten schliessen sich selbst)
