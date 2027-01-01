@@ -47,6 +47,8 @@
     <string name="role_visitor">Besucher</string>
     <string name="menu_switch_tree">Stammbaum wechseln</string>
     <string name="menu_open_web">webtrees im Browser-Fenster</string>
+    <string name="view_full">Vollständige Ansicht</string>
+    <string name="view_simple">Einfache Ansicht</string>
     <string name="menu_sign_out_user">Abmelden (%1$s)</string>
     <string name="menu_about">%1$s · Version %2$s</string>
     <string name="menu_about_module">Server-Modul %1$s</string>

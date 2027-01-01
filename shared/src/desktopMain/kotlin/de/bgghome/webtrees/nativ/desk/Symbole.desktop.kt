@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Farbige Symbole der Desktop-Oberflaeche (resources/symbole, 64 x 64 Pixel, gezeigt in 32 dp - scharf bis 200 %).
- * Herkunft und Lizenz: resources/symbole/LIZENZ.txt.
+ * Farbige Symbole der Desktop-Oberflaeche (src/bilder/symbole, 64 x 64 Pixel, gezeigt in 32 dp - scharf bis 200 %).
+ * Herkunft und Lizenz: src/bilder/symbole/LIZENZ.txt.
  */
 actual object Symbole {
     private val geladen = ConcurrentHashMap<String, java.util.Optional<ImageBitmap>>()

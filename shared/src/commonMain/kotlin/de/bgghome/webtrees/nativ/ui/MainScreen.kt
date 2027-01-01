@@ -75,6 +75,9 @@ private val NAV = listOf(
 fun AppRoot(viewModel: AppViewModel) {
     val state by viewModel.state.collectAsState()
     var webUrl by remember { mutableStateOf<String?>(null) }
+    var voll by remember { mutableStateOf(viewModel.settings.vollAnsicht) }
+    // Ob das Geraet die vollstaendige Ansicht zeigen kann (breit genug, Schreibrecht) - vom Hauptbildschirm gemeldet
+    var vollMoeglich by remember { mutableStateOf(false) }
     // Nachschlagen (Quellen, Orte): Seiten als Stapel ueber dem Hauptbildschirm, Zurueck nimmt die oberste weg
     val nachschlag = remember { androidx.compose.runtime.mutableStateListOf<Nachschlag>() }
 
@@ -89,22 +92,16 @@ fun AppRoot(viewModel: AppViewModel) {
 
     // Die Betrachter liegen ueber allem: Vollbild, eigene Zurueck-Behandlung (BackHandler oben). Meldungen
     // ("Beschriftung geschrieben", Fehler) brauchen hier eine eigene Snackbar - die des Hauptbildschirms ist verdeckt.
-    state.pdf?.let { pdf ->
-        WithMessages(state, viewModel) { PdfViewer(pdf, onClose = viewModel::closePdf, onOpenWeb = { webUrl = it }) }
-        return
-    }
-    state.viewer?.let { viewer ->
-        WithMessages(state, viewModel) {
-            PhotoViewer(
-                viewer, onIndex = viewModel::viewerMoved, onClose = viewModel::closeViewer, onOpenWeb = null,
-                canEdit = viewModel::canEditExif, editing = state.exifEditing, suggestPersons = viewModel.personSuggestions(),
-                onEdit = viewModel::editExif, onCancelEdit = viewModel::cancelExif, onSaveExif = viewModel::writeExif,
-                kannGesichterBearbeiten = viewModel::kannGesichterBearbeiten,
-                gesichterBearbeiten = { e, fertig -> GesichterBearbeiten(e, viewModel, fertig) },
-                kannDrehungSpeichern = viewModel::kannDrehungSpeichern, onDrehungSpeichern = viewModel::drehungSpeichern,
-            )
+    // In der vollstaendigen Ansicht des grossen Tablets stehen sie neben dem Personenblatt (VollAnsicht), nicht darueber.
+    if (!(voll && vollMoeglich)) {
+        state.pdf?.let { pdf ->
+            WithMessages(state, viewModel) { PdfViewer(pdf, onClose = viewModel::closePdf, onOpenWeb = { webUrl = it }) }
+            return
         }
-        return
+        state.viewer?.let { viewer ->
+            WithMessages(state, viewModel) { HauptBetrachter(state, viewModel, viewer) }
+            return
+        }
     }
 
     // Kopplungs-Link: erst bestaetigen lassen - er kann von jeder Webseite kommen.
@@ -169,10 +166,40 @@ fun AppRoot(viewModel: AppViewModel) {
                 LocalNachschlagen provides oeffnen,
                 LocalSourceOpener provides (if (viewModel.quellenNachschlagbar) ({ x: String -> oeffnen(Nachschlag.Quelle(x)) }) else null),
                 LocalPlaceOpener provides (if (viewModel.orteNachschlagbar) ({ n: String -> oeffnen(Nachschlag.Ort(n)) }) else null),
-            ) { MainScreen(state, viewModel, openWeb = { webUrl = it }) }
+            ) {
+                // Grosses Tablet, Schreibrecht: auf Wunsch die vollstaendige Ansicht; die Wahl bleibt gemerkt
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val kannVoll = !LocalDeskMode.current && maxWidth >= WIDE_MIN_WIDTH && state.tree?.canEdit == true && vollInErprobung(viewModel.versionName)
+                    androidx.compose.runtime.SideEffect { vollMoeglich = kannVoll }
+                    if (kannVoll && voll) WithMessages(state, viewModel) {
+                        de.bgghome.webtrees.nativ.desk.VollAnsicht(state, viewModel, openWeb = { webUrl = it }, onEinfach = { voll = false; viewModel.settings.vollAnsicht = false })
+                    } else androidx.compose.runtime.CompositionLocalProvider(
+                        LocalVollAnsicht provides (if (kannVoll) ({ voll = true; viewModel.settings.vollAnsicht = true }) else null),
+                    ) { MainScreen(state, viewModel, openWeb = { webUrl = it }) }
+                }
+            }
         }
     }
 }
+
+/** Solange die vollstaendige Ansicht erprobt wird, gibt es sie nur in der Testfassung ("-test") und in Entwicklerlaeufen. */
+private fun vollInErprobung(version: String) = version.endsWith("-test") || version == "dev"
+
+/** Der Bildbetrachter der App mit allem, was er am Bild aendern kann (Beschriftung, Gesichter, Drehung). */
+@Composable
+internal fun HauptBetrachter(state: UiState, viewModel: AppViewModel, viewer: ViewerState) {
+    PhotoViewer(
+        viewer, onIndex = viewModel::viewerMoved, onClose = viewModel::closeViewer, onOpenWeb = null,
+        canEdit = viewModel::canEditExif, editing = state.exifEditing, suggestPersons = viewModel.personSuggestions(),
+        onEdit = viewModel::editExif, onCancelEdit = viewModel::cancelExif, onSaveExif = viewModel::writeExif,
+        kannGesichterBearbeiten = viewModel::kannGesichterBearbeiten,
+        gesichterBearbeiten = { e, fertig -> GesichterBearbeiten(e, viewModel, fertig) },
+        kannDrehungSpeichern = viewModel::kannDrehungSpeichern, onDrehungSpeichern = viewModel::drehungSpeichern,
+    )
+}
+
+/** Schaltet auf die vollstaendige Ansicht um; null, wo es sie nicht gibt (Handy, schmales Fenster, kein Schreibrecht, PC). */
+val LocalVollAnsicht = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Inhalt mit eigener Snackbar fuer die einmaligen Meldungen aus dem View-Model. */
 @Composable
@@ -338,6 +365,9 @@ fun MainMenu(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit)
             }
             if ((state.info?.trees?.size ?: 0) > 1) {
                 DropdownMenuItem(text = { Text(stringResource(Res.string.menu_switch_tree)) }, onClick = { open = false; viewModel.showTreePicker() })
+            }
+            LocalVollAnsicht.current?.let { umschalten ->
+                DropdownMenuItem(text = { Text(stringResource(Res.string.view_full)) }, onClick = { open = false; umschalten() })
             }
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.menu_open_web)) },

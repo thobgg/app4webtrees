@@ -114,6 +114,7 @@ internal actual val deskCacheOrdner: File get() = de.bgghome.webtrees.nativ.Desk
 internal actual object Geraet {
     actual val dateiwahl: Boolean = true
     actual val druck: Boolean = true
+    actual val arbeitsfenster: Boolean = true
 }
 
 internal actual object ZeilenDruck {

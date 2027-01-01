@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -149,7 +150,16 @@ internal actual fun GrossesTextfenster(titel: String, text: String, onSchliessen
 }
 
 actual object Symbole {
-    actual fun bild(name: String): ImageBitmap? = null
+    private val geladen = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<ImageBitmap>>()
+
+    /** Dieselben Dateien wie am PC (symbole/name.png), einmal gelesen. */
+    actual fun bild(name: String): ImageBitmap? = geladen.getOrPut(name) {
+        java.util.Optional.ofNullable(runCatching {
+            Symbole::class.java.classLoader?.getResourceAsStream("symbole/$name.png")?.use { strom ->
+                android.graphics.BitmapFactory.decodeStream(strom)?.asImageBitmap()
+            }
+        }.getOrNull())
+    }.orElse(null)
 }
 
 actual fun inZwischenablage(text: String) {
@@ -167,6 +177,7 @@ internal actual val deskCacheOrdner: File get() = deskApp.cacheDir
 internal actual object Geraet {
     actual val dateiwahl: Boolean = false
     actual val druck: Boolean = false
+    actual val arbeitsfenster: Boolean = false
 }
 
 internal actual object ZeilenDruck {

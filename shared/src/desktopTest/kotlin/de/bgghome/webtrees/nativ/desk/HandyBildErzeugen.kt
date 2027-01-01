@@ -27,7 +27,7 @@ import kotlin.test.Test
 /**
  * Kein Test, sondern ein Werkzeug: die Handy-Oberflaeche (derselbe gemeinsame Code wie in der App, ohne PC-Modus) als PNG,
  * hell und dunkel. WT_HANDYBILD=/ziel, WT_XREF, WT_GED/WT_MEDIEN, WT_BILD="Breite:Hoehe:Dichte" in dp (Vorgabe 412:892:2,
- * Tablet quer etwa 1280:800:1.5), WT_ANSICHT="start baum person suche fotos".
+ * Tablet quer etwa 1280:800:1.5), WT_ANSICHT="start baum person suche fotos voll".
  */
 class HandyBildErzeugen {
     private class Speicher : de.bgghome.webtrees.nativ.data.Ablage {
@@ -85,7 +85,10 @@ class HandyBildErzeugen {
             ansichten.forEachIndexed { nr, eintrag ->
                 val ansicht = eintrag.substringBefore('@').substringBefore('=')
                 val gesten = eintrag.substringAfter('@', "").takeIf { it.isNotEmpty() }?.split('+').orEmpty()
+                // "voll": die vollstaendige Ansicht des grossen Tablets (Familienansicht; das Personenblatt oeffnet ein Tipp auf seinen Knopf)
+                plat.settings.vollAnsicht = ansicht == "voll"
                 when (ansicht) {
+                    "voll" -> { vm.setSection(Section.Tree); vm.setRoot(xref); vm.select(xref) }
                     "start" -> vm.setSection(Section.Home)
                     "baum" -> { vm.setSection(Section.Tree); vm.setRoot(xref) }
                     "person" -> { vm.setSection(Section.Tree); vm.openPerson(xref, false) }

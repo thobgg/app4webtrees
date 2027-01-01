@@ -88,6 +88,8 @@ internal expect object Geraet {
     val dateiwahl: Boolean
     /** Drucken und PDF ([ZeilenDruck]). */
     val druck: Boolean
+    /** Eigene Fenster fuer den GEDCOM-Text eines Datensatzes und fuer die Tafeln (Verwandtschaftsweg). */
+    val arbeitsfenster: Boolean
 }
 
 /** Ein Blatt aus Textzeilen drucken oder als PDF speichern - nur, wo [Geraet.druck] gilt. */

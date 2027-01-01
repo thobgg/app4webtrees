@@ -345,24 +345,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
         CompositionLocalProvider(de.bgghome.webtrees.nativ.ui.LocalPlaceOpener provides ortOeffnen) {
             // Verwandte hinzufuegen - aus der Tafel, vom Kontextmenue oder von der "+"-Lasche einer Karte.
             val detail = state.detail
-            val verwandtenDialog: @Composable () -> Unit = { if (state.addRelativeFor != null && detail != null && detail.person.xref == state.addRelativeFor && !state.loadingDetail) {
-                RelativeDialog(
-                    target = RelativeTarget.of(detail),
-                    suggestPlaces = viewModel.placeSuggestions(),
-                    onDismiss = { Verwandtenwahl.leeren(); viewModel.addRelativeHandled() },
-                    onSave = { Verwandtenwahl.leeren(); viewModel.addRelativeHandled(); viewModel.addRelative(it) },
-                    initialRelation = Verwandtenwahl.vorwahl, initialFamily = Verwandtenwahl.familie, initialSex = Verwandtenwahl.geschlecht,
-                    // Dublettenwarnung: gleichnamige Personen anzeigen und statt neu anzulegen anfuegen
-                    suche = { q -> state.tree?.let { t -> runCatching { viewModel.client.individuals(t.name, q, 1).data }.getOrNull() }.orEmpty() },
-                    weitereAngaben = true,
-                    geschlechtVorschlag = { vn -> GeschlechtVorschlag.fuer(state.tree?.name, vn) },
-                    spitzname = state.info.hat(de.bgghome.webtrees.nativ.api.API_NICKNAME_ADD),
-                    onLink = { p, rel, fam ->
-                        Verwandtenwahl.leeren(); viewModel.addRelativeHandled()
-                        viewModel.linkRelative(de.bgghome.webtrees.nativ.api.LinkRequest(p.xref, rel, detail.person.xref, fam))
-                    },
-                )
-            } }
+            val verwandtenDialog: @Composable () -> Unit = { VerwandtenDialog(state, viewModel) }
             // Neue Person ohne Verbindung (Menue Person): derselbe Dialog ohne Bezugsperson
             if (NeuePerson.offen && state.tree?.canEdit == true) RelativeDialog(
                 target = RelativeTarget(de.bgghome.webtrees.nativ.api.Person(xref = ""), listOf("none")),

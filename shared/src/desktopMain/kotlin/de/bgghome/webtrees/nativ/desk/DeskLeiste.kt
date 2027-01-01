@@ -66,7 +66,7 @@ private object Trenner : LeistenEintrag
 
 private class Knopf(
     val icon: ImageVector, val label: String,
-    /** Farbiges Symbol aus resources/symbole (ohne .png); null: das einfarbige [icon]. */
+    /** Farbiges Symbol aus src/bilder/symbole (ohne .png); null: das einfarbige [icon]. */
     val symbol: String? = null,
     val enabled: Boolean = true, val active: Boolean = false,
     val menu: (@Composable (close: () -> Unit) -> Unit)? = null, val onClick: () -> Unit = {},

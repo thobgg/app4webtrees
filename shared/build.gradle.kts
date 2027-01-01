@@ -70,6 +70,8 @@ kotlin {
             implementation(libs.zxing.core)
         }
         val desktopMain by getting {
+            // Farbige Symbole (src/bilder/symbole), auch von Android eingebunden
+            resources.srcDir("src/bilder")
             dependencies {
                 implementation(compose.desktop.currentOs)
                 // Dispatchers.Main auf der JVM (Swing/AWT-Thread). Android
@@ -106,6 +108,8 @@ android {
         buildConfigField("String", "VERSION_NAME", "\"${property("wtand.versionName")}\"")
     }
     buildFeatures { buildConfig = true }
+    // Die farbigen Symbole der PC-Ansichten auch am Tablet (vollstaendige Ansicht): derselbe Ordner wie am PC
+    sourceSets["main"].resources.srcDir("src/bilder")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

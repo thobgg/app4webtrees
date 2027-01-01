@@ -46,6 +46,8 @@
     <string name="role_visitor">Bezoeker</string>
     <string name="menu_switch_tree">Andere stamboom</string>
     <string name="menu_open_web">webtrees in een browservenster</string>
+    <string name="view_full">Volledige weergave</string>
+    <string name="view_simple">Eenvoudige weergave</string>
     <string name="menu_sign_out_user">Afmelden (%1$s)</string>
     <string name="menu_about">%1$s · versie %2$s</string>
     <string name="menu_about_module">Servermodule %1$s</string>

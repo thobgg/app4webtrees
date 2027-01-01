@@ -41,6 +41,11 @@ class Settings(private val prefs: Ablage) {
         get() = prefs.getBoolean("denseGrid", false)
         set(value) = prefs.putBoolean("denseGrid", value)
 
+    /** Grosses Tablet: die vollstaendige Ansicht (Familienansicht und Personenblatt wie am PC) statt der einfachen. */
+    var vollAnsicht: Boolean
+        get() = prefs.getBoolean("vollAnsicht", false)
+        set(value) = prefs.putBoolean("vollAnsicht", value)
+
     var tree: String
         get() = prefs.getString("tree", "").orEmpty()
         set(value) = prefs.putString("tree", value)

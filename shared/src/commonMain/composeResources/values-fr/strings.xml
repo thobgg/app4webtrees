@@ -47,6 +47,8 @@
     <string name="role_visitor">Visiteur</string>
     <string name="menu_switch_tree">Changer d’arbre généalogique</string>
     <string name="menu_open_web">webtrees dans le navigateur</string>
+    <string name="view_full">Vue complète</string>
+    <string name="view_simple">Vue simple</string>
     <string name="menu_sign_out_user">Se déconnecter (%1$s)</string>
     <string name="menu_about">%1$s · version %2$s</string>
     <string name="menu_about_module">Module serveur %1$s</string>

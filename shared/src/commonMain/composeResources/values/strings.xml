@@ -52,6 +52,8 @@
     <string name="role_visitor">Visitor</string>
     <string name="menu_switch_tree">Switch family tree</string>
     <string name="menu_open_web">webtrees in a browser window</string>
+    <string name="view_full">Full view</string>
+    <string name="view_simple">Simple view</string>
     <string name="menu_sign_out_user">Sign out (%1$s)</string>
     <string name="menu_about">%1$s · version %2$s</string>
     <string name="menu_about_module">Server module %1$s</string>

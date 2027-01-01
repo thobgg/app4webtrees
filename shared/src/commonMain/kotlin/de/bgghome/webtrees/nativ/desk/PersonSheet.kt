@@ -133,6 +133,8 @@ internal fun PersonSheetInhalt(
     state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onQuelle: ((String) -> Unit)?,
     einfach: Boolean, onEinfach: (Boolean) -> Unit,
     canPrev: Boolean, canNext: Boolean, onStep: (Int) -> Unit, onFirst: () -> Unit, onLast: () -> Unit, onClose: () -> Unit,
+    /** Die Spalte der Verwandten rechts; ohne sie bleibt die ganze Breite fuer die Reiter (Tablet mit der Vorlage daneben). */
+    verwandte: Boolean = true,
 ) {
     val detail = state.detail
     androidx.compose.runtime.CompositionLocalProvider(LocalQuelleOeffnen provides onQuelle, LocalOpenWeb provides openWeb) {
@@ -143,11 +145,13 @@ internal fun PersonSheetInhalt(
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
                 SheetTabs(state, detail, viewModel, openWeb, Modifier.weight(1f).fillMaxHeight(), einfach, onEinfach)
-                val verwandteBreite = rememberBreite("blatt_verwandte", 230f)
-                Trenner(verwandteBreite, "blatt_verwandte", 200f, 520f, rechts = true)
-                // Verwandte auf eigener Flaeche, oben buendig mit dem Inhalt unter den Reitern
-                Flaeche(Modifier.width(verwandteBreite.value.dp).fillMaxHeight().padding(top = 32.dp)) {
-                    RelativesColumn(detail, viewModel, Modifier.fillMaxSize())
+                if (verwandte) {
+                    val verwandteBreite = rememberBreite("blatt_verwandte", 230f)
+                    Trenner(verwandteBreite, "blatt_verwandte", 200f, 520f, rechts = true)
+                    // Verwandte auf eigener Flaeche, oben buendig mit dem Inhalt unter den Reitern
+                    Flaeche(Modifier.width(verwandteBreite.value.dp).fillMaxHeight().padding(top = 32.dp)) {
+                        RelativesColumn(detail, viewModel, Modifier.fillMaxSize())
+                    }
                 }
             }
             SheetFooter(state, detail, viewModel, canPrev, canNext, onStep, onFirst, onLast, onClose)
@@ -607,7 +611,7 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
                     if (Geraet.dateiwahl) Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, symbol = Symbole.bild("neu"))
                     Knopf(stringResource(Res.string.desk_media_existing), { waehlen = true })
                 }
-                UiText(stringResource(Res.string.desk_media_drop_hint), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
+                if (Geraet.dateiwahl) UiText(stringResource(Res.string.desk_media_drop_hint), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
             }
             // Gruppenbilder aus dem Archiv, auf denen die Person markiert ist (Sammlungen ab Stufe 5) - haengen nicht an ihr
             state.archive?.takeIf { it.api >= 5 && it.personenFilter }?.let { a ->
