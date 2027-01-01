@@ -1,5 +1,11 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.ui.addUnlinked
+import de.bgghome.webtrees.nativ.ui.placeSuggestions
+import de.bgghome.webtrees.nativ.ui.startPersonSupported
+import de.bgghome.webtrees.nativ.ui.RelativeTarget
+import de.bgghome.webtrees.nativ.ui.RelativeDialog
+import androidx.compose.foundation.layout.BoxWithConstraints
 import de.bgghome.webtrees.nativ.ui.setRoot
 import de.bgghome.webtrees.nativ.ui.tasksSupported
 import androidx.compose.runtime.key
@@ -75,6 +81,8 @@ private sealed interface Seite {
     data object Merkliste : Seite
     data object Pruefung : Seite
     data class Zusammen(val start: String) : Seite
+    data object Datumsrechner : Seite
+    data object Kirchenjahr : Seite
 }
 
 /** [onEinfach] fuehrt zurueck zur einfachen Ansicht (Start, Baum, Suche, Fotos). */
@@ -129,27 +137,53 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         var orteBereinigen by remember { mutableStateOf(false) }
         var zusammenPaar by remember { mutableStateOf<de.bgghome.webtrees.nativ.data.Dublette?>(null) }
         var aufgabeNeu by remember { mutableStateOf<AufgabeZiel?>(null) }
+        var startperson by remember { mutableStateOf(false) }
+        var ortsanzeige by remember { mutableStateOf(false) }
+        var symboltexte by remember { mutableStateOf(deskPrefs.getBoolean("symboltexte", true)) }
+        // Farbkodierung der Ahnenlinien, bezogen auf die Startperson; die Wahl bleibt gespeichert
+        var farbkodierung by remember { mutableStateOf(deskPrefs.getBoolean("farbkodierung", false)) }
+        val farben = farbkodierungFarben(state, viewModel, farbkodierung)
+        val aufbauWaehlen: (DeskLayout) -> Unit = { l ->
+            layout = l; DeskLayout.save(l)
+            // Der gewaehlte Aufbau soll zu sehen sein: offene Seiten schliessen (das Blatt speichert dabei)
+            if (blatt && Entwuerfe.abschliessen(viewModel)) schliessenFragen = true else seiten.clear()
+        }
         val quelleOeffnen: ((String) -> Unit)? = if (quellenApi) ({ x: String -> oeffne(Seite.Quellen(x)) }) else null
         // Ortsnamen in der Personentafel und in den Dialogen oeffnen die Ortsverwaltung, wenn der Server sie kennt
         val ortOeffnen: ((String) -> Unit)? = if (orteApi) ({ n: String -> oeffne(Seite.Orte(n)) }) else null
 
         CompositionLocalProvider(LocalMedienOeffnen provides oeffnen, de.bgghome.webtrees.nativ.ui.LocalPlaceOpener provides ortOeffnen) {
             Column(Modifier.fillMaxSize().background(ui.farben.fenster).windowInsetsPadding(WindowInsets.safeDrawing)) {
-                // Anstelle der Menueleiste: zurueck zur einfachen Ansicht und die Wahl des Aufbaus
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Knopf(stringResource(Res.string.view_simple), onEinfach)
-                    Box(Modifier.weight(1f))
-                    UiText(stringResource(Res.string.desk_layout), farbe = ui.farben.textZweit)
-                    Umschalter(aufbauten.map { stringResource(it.titel()) }, aufbauten.indexOf(layout), { i ->
-                        layout = aufbauten[i]; DeskLayout.save(layout)
-                        // Der gewaehlte Aufbau soll zu sehen sein: offene Seiten schliessen (das Blatt speichert dabei)
-                        if (blatt && Entwuerfe.abschliessen(viewModel)) schliessenFragen = true else seiten.clear()
-                    })
+                // Die Menueleiste; rechts daneben der Weg zurueck zur einfachen Ansicht und, wo Platz ist, die Wahl des Aufbaus
+                val titel = aufbauten.map { it to stringResource(it.titel()) }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val breit = maxWidth >= 1150.dp
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VollMenue(state, viewModel, nav, layout, titel, aufbauWaehlen, onEinfach = onEinfach,
+                            onSuche = { oeffne(Seite.Suche) }, onGeheZu = { geheZu = true },
+                            onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) },
+                            onMerkliste = { oeffne(Seite.Merkliste) }, onTabelle = { oeffne(Seite.Tabelle(null)) },
+                            onPruefung = { oeffne(Seite.Pruefung) }, onOrtsanzeige = { ortsanzeige = true },
+                            onDatumsrechner = { oeffne(Seite.Datumsrechner) }, onKirchenjahr = { oeffne(Seite.Kirchenjahr) },
+                            farbkodierung = farbkodierung, onFarbkodierung = { farbkodierung = it; deskPrefs.putBoolean("farbkodierung", it) },
+                            symboltexte = symboltexte, onSymboltexte = { symboltexte = it; deskPrefs.putBoolean("symboltexte", it) },
+                            onQuellen = if (quellenApi) ({ oeffne(Seite.Quellen("")) }) else null, onOrte = if (orteApi) ({ oeffne(Seite.Orte("")) }) else null,
+                            onAufgaben = if (stufe30) ({ oeffne(Seite.Aufgaben) }) else null, onAenderungen = if (stufe30) ({ oeffne(Seite.Aenderungen) }) else null,
+                            onZusammenfuehren = if (mergeApi) ({ oeffne(Seite.Zusammen("")) }) else null,
+                            onOrteBereinigen = if (bereinigen) ({ orteBereinigen = true; oeffne(Seite.Orte("")) }) else null,
+                            onAufgabeNeu = if (stufe30 && state.tree?.canEdit == true) ({ aufgabeNeu = it }) else null,
+                            onStartperson = if (viewModel.startPersonSupported) ({ startperson = true }) else null)
+                        Box(Modifier.weight(1f))
+                        if (breit) {
+                            UiText(stringResource(Res.string.desk_layout), Modifier.padding(end = 12.dp), farbe = ui.farben.textZweit)
+                            Umschalter(titel.map { it.second }, aufbauten.indexOf(layout), { i -> aufbauWaehlen(aufbauten[i]) })
+                        }
+                        Knopf(stringResource(Res.string.view_simple), onEinfach, Modifier.padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp))
+                    }
                 }
                 ClassicToolbar(state, viewModel, openWeb, onGoTo = { oeffne(Seite.Suche) },
                     onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) }, nav = nav, onDrucken = null,
-                    symboltexte = deskPrefs.getBoolean("symboltexte", true), onMerkliste = { oeffne(Seite.Merkliste) }, onListe = null,
+                    symboltexte = symboltexte, onMerkliste = { oeffne(Seite.Merkliste) }, onListe = null,
                     onTabelle = { oeffne(Seite.Tabelle(null)) }, onTafel = null, onPruefung = { oeffne(Seite.Pruefung) },
                     onQuellen = if (quellenApi) ({ oeffne(Seite.Quellen("")) }) else null, onOrte = if (orteApi) ({ oeffne(Seite.Orte("")) }) else null,
                     layout = layout, onAufgaben = if (stufe30) ({ oeffne(Seite.Aufgaben) }) else null,
@@ -162,7 +196,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                     // Der Arbeitsbereich bleibt unter den Seiten stehen - beim Zurueckkehren steht alles, wo es war
                     Column(Modifier.fillMaxSize()) {
                         DeskHauptbereich(state, viewModel, openWeb, layout, suchfeld, openSheet = openSheet, onSuche = { geheZu = true },
-                            farben = emptyMap(), zoom = zoom, onZoom = { zoom = it; deskPrefs.putString("zoom", it.toString()) }, quelleOeffnen = quelleOeffnen)
+                            farben = farben, zoom = zoom, onZoom = { zoom = it; deskPrefs.putString("zoom", it.toString()) }, quelleOeffnen = quelleOeffnen)
                     }
                     seiten.toList().forEach { seite ->
                         key(seite::class) {
@@ -196,6 +230,8 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                                     onZusammenfuehren = if (mergeApi) ({ zusammenPaar = it }) else null,
                                     onAufgabe = if (stufe30 && state.tree?.canEdit == true) ({ aufgabeNeu = it }) else null)
                                 is Seite.Zusammen -> if (state.tree != null) ZusammenfuehrenFenster(state, viewModel, seite.start, openSheet, onClose = { schliesse(seite) })
+                                is Seite.Datumsrechner -> DatumsrechnerFenster(onClose = { schliesse(seite) })
+                                is Seite.Kirchenjahr -> KirchenjahrFenster(onClose = { schliesse(seite) })
                             }
                         }
                     }
@@ -219,10 +255,22 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
             }
 
             // Vornamen des Baums zaehlen, sobald eine Person angelegt werden soll (Geschlecht vorschlagen)
-            if (state.tree?.canEdit == true && state.addRelativeFor != null) LaunchedEffect(state.tree?.name) {
+            if (state.tree?.canEdit == true && (NeuePerson.offen || state.addRelativeFor != null)) LaunchedEffect(state.tree?.name) {
                 state.tree?.name?.let { t -> withContext(Dispatchers.IO) { GeschlechtVorschlag.vorbereiten(viewModel.client, t) } }
             }
             VerwandtenDialog(state, viewModel)
+            // Neue Person ohne Verbindung (Menue Person): derselbe Dialog ohne Bezugsperson
+            if (NeuePerson.offen && state.tree?.canEdit == true) RelativeDialog(
+                target = RelativeTarget(de.bgghome.webtrees.nativ.api.Person(xref = ""), listOf("none")),
+                suggestPlaces = viewModel.placeSuggestions(),
+                onDismiss = { NeuePerson.offen = false },
+                onSave = { NeuePerson.offen = false; viewModel.addUnlinked(it) },
+                weitereAngaben = true,
+                spitzname = state.info.hat(de.bgghome.webtrees.nativ.api.API_NICKNAME_ADD),
+                geschlechtVorschlag = { vn -> GeschlechtVorschlag.fuer(state.tree?.name, vn) },
+            )
+            if (startperson) de.bgghome.webtrees.nativ.ui.StartpersonDialog(state, viewModel, onClose = { startperson = false })
+            if (ortsanzeige) OrtsanzeigeDialog(onDismiss = { ortsanzeige = false })
             LoeschRueckfrage(viewModel)
             MetaSucheDialog(festhalten = if (quellenApi) { d, ereignis, quelle, adresse ->
                 viewModel.fundstelleFesthalten(d.person.xref, ereignis?.id, quelle, adresse)

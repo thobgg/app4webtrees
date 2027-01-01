@@ -1,7 +1,5 @@
 package de.bgghome.webtrees.nativ.desk
 
-import androidx.compose.foundation.ContextMenuArea
-import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,8 +50,7 @@ import java.util.Locale
 private fun wochentagName(n: Int): String = DayOfWeek.of(n).getDisplayName(TextStyle.FULL, Locale.getDefault())
 private fun wochentage(): List<String> = (1..7).map(::wochentagName)
 
-private fun kopieren(text: String) =
-    runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null) }
+private fun kopieren(text: String) = runCatching { inZwischenablage(text) }
 
 /**
  * Ein Datum aus einem Feld des Datumsrechners: wie getippt im gewaehlten Kalender, sonst ein Datum des franzoesischen
@@ -95,7 +92,7 @@ private fun ZahlFeld(titel: String, wert: String, onWert: (String) -> Unit) =
 
 @Composable
 fun DatumsrechnerFenster(onClose: () -> Unit) {
-    Window(onCloseRequest = onClose, title = stringResource(Res.string.desk_tool_date).removeSuffix(" …"), state = arbeitsfenster("fenster_datumsrechner", 720, 760),
+    Arbeitsfenster(onCloseRequest = onClose, title = stringResource(Res.string.desk_tool_date).removeSuffix(" …"), name = "fenster_datumsrechner", breite = 720, hoehe = 760,
         onPreviewKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false }) {
         DeskTheme { DatumsrechnerInhalt(onClose) }
     }
@@ -193,7 +190,7 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                 }
                 Row(Modifier.fillMaxWidth()) {
                     Box(Modifier.weight(1f))
-                    TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) }
+                    if (Geraet.arbeitsfenster) TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) }
                 }
             }
         }
@@ -210,7 +207,7 @@ private fun Feld(titel: String, wert: String) {
 
 @Composable
 fun KirchenjahrFenster(onClose: () -> Unit) {
-    Window(onCloseRequest = onClose, title = stringResource(Res.string.desk_tool_church).removeSuffix(" …"), state = arbeitsfenster("fenster_kirchenjahr", 900, 820),
+    Arbeitsfenster(onCloseRequest = onClose, title = stringResource(Res.string.desk_tool_church).removeSuffix(" …"), name = "fenster_kirchenjahr", breite = 900, hoehe = 820,
         onPreviewKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false }) {
         DeskTheme { KirchenjahrInhalt(onClose) }
     }
@@ -270,7 +267,7 @@ fun KirchenjahrInhalt(onClose: () -> Unit, startJahr: Int = java.time.LocalDate.
                     LazyColumn(Modifier.fillMaxSize(), state = zustand) {
                         items(tage) { t ->
                             val ostern = t.zuOstern == 0
-                            ContextMenuArea(items = { listOf(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_date_copy)) { kopieren(t.datum.gedcom()) }) }) {
+                            Kontextmenue(items = { listOf(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_date_copy)) { kopieren(t.datum.gedcom()) }) }) {
                                 Row(Modifier.fillMaxWidth().background(if (ostern) farben.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
                                     .padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Text(t.datum.toString(), Modifier.width(96.dp), style = MaterialTheme.typography.bodyMedium)
@@ -282,10 +279,10 @@ fun KirchenjahrInhalt(onClose: () -> Unit, startJahr: Int = java.time.LocalDate.
                             }
                         }
                     }
-                    Box(Modifier.matchParentSize()) { androidx.compose.foundation.VerticalScrollbar(androidx.compose.foundation.rememberScrollbarAdapter(zustand), Modifier.align(Alignment.CenterEnd)) }
+                    ListenLeiste(zustand)
                 }
                 Text(stringResource(Res.string.desk_church_note), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-                Row(Modifier.fillMaxWidth()) { Box(Modifier.weight(1f)); TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } }
+                if (Geraet.arbeitsfenster) Row(Modifier.fillMaxWidth()) { Box(Modifier.weight(1f)); TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } }
             }
         }
     }

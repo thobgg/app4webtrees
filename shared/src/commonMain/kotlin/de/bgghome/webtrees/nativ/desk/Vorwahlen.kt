@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +9,7 @@ import de.bgghome.webtrees.nativ.api.API_GEDCOM
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.res.*
+import de.bgghome.webtrees.nativ.ui.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.UiState
 
@@ -48,4 +50,9 @@ object WegVorwahl {
     var freiFuer: String? by mutableStateOf(null)
 
     fun waehlen(xref: String) { freiFuer = xref; oeffnen?.invoke() }
+}
+
+/** Ob der Dialog "Neue Person ohne Verbindung" offen ist. */
+internal object NeuePerson {
+    var offen by mutableStateOf(false)
 }

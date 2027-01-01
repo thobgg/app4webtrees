@@ -122,16 +122,7 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
 
     // Farbkodierung nach Mary Hill, bezogen auf die Startperson; die Wahl bleibt gespeichert.
     var farbkodierung by remember { mutableStateOf(DeskLayout.prefs.getBoolean("farbkodierung", false)) }
-    val farben by produceState(emptyMap<String, Color>(), farbkodierung, state.home, state.tree?.name) {
-        val tree = state.tree?.name; val home = state.home
-        value = if (!farbkodierung || tree == null || home == null) emptyMap() else runCatching {
-            val ahnen = viewModel.client.pedigree(tree, home, 7).ancestors.associate { it.person.xref to MaryHill.fuer(it.n) }
-            val nachkommen = mutableMapOf<String, Color>()
-            fun sammeln(k: de.bgghome.webtrees.nativ.api.DescendantNode) { k.families.forEach { f -> f.children.forEach { c -> nachkommen[c.person.xref] = MaryHill.nachkommen; sammeln(c) } } }
-            sammeln(viewModel.client.descendants(tree, home, 4).tree)
-            nachkommen + ahnen
-        }.getOrElse { emptyMap() }
-    }
+    val farben = farbkodierungFarben(state, viewModel, farbkodierung)
     val drucke = DeskDruck(state, viewModel, LocalAppName.current)
     var zoom by remember { mutableStateOf(DeskLayout.prefs.getString("zoom", null)?.toFloatOrNull() ?: 1f) }
     // Texte unter den Symbolen (Ansicht -> Symboltexte); bei Platzmangel fallen sie ohnehin weg.
@@ -351,11 +342,6 @@ fun FrameWindowScope.DeskRoot(viewModel: AppViewModel, onQuit: () -> Unit) {
 }
 
 // ── Menueleiste ──────────────────────────────────────────────────────
-
-/** Ob der Dialog "Neue Person ohne Verbindung" offen ist. */
-internal object NeuePerson {
-    var offen by mutableStateOf(false)
-}
 
 /** Druck und PDF fuer die Zentralperson: Personenblatt und Ahnentafel. */
 class DeskDruck(private val state: UiState, private val viewModel: AppViewModel, private val appName: String) {

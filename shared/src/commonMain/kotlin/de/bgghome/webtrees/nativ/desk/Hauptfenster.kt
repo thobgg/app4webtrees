@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -287,4 +288,20 @@ internal fun MerklisteFenster(state: UiState, viewModel: AppViewModel, openSheet
             }
         }
     }
+}
+
+/** Farben der Ahnenlinien und der Nachkommen, bezogen auf die Startperson; leer, solange die Farbkodierung aus ist. */
+@Composable
+internal fun farbkodierungFarben(state: UiState, viewModel: AppViewModel, an: Boolean): Map<String, Color> {
+    val farben by produceState(emptyMap<String, Color>(), an, state.home, state.tree?.name) {
+        val tree = state.tree?.name; val home = state.home
+        value = if (!an || tree == null || home == null) emptyMap() else runCatching {
+            val ahnen = viewModel.client.pedigree(tree, home, 7).ancestors.associate { it.person.xref to MaryHill.fuer(it.n) }
+            val nachkommen = mutableMapOf<String, Color>()
+            fun sammeln(k: de.bgghome.webtrees.nativ.api.DescendantNode) { k.families.forEach { f -> f.children.forEach { c -> nachkommen[c.person.xref] = MaryHill.nachkommen; sammeln(c) } } }
+            sammeln(viewModel.client.descendants(tree, home, 4).tree)
+            nachkommen + ahnen
+        }.getOrElse { emptyMap() }
+    }
+    return farben
 }
