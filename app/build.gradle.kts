@@ -64,6 +64,18 @@ android {
             }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // Testfassung, die neben der veroeffentlichten App installiert bleibt: eigener Paketname (".test"), eigener
+        // Name ("wtAnd Test", src/probe/res), sonst wie release. Bau: :app:assembleProbe. Ohne keystore.properties
+        // mit dem Debug-Schluessel signiert, damit sie sich installieren laesst.
+        create("probe") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            matchingFallbacks += "release"
+            if (!keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
+        }
     }
 
     compileOptions {
