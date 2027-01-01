@@ -14,7 +14,7 @@ Faites glisser les séparateurs pour régler la largeur des colonnes ; wtWin s�
 
 Un clic sélectionne un fichier, **Ctrl+clic** en ajoute d’autres, **Maj+clic** toute une plage, **Ctrl+A** tous. Les flèches, **Début** et **Fin** parcourent la grille ; **Entrée** ou un double-clic ouvre : les images dans la visionneuse, les PDF dans la visionneuse PDF, le reste dans le navigateur.
 
-Le **clic droit** propose : Ouvrir, Modifier les informations, Copier le chemin (aussi Ctrl+C), Enregistrer des copies dans un dossier et Ouvrir dans webtrees. Enregistrer des copies récupère les originaux sur ce PC ; les fichiers existants ne sont pas écrasés.
+Le **clic droit** propose : Ouvrir, Modifier les informations, Copier le chemin (aussi Ctrl+C) et Enregistrer des copies dans un dossier. Enregistrer des copies récupère les originaux sur ce PC ; les fichiers existants ne sont pas écrasés.
 
 ## Ajouter des fichiers
 

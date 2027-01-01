@@ -268,7 +268,6 @@ internal fun QuelleDetail(
                     Tipp(stringResource(Res.string.tipp_source_from_file)) { de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_add_file), { onDatei(q) }, symbol = Symbole.bild("neu")) }
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_delete), { onLoeschen(q) }, symbol = Symbole.bild("loeschen"))
                 }
-                if (de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.chip_open_web), { openWeb(q.url) }, symbol = Symbole.bild("webtrees"))
             }
             @Composable
             fun Zeile(label: StringResource, wert: String) {

@@ -47,6 +47,6 @@ fun MitBetrachter(openWeb: (String) -> Unit, inhalt: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalMedienOeffnen provides oeffnen) { inhalt() }
         pdf?.let { PdfViewer(it, onClose = { pdf = null }, onOpenWeb = openWeb) }
-        bilder?.let { v -> PhotoViewer(v, onIndex = { i -> bilder = bilder?.copy(index = i) }, onClose = { bilder = null }, onOpenWeb = openWeb) }
+        bilder?.let { v -> PhotoViewer(v, onIndex = { i -> bilder = bilder?.copy(index = i) }, onClose = { bilder = null }, onOpenWeb = null) }
     }
 }

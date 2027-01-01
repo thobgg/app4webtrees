@@ -14,7 +14,7 @@ Arrastre los separadores para ajustar el ancho de las columnas; wtWin lo recuerd
 
 Un clic selecciona un archivo, **Ctrl+clic** añade más, **Mayús+clic** todo un rango, **Ctrl+A** todos. Con las flechas, **Inicio** y **Fin** se recorre la cuadrícula; **Intro** o doble clic abre: imágenes en el visor, PDF en el visor de PDF, todo lo demás en el navegador.
 
-El **clic derecho** ofrece: Abrir, Editar datos, Copiar ruta (también Ctrl+C), Guardar copias en una carpeta y Abrir en webtrees. Guardar copias trae los originales a este PC; los archivos existentes no se sobrescriben.
+El **clic derecho** ofrece: Abrir, Editar datos, Copiar ruta (también Ctrl+C) y Guardar copias en una carpeta. Guardar copias trae los originales a este PC; los archivos existentes no se sobrescriben.
 
 ## Añadir archivos
 

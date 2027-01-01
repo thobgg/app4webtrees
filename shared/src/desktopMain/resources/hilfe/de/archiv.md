@@ -14,7 +14,7 @@ Die Breite der Spalten stellst du an den Trennstrichen ein; wtWin merkt sie sich
 
 Klick wählt eine Datei, **Strg+Klick** nimmt weitere dazu, **Umschalt+Klick** einen ganzen Bereich, **Strg+A** alle. Mit den Pfeiltasten, **Pos1** und **Ende** wanderst du durchs Raster, **Eingabe** oder Doppelklick öffnet: Bilder im Betrachter, PDFs im PDF-Betrachter, alles andere im Browser.
 
-Der **Rechtsklick** bietet: Öffnen, Beschriftung ändern, Pfad kopieren (auch Strg+C), Kopien in einen Ordner speichern und In webtrees öffnen. Kopien speichern holt die Originale auf diesen PC; vorhandene Dateien werden nicht überschrieben.
+Der **Rechtsklick** bietet: Öffnen, Beschriftung ändern, Pfad kopieren (auch Strg+C) und Kopien in einen Ordner speichern. Kopien speichern holt die Originale auf diesen PC; vorhandene Dateien werden nicht überschrieben.
 
 ## Dateien hinzufügen
 

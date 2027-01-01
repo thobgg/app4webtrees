@@ -89,7 +89,8 @@ fun PhotoViewer(
     viewer: ViewerState,
     onIndex: (Int) -> Unit,
     onClose: () -> Unit,
-    onOpenWeb: (String) -> Unit,
+    /** Die Webseite des Bildes oeffnen; null: kein Knopf dafuer (wtAnd am Handy und Tablet - das Bild zeigt die App selbst) */
+    onOpenWeb: ((String) -> Unit)?,
     /** Beschriftung aendern: ob dieses Bild beschriftbar ist, der Eintrag in Arbeit, und die drei Handgriffe dazu */
     canEdit: (ViewerItem) -> Boolean = { false },
     editing: ArchiveEntry? = null,
@@ -168,7 +169,7 @@ fun PhotoViewer(
                         Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.viewer_edit_exif), tint = Color.White)
                     }
                 }
-                item?.webUrl?.takeIf { WebtreesImBrowser.moeglich }?.let { url ->
+                if (onOpenWeb != null) item?.webUrl?.takeIf { WebtreesImBrowser.moeglich }?.let { url ->
                     IconButton(onClick = { onOpenWeb(url) }) {
                         Icon(Icons.Default.ExitToApp, contentDescription = openWebLabel ?: stringResource(Res.string.viewer_open_web), tint = Color.White)
                     }

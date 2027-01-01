@@ -340,7 +340,6 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 }
                             }
                             if (darfHochladen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), { dateienWaehlen()?.let { hochladen = it } }, symbol = Symbole.bild("neu"))
-                            if (archive.galerie.isNotBlank() && de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.viewer_open_web), { openWeb(archive.galerie) }, symbol = Symbole.bild("webtrees"))
                             }
                         }
                         BoxWithConstraints(
@@ -418,9 +417,6 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                                         })
                                                     add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_copy_path)) { pfadeKopieren(ziel) })
                                                     add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_download)) { kopienSpeichern(ziel) })
-                                                    if (ziel.size == 1 && de.bgghome.webtrees.nativ.ui.WebtreesImBrowser.moeglich) (e.seite ?: e.original).takeIf { it.isNotBlank() }?.let { url ->
-                                                        add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.viewer_open_web)) { openWeb(url) })
-                                                    }
                                                 }
                                             }) {
                                                 Tipp(listOf(e.bildunterschrift.ifEmpty { e.datei }, e.datum, e.personen.joinToString(", ") { it.name }).filter { it.isNotBlank() }.joinToString("\n")) {
@@ -477,7 +473,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                 // Betrachter liegen ueber dem Fenster, wie im Hauptfenster
                 pdf?.let { PdfViewer(it, onClose = { pdf = null }, onOpenWeb = openWeb) }
                 betrachter?.let { v ->
-                    PhotoViewer(v, onIndex = { betrachter = betrachter?.copy(index = it) }, onClose = { betrachter = null }, onOpenWeb = openWeb,
+                    PhotoViewer(v, onIndex = { betrachter = betrachter?.copy(index = it) }, onClose = { betrachter = null }, onOpenWeb = null,
                         canEdit = { viewModel.canEditExif && it.entry?.let { e -> !postkarte(e) } == true }, editing = bearbeiten.takeIf { betrachter != null },
                         suggestPersons = viewModel.personSuggestions(),
                         onEdit = { item -> bearbeiten = item.entry }, onCancelEdit = { bearbeiten = null },

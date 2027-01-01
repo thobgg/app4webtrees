@@ -14,7 +14,7 @@ Drag the dividers to set the column widths; wtWin remembers them.
 
 A click selects a file, **Ctrl+click** adds more, **Shift+click** a whole range, **Ctrl+A** all of them. Use the arrow keys, **Home** and **End** to move through the grid; **Enter** or a double-click opens: pictures in the viewer, PDFs in the PDF viewer, everything else in the browser.
 
-The **right-click** offers: Open, Edit details, Copy path (also Ctrl+C), Save copies to a folder and Open in webtrees. Saving copies fetches the originals to this PC; existing files are not overwritten.
+The **right-click** offers: Open, Edit details, Copy path (also Ctrl+C) and Save copies to a folder. Saving copies fetches the originals to this PC; existing files are not overwritten.
 
 ## Adding files
 

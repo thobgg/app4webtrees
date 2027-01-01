@@ -14,7 +14,7 @@ De breedte van de kolommen stel je in met de scheidingslijnen; wtWin onthoudt ze
 
 Een klik kiest een bestand, **Ctrl+klik** voegt er meer toe, **Shift+klik** een heel bereik, **Ctrl+A** alle. Met de pijltoetsen, **Home** en **End** ga je door het raster; **Enter** of dubbelklik opent: afbeeldingen in de viewer, pdf’s in de pdf-viewer, al het andere in de browser.
 
-De **rechtermuisklik** biedt: Openen, Gegevens bewerken, Pad kopiëren (ook Ctrl+C), Kopieën in een map opslaan en Openen in webtrees. Kopieën opslaan haalt de originelen naar deze pc; bestaande bestanden worden niet overschreven.
+De **rechtermuisklik** biedt: Openen, Gegevens bewerken, Pad kopiëren (ook Ctrl+C) en Kopieën in een map opslaan. Kopieën opslaan haalt de originelen naar deze pc; bestaande bestanden worden niet overschreven.
 
 ## Bestanden toevoegen
 

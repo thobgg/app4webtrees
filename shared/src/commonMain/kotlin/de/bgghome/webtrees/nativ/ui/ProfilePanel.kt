@@ -167,7 +167,7 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
                 } else Box(Modifier.fillMaxWidth()) {
                     ProfileHeader(
                         detail, isRoot = state.root == person.xref, canUpload = canUpload,
-                        onMakeRoot = { viewModel.setRoot(person.xref) }, onOpenWeb = person.url.takeIf { it.isNotBlank() && WebtreesImBrowser.moeglich }?.let { u -> { openWeb(u) } }, onPickPhoto = photos.pick, onShowPhoto = onShowPhoto,
+                        onMakeRoot = { viewModel.setRoot(person.xref) }, onPickPhoto = photos.pick, onShowPhoto = onShowPhoto,
                         onStartperson = if (viewModel.startPersonSupported && !person.isPrivate) ({ startperson = true }) else null,
                         flach = flach,
                     )
@@ -182,9 +182,11 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
                     val teilbar = !person.isPrivate && person.url.isNotBlank() && (viewModel.messagesSupported || rememberTeilen() != null)
                     // Selten gebraucht, darum im Menue statt als Reiter
                     val dna = viewModel.dnaSupported && !person.isPrivate
-                    if (canEdit || teilbar || dna) {
+                    // Die Seite der Person im Browser: nur im Menue - was die App kann, steht in der App
+                    val imBrowser = person.url.takeIf { it.isNotBlank() && WebtreesImBrowser.moeglich }
+                    if (canEdit || teilbar || dna || imBrowser != null) {
                         Row(Modifier.align(Alignment.TopStart)) {
-                            if (canEdit || dna) Box {
+                            if (canEdit || dna || imBrowser != null) Box {
                                 IconButton(onClick = { moreMenu = true }) {
                                     Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.action_menu))
                                 }
@@ -193,6 +195,9 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
                                         text = { Text(stringResource(Res.string.dna_title)) },
                                         onClick = { moreMenu = false; dialog = ProfileDialog.Dna },
                                     )
+                                    imBrowser?.let { u ->
+                                        DropdownMenuItem(text = { Text(stringResource(Res.string.chip_open_web)) }, onClick = { moreMenu = false; openWeb(u) })
+                                    }
                                     if (canEdit) DropdownMenuItem(
                                         text = { Text(stringResource(Res.string.action_delete_person), color = MaterialTheme.colorScheme.error) },
                                         onClick = { moreMenu = false; dialog = ProfileDialog.DeletePerson },
@@ -292,15 +297,13 @@ fun ProfilePanel(state: UiState, detail: IndividualDetail, viewModel: AppViewMod
     ProfileDialogs(dialog, state, detail, viewModel, onDismiss = { dialog = null }, onFolge = { dialog = it }, onPickFamily = { dialog = ProfileDialog.NewFamilyFact(it) }, openWeb = openWeb)
 }
 
-/** Kopf des Profils: Portraet (Tipp fuegt ein Foto hinzu), Name, "Verwandtschaft | Jahre", zwei Knoepfe. */
+/** Kopf des Profils: Portraet (Tipp fuegt ein Foto hinzu), Name, "Verwandtschaft | Jahre", darunter die Knoepfe zur Mittel- und Startperson. */
 @Composable
 private fun ProfileHeader(
     detail: IndividualDetail,
     isRoot: Boolean,
     canUpload: Boolean,
     onMakeRoot: () -> Unit,
-    /** Datensatz im Browser oeffnen; null, wenn der Server keine Adresse nennt. */
-    onOpenWeb: (() -> Unit)?,
     onPickPhoto: () -> Unit,
     /** Bild gross zeigen; null, wenn die Person kein Bild hat. */
     onShowPhoto: (() -> Unit)? = null,
@@ -335,7 +338,6 @@ private fun ProfileHeader(
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!isRoot) TextButton(onClick = onMakeRoot) { Text(stringResource(Res.string.action_make_root), maxLines = 1, softWrap = false) }
-                onOpenWeb?.let { TextButton(onClick = it) { Text(stringResource(Res.string.chip_open_web), maxLines = 1, softWrap = false) } }
                 onStartperson?.let { TextButton(onClick = it) { Text(stringResource(Res.string.desk_set_start_person), maxLines = 1, softWrap = false) } }
             }
         }
@@ -358,7 +360,6 @@ private fun ProfileHeader(
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             if (!isRoot) OutlinedButton(onClick = onMakeRoot) { Text(stringResource(Res.string.action_make_root), maxLines = 1, softWrap = false) }
-            onOpenWeb?.let { OutlinedButton(onClick = it) { Text(stringResource(Res.string.chip_open_web), maxLines = 1, softWrap = false) } }
         }
         // Startperson festlegen (ab API-Stufe 24) - gilt auf dem Server, also auch im Browser und am PC
         onStartperson?.let { TextButton(onClick = it) { Text(stringResource(Res.string.desk_set_start_person)) } }

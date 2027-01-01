@@ -96,7 +96,7 @@ fun AppRoot(viewModel: AppViewModel) {
     state.viewer?.let { viewer ->
         WithMessages(state, viewModel) {
             PhotoViewer(
-                viewer, onIndex = viewModel::viewerMoved, onClose = viewModel::closeViewer, onOpenWeb = { webUrl = it },
+                viewer, onIndex = viewModel::viewerMoved, onClose = viewModel::closeViewer, onOpenWeb = null,
                 canEdit = viewModel::canEditExif, editing = state.exifEditing, suggestPersons = viewModel.personSuggestions(),
                 onEdit = viewModel::editExif, onCancelEdit = viewModel::cancelExif, onSaveExif = viewModel::writeExif,
                 kannGesichterBearbeiten = viewModel::kannGesichterBearbeiten,
