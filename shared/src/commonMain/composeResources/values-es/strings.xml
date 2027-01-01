@@ -715,6 +715,7 @@
     <string name="desk_bookmark_add">Añadir marcador</string>
     <string name="desk_bookmark_remove">Quitar marcador</string>
     <string name="desk_bookmarks_empty">Todavía no hay marcadores. Haga clic derecho en una persona y elija «Añadir marcador».</string>
+    <string name="desk_bookmarks_empty_touch">Todavía no hay marcadores. Mantenga pulsada una persona y elija «Añadir marcador».</string>
     <string name="desk_list">Lista</string>
     <string name="desk_chart">Gráfico</string>
     <string name="desk_check">Comprobar</string>
@@ -763,6 +764,7 @@
     </plurals>
     <string name="desk_search_none_found">Sin resultados.</string>
     <string name="desk_search_hint">Escriba un término. Clic: la persona pasa a ser la persona central. Doble clic: ficha de la persona. La lista conserva sus resultados al cambiar de pestaña.</string>
+    <string name="desk_search_hint_touch">Escriba un término. Toque: la persona pasa a ser la persona central. Icono de la ficha: ficha de la persona. La lista conserva sus resultados al cambiar de pestaña.</string>
     <string name="desk_search_to_bookmarks">Añadir a favoritos</string>
     <string name="desk_search_to_table">Mostrar en la tabla de personas</string>
     <string name="desk_search_save">Guardar lista …</string>
@@ -1120,6 +1122,7 @@
     <string name="desk_check_reset">Todas las reglas y límites a los valores predeterminados</string>
     <string name="desk_check_loading">Cargando el árbol … %1$d de %2$d</string>
     <string name="desk_check_hint">Comprueba todo el árbol hasta donde usted puede verlo. Los errores son contradicciones en los datos; los avisos son casos inusuales pero posibles. Un clic muestra la persona, doble clic abre la ficha personal, el lápiz edita el evento, la marca de verificación da por comprobado un hallazgo: solo vuelve a aparecer si cambian los datos.</string>
+    <string name="desk_check_hint_touch">Comprueba todo el árbol hasta donde usted puede verlo. Los errores son contradicciones en los datos; los avisos son casos inusuales pero posibles. Un toque muestra la persona, el icono de la ficha abre la ficha personal, el lápiz edita el evento, la marca de verificación da por comprobado un hallazgo: solo vuelve a aparecer si cambian los datos.</string>
     <string name="desk_check_group_names">Nombres</string>
     <string name="desk_check_group_sources">Fuentes</string>
     <string name="desk_check_group_places">Lugares</string>
@@ -1207,6 +1210,7 @@
     <string name="desk_table_col_given">Nombres</string>
     <string name="desk_table_none">Ninguna persona coincide con los filtros.</string>
     <string name="desk_table_hint">Haga clic en un encabezado de columna para ordenar; otro clic invierte el orden. Doble clic o Intro: mostrar la persona como persona central. Clic derecho: más comandos.</string>
+    <string name="desk_table_hint_touch">Toque un encabezado de columna para ordenar; otro toque invierte el orden. Toque una fila para seleccionar la persona; el icono de la ficha abre su ficha personal. Mantenga pulsado: más comandos.</string>
     <string name="desk_table_col_id">ID</string>
     <string name="desk_table_col_name">Nombre</string>
     <string name="desk_table_col_sex">S.</string>
@@ -1726,6 +1730,7 @@
     <string name="desk_place_take_address">Usar código postal, región y país</string>
     <string name="desk_place_center">Centrar mapa</string>
     <string name="desk_place_person_hint_sheet">Clic: convertir en persona central · doble clic: abrir la hoja de la persona</string>
+    <string name="desk_place_person_hint_sheet_touch">Toque: convertir en persona central · icono de la ficha: abrir la hoja de la persona</string>
     <string name="desk_place_person_hint">Clic: seleccionar en la ventana principal · doble clic: convertir en persona central</string>
     <string name="desk_list_places_notes">Notas</string>
     <string name="desk_list_places_sources">Fuentes</string>

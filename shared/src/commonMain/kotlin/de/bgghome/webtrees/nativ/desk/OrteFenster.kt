@@ -284,7 +284,7 @@ internal fun OrteInhalt(
                 Text(stringResource(Res.string.desk_places_count, treffer.size, alle.size), Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 onBereinigen?.let { b ->
-                    Text(stringResource(Res.string.desk_places_cleanup), Modifier.clickable(onClick = b).padding(horizontal = 6.dp, vertical = 3.dp),
+                    Text(stringResource(Res.string.desk_places_cleanup), Modifier.clickable(onClick = b).padding(horizontal = if (LocalFinger.current) 12.dp else 6.dp, vertical = if (LocalFinger.current) 14.dp else 3.dp),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 // Umschalter Ort | Karte
@@ -293,7 +293,7 @@ internal fun OrteInhalt(
                     Text(stringResource(text), Modifier.padding(start = 4.dp)
                         .background(if (an) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
-                        .clickable { karte = k }.padding(horizontal = 10.dp, vertical = 3.dp),
+                        .clickable { karte = k }.padding(horizontal = if (LocalFinger.current) 16.dp else 10.dp, vertical = if (LocalFinger.current) 14.dp else 3.dp),
                         style = MaterialTheme.typography.labelMedium, fontWeight = if (an) FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
@@ -310,7 +310,7 @@ internal fun OrteInhalt(
                                 val aktiv = o.name.equals(gewaehlt, ignoreCase = true)
                                 // gestreift, der gewaehlte Ort voll in Akzentfarbe mit heller Schrift
                                 Row(Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
-                                    .fokusRahmen().clickable { onWahl(o.name) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    .fokusRahmen().zielHoehe().clickable { onWahl(o.name) }.padding(horizontal = 12.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Text(o.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (aktiv) farben.onPrimary else farben.onSurface,
                                         fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -343,7 +343,7 @@ internal fun OrteInhalt(
             }
             // Schliessen oben rechts - beim Ort steht der Knopf in seiner Kopfzeile neben "In webtrees oeffnen"
             val mitKopf = !karte && gewaehlt != null && detail?.isSuccess == true
-            if (onClose != null && !mitKopf && Geraet.arbeitsfenster) OutlinedButton(onClick = onClose, shape = MaterialTheme.shapes.small,
+            if (onClose != null && !mitKopf && !LocalFinger.current) OutlinedButton(onClick = onClose, shape = MaterialTheme.shapes.small,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 16.dp)) { Text(stringResource(Res.string.action_close)) }
             meldung?.let {
                 androidx.compose.material3.Surface(Modifier.align(Alignment.BottomCenter).padding(16.dp), shape = MaterialTheme.shapes.small,
@@ -402,7 +402,7 @@ private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String)
             }
             if (onBearbeiten != null && o.canEdit && loc?.canEdit != false)
                 de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_edit), { onBearbeiten(o) }, symbol = Symbole.bild("blatt"))
-            if (Geraet.arbeitsfenster) onClose?.let { OutlinedButton(onClick = it, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.action_close)) } }
+            if (!LocalFinger.current) onClose?.let { OutlinedButton(onClick = it, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.action_close)) } }
         }
         // Karteireiter mit Symbol; passen sie nicht in die Breite, laesst sich die Leiste waagrecht rollen
         val farben = MaterialTheme.colorScheme
@@ -488,8 +488,8 @@ private fun Geschichte(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((Stri
     Text(stringResource(Res.string.desk_place_history_hint), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
     eintraege.forEachIndexed { nummer, e ->
         Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
-            .then(if (e.xref != null && viewModel != null) Modifier.combinedClickable(onDoubleClick = { if (onBlatt != null) onBlatt(e.xref) else viewModel.setRoot(e.xref) }) { if (onBlatt != null) viewModel.setRoot(e.xref) else viewModel.select(e.xref) } else Modifier)
-            .padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
+            .then(if (e.xref != null && viewModel != null) Modifier.zeilenKlick(onDoppel = { if (onBlatt != null) onBlatt(e.xref) else viewModel.setRoot(e.xref) }) { if (onBlatt != null) viewModel.setRoot(e.xref) else viewModel.select(e.xref) } else Modifier)
+            .padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = if (LocalFinger.current) Alignment.CenterVertically else Alignment.Top) {
             Text(e.datum, Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Column(Modifier.weight(1f)) {
                 if (e.amOrt) {
@@ -502,6 +502,7 @@ private fun Geschichte(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((Stri
                     e.wer?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
+            if (e.xref != null && onBlatt != null) ZeileOeffnen { onBlatt(e.xref) }
         }
     }
 }
@@ -511,7 +512,7 @@ private fun Geschichte(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((Stri
 private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String) -> Unit)? = null) {
     val farben = MaterialTheme.colorScheme
     if (o.individuals.isEmpty() && o.families.isEmpty()) Leer()
-    val bedienung = stringResource(if (onBlatt != null) Res.string.desk_place_person_hint_sheet else Res.string.desk_place_person_hint)
+    val bedienung = if (LocalFinger.current) "" else stringResource(if (onBlatt != null) Res.string.desk_place_person_hint_sheet else Res.string.desk_place_person_hint)
     val bf = de.bgghome.webtrees.nativ.ui.treeColors
     o.individuals.forEachIndexed { nummer, p ->
         val name = registerName(p.person(), stringResource(Res.string.person_private), stringResource(Res.string.person_no_name))
@@ -519,14 +520,15 @@ private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String
         val tipp = listOf(p.name.ifBlank { name }, p.lifespan, ereignisse(p.facts), bedienung).filter(String::isNotBlank).joinToString("\n")
         Tipp(tipp) {
             Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
-                .combinedClickable(enabled = !p.isPrivate && viewModel != null,
-                    onDoubleClick = { if (onBlatt != null) onBlatt(p.xref) else viewModel?.setRoot(p.xref) }) { if (onBlatt != null) viewModel?.setRoot(p.xref) else viewModel?.select(p.xref) }
+                .zeilenKlick(enabled = !p.isPrivate && viewModel != null,
+                    onDoppel = { if (onBlatt != null) onBlatt(p.xref) else viewModel?.setRoot(p.xref) }) { if (onBlatt != null) viewModel?.setRoot(p.xref) else viewModel?.select(p.xref) }
                 .padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape)
                     .border(1.dp, bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))
                 Text(name + jahre(p.person()).let { if (it.isNotEmpty()) "  $it" else "" },
                     Modifier.width(340.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(ereignisse(p.facts), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+                Text(ereignisse(p.facts), if (LocalFinger.current) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+                if (onBlatt != null) ZeileOeffnen(enabled = !p.isPrivate) { onBlatt(p.xref) }
             }
         }
     }
@@ -538,7 +540,8 @@ private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String
         // Klick waehlt den Ehemann (sonst die Ehefrau) - die Familie selbst hat keine eigene Ansicht
         val wer = f.husband ?: f.wife
         Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
-            .clickable(enabled = wer != null && viewModel != null) { wer?.let { viewModel?.select(it) } }.padding(horizontal = 8.dp, vertical = 5.dp)) {
+            .zielHoehe().clickable(enabled = wer != null && viewModel != null) { wer?.let { viewModel?.select(it) } }.padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = if (LocalFinger.current) Alignment.CenterVertically else Alignment.Top) {
             Text(f.name, Modifier.width(340.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(ereignisse(f.facts), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         }

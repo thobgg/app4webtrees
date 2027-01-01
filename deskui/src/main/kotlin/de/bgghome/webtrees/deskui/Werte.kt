@@ -54,6 +54,8 @@ class Masse(
     val knopfAbstand: Dp,
     val dialogRand: Dp,
     val hakenGroesse: Dp,
+    /** Kleinste Höhe und Breite dessen, was man antippt; 0 am PC, wo die Maus trifft. */
+    val ziel: Dp = 0.dp,
 )
 
 /** Ebene 1: Schriften eines Bausatzes. */
@@ -70,11 +72,14 @@ class KnopfMasse(val ecke: Dp, val innen: PaddingValues, val mindestBreite: Dp, 
 
 /** Stil eines Knopfs: Anstrich je Zustand und Maße. */
 @Immutable
-class KnopfStil(private val anstriche: Map<Zustand, Anstrich>, val masse: KnopfMasse, val fett: Boolean = false) {
+class KnopfStil(private val anstriche: Map<Zustand, Anstrich>, val masse: KnopfMasse, val fett: Boolean = false, private val ziel: Dp = 0.dp) {
     fun fuer(z: Zustand): Anstrich = anstriche.getValue(z)
-    /** Derselbe Anstrich mit anderem Innenabstand und ohne Mindestmaße (Werkzeugleisten). */
+    /** Derselbe Anstrich mit anderem Innenabstand und ohne Mindestmaße (Werkzeugleisten); für den Finger bleibt die Zielgröße. */
     fun eng(innen: PaddingValues): KnopfStil =
-        KnopfStil(anstriche, KnopfMasse(masse.ecke, innen, 0.dp, 0.dp, masse.rahmen), fett)
+        KnopfStil(anstriche, KnopfMasse(masse.ecke, innen, ziel, ziel, masse.rahmen), fett, ziel)
+    /** Derselbe Knopf, mindestens [ziel] hoch und breit. */
+    fun mitZiel(ziel: Dp): KnopfStil =
+        KnopfStil(anstriche, KnopfMasse(masse.ecke, masse.innen, maxOf(masse.mindestBreite, ziel), maxOf(masse.mindestHoehe, ziel), masse.rahmen), fett, ziel)
 }
 
 /** Alles, was ein Baustein über den aktiven Bausatz wissen muss. */
@@ -89,13 +94,26 @@ class DeskUi(
     val hauptKnopf: KnopfStil,
     val schlichtKnopf: KnopfStil,
 ) {
+    /** Ob mit dem Finger bedient wird: Ziele in Fingergröße, kein Doppelklick als einziger Weg. */
+    val finger: Boolean get() = masse.ziel > 0.dp
+
+    /** Derselbe Bausatz für den Finger: alles, was man antippt, ist mindestens [FINGERZIEL] groß. */
+    private fun fuerFinger(): DeskUi = DeskUi(
+        bausatz, dunkel, farben,
+        Masse(masse.eckeKlein, masse.eckeGross, masse.knopfAbstand, masse.dialogRand, maxOf(masse.hakenGroesse, 24.dp), FINGERZIEL),
+        schrift, knopf.mitZiel(FINGERZIEL), hauptKnopf.mitZiel(FINGERZIEL), schlichtKnopf.mitZiel(FINGERZIEL),
+    )
+
     companion object {
-        fun von(bausatz: Bausatz, dunkel: Boolean, akzent: Color = Petrol): DeskUi = when (bausatz) {
+        fun von(bausatz: Bausatz, dunkel: Boolean, akzent: Color = Petrol, finger: Boolean = false): DeskUi = when (bausatz) {
             Bausatz.Windows11 -> windows11(dunkel, akzent)
             Bausatz.GnomeKlassisch -> gnomeKlassisch(dunkel, akzent)
-        }
+        }.let { if (finger) it.fuerFinger() else it }
     }
 }
+
+/** Zielgröße für den Finger: Android, „Touch targets are at least 48dp“ (Adaptive app quality, Tier 2). */
+val FINGERZIEL = 48.dp
 
 /** Die einzige Akzentfarbe. */
 val Petrol = Color(0xFF1F6F78)

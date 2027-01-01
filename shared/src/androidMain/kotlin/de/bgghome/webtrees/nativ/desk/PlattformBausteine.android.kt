@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.material3.PlainTooltip
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -105,8 +106,17 @@ actual fun Kontextmenue(items: () -> List<Menuepunkt>, enabled: Boolean, content
     }
 }
 
+/** Langes Druecken zeigt die Erklaerung, mit einer Maus das Ueberfahren - wie es das System bei Symbolen haelt. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-actual fun Tipp(text: String?, inhalt: @Composable () -> Unit) = inhalt()
+actual fun Tipp(text: String?, inhalt: @Composable () -> Unit) {
+    if (text.isNullOrBlank()) { inhalt(); return }
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(text) } },
+        state = androidx.compose.material3.rememberTooltipState(),
+    ) { inhalt() }
+}
 
 @Composable
 actual fun BoxScope.ListenLeiste(state: LazyListState) {}
@@ -187,30 +197,12 @@ internal actual val deskCacheOrdner: File get() = deskApp.cacheDir
 @Composable
 actual fun TippMitInhalt(tipp: @Composable () -> Unit, verzug: Int, inhalt: @Composable () -> Unit) = inhalt()
 
-/** Am Tablet eine Seite ueber dem Hauptfenster: Titelzeile mit "Schliessen", darunter der Inhalt; Zurueck schliesst. */
+/** Am Tablet gibt es keine eigenen Fenster: die Seite ueber dem Hauptfenster. */
 @Composable
-actual fun Arbeitsfenster(
+actual fun GeraeteFenster(
     onCloseRequest: () -> Unit, title: String, name: String, breite: Int, hoehe: Int,
     onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean, content: @Composable () -> Unit,
-) {
-    androidx.activity.compose.BackHandler(onBack = onCloseRequest)
-    DeskTheme {
-        val ui = de.bgghome.webtrees.deskui.Ui.aktuell
-        androidx.compose.foundation.layout.Column(
-            Modifier.fillMaxSize().background(ui.farben.fenster).pointerInput(Unit) {},
-        ) {
-            androidx.compose.foundation.layout.Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                de.bgghome.webtrees.deskui.UiText(title, Modifier.weight(1f), stil = ui.schrift.betont, zeilen = 1)
-                de.bgghome.webtrees.deskui.Knopf(de.bgghome.webtrees.nativ.Texte.t(de.bgghome.webtrees.nativ.res.Res.string.action_close), onCloseRequest)
-            }
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(ui.farben.flaecheRahmen))
-            androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        }
-    }
-}
+) = ArbeitsSeite(onCloseRequest, title, content)
 
 actual fun hilfeOeffnen(thema: String) {}
 

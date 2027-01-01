@@ -23,11 +23,11 @@ import de.bgghome.webtrees.nativ.ui.WtTheme
  * Das Aussehen am Schreibtisch: dieselben Farben wie wtAnd, aber eckiger - kaum Rundungen, keine 48-dp-Tippflaechen. So wirkt das Fenster wie ein Arbeitsprogramm, nicht wie ein Handy.
  */
 @Composable
-fun DeskTheme(content: @Composable () -> Unit) {
+fun DeskTheme(finger: Boolean = LocalFinger.current, content: @Composable () -> Unit) {
     // Am PC immer hell: Karten, Kaesten und Symbole sind fuer helle Flaechen entworfen
     val dunkel = false
     val bausatz = DeskBausatz.aktiv
-    val ui = androidx.compose.runtime.remember(bausatz, dunkel) { de.bgghome.webtrees.deskui.DeskUi.von(bausatz, dunkel) }
+    val ui = androidx.compose.runtime.remember(bausatz, dunkel, finger) { de.bgghome.webtrees.deskui.DeskUi.von(bausatz, dunkel, finger = finger) }
     WtTheme(dark = dunkel) {
         // Brücke: Fenster, die noch Material-Bauteile nutzen, bekommen Farben und Schrift des Bausatzes -
         // so gilt eine Stiländerung an einer Stelle für alle Fenster.
@@ -42,18 +42,25 @@ fun DeskTheme(content: @Composable () -> Unit) {
             // Was nur der PC kennt (Rechtsklick-Menues und Bildlaufleisten in den Farben des Bausatzes), setzt die Plattform
             PlattformThema {
                 CompositionLocalProvider(
-                    LocalMinimumInteractiveComponentSize provides 0.dp,
+                    LocalMinimumInteractiveComponentSize provides ui.masse.ziel,
+                    LocalFinger provides finger,
                     LocalDeskMode provides true,
                     de.bgghome.webtrees.nativ.ui.LocalDeskTeile provides BausatzTeile,
                     de.bgghome.webtrees.nativ.ui.LocalHauptKnopfRechts provides (bausatz == de.bgghome.webtrees.deskui.Bausatz.GnomeKlassisch),
                 ) {
                     // Neue Bausteine (Modul deskui): Bausatz nach System, hell/dunkel wie oben
-                    de.bgghome.webtrees.deskui.DeskUiThema(bausatz, dunkel, inhalt = content)
+                    de.bgghome.webtrees.deskui.DeskUiThema(bausatz, dunkel, finger = finger, inhalt = content)
                 }
             }
         }
     }
 }
+
+/**
+ * Ob die PC-Ansichten mit dem Finger bedient werden (vollstaendige Ansicht am Tablet): Ziele in Fingergroesse, ein Tipp statt
+ * Doppelklick. Fenster und Dialoge darunter uebernehmen es von selbst.
+ */
+val LocalFinger = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
  * Welcher Bausatz: unter Linux (wtTux, deb) GNOME klassisch, sonst (wtWin exe, wtMac) Windows 11 - siehe [bausatzDesSystems].

@@ -23,8 +23,8 @@ object Ui {
 
 /** Stellt einen Bausatz für alles darunter bereit. */
 @Composable
-fun DeskUiThema(bausatz: Bausatz, dunkel: Boolean, akzent: Color = Petrol, inhalt: @Composable () -> Unit) {
-    val ui = remember(bausatz, dunkel, akzent) { DeskUi.von(bausatz, dunkel, akzent) }
+fun DeskUiThema(bausatz: Bausatz, dunkel: Boolean, akzent: Color = Petrol, finger: Boolean = false, inhalt: @Composable () -> Unit) {
+    val ui = remember(bausatz, dunkel, akzent, finger) { DeskUi.von(bausatz, dunkel, akzent, finger) }
     CompositionLocalProvider(
         LocalDeskUi provides ui,
         LocalDeskText provides ui.schrift.text,

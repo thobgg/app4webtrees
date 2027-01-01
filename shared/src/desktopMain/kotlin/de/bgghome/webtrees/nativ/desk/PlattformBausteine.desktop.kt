@@ -133,7 +133,7 @@ actual fun TippMitInhalt(tipp: @Composable () -> Unit, verzug: Int, inhalt: @Com
     androidx.compose.foundation.TooltipArea(tooltip = tipp, delayMillis = verzug) { inhalt() }
 
 @Composable
-actual fun Arbeitsfenster(
+actual fun GeraeteFenster(
     onCloseRequest: () -> Unit, title: String, name: String, breite: Int, hoehe: Int,
     onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean, content: @Composable () -> Unit,
 ) = Window(onCloseRequest = onCloseRequest, title = title, state = arbeitsfenster(name, breite, hoehe), onPreviewKeyEvent = onPreviewKeyEvent) { content() }

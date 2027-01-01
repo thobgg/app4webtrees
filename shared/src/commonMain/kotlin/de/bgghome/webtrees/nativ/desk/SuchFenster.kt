@@ -317,7 +317,7 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
                     b.isFailure -> Text(meldung(b.exceptionOrNull()), Modifier.padding(12.dp), color = farben.error)
                     s != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(Res.string.desk_search_replace_progress, s.first, s.second)) }
                     v != null -> VorschauListe(v, gewaehlt, onWahl = { i, an -> gewaehlt = if (an) gewaehlt + i else gewaehlt - i })
-                    t == null -> Text(stringResource(Res.string.desk_search_hint), Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
+                    t == null -> Text(stringResource(if (LocalFinger.current) Res.string.desk_search_hint_touch else Res.string.desk_search_hint), Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
                     t.isEmpty() -> Text(stringResource(Res.string.desk_search_none_found), Modifier.padding(12.dp), color = farben.onSurfaceVariant)
                     else -> TrefferListe(t, aktiv, onKlick = { aktiv = it; viewModel.setRoot(it) }, onDoppel = { aktiv = it; openSheet(it) })
                 }
@@ -372,7 +372,7 @@ private fun TrefferListe(treffer: List<SuchTreffer>, aktiv: String?, onKlick: (S
             Row(
                 // gestreift, Auswahl voll in Akzentfarbe, Punkt in der Geschlechtsfarbe - wie die Personenliste
                 Modifier.fillMaxWidth().background(if (gewaehlt) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
-                    .combinedClickable(onClick = { onKlick(p.xref) }, onDoubleClick = { onDoppel(p.xref) }).padding(horizontal = 10.dp, vertical = 4.dp),
+                    .zeilenKlick(onDoppel = { onDoppel(p.xref) }) { onKlick(p.xref) }.padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(Modifier.size(11.dp).background(baumFarben.fillForSex(p.sex) ?: baumFarben.forSex(p.sex), androidx.compose.foundation.shape.CircleShape).border(1.dp, baumFarben.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))
@@ -386,6 +386,7 @@ private fun TrefferListe(treffer: List<SuchTreffer>, aktiv: String?, onKlick: (S
                     }
                     if (t.fundstellen.size > 2) Text("+ ${t.fundstellen.size - 2}", style = MaterialTheme.typography.labelSmall, color = zweit)
                 }
+                ZeileOeffnen { onDoppel(p.xref) }
             }
         }
     }

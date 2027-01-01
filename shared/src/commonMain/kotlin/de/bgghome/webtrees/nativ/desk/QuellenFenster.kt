@@ -141,7 +141,7 @@ fun QuellenFenster(state: UiState, viewModel: AppViewModel, start: String?, open
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    if (Geraet.arbeitsfenster) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.End).padding(6.dp), symbol = Symbole.bild("abbrechen"))
+                    if (!LocalFinger.current) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.End).padding(6.dp), symbol = Symbole.bild("abbrechen"))
                 }
                 Ziehgriff(onZiehen = { listeBreite = (listeBreite + it / dichte).coerceIn(220f, 720f) }) { DeskLayout.prefs.putString("quellen_liste", listeBreite.toString()) }
 
@@ -207,7 +207,7 @@ internal fun QuellenListe(treffer: List<de.bgghome.webtrees.nativ.api.SourceSumm
                 val zweit = if (aktiv) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
                 // gestreift, die gewaehlte Zeile voll in Akzentfarbe
                 Column(Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
-                    .fokusRahmen().clickable { onWahl(q.xref) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    .fokusRahmen().zielHoehe().clickable { onWahl(q.xref) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(q.title.ifBlank { q.xref }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal, color = schrift, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -290,17 +290,18 @@ internal fun QuelleDetail(
 
             Abschnitt(Res.string.desk_source_cited_by)
             if (q.individuals.isEmpty() && q.families.isEmpty()) Text(stringResource(Res.string.desk_source_unused), color = farben.onSurfaceVariant)
-            else if (hinweis && q.individuals.isNotEmpty()) Text(stringResource(Res.string.desk_place_person_hint_sheet), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+            else if (hinweis && q.individuals.isNotEmpty()) Text(stringResource(if (LocalFinger.current) Res.string.desk_place_person_hint_sheet_touch else Res.string.desk_place_person_hint_sheet), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
             // gestreifte Zeilen ohne Zwischenabstand, vorn der Punkt in der Geschlechtsfarbe
             val bf = de.bgghome.webtrees.nativ.ui.treeColors
             if (q.individuals.isNotEmpty()) Column(Modifier.fillMaxWidth()) { q.individuals.forEachIndexed { nummer, p ->
                 Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
-                    .fokusRahmen().combinedClickable(enabled = !p.isPrivate, onDoubleClick = { onMitte(p.xref) }) { onPerson(p.xref) }
+                    .fokusRahmen().zeilenKlick(enabled = !p.isPrivate, onDoppel = { onMitte(p.xref) }) { onPerson(p.xref) }
                     .padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape).border(1.dp, bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))
                     Text(registerName(p.person(), stringResource(Res.string.person_private), stringResource(Res.string.person_no_name)) + jahre(p.person()).let { if (it.isNotEmpty()) "  $it" else "" },
                         Modifier.weight(3f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(p.facts.joinToString(", "), Modifier.weight(2f), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (hinweis) ZeileOeffnen(enabled = !p.isPrivate) { onMitte(p.xref) }
                 }
             } }
             if (q.moreIndividuals > 0) Text(stringResource(Res.string.desk_source_more, q.moreIndividuals), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)

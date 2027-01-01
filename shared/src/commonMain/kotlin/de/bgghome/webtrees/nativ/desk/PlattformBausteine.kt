@@ -1,5 +1,15 @@
 package de.bgghome.webtrees.nativ.desk
 
+import de.bgghome.webtrees.nativ.res.action_back
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.BoxScope
@@ -31,7 +41,7 @@ expect fun Kontextmenue(items: () -> List<Menuepunkt>, enabled: Boolean = true, 
 
 /**
  * Erklaerung beim Ueberfahren (Fachbegriffe in den Einstellungen: Kekule, Stammpaare, Ahnenschwund ...). Ohne [text] nur der
- * Inhalt. Am Tablet gibt es kein Ueberfahren - dort bleibt es beim Inhalt.
+ * Inhalt. Am Tablet zeigt sie langes Druecken.
  */
 @Composable
 expect fun Tipp(text: String?, inhalt: @Composable () -> Unit)
@@ -93,14 +103,53 @@ internal expect fun dateiAnzeigen(datei: File)
 internal expect val deskCacheOrdner: File
 
 /**
- * Ein Arbeitsfenster der PC-Ansichten (Quellen, Orte, Suche ...): am PC ein eigenes Fenster, dessen Groesse sich unter
- * [name] merkt; am Tablet eine Seite ueber dem Hauptfenster mit Titelzeile und "Schliessen".
+ * Ein Arbeitsfenster der PC-Ansichten (Quellen, Orte, Suche ...): mit der Maus ein eigenes Fenster, dessen Groesse sich
+ * unter [name] merkt; mit dem Finger ([LocalFinger]) eine Seite ueber dem Hauptfenster ([ArbeitsSeite]).
  */
 @Composable
-expect fun Arbeitsfenster(
+fun Arbeitsfenster(
     onCloseRequest: () -> Unit, title: String, name: String, breite: Int, hoehe: Int,
     onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false }, content: @Composable () -> Unit,
+) {
+    if (LocalFinger.current) ArbeitsSeite(onCloseRequest, title, content)
+    else GeraeteFenster(onCloseRequest, title, name, breite, hoehe, onPreviewKeyEvent, content)
+}
+
+/** Ein eigenes Fenster des Systems; wo es keine gibt (Tablet), die Seite. */
+@Composable
+expect fun GeraeteFenster(
+    onCloseRequest: () -> Unit, title: String, name: String, breite: Int, hoehe: Int,
+    onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean, content: @Composable () -> Unit,
 )
+
+/**
+ * Eine Seite ueber dem Hauptfenster, wie das System sie kennt: oben links der Pfeil zurueck, daneben der Titel, darunter
+ * der Inhalt; auch die Zurueck-Geste schliesst.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+fun ArbeitsSeite(onCloseRequest: () -> Unit, title: String, content: @Composable () -> Unit) {
+    androidx.compose.ui.backhandler.BackHandler(onBack = onCloseRequest)
+    DeskTheme {
+        val ui = de.bgghome.webtrees.deskui.Ui.aktuell
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxSize().background(ui.farben.fenster).pointerInput(Unit) {},
+        ) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.IconButton(onClick = onCloseRequest, modifier = Modifier.size(de.bgghome.webtrees.deskui.FINGERZIEL)) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                        org.jetbrains.compose.resources.stringResource(de.bgghome.webtrees.nativ.res.Res.string.action_back), tint = ui.farben.text)
+                }
+                de.bgghome.webtrees.deskui.UiText(title, Modifier.weight(1f).padding(start = 8.dp), stil = ui.schrift.titel, zeilen = 1)
+            }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(ui.farben.flaecheRahmen))
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        }
+    }
+}
 
 /** Die Hilfe zu einem Thema oeffnen (F1) - wo es das Hilfefenster gibt. */
 expect fun hilfeOeffnen(thema: String)

@@ -251,14 +251,14 @@ internal fun MerklisteFenster(state: UiState, viewModel: AppViewModel, openSheet
                 val manager = state.tree?.role == "manager"
                 val stufe30 = viewModel.tasksSupported
                 if (state.bookmarks.isEmpty() && state.treeBookmarks.isEmpty()) {
-                    Text(stringResource(Res.string.desk_bookmarks_empty), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(if (LocalFinger.current) Res.string.desk_bookmarks_empty_touch else Res.string.desk_bookmarks_empty), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     val list = rememberLazyListState()
                     @Composable
                     fun zeile(p: Person, entfernen: (() -> Unit)?) {
                         Row(
                             Modifier.fillMaxWidth().fokusRahmen()
-                                .combinedClickable(onClick = { viewModel.setRoot(p.xref) }, onDoubleClick = { openSheet(p.xref) })
+                                .zeilenKlick(onDoppel = { openSheet(p.xref) }) { viewModel.setRoot(p.xref) }
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -269,6 +269,7 @@ internal fun MerklisteFenster(state: UiState, viewModel: AppViewModel, openSheet
                                 if (p.lifespan.isNotBlank()) Text(p.lifespan, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (p.note.isNotBlank()) Text(p.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
+                            ZeileOeffnen { openSheet(p.xref) }
                             if (entfernen != null) TextButton(onClick = entfernen) { Text(stringResource(Res.string.desk_remove)) }
                         }
                     }

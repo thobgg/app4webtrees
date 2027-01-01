@@ -194,7 +194,9 @@ fun Feld(
                                 drawRect(if (an) f.akzent else f.feldUnterkante, Offset(0f, size.height - dicke), Size(size.width, dicke))
                             }
                         }
+                        .heightIn(min = if (zeilen <= 1) ui.masse.ziel else 0.dp)
                         .padding(horizontal = if (gnome) 6.dp else 11.dp, vertical = if (gnome) 4.dp else 6.dp),
+                    contentAlignment = Alignment.CenterStart,
                 ) { feld() }
             },
         )
@@ -210,12 +212,12 @@ fun Auswahl(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, ak
     val gnome = ui.bausatz == Bausatz.GnomeKlassisch
     val form = RoundedCornerShape(ui.masse.eckeKlein)
     Row(
-        modifier.height(if (gnome) 29.dp else 32.dp).clip(form).background(f.feldGrund, form).border(1.dp, f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f)), form)
+        modifier.height(maxOf(if (gnome) 29.dp else 32.dp, ui.masse.ziel)).clip(form).background(f.feldGrund, form).border(1.dp, f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f)), form)
             .clickable(enabled = aktiv, role = Role.DropdownList, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         UiText(text, Modifier.weight(1f).padding(horizontal = if (gnome) 6.dp else 11.dp), farbe = if (aktiv) f.text else f.textGesperrt, zeilen = 1)
-        Box(Modifier.width(26.dp).fillMaxHeight().background(ui.knopf.fuer(if (aktiv) Zustand.Normal else Zustand.Gesperrt).grund)
+        Box(Modifier.width(maxOf(26.dp, ui.masse.ziel)).fillMaxHeight().background(ui.knopf.fuer(if (aktiv) Zustand.Normal else Zustand.Gesperrt).grund)
             .drawWithContent { drawContent(); drawRect(f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f)), Offset(0f, 0f), Size(1f, size.height)) },
             contentAlignment = Alignment.Center) { UiText("▾", farbe = if (aktiv) f.text else f.textGesperrt) }
     }
@@ -232,7 +234,7 @@ fun AuswahlFeld(wert: String, onWert: (String) -> Unit, onPfeil: () -> Unit, mod
     val fokus by quelle.collectIsFocusedAsState()
     val rahmen = f.feldRahmen.copy(alpha = maxOf(f.feldRahmen.alpha, 0.3f))
     Row(
-        modifier.height(if (gnome) 29.dp else 32.dp).clip(form).background(if (fokus) f.feldGrundAktiv else f.feldGrund, form)
+        modifier.height(maxOf(if (gnome) 29.dp else 32.dp, ui.masse.ziel)).clip(form).background(if (fokus) f.feldGrundAktiv else f.feldGrund, form)
             .border(1.dp, if (fokus) f.akzent else rahmen, form),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -242,7 +244,7 @@ fun AuswahlFeld(wert: String, onWert: (String) -> Unit, onPfeil: () -> Unit, mod
             modifier = Modifier.weight(1f).padding(horizontal = if (gnome) 6.dp else 11.dp),
             decorationBox = { feld -> Box { if (wert.isEmpty() && platzhalter.isNotEmpty()) UiText(platzhalter, farbe = f.textZweit, zeilen = 1); feld() } },
         )
-        Box(Modifier.width(26.dp).fillMaxHeight().background(ui.knopf.fuer(Zustand.Normal).grund)
+        Box(Modifier.width(maxOf(26.dp, ui.masse.ziel)).fillMaxHeight().background(ui.knopf.fuer(Zustand.Normal).grund)
             .drawWithContent { drawContent(); drawRect(rahmen, Offset(0f, 0f), Size(1f, size.height)) }
             .focusProperties { canFocus = false }.clickable(role = Role.DropdownList, onClick = onPfeil),
             contentAlignment = Alignment.Center) { UiText("▾", farbe = f.text) }
@@ -257,7 +259,7 @@ fun Haken(gewaehlt: Boolean, onWahl: (Boolean) -> Unit, text: String, modifier: 
     val gnome = ui.bausatz == Bausatz.GnomeKlassisch
     val g = ui.masse.hakenGroesse
     Row(
-        modifier.clickable(enabled = aktiv, role = Role.Checkbox) { onWahl(!gewaehlt) },
+        modifier.heightIn(min = ui.masse.ziel).clickable(enabled = aktiv, role = Role.Checkbox) { onWahl(!gewaehlt) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val voll = gewaehlt && !gnome
@@ -306,7 +308,7 @@ fun Reiter(
             val an = i == gewaehlt
             val form = RoundedCornerShape(topStart = ecke, topEnd = ecke)
             Row(
-                Modifier.height(if (an) 32.dp else 29.dp)
+                Modifier.height(if (ui.finger) ui.masse.ziel - (if (an) 0.dp else 3.dp) else if (an) 32.dp else 29.dp)
                     .clip(form)
                     // gewaehlt: hell; die uebrigen plastisch wie Knoepfe (Verlauf), beim Ueberfahren heller
                     .background(
@@ -319,7 +321,7 @@ fun Reiter(
                     }
                     .hoverable(quelle)
                     .clickable(quelle, indication = null, role = Role.Tab) { onWahl(i) }
-                    .padding(horizontal = 5.dp),
+                    .padding(horizontal = if (ui.finger) 12.dp else 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 val bild = bilder.getOrNull(i)
@@ -346,7 +348,7 @@ fun EinzelReiter(gewaehlt: Boolean, onWahl: () -> Unit, modifier: Modifier = Mod
     val maus by quelle.collectIsHoveredAsState()
     val form = RoundedCornerShape(topStart = ecke, topEnd = ecke)
     Row(
-        modifier.height(if (gewaehlt) 32.dp else 29.dp).clip(form)
+        modifier.height(if (ui.finger) ui.masse.ziel - (if (gewaehlt) 0.dp else 3.dp) else if (gewaehlt) 32.dp else 29.dp).clip(form)
             .background(
                 if (gewaehlt) SolidColor(hell) else androidx.compose.ui.graphics.Brush.verticalGradient(
                     0f to mischen(abgesetzt, hell, if (maus) 0.85f else 0.6f), 1f to mischen(abgesetzt, hell, if (maus) 0.4f else 0f)), form)
@@ -386,8 +388,8 @@ fun Flaeche(modifier: Modifier = Modifier, inhalt: @Composable () -> Unit) {
 fun TabellenKopf(modifier: Modifier = Modifier, inhalt: @Composable RowScope.() -> Unit) {
     val ui = Ui.aktuell
     if (ui.bausatz == Bausatz.Windows11)
-        Row(modifier.fillMaxWidth().height(32.dp).background(ui.farben.auswahlSanft).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, content = inhalt)
-    else Row(modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically, content = inhalt)
+        Row(modifier.fillMaxWidth().height(maxOf(32.dp, ui.masse.ziel)).background(ui.farben.auswahlSanft).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, content = inhalt)
+    else Row(modifier.fillMaxWidth().height(maxOf(24.dp, ui.masse.ziel)), verticalAlignment = Alignment.CenterVertically, content = inhalt)
 }
 
 private fun RowScope.spalte(gewicht: Float?, breite: Dp?): Modifier = when {
@@ -440,14 +442,15 @@ fun TabellenZeile(
     val f = ui.farben
     val quelle = remember { MutableInteractionSource() }
     val maus by quelle.collectIsHoveredAsState()
-    val klick = Modifier.hoverable(quelle).combinedClickable(quelle, indication = null, onClick = onClick, onDoubleClick = onDoppel)
+    // Mit dem Finger wirkt der Tipp sofort: ein Doppeltipp hielte jeden Tipp um die Wartezeit auf; was er täte, bietet der Aufrufer sichtbar an
+    val klick = Modifier.hoverable(quelle).combinedClickable(quelle, indication = null, onClick = onClick, onDoubleClick = if (ui.finger) null else onDoppel)
     val windows = ui.bausatz == Bausatz.Windows11
     // Windows kennt keine Streifenfarbe; leicht in Akzent getönt, GNOME wie Clearlooks (base × 0,95)
     val streifen = if (windows) f.akzent.copy(alpha = 0.07f) else f.streifen
     CompositionLocalProvider(LocalZeileGewaehlt provides gewaehlt) {
         Row(
             // Intrinsische Höhe, damit die Spaltenlinien der Zellen über die ganze Zeile reichen
-            modifier.fillMaxWidth().heightIn(min = if (windows) 26.dp else 24.dp).height(IntrinsicSize.Min)
+            modifier.fillMaxWidth().heightIn(min = maxOf(if (windows) 26.dp else 24.dp, ui.masse.ziel)).height(IntrinsicSize.Min)
                 .background(when {
                     gewaehlt -> f.akzent
                     maus -> f.akzent.copy(alpha = 0.14f)
@@ -529,7 +532,9 @@ fun Umschalter(optionen: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, mod
                         .background(if (an) ui.knopf.fuer(Zustand.Normal).grund else androidx.compose.ui.graphics.SolidColor(Color.Transparent), form)
                         .then(if (an) Modifier.border(1.dp, f.feldRahmen, form) else Modifier)
                         .clickable(role = Role.RadioButton) { onWahl(i) }
-                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                        .heightIn(min = if (ui.finger) ui.masse.ziel - 6.dp else 0.dp)
+                        .padding(horizontal = if (ui.finger) 14.dp else 10.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center,
                 ) { UiText(t, stil = if (an) ui.schrift.betont else ui.schrift.text, farbe = if (an) f.text else f.textZweit) }
             }
         }

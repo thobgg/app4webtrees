@@ -190,7 +190,7 @@ fun DatumsrechnerInhalt(onClose: () -> Unit) {
                 }
                 Row(Modifier.fillMaxWidth()) {
                     Box(Modifier.weight(1f))
-                    if (Geraet.arbeitsfenster) TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) }
+                    if (!LocalFinger.current) TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) }
                 }
             }
         }
@@ -282,7 +282,7 @@ fun KirchenjahrInhalt(onClose: () -> Unit, startJahr: Int = java.time.LocalDate.
                     ListenLeiste(zustand)
                 }
                 Text(stringResource(Res.string.desk_church_note), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-                if (Geraet.arbeitsfenster) Row(Modifier.fillMaxWidth()) { Box(Modifier.weight(1f)); TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } }
+                if (!LocalFinger.current) Row(Modifier.fillMaxWidth()) { Box(Modifier.weight(1f)); TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } }
             }
         }
     }

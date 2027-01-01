@@ -720,6 +720,7 @@
     <string name="desk_bookmark_add">Bookmark</string>
     <string name="desk_bookmark_remove">Remove bookmark</string>
     <string name="desk_bookmarks_empty">No bookmarks yet. Right-click a person and choose “Bookmark”.</string>
+    <string name="desk_bookmarks_empty_touch">No bookmarks yet. Touch and hold a person and choose “Bookmark”.</string>
     <string name="desk_list">List</string>
     <string name="desk_chart">Chart</string>
     <string name="desk_check">Check</string>
@@ -768,6 +769,7 @@
     </plurals>
     <string name="desk_search_none_found">No matches.</string>
     <string name="desk_search_hint">Enter a search term. Click: the person becomes the central person. Double-click: person sheet. The list keeps its matches when you switch tabs.</string>
+    <string name="desk_search_hint_touch">Enter a search term. Tap: the person becomes the central person. Sheet icon: person sheet. The list keeps its matches when you switch tabs.</string>
     <string name="desk_search_to_bookmarks">Add to bookmarks</string>
     <string name="desk_search_to_table">Show in person table</string>
     <string name="desk_search_save">Save search list …</string>
@@ -1125,6 +1127,7 @@
     <string name="desk_check_reset">All rules and limits as default</string>
     <string name="desk_check_loading">Loading the tree … %1$d of %2$d</string>
     <string name="desk_check_hint">Checks the whole tree as far as you may see it. Errors are contradictions in the data; warnings are unusual but possible. Click shows the person, double-click opens the person sheet, the pencil edits the event, the tick marks a finding as checked – it comes back only if the data change.</string>
+    <string name="desk_check_hint_touch">Checks the whole tree as far as you may see it. Errors are contradictions in the data; warnings are unusual but possible. A tap shows the person, the sheet icon opens the person sheet, the pencil edits the event, the tick marks a finding as checked – it comes back only if the data change.</string>
     <string name="desk_check_group_names">Names</string>
     <string name="desk_check_group_sources">Sources</string>
     <string name="desk_check_group_places">Places</string>
@@ -1212,6 +1215,7 @@
     <string name="desk_table_col_given">Given names</string>
     <string name="desk_table_none">No person matches the filters.</string>
     <string name="desk_table_hint">Click a column header to sort, click again to reverse. Double-click or Enter: show the person as focus. Right-click: more commands.</string>
+    <string name="desk_table_hint_touch">Tap a column header to sort, tap again to reverse. Tap a row to select the person; the sheet icon opens the person sheet. Touch and hold: more commands.</string>
     <string name="desk_table_col_id">ID</string>
     <string name="desk_table_col_name">Name</string>
     <string name="desk_table_col_sex">S.</string>
@@ -1731,6 +1735,7 @@
     <string name="desk_place_take_address">Use postal code, region and country</string>
     <string name="desk_place_center">Centre map</string>
     <string name="desk_place_person_hint_sheet">Click: make central person · double-click: open person sheet</string>
+    <string name="desk_place_person_hint_sheet_touch">Tap: make central person · sheet icon: open person sheet</string>
     <string name="desk_place_person_hint">Click: select in the main window · double-click: make central person</string>
     <string name="desk_list_places_notes">Notes</string>
     <string name="desk_list_places_sources">Sources</string>

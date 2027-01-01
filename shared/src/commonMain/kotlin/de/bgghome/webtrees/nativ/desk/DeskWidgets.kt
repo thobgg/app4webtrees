@@ -2,6 +2,10 @@ package de.bgghome.webtrees.nativ.desk
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,10 +49,42 @@ val DruckerIcon: androidx.compose.ui.graphics.vector.ImageVector by lazy {
     }.build()
 }
 
+/**
+ * Eine Zeile, die man waehlt und oeffnet. Mit der Maus: Klick und Doppelklick. Mit dem Finger ([LocalFinger]): die Zeile ist
+ * in Fingergroesse und der Tipp wirkt sofort - ein Doppeltipp hielte jeden Tipp um seine Wartezeit auf; was er taete, steht
+ * als [ZeileOeffnen] sichtbar in der Zeile.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.zeilenKlick(enabled: Boolean = true, onDoppel: (() -> Unit)? = null, onKlick: () -> Unit): Modifier {
+    val finger = LocalFinger.current
+    return zielHoehe().combinedClickable(enabled = enabled, onClick = onKlick, onDoubleClick = if (finger) null else onDoppel)
+}
+
+/** Mit dem Finger mindestens so hoch, dass man die Zeile sicher trifft; mit der Maus unveraendert. */
+@Composable
+internal fun Modifier.zielHoehe(): Modifier = if (LocalFinger.current) heightIn(min = de.bgghome.webtrees.deskui.FINGERZIEL) else this
+
+/** Groesse eines kleinen Symbolknopfs: mit der Maus [maus], mit dem Finger die Zielgroesse. */
+@Composable
+internal fun Modifier.zielGroesse(maus: androidx.compose.ui.unit.Dp): Modifier = size(if (LocalFinger.current) de.bgghome.webtrees.deskui.FINGERZIEL else maus)
+
+/** Mit dem Finger: das Personenblatt oeffnen als Knopf am Ende der Zeile - was mit der Maus der Doppelklick tut. Sonst nichts. */
+@Composable
+internal fun ZeileOeffnen(enabled: Boolean = true, onClick: () -> Unit) {
+    if (!LocalFinger.current) return
+    val bild = Symbole.bild("blatt")
+    val text = org.jetbrains.compose.resources.stringResource(Res.string.desk_sheet)
+    androidx.compose.material3.IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(de.bgghome.webtrees.deskui.FINGERZIEL)) {
+        if (bild != null) androidx.compose.foundation.Image(bild, text, Modifier.size(26.dp), alpha = if (enabled) 1f else 0.3f)
+        else androidx.compose.material3.Icon(Icons.Default.Create, text)
+    }
+}
+
 @Composable
 internal fun Haken(text: String, wert: Boolean, tipp: String? = null, onWechsel: (Boolean) -> Unit) {
     Tipp(tipp) {
-        Row(Modifier.clickable { onWechsel(!wert) }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.zielHoehe().clickable { onWechsel(!wert) }, verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = wert, onCheckedChange = onWechsel, modifier = Modifier.size(32.dp))
             Text(text, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium)
         }

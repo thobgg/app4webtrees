@@ -161,7 +161,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_new), { dialog = AufgabeZiel(root!!, name) }, aktiv = root != null && state.tree.canEdit == true, symbol = Symbole.bild("neu"))
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ })
                     Spacer(Modifier.weight(1f))
-                    if (Geraet.arbeitsfenster) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
+                    if (!LocalFinger.current) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
             }
         }
@@ -177,7 +177,7 @@ private fun AufgabeZeile(t: TaskJson, root: String?, nummer: Int, onKlick: () ->
     val schrift = if (gewaehlt) farben.onPrimary else farben.onSurface
     val zweit = if (gewaehlt) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().fokusRahmen().combinedClickable(onClick = onKlick, onDoubleClick = onDoppel)
+        Modifier.fillMaxWidth().fokusRahmen().zeilenKlick(onDoppel = onDoppel, onKlick = onKlick)
             .background(if (gewaehlt) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -190,6 +190,7 @@ private fun AufgabeZeile(t: TaskJson, root: String?, nummer: Int, onKlick: () ->
             // GEDCOM-L (ab API-Stufe 34): Beschreibung, Einordnung, Termine, Archiv und Loesung
             AufgabeGedcomL(t, schrift, zweit)
         }
+        ZeileOeffnen(onClick = onDoppel)
         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_edit), onBearbeiten, symbol = Symbole.bild("blatt"))
         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_done), onErledigt)
     }

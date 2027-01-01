@@ -715,6 +715,7 @@
     <string name="desk_bookmark_add">Merken</string>
     <string name="desk_bookmark_remove">Nicht mehr merken</string>
     <string name="desk_bookmarks_empty">Noch nichts gemerkt. Rechtsklick auf eine Person und „Merken" wählen.</string>
+    <string name="desk_bookmarks_empty_touch">Noch nichts gemerkt. Eine Person lange drücken und „Merken“ wählen.</string>
     <string name="desk_list">Liste</string>
     <string name="desk_chart">Tafel</string>
     <string name="desk_check">Prüfung</string>
@@ -763,6 +764,7 @@
     </plurals>
     <string name="desk_search_none_found">Keine Treffer.</string>
     <string name="desk_search_hint">Suchbegriff eingeben. Klick: Person wird Proband. Doppelklick: Personenblatt. Die Liste behält ihre Treffer beim Wechsel der Reiter.</string>
+    <string name="desk_search_hint_touch">Suchbegriff eingeben. Tippen: Person wird Proband. Symbol mit dem Blatt: Personenblatt. Die Liste behält ihre Treffer beim Wechsel der Reiter.</string>
     <string name="desk_search_to_bookmarks">In die Merkliste</string>
     <string name="desk_search_to_table">In der Personentabelle zeigen</string>
     <string name="desk_search_save">Suchliste speichern …</string>
@@ -1120,6 +1122,7 @@
     <string name="desk_check_reset">Alle Regeln und Grenzen wie vorgegeben</string>
     <string name="desk_check_loading">Lade den Stammbaum … %1$d von %2$d</string>
     <string name="desk_check_hint">Prüft den ganzen Stammbaum, soweit du ihn sehen darfst. Fehler sind Widersprüche in den Daten, Warnungen sind ungewöhnlich, aber möglich. Klick zeigt die Person, Doppelklick öffnet das Personenblatt, der Stift das Ereignis, der Haken hakt einen Treffer ab – er kommt nur wieder, wenn sich die Daten ändern.</string>
+    <string name="desk_check_hint_touch">Prüft den ganzen Stammbaum, soweit du ihn sehen darfst. Fehler sind Widersprüche in den Daten, Warnungen sind ungewöhnlich, aber möglich. Tippen zeigt die Person, das Symbol mit dem Blatt öffnet das Personenblatt, der Stift das Ereignis, der Haken hakt einen Treffer ab – er kommt nur wieder, wenn sich die Daten ändern.</string>
     <string name="desk_check_group_names">Namen</string>
     <string name="desk_check_group_sources">Quellen</string>
     <string name="desk_check_group_places">Orte</string>
@@ -1207,6 +1210,7 @@
     <string name="desk_table_col_given">Vornamen</string>
     <string name="desk_table_none">Keine Person passt zu den Filtern.</string>
     <string name="desk_table_hint">Klick auf einen Spaltenkopf sortiert, ein zweiter Klick dreht um. Doppelklick oder Eingabetaste: Person wird Proband. Rechtsklick: weitere Befehle.</string>
+    <string name="desk_table_hint_touch">Tippen auf einen Spaltenkopf sortiert, ein zweiter Tipp dreht um. Tippen auf eine Zeile wählt die Person, das Symbol mit dem Blatt öffnet ihr Personenblatt. Langes Drücken: weitere Befehle.</string>
     <string name="desk_table_col_id">ID</string>
     <string name="desk_table_col_name">Name</string>
     <string name="desk_table_col_sex">G.</string>
@@ -1726,6 +1730,7 @@
     <string name="desk_place_take_address">Postleitzahl, Region und Land übernehmen</string>
     <string name="desk_place_center">Karte zentrieren</string>
     <string name="desk_place_person_hint_sheet">Klick: zum Probanden machen · Doppelklick: Personenblatt öffnen</string>
+    <string name="desk_place_person_hint_sheet_touch">Tippen: zum Probanden machen · Symbol mit dem Blatt: Personenblatt öffnen</string>
     <string name="desk_place_person_hint">Klick: im Hauptfenster wählen · Doppelklick: zum Probanden machen</string>
     <string name="desk_list_places_notes">Notizen</string>
     <string name="desk_list_places_sources">Quellen</string>

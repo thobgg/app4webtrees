@@ -77,7 +77,7 @@ internal fun TreePicker(state: UiState, viewModel: AppViewModel) {
         Row(
             Modifier.padding(horizontal = 4.dp)
                 .then(if (trees.size > 1) Modifier.clip(form).background(ui.knopf.fuer(de.bgghome.webtrees.deskui.Zustand.Normal).grund, form).border(1.dp, ui.farben.hakenRahmen.copy(alpha = 0.5f), form) else Modifier)
-                .clickable(enabled = trees.size > 1) { open = true }.padding(horizontal = 6.dp, vertical = 4.dp),
+                .zielHoehe().clickable(enabled = trees.size > 1) { open = true }.padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Symbole.bild("baum")?.let { androidx.compose.foundation.Image(it, null, Modifier.padding(end = 8.dp).size(30.dp)) }
@@ -165,7 +165,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, focus: FocusR
             )
         }
         if (query.isNotEmpty()) {
-            Icon(Icons.Default.Clear, contentDescription = stringResource(Res.string.search_clear), Modifier.size(16.dp).clickable { onChange("") }, tint = colors.onSurfaceVariant)
+            Icon(Icons.Default.Clear, contentDescription = stringResource(Res.string.search_clear), Modifier.clickable { onChange("") }.padding(if (LocalFinger.current) 12.dp else 0.dp).size(if (LocalFinger.current) 20.dp else 16.dp), tint = colors.onSurfaceVariant)
         }
     }
 }
@@ -196,7 +196,7 @@ private fun IndexRow(person: Person, nummer: Int, selected: Boolean, root: Boole
         val linie = if (selected) ui.farben.aufAkzent.copy(alpha = 0.3f) else ui.farben.text.copy(alpha = 0.12f)
         Row(
             Modifier
-                .fillMaxWidth().height(INDEX_ZEILE)
+                .fillMaxWidth().height(if (LocalFinger.current) de.bgghome.webtrees.deskui.FINGERZIEL else INDEX_ZEILE)
                 .background(if (selected) ui.farben.akzent else if (nummer % 2 == 1) ui.farben.akzent.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surface)
                 .fokusRahmen()
                 .clickable(enabled = !person.isPrivate) { viewModel.setRoot(person.xref) }

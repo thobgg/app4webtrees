@@ -123,7 +123,9 @@ private const val ZOOM_MIN = 0.6f
 private const val ZOOM_MAX = 3f
 /** Dichte ausserhalb der eingepassten Tafel - der Infokasten wird damit gezeichnet und zoomt nicht mit. */
 private val LocalBasisDichte = staticCompositionLocalOf<Density?> { null }
-private val ICON_ROW = 36.dp
+/** Platz ueber der Zentralperson fuer ihre beiden Knoepfe; mit dem Finger hoeher, weil die Knoepfe Fingergroesse haben. */
+private val iconReihe = androidx.compose.runtime.mutableStateOf(36.dp)
+private val ICON_ROW: Dp get() = iconReihe.value
 
 /** Farbkodierung nach Mary Hill: xref -> Farbe des Streifens am rechten Kastenrand (leer = aus). */
 val LocalFarben = staticCompositionLocalOf { emptyMap<String, Color>() }
@@ -218,7 +220,10 @@ fun Navigator(
     }
     val detail = rootDetail?.takeIf { it.person.xref == state.root }
     // Der Infokasten ist so hoch wie seine Angaben (zwischen 4 und 14 Zeilen); die Tafel richtet sich danach
-    (INFO_RAHMEN + INFO_ZEILE * (detail?.let(::infoZeilen) ?: INFO_ZEILEN_MIN).coerceIn(INFO_ZEILEN_MIN, INFO_ZEILEN_MAX)).let { if (infoHoehe.value != it) infoHoehe.value = it }
+    // Mit dem Finger sind die Knoepfe des Infokastens und die ueber der Zentralperson hoeher
+    val finger = LocalFinger.current
+    (INFO_RAHMEN + (if (finger) 22.dp else 0.dp) + INFO_ZEILE * (detail?.let(::infoZeilen) ?: INFO_ZEILEN_MIN).coerceIn(INFO_ZEILEN_MIN, INFO_ZEILEN_MAX)).let { if (infoHoehe.value != it) infoHoehe.value = it }
+    (if (finger) 56.dp else 36.dp).let { if (iconReihe.value != it) iconReihe.value = it }
     val ahnen = state.pedigree?.ancestors?.associateBy { it.n }.orEmpty()
     val zentral = ahnen[1]?.person ?: detail?.person ?: return
     val canEdit = state.tree?.canEdit == true
@@ -339,7 +344,7 @@ fun Navigator(
 /** Die Regler ueber der Tafel: Generationen (2 bis 7), Stil, Zoom (60 bis 300 Prozent, auch Strg+Mausrad; Klick auf die Zahl: 100) und Einpassen (= 100). */
 @Composable
 private fun TafelRegler(generationen: Int, onGenerationen: (Int) -> Unit, zoom: Float, onZoom: (Float) -> Unit, stil: NavStil, onStil: (NavStil) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(if (LocalFinger.current) 56.dp else 36.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         var open by remember { mutableStateOf(false) }
         Box {
             TextKnopf(pluralStringResource(Res.plurals.tree_generations_n, generationen, generationen) + "  ▾", "", breit = true) { open = true }
@@ -360,7 +365,7 @@ private fun TafelRegler(generationen: Int, onGenerationen: (Int) -> Unit, zoom: 
         }
         Spacer(Modifier.width(16.dp))
         TextKnopf("−", stringResource(Res.string.tree_zoom_out)) { onZoom((zoom - 0.1f).coerceAtLeast(ZOOM_MIN)) }
-        Text("${(zoom * 100).roundToInt()} %", Modifier.clickable { onZoom(1f) }.padding(horizontal = 6.dp).width(44.dp), style = MaterialTheme.typography.labelLarge,
+        Text("${(zoom * 100).roundToInt()} %", Modifier.clickable { onZoom(1f) }.padding(horizontal = 6.dp, vertical = if (LocalFinger.current) 14.dp else 0.dp).width(44.dp), style = MaterialTheme.typography.labelLarge,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
         TextKnopf("+", stringResource(Res.string.tree_zoom_in)) { onZoom((zoom + 0.1f).coerceAtMost(ZOOM_MAX)) }
         Spacer(Modifier.width(10.dp))
@@ -377,7 +382,7 @@ private fun StilEintrag(text: String, an: Boolean, onWechsel: (Boolean) -> Unit)
 @Composable
 private fun TextKnopf(zeichen: String, beschreibung: String, breit: Boolean = false, onClick: () -> Unit) {
     // Knopf des Bausatzes, in der Reglerleiste etwas enger
-    de.bgghome.webtrees.deskui.SymbolKnopf(beschreibung, onClick, Modifier.height(28.dp).let { if (breit) it else it.width(30.dp) }, rahmen = true,
+    de.bgghome.webtrees.deskui.SymbolKnopf(beschreibung, onClick, (if (LocalFinger.current) Modifier.height(de.bgghome.webtrees.deskui.FINGERZIEL) else Modifier.height(28.dp)).let { if (breit) it else it.width(if (LocalFinger.current) de.bgghome.webtrees.deskui.FINGERZIEL else 30.dp) }, rahmen = true,
         innen = androidx.compose.foundation.layout.PaddingValues(horizontal = if (breit) 10.dp else 0.dp)) { farbe ->
         Text(zeichen, style = if (breit) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium, color = farbe, maxLines = 1, softWrap = false)
     }
@@ -833,9 +838,9 @@ private fun LeerBox(sex: String, modifier: Modifier, onClick: (() -> Unit)?, tex
 private fun KleinKnopf(icon: androidx.compose.ui.graphics.vector.ImageVector, beschreibung: String, symbol: String? = null, onClick: () -> Unit) {
     // Kleiner Knopf des Bausatzes mit farbigem Symbol; der Name erscheint beim Ueberfahren
     Tipp(beschreibung) {
-        de.bgghome.webtrees.deskui.SymbolKnopf(beschreibung, onClick, Modifier.size(30.dp), rahmen = true, innen = androidx.compose.foundation.layout.PaddingValues(0.dp)) { farbe ->
+        de.bgghome.webtrees.deskui.SymbolKnopf(beschreibung, onClick, Modifier.zielGroesse(30.dp), rahmen = true, innen = androidx.compose.foundation.layout.PaddingValues(0.dp)) { farbe ->
             val bild = symbol?.let(Symbole::bild)
-            if (bild != null) androidx.compose.foundation.Image(bild, null, Modifier.size(22.dp))
+            if (bild != null) androidx.compose.foundation.Image(bild, null, Modifier.size(if (LocalFinger.current) 30.dp else 22.dp))
             else Icon(icon, contentDescription = null, Modifier.size(16.dp), tint = farbe)
         }
     }

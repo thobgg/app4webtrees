@@ -94,7 +94,7 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
                                     val zweit = if (gewaehlt) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant
                                     Row(
                                         Modifier.fillMaxWidth().fokusRahmen()
-                                            .combinedClickable(enabled = person, onClick = { viewModel.setRoot(e.xref) }, onDoubleClick = { openSheet(e.xref) })
+                                            .zeilenKlick(enabled = person, onDoppel = { openSheet(e.xref) }) { viewModel.setRoot(e.xref) }
                                             .background(if (gewaehlt) farben.primary else if (i % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
                                             .padding(horizontal = 10.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -106,6 +106,7 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
                                         Text(e.name + "  (" + e.xref + ")" + if (e.pending) "  · " + stringResource(Res.string.desk_change_pending) else "",
                                             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (e.xref == state.root) FontWeight.SemiBold else FontWeight.Normal, color = schrift,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        ZeileOeffnen(enabled = person) { openSheet(e.xref) }
                                     }
                                 }
                             }
@@ -116,7 +117,7 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ })
                     Spacer(Modifier.weight(1f))
-                    if (Geraet.arbeitsfenster) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
+                    if (!LocalFinger.current) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
             }
         }

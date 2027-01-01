@@ -161,7 +161,7 @@ fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: Strin
                         if (zeigeAbgelehnte) stringResource(Res.string.desk_merge_rejected_hide) else stringResource(Res.string.desk_merge_rejected_show, abgelehnt.size),
                         { zeigeAbgelehnte = !zeigeAbgelehnte })
                     Spacer(Modifier.weight(1f))
-                    if (Geraet.arbeitsfenster) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
+                    if (!LocalFinger.current) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
                 }
             }
         }

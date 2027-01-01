@@ -345,7 +345,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                         ListenLeiste(liste)
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(stringResource(Res.string.desk_check_hint), Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(if (LocalFinger.current) Res.string.desk_check_hint_touch else Res.string.desk_check_hint), Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (Geraet.dateiwahl) Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.weight(1f)) {
@@ -421,7 +421,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                         if (Geraet.druck) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_print), { ZeilenDruck.drucken(zeilen(), appName, baumTitel, titel) }, aktiv = bereit, symbol = Symbole.bild("drucken"))
                         if (Geraet.druck) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { ZeilenDruck.alsPdf(zeilen(), appName, baumTitel, titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
                         if (Geraet.dateiwahl) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_csv), { alsCsv(pruefTabelle(e!!, b!!, schwere, abgehakt), titel) }, aktiv = bereit, symbol = Symbole.bild("speichern"))
-                        if (Geraet.arbeitsfenster) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.CenterVertically))
+                        if (!LocalFinger.current) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.CenterVertically))
                     }
                 }
             }
@@ -449,10 +449,10 @@ internal fun RegelZeile(r: Regel?, text: String, zahl: Int?, fehler: Boolean, ak
     Row(
         // gestreift, die gewaehlte Regel voll in Akzentfarbe
         Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
-            .fokusRahmen().clickable(onClick = onClick).padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
+            .fokusRahmen().zielHoehe().clickable(onClick = onClick).padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onHaken != null) Checkbox(checked = an, onCheckedChange = onHaken, modifier = Modifier.size(32.dp)) else Spacer(Modifier.width(32.dp))
+        if (onHaken != null) Checkbox(checked = an, onCheckedChange = onHaken, modifier = Modifier.zielGroesse(32.dp)) else Spacer(Modifier.zielGroesse(32.dp))
         Text(r?.id.orEmpty(), Modifier.width(34.dp), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
             color = if (aktiv) farben.onPrimary.copy(alpha = 0.85f) else farben.onSurfaceVariant)
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -515,7 +515,7 @@ private fun TrefferZeile(
     val farben = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
-            .combinedClickable(enabled = xref != null, onClick = { xref?.let { viewModel.setRoot(it) } }, onDoubleClick = { xref?.let(openSheet) })
+            .zeilenKlick(enabled = xref != null, onDoppel = { xref?.let(openSheet) }) { xref?.let { viewModel.setRoot(it) } }
             .padding(start = 8.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -536,6 +536,7 @@ private fun TrefferZeile(
             }
             Text(t.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = blass), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
+        ZeileOeffnen(enabled = xref != null) { xref?.let(openSheet) }
         // Kinder in falscher Folge (023): mit einem Klick nach der Geburt ordnen, statt ein Datum zu aendern (ab API-Stufe 30)
         val ordnung = if (t.regel == "023" && darfBearbeiten && onKinderOrdnen != null && viewModel.tasksSupported) t.familie?.let { f -> de.bgghome.webtrees.nativ.pruefung.kinderNachGeburt(b, f)?.let { f to it } } else null
         if (ordnung != null) androidx.compose.material3.TextButton(onClick = { onKinderOrdnen!!(ordnung.first, ordnung.second) }) {
@@ -550,7 +551,7 @@ private fun TrefferZeile(
                 onBearbeiten(Bearbeitung(f, ref.record, if (familie) xref ?: ref.record else ref.record, familie))
             }
             Box {
-                IconButton(onClick = { if (fakten.size == 1) fakten.single().let { (r, f) -> oeffnen(r, f) } else offen = true }, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = { if (fakten.size == 1) fakten.single().let { (r, f) -> oeffnen(r, f) } else offen = true }, modifier = Modifier.zielGroesse(32.dp)) {
                     Icon(Icons.Default.Edit, stringResource(Res.string.desk_check_edit), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) {
@@ -560,22 +561,22 @@ private fun TrefferZeile(
                     }
                 }
             }
-        } else Spacer(Modifier.width(32.dp))
+        } else Spacer(Modifier.zielGroesse(32.dp))
         // Zwei Pfeile: die beiden Personen eines Dubletten-Treffers zusammenfuehren (nur Verwalter, ab API-Stufe 29)
         val paar = if (onZusammenfuehren != null && t.regel in de.bgghome.webtrees.nativ.data.DUBLETTEN_REGELN) de.bgghome.webtrees.nativ.data.paarAus(t) else null
         if (paar != null) Tipp(stringResource(Res.string.desk_merge_do)) {
-            IconButton(onClick = { onZusammenfuehren!!(paar) }, modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = { onZusammenfuehren!!(paar) }, modifier = Modifier.zielGroesse(32.dp)) {
                 Icon(de.bgghome.webtrees.nativ.ui.MergeIcon, stringResource(Res.string.desk_merge_do), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        } else if (onZusammenfuehren != null) Spacer(Modifier.width(32.dp))
+        } else if (onZusammenfuehren != null) Spacer(Modifier.zielGroesse(32.dp))
         // Aufgabe: den Treffer als Forschungsaufgabe an die Person haengen (ab API-Stufe 30, mit Bearbeitungsrecht)
         if (onAufgabe != null && xref != null) Tipp(stringResource(Res.string.desk_task_tip)) {
-            IconButton(onClick = { onAufgabe(AufgabeZiel(xref, p?.name ?: xref, vorgabe = Texte.t(Res.string.desk_task_from_check, t.regel, t.text))) }, modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = { onAufgabe(AufgabeZiel(xref, p?.name ?: xref, vorgabe = Texte.t(Res.string.desk_task_from_check, t.regel, t.text))) }, modifier = Modifier.zielGroesse(32.dp)) {
                 Icon(de.bgghome.webtrees.nativ.ui.TaskIcon, stringResource(Res.string.desk_task_tip), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // Haken: als geprueft abhaken (oder wieder oeffnen)
-        IconButton(onClick = onAbhaken, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = onAbhaken, modifier = Modifier.zielGroesse(32.dp)) {
             Icon(Icons.Default.Check, stringResource(if (abgehakt) Res.string.desk_check_untick else Res.string.desk_check_tick), Modifier.size(18.dp),
                 tint = if (abgehakt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
         }

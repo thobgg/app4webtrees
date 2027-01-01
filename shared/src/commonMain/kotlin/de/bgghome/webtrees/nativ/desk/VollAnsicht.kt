@@ -89,7 +89,8 @@ private sealed interface Seite {
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onEinfach: () -> Unit) {
-    DeskTheme {
+    // Am Tablet bedient der Finger: Ziele in Fingergroesse, ein Tipp statt Doppelklick - fuer alles darunter
+    DeskTheme(finger = true) {
         val ui = Ui.aktuell
         val appName = LocalAppName.current
         // Offene Seiten, die oberste zuletzt; dieselbe Seite ein zweites Mal verlangt, kommt nach oben

@@ -287,17 +287,20 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                 Column(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte)
                     .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                 val kopfGrund = de.bgghome.webtrees.deskui.Ui.aktuell.knopf.fuer(de.bgghome.webtrees.deskui.Zustand.Normal).grund
+                // Mit dem Finger steht am Zeilenende der Knopf zum Oeffnen; Kopf und Filter lassen denselben Platz frei
+                val finger = LocalFinger.current
+                val rechts = if (finger) de.bgghome.webtrees.deskui.FINGERZIEL + 8.dp else 20.dp
                 // ── Spaltenkoepfe (Klick sortiert, zweiter Klick dreht um) und Filterzeile ──
-                Row(Modifier.fillMaxWidth().background(kopfGrund).padding(start = 8.dp, end = 20.dp)) {
+                Row(Modifier.fillMaxWidth().background(kopfGrund).padding(start = 8.dp, end = rechts)) {
                     Spalte.entries.forEachIndexed { i, s ->
                         val aktiv = s == sortierung
                         Text(titel[i] + if (aktiv) (if (absteigend) " ▼" else " ▲") else "",
                             Modifier.weight(s.breite).clickable { if (aktiv) absteigend = !absteigend else { sortierung = s; absteigend = false } }
-                                .padding(horizontal = 6.dp, vertical = 7.dp),
+                                .padding(horizontal = 6.dp, vertical = if (finger) 14.dp else 7.dp),
                             style = MaterialTheme.typography.labelLarge, fontWeight = if (aktiv) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
                     }
                 }
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 4.dp)) {
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 8.dp, end = rechts, top = 4.dp, bottom = 4.dp)) {
                     Spalte.entries.forEach { s ->
                         FilterFeld(filter[s].orEmpty(), Modifier.weight(s.breite)) { filter = filter + (s to it) }
                     }
@@ -325,11 +328,12 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                                         Row(
                                             Modifier.fillMaxWidth()
                                                 .background(when { aktiv -> mittel.primary; i % 2 == 1 -> mittel.primary.copy(alpha = 0.06f); else -> Color.Transparent })
-                                                .combinedClickable(onDoubleClick = { viewModel.setRoot(z.xref) }) { gewaehlt = z.xref; viewModel.select(z.xref) }
-                                                .padding(start = 8.dp, end = 20.dp),
+                                                .zeilenKlick(onDoppel = { viewModel.setRoot(z.xref) }) { gewaehlt = z.xref; viewModel.select(z.xref) }
+                                                .padding(start = 8.dp, end = if (finger) 8.dp else 20.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Spalte.entries.forEach { s -> Zelle(s, z, z.xref == state.root, aktiv) }
+                                            ZeileOeffnen { openSheet(z.xref) }
                                         }
                                     }
                                 }
@@ -339,7 +343,7 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                     }
                 }
                 }
-                Text(stringResource(Res.string.desk_table_hint), Modifier.padding(vertical = 6.dp),
+                Text(stringResource(if (LocalFinger.current) Res.string.desk_table_hint_touch else Res.string.desk_table_hint), Modifier.padding(vertical = 6.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -371,9 +375,9 @@ private fun FilterFeld(wert: String, modifier: Modifier, onWert: (String) -> Uni
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 6.dp, vertical = if (LocalFinger.current) 12.dp else 4.dp),
         )
-        if (wert.isEmpty()) Text("…", Modifier.padding(horizontal = 6.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium,
+        if (wert.isEmpty()) Text("…", Modifier.padding(horizontal = 6.dp, vertical = if (LocalFinger.current) 12.dp else 4.dp), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline)
     }
 }

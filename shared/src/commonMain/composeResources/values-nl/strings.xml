@@ -707,6 +707,7 @@
     <string name="desk_bookmark_add">Bladwijzer</string>
     <string name="desk_bookmark_remove">Bladwijzer verwijderen</string>
     <string name="desk_bookmarks_empty">Nog geen bladwijzers. Klik met de rechtermuisknop op een persoon en kies „Bladwijzer“.</string>
+    <string name="desk_bookmarks_empty_touch">Nog geen bladwijzers. Druk lang op een persoon en kies „Bladwijzer“.</string>
     <string name="desk_list">Lijst</string>
     <string name="desk_chart">Schema</string>
     <string name="desk_check">Controle</string>
@@ -755,6 +756,7 @@
     </plurals>
     <string name="desk_search_none_found">Geen resultaten.</string>
     <string name="desk_search_hint">Voer een zoekterm in. Klik: de persoon wordt de centrale persoon. Dubbelklik: persoonsblad. De lijst houdt zijn resultaten bij het wisselen van tabblad.</string>
+    <string name="desk_search_hint_touch">Voer een zoekterm in. Tik: de persoon wordt de centrale persoon. Bladpictogram: persoonsblad. De lijst houdt zijn resultaten bij het wisselen van tabblad.</string>
     <string name="desk_search_to_bookmarks">Aan favorieten toevoegen</string>
     <string name="desk_search_to_table">In de personentabel tonen</string>
     <string name="desk_search_save">Zoeklijst opslaan …</string>
@@ -1111,6 +1113,7 @@
     <string name="desk_check_reset">Alle regels en grenzen op standaard</string>
     <string name="desk_check_loading">Stamboom wordt geladen … %1$d van %2$d</string>
     <string name="desk_check_hint">Controleert de hele stamboom, voor zover u die mag zien. Fouten zijn tegenstrijdigheden in de gegevens; waarschuwingen zijn ongewoon, maar mogelijk. Een klik toont de persoon, een dubbelklik opent het persoonsblad, het potlood bewerkt de gebeurtenis, het vinkje vinkt een melding af – die komt alleen terug als de gegevens veranderen.</string>
+    <string name="desk_check_hint_touch">Controleert de hele stamboom, voor zover u die mag zien. Fouten zijn tegenstrijdigheden in de gegevens; waarschuwingen zijn ongewoon, maar mogelijk. Een tik toont de persoon, het bladpictogram opent het persoonsblad, het potlood bewerkt de gebeurtenis, het vinkje vinkt een melding af – die komt alleen terug als de gegevens veranderen.</string>
     <string name="desk_check_group_names">Namen</string>
     <string name="desk_check_group_sources">Bronnen</string>
     <string name="desk_check_group_places">Plaatsen</string>
@@ -1196,6 +1199,7 @@
     <string name="desk_table_col_given">Voornamen</string>
     <string name="desk_table_none">Geen persoon voldoet aan de filters.</string>
     <string name="desk_table_hint">Klik op een kolomkop om te sorteren, klik nogmaals om de volgorde om te keren. Dubbelklik of Enter: persoon als proband tonen. Rechtsklik: meer opdrachten.</string>
+    <string name="desk_table_hint_touch">Tik op een kolomkop om te sorteren, tik nogmaals om de volgorde om te keren. Tik op een rij om de persoon te kiezen; het bladpictogram opent het persoonsblad. Lang indrukken: meer opdrachten.</string>
     <string name="desk_table_col_id">ID</string>
     <string name="desk_table_col_name">Naam</string>
     <string name="desk_table_col_sex">G.</string>
@@ -1707,6 +1711,7 @@
     <string name="desk_place_take_address">Postcode, regio en land overnemen</string>
     <string name="desk_place_center">Kaart centreren</string>
     <string name="desk_place_person_hint_sheet">Klik: tot proband maken · dubbelklik: persoonsblad openen</string>
+    <string name="desk_place_person_hint_sheet_touch">Tik: tot proband maken · bladpictogram: persoonsblad openen</string>
     <string name="desk_place_person_hint">Klik: kiezen in het hoofdvenster · dubbelklik: tot proband maken</string>
     <string name="desk_list_places_notes">Notities</string>
     <string name="desk_list_places_sources">Bronnen</string>

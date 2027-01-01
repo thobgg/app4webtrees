@@ -715,6 +715,7 @@
     <string name="desk_bookmark_add">Ajouter aux favoris</string>
     <string name="desk_bookmark_remove">Retirer des favoris</string>
     <string name="desk_bookmarks_empty">Aucun favori pour l’instant. Faites un clic droit sur une personne et choisissez « Ajouter aux favoris ».</string>
+    <string name="desk_bookmarks_empty_touch">Aucun favori pour l’instant. Faites un appui long sur une personne et choisissez « Ajouter aux favoris ».</string>
     <string name="desk_list">Liste</string>
     <string name="desk_chart">Tableau</string>
     <string name="desk_check">Vérification</string>
@@ -763,6 +764,7 @@
     </plurals>
     <string name="desk_search_none_found">Aucun résultat.</string>
     <string name="desk_search_hint">Saisissez un terme. Clic : la personne devient la personne centrale. Double-clic : fiche individuelle. La liste garde ses résultats quand vous changez d’onglet.</string>
+    <string name="desk_search_hint_touch">Saisissez un terme. Appui : la personne devient la personne centrale. Icône de la fiche : fiche individuelle. La liste garde ses résultats quand vous changez d’onglet.</string>
     <string name="desk_search_to_bookmarks">Ajouter aux favoris</string>
     <string name="desk_search_to_table">Afficher dans le tableau des personnes</string>
     <string name="desk_search_save">Enregistrer la liste …</string>
@@ -1120,6 +1122,7 @@
     <string name="desk_check_reset">Toutes les règles et limites par défaut</string>
     <string name="desk_check_loading">Chargement de l’arbre … %1$d sur %2$d</string>
     <string name="desk_check_hint">Vérifie tout l’arbre, dans la mesure où vous pouvez le voir. Les erreurs sont des contradictions dans les données ; les avertissements signalent des cas inhabituels mais possibles. Un clic affiche la personne, un double-clic ouvre la fiche individuelle, le crayon modifie l’événement, la coche marque une anomalie comme vérifiée – elle ne revient que si les données changent.</string>
+    <string name="desk_check_hint_touch">Vérifie tout l’arbre, dans la mesure où vous pouvez le voir. Les erreurs sont des contradictions dans les données ; les avertissements signalent des cas inhabituels mais possibles. Un appui affiche la personne, l’icône de la fiche ouvre la fiche individuelle, le crayon modifie l’événement, la coche marque une anomalie comme vérifiée – elle ne revient que si les données changent.</string>
     <string name="desk_check_group_names">Noms</string>
     <string name="desk_check_group_sources">Sources</string>
     <string name="desk_check_group_places">Lieux</string>
@@ -1207,6 +1210,7 @@
     <string name="desk_table_col_given">Prénoms</string>
     <string name="desk_table_none">Aucune personne ne correspond aux filtres.</string>
     <string name="desk_table_hint">Cliquez sur un en-tête de colonne pour trier, cliquez à nouveau pour inverser. Double-clic ou Entrée : mettre la personne au centre. Clic droit : autres commandes.</string>
+    <string name="desk_table_hint_touch">Appuyez sur un en-tête de colonne pour trier, appuyez à nouveau pour inverser. Un appui sur une ligne sélectionne la personne, l’icône de la fiche ouvre sa fiche individuelle. Appui long : autres commandes.</string>
     <string name="desk_table_col_id">ID</string>
     <string name="desk_table_col_name">Nom</string>
     <string name="desk_table_col_sex">S.</string>
@@ -1726,6 +1730,7 @@
     <string name="desk_place_take_address">Reprendre code postal, région et pays</string>
     <string name="desk_place_center">Centrer la carte</string>
     <string name="desk_place_person_hint_sheet">Clic : en faire la personne centrale · double-clic : ouvrir la fiche</string>
+    <string name="desk_place_person_hint_sheet_touch">Appui : en faire la personne centrale · icône de la fiche : ouvrir la fiche</string>
     <string name="desk_place_person_hint">Clic : sélectionner dans la fenêtre principale · double-clic : en faire la personne centrale</string>
     <string name="desk_list_places_notes">Notes</string>
     <string name="desk_list_places_sources">Sources</string>
