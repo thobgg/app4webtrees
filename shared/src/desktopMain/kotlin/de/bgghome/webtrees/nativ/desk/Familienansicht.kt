@@ -613,7 +613,10 @@ private fun Kasten(person: Person, a: KartenAktionen, hoehe: Dp, bild: Dp?, klei
             verticalAlignment = Alignment.CenterVertically) {
             if (bild != null) { Avatar(person, bild); Spacer(Modifier.width(if (klein) 5.dp else 10.dp)) }
             Column(Modifier.weight(1f)) {
-                Text(if (person.isPrivate) stringResource(Res.string.person_private) else if (klein) klarName(person) else person.name,
+                if (!person.isPrivate && !klein && zeilen == 1) de.bgghome.webtrees.nativ.ui.NameZeile(person, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                else if (!person.isPrivate && de.bgghome.webtrees.nativ.data.Namensfassungen.teile(person) != null) de.bgghome.webtrees.nativ.ui.NameBlock(person, zeilen,
+                    style = if (klein) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                else Text(if (person.isPrivate) stringResource(Res.string.person_private) else if (klein) klarName(person) else person.name,
                     style = if (klein) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold, maxLines = zeilen, overflow = TextOverflow.Ellipsis)
                 if (!person.isPrivate && jahre(person).isNotEmpty()) Text(jahre(person), style = if (klein) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
@@ -833,8 +836,8 @@ private fun KindKarte(k: Person, a: KartenAktionen, nummer: Int?) {
                 Avatar(k, 36.dp)
                 Spacer(Modifier.width(8.dp))
                 if (nummer != null) Text("$nummer", Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = treeColors.forSex(k.sex))
-                Text(if (k.isPrivate) stringResource(Res.string.person_private) else k.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (k.isPrivate) Text(stringResource(Res.string.person_private), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else de.bgghome.webtrees.nativ.ui.NameZeile(k, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             }
             if (!k.isPrivate) {
                 Spacer(Modifier.height(3.dp))

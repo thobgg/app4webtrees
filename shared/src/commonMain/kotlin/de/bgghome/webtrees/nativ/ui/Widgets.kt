@@ -152,6 +152,33 @@ fun NameZeile(
 }
 
 /**
+ * Der Name ueber hoechstens [zeilen] Zeilen: passt er nicht ganz, werden die weiteren Vornamen zu Anfangsbuchstaben,
+ * danach bleiben Rufname und Familienname - der Familienname faellt nie dem Kuerzen zum Opfer.
+ */
+@Composable
+fun NameBlock(
+    person: Person,
+    zeilen: Int,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    fontWeight: FontWeight? = null,
+    color: Color = Color.Unspecified,
+) {
+    val fassungen = remember(person) { Namensfassungen.von(person) }
+    val messer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val breite = constraints.maxWidth
+        val stil = if (fontWeight != null) style.copy(fontWeight = fontWeight) else style
+        val text = remember(fassungen, breite, stil, zeilen) {
+            fassungen.firstOrNull { f ->
+                !messer.measure(f, stil, maxLines = zeilen, constraints = androidx.compose.ui.unit.Constraints(maxWidth = breite)).hasVisualOverflow
+            } ?: fassungen.lastOrNull() ?: person.name
+        }
+        Text(text, style = style, fontWeight = fontWeight, color = color, maxLines = zeilen, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
  * Eine Person als Listenzeile: Portraet, Name, Lebensdaten und Geburtsort. Private Personen (webtrees zeigt sie
  * Besuchern nur als "Privat") sind nicht antippbar - es gaebe nichts zu sehen.
  */

@@ -96,15 +96,23 @@ private fun PatenZeile(titel: String, eintraege: List<PatenEintrag>, onPerson: (
         eintraege.forEachIndexed { i, e ->
             if (i > 0) Text(" · ", style = stil, color = colors.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    e.anzeige(privat),
-                    modifier = if (e.verlinkt) Modifier.clickable { onPerson(e.xref!!) } else Modifier,
-                    style = stil,
-                    color = if (e.verlinkt) colors.primary else if (e.privat) colors.onSurfaceVariant else colors.onSurface,
-                    textDecoration = if (e.verlinkt) TextDecoration.Underline else null,
-                )
+                // Name und Kurznotiz als EIN Text: nebeneinander blieb der Notiz in schmalen Spalten nur ein Streifen
                 val kurz = e.kurzNotiz
-                if (kurz != null) Text(", $kurz", style = stil, color = colors.onSurfaceVariant)
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        if (e.verlinkt) {
+                            pushLink(androidx.compose.ui.text.LinkAnnotation.Clickable("person", androidx.compose.ui.text.TextLinkStyles(
+                                androidx.compose.ui.text.SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline))) { onPerson(e.xref!!) })
+                            append(e.anzeige(privat)); pop()
+                        } else {
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = if (e.privat) colors.onSurfaceVariant else colors.onSurface))
+                            append(e.anzeige(privat)); pop()
+                        }
+                        if (kurz != null) { pushStyle(androidx.compose.ui.text.SpanStyle(color = colors.onSurfaceVariant)); append(", $kurz"); pop() }
+                    },
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = stil,
+                )
                 if (e.notes.isNotEmpty() && kurz == null) Icon(
                     Icons.Outlined.Info, contentDescription = stringResource(Res.string.assoc_note),
                     Modifier.padding(start = 2.dp).size(14.dp).clickable { offen = if (i in offen) offen - i else offen + i },

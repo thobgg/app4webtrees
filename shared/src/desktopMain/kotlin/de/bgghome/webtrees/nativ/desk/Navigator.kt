@@ -721,7 +721,9 @@ private fun InfoBox(
     Column(modifier.shadow(5.dp, form).background(colors.surface, form).border(1.dp, c.border, form).clip(form)) {
         // Kopf in Geschlechtsfarbe - gehoert sichtbar zum Kasten der Zentralperson
         Row(Modifier.fillMaxWidth().height(38.dp).background(kastenGrund(c.fill, false)).combinedClickable(onClick = onOpen).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (p.isPrivate) priv else klarName(p).ifBlank { none }, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
+            // Bei vielen Vornamen bleibt der Familienname stehen, gekuerzt werden die Vornamen
+            if (!p.isPrivate && de.bgghome.webtrees.nativ.data.Namensfassungen.teile(p) != null) NameZeile(p, Modifier.weight(1f), style = androidx.compose.ui.text.TextStyle(fontSize = 19.sp), fontWeight = FontWeight.Bold, color = colors.onSurface)
+            else Text(if (p.isPrivate) priv else klarName(p).ifBlank { none }, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
             Text(listOfNotNull(alter?.let { pluralStringResource(Res.plurals.desk_age, it, it) }, p.xref).joinToString("  ·  "), fontSize = 13.sp, color = colors.onSurface.copy(alpha = 0.8f), maxLines = 1)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))

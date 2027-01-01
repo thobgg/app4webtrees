@@ -247,7 +247,8 @@ private fun SheetHeader(detail: IndividualDetail) {
         Portrait(person, Modifier.size(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeGross)).border(1.dp, rand, androidx.compose.foundation.shape.RoundedCornerShape(ui.masse.eckeGross)))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            UiText(person.name, stil = ui.schrift.titel, zeilen = 1)
+            // Viele Vornamen kuerzen die Vornamen, der Familienname bleibt stehen
+            NameZeile(person, style = ui.schrift.titel)
             // Lebensdaten in einer Zeile unter dem Namen
             val leben = listOfNotNull(
                 person.birth?.let { e -> listOf("*", e.date?.text, e.place?.name?.let(Ortsanzeige::text)).filter { !it.isNullOrBlank() }.joinToString(" ").takeIf { it.length > 1 } },
