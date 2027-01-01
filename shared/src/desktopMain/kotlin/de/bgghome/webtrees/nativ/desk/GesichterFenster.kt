@@ -115,7 +115,7 @@ class GesichterZustand(val eintrag: ArchiveEntry, bearbeiten: Boolean) {
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 @Composable
-fun GesichterFenster(
+actual fun GesichterFenster(
     eintrag: ArchiveEntry, tree: String, viewModel: AppViewModel, bearbeiten: Boolean,
     onGespeichert: (ArchiveEntry) -> Unit, onClose: () -> Unit,
 ) {

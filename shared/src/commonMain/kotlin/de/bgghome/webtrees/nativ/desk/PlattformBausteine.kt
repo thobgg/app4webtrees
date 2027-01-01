@@ -73,6 +73,39 @@ internal expect fun PlattformThema(content: @Composable () -> Unit)
 @Composable
 internal expect fun GrossesTextfenster(titel: String, text: String, onSchliessen: () -> Unit, onUebernehmen: (String) -> Unit)
 
+/** Text in die Zwischenablage des Systems. */
+expect fun inZwischenablage(text: String)
+
+/** Datei zum Oeffnen waehlen (Systemdialog); null = abgebrochen oder auf diesem Geraet nicht vorhanden ([Geraet.dateiwahl]). */
+expect fun dateiOeffnen(titel: String): File?
+
+/** Ordner fuer Zwischengespeichertes (der ganze Baum fuer Listen und Vorschlaege). */
+internal expect val deskCacheOrdner: File
+
+/** Was ein Geraet (noch) nicht kann; die Ansichten lassen die zugehoerigen Knoepfe dann weg. */
+internal expect object Geraet {
+    /** Eine Datei ueber den Dialog des Systems waehlen ([dateiOeffnen]). */
+    val dateiwahl: Boolean
+    /** Drucken und PDF ([ZeilenDruck]). */
+    val druck: Boolean
+}
+
+/** Ein Blatt aus Textzeilen drucken oder als PDF speichern - nur, wo [Geraet.druck] gilt. */
+internal expect object ZeilenDruck {
+    fun drucken(zeilen: List<Zeile>, appName: String, baum: String, titel: String)
+    fun alsPdf(zeilen: List<Zeile>, appName: String, baum: String, titel: String)
+}
+
+/**
+ * Ein Gruppenbild mit seinen markierten Personen in einem eigenen Fenster; mit [bearbeiten] lassen sich die Bereiche
+ * aendern. Am Tablet gibt es dieses Fenster noch nicht.
+ */
+@Composable
+expect fun GesichterFenster(
+    eintrag: de.bgghome.webtrees.nativ.api.ArchiveEntry, tree: String, viewModel: de.bgghome.webtrees.nativ.ui.AppViewModel, bearbeiten: Boolean,
+    onGespeichert: (de.bgghome.webtrees.nativ.api.ArchiveEntry) -> Unit, onClose: () -> Unit,
+)
+
 /** Farbige Symbole der PC-Oberflaeche. */
 expect object Symbole {
     /** Das Symbol [name] (ohne Endung) oder null, wenn es fehlt - dann zeichnet der Aufrufer ohne Symbol. */

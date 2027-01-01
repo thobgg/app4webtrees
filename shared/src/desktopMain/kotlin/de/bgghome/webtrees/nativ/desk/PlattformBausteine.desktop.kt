@@ -98,3 +98,25 @@ internal actual fun PlattformThema(content: @Composable () -> Unit) = Compositio
     ),
     content = content,
 )
+
+actual fun inZwischenablage(text: String) {
+    runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null) }
+}
+
+actual fun dateiOeffnen(titel: String): File? {
+    val dialog = java.awt.FileDialog(null as java.awt.Frame?, titel, java.awt.FileDialog.LOAD).apply { isVisible = true }
+    val name = dialog.file ?: return null
+    return File(dialog.directory, name)
+}
+
+internal actual val deskCacheOrdner: File get() = de.bgghome.webtrees.nativ.Desktop.plattform.cacheOrdner
+
+internal actual object Geraet {
+    actual val dateiwahl: Boolean = true
+    actual val druck: Boolean = true
+}
+
+internal actual object ZeilenDruck {
+    actual fun drucken(zeilen: List<Zeile>, appName: String, baum: String, titel: String) = drucken(listenPdf(zeilen, appName, baum), titel)
+    actual fun alsPdf(zeilen: List<Zeile>, appName: String, baum: String, titel: String) = alsPdf(listenPdf(zeilen, appName, baum), titel)
+}

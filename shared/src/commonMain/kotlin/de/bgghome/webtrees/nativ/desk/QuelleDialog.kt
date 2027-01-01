@@ -49,9 +49,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
 
 /*
  * Quellen und Archive pflegen (Stufe 3, API-Stufe 18): Quelle anlegen und aendern (nur geaenderte Felder gehen an
@@ -59,13 +56,6 @@ import java.io.File
  */
 
 private const val NEUES_ARCHIV = "\u0000neu"
-
-/** Datei zum Oeffnen waehlen (Systemdialog); null = abgebrochen. */
-fun dateiOeffnen(titel: String): File? {
-    val dialog = FileDialog(null as Frame?, titel, FileDialog.LOAD).apply { isVisible = true }
-    val name = dialog.file ?: return null
-    return File(dialog.directory, name)
-}
 
 /**
  * Quelle neu anlegen ([alt] null) oder aendern. [onSaved] bekommt die Kennung der Quelle. Beim Aendern gehen nur

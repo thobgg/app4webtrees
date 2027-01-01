@@ -52,9 +52,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,8 +70,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import de.bgghome.webtrees.nativ.api.PlaceDetail
 import de.bgghome.webtrees.nativ.api.PlaceEvent
 import de.bgghome.webtrees.nativ.api.PlaceSummaryList
@@ -1145,35 +1141,6 @@ private fun OrtMedien(o: PlaceDetail, pflege: OrtPflege?, openWeb: (String) -> U
             }
         }
     }
-}
-
-/** Titel und Art eines Mediums; gesendet wird nur, was sich geaendert hat. */
-@Composable
-internal fun MediumDialog(m: de.bgghome.webtrees.nativ.api.MediaJson, onDismiss: () -> Unit, onSave: (String?, String?) -> Unit) {
-    var titel by remember { mutableStateOf(m.title) }
-    var art by remember { mutableStateOf(m.type.orEmpty()) }
-    val arten = listOf("" to stringResource(Res.string.desk_media_type_none), "photo" to stringResource(Res.string.desk_media_type_photo),
-        "document" to stringResource(Res.string.desk_media_type_document), "card" to stringResource(Res.string.desk_media_type_card),
-        "map" to stringResource(Res.string.desk_media_type_map), "certificate" to stringResource(Res.string.desk_media_type_certificate),
-        "other" to stringResource(Res.string.desk_media_type_other))
-    de.bgghome.webtrees.nativ.ui.WtAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.desk_media_edit_title)) },
-        text = {
-            Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(titel, { titel = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(Res.string.desk_media_title)) })
-                Einstellung(stringResource(Res.string.desk_media_type)) {
-                    Auswahl(arten.firstOrNull { it.first == art }?.second ?: art, arten.map { it.second }) { w -> art = arten.first { it.second == w }.first }
-                }
-            }
-        },
-        confirmButton = {
-            DialogKnopf(enabled = titel.trim() != m.title || art != m.type.orEmpty(), onClick = {
-                onSave(titel.trim().takeIf { it != m.title }, art.takeIf { it != m.type.orEmpty() })
-            }, text = stringResource(Res.string.action_save), haupt = true)
-        },
-        dismissButton = { DialogKnopf(onClick = onDismiss, text = stringResource(Res.string.action_cancel)) },
-    )
 }
 
 /** Grossansicht der Bilder aus Wikimedia Commons: blaettern mit Knoepfen oder Pfeiltasten, Bildnachweis, Link zur Quelle. */

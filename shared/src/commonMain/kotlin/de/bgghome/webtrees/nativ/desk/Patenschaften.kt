@@ -39,9 +39,9 @@ internal fun Patenschaften(detail: IndividualDetail, onPerson: (String) -> Unit)
     val liste = detail.associatedIn
     if (liste.isEmpty()) return
     val colors = MaterialTheme.colorScheme
-    var offen by remember { mutableStateOf(DeskLayout.prefs.getBoolean("blatt_paten", true)) }
+    var offen by remember { mutableStateOf(deskPrefs.getBoolean("blatt_paten", true)) }
     val ui = de.bgghome.webtrees.deskui.Ui.aktuell
-    Box(Modifier.fillMaxWidth().clickable { offen = !offen; DeskLayout.prefs.putBoolean("blatt_paten", offen) }.padding(horizontal = 4.dp, vertical = 2.dp)) {
+    Box(Modifier.fillMaxWidth().clickable { offen = !offen; deskPrefs.putBoolean("blatt_paten", offen) }.padding(horizontal = 4.dp, vertical = 2.dp)) {
         de.bgghome.webtrees.deskui.Abschnitt((if (offen) "▾ " else "▸ ") + stringResource(Res.string.assoc_section) + " (${liste.size})")
     }
     if (!offen) return

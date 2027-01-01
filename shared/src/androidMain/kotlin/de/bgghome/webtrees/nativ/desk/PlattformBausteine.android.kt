@@ -121,6 +121,9 @@ internal actual fun abgelegteDateien(event: DragAndDropEvent): List<File> = empt
 /** Von [de.bgghome.webtrees.nativ.AndroidPlattform] beim Start gesetzt. */
 internal lateinit var deskAblage: Ablage
 
+/** Die App, fuer Zwischenablage und Cache-Ordner; von [de.bgghome.webtrees.nativ.AndroidPlattform] beim Start gesetzt. */
+internal lateinit var deskApp: android.app.Application
+
 internal actual val deskPrefs: Ablage get() = deskAblage
 
 internal actual val bausatzDesSystems: Bausatz get() = Bausatz.Windows11
@@ -147,4 +150,34 @@ internal actual fun GrossesTextfenster(titel: String, text: String, onSchliessen
 
 actual object Symbole {
     actual fun bild(name: String): ImageBitmap? = null
+}
+
+actual fun inZwischenablage(text: String) {
+    runCatching {
+        val ablage = deskApp.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        ablage.setPrimaryClip(android.content.ClipData.newPlainText("", text))
+    }
+}
+
+/** Android waehlt Dateien ueber eine eigene Ansicht mit spaeterer Antwort - diesen Aufruf gibt es hier nicht. */
+actual fun dateiOeffnen(titel: String): File? = null
+
+internal actual val deskCacheOrdner: File get() = deskApp.cacheDir
+
+internal actual object Geraet {
+    actual val dateiwahl: Boolean = false
+    actual val druck: Boolean = false
+}
+
+internal actual object ZeilenDruck {
+    actual fun drucken(zeilen: List<Zeile>, appName: String, baum: String, titel: String) {}
+    actual fun alsPdf(zeilen: List<Zeile>, appName: String, baum: String, titel: String) {}
+}
+
+@Composable
+actual fun GesichterFenster(
+    eintrag: de.bgghome.webtrees.nativ.api.ArchiveEntry, tree: String, viewModel: de.bgghome.webtrees.nativ.ui.AppViewModel, bearbeiten: Boolean,
+    onGespeichert: (de.bgghome.webtrees.nativ.api.ArchiveEntry) -> Unit, onClose: () -> Unit,
+) {
+    androidx.compose.runtime.LaunchedEffect(eintrag) { onClose() }
 }

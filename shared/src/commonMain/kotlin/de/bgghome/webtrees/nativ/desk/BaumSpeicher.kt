@@ -1,7 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
 import de.bgghome.webtrees.nativ.api.hat
-import de.bgghome.webtrees.nativ.Desktop
 import de.bgghome.webtrees.nativ.api.API_EXPORT
 import de.bgghome.webtrees.nativ.api.ExportCache
 import de.bgghome.webtrees.nativ.api.TreeExport
@@ -22,7 +21,7 @@ object BaumSpeicher {
     private const val ANTEIL = 15
 
     private val cache: ExportCache? by lazy {
-        runCatching { ExportCache(File(Desktop.plattform.cacheOrdner, "baeume")) }.getOrNull()
+        runCatching { ExportCache(File(deskCacheOrdner, "baeume")) }.getOrNull()
     }
 
     /**

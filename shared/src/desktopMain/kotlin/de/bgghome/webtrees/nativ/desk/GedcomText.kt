@@ -32,10 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.rememberWindowState
 import de.bgghome.webtrees.nativ.ui.AppViewModel
-import de.bgghome.webtrees.nativ.api.API_GEDCOM
 import de.bgghome.webtrees.nativ.api.GedcomRecord
-import de.bgghome.webtrees.nativ.api.hat
-import de.bgghome.webtrees.nativ.ui.UiState
 import de.bgghome.webtrees.nativ.res.Res
 import de.bgghome.webtrees.nativ.res.action_close
 import de.bgghome.webtrees.nativ.res.action_copy
@@ -46,15 +43,6 @@ import de.bgghome.webtrees.nativ.res.desk_gedcom_loading
 import de.bgghome.webtrees.nativ.res.msg_copied
 import de.bgghome.webtrees.nativ.ui.meldung
 import org.jetbrains.compose.resources.stringResource
-
-/** Der Datensatz, dessen GEDCOM-Text gezeigt werden soll (aus Menue und Rechtsklick); null = Fenster zu. */
-object GedcomAnsicht {
-    var xref: String? by mutableStateOf(null)
-
-    /** Ob der Server den Text diesem Benutzer fuer diesen Baum gibt - sonst erscheint der Menuepunkt nicht. */
-    fun erlaubt(st: UiState) = st.info.hat(API_GEDCOM) && st.tree?.showGedcom == true
-    fun erlaubt(viewModel: AppViewModel) = erlaubt(viewModel.uiState.value)
-}
 
 /**
  * GEDCOM-Text eines Datensatzes zum Ansehen: markierbar, mit Kopieren - geaendert wird hier nichts. Wer den Datensatz

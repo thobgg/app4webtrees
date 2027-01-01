@@ -46,16 +46,12 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import de.bgghome.webtrees.nativ.api.MediaJson
 import de.bgghome.webtrees.nativ.api.SourceDetail
 import de.bgghome.webtrees.nativ.api.SourceList
-import de.bgghome.webtrees.nativ.api.SourceRef
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import de.bgghome.webtrees.nativ.ui.UiState
@@ -323,70 +319,4 @@ internal fun QuelleDetail(
 @Composable
 private fun Abschnitt(titel: StringResource) {
     de.bgghome.webtrees.deskui.Abschnitt(stringResource(titel), Modifier.padding(top = 10.dp))
-}
-
-/** Vorschaubilder von Scans und Fotos; ein Klick oeffnet die Datei. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun MedienReihe(media: List<MediaJson>, openWeb: (String) -> Unit, onLoesen: ((MediaJson) -> Unit)? = null, onBearbeiten: ((MediaJson) -> Unit)? = null,
-                onOeffnen: ((MediaJson) -> Unit)? = null, onHauptbild: ((MediaJson) -> Unit)? = null) {
-    val imFenster = LocalMedienOeffnen.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        media.forEach { m ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // Beim Darueberfahren: Titel, Dateiname, Format und Art, bei Orten auch Groesse und Bildmasse
-                val hervor = if (m.highlighted) stringResource(Res.string.desk_gl_highlighted) else ""
-                val tipp = (listOf(m.title, m.path?.substringAfterLast('/').orEmpty(), listOfNotNull(m.format?.uppercase(), m.type).joinToString(" · ")) + m.info + hervor)
-                    .filter(String::isNotBlank).distinct().joinToString("\n")
-                Tipp(tipp) {
-                    Box(Modifier.size(96.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant).clickable {
-                        if (onOeffnen != null) onOeffnen(m) else if (imFenster != null) imFenster(media, m) else openWeb(m.file.ifBlank { m.url })
-                    },
-                        contentAlignment = Alignment.Center) {
-                        if (m.thumb != null) AsyncImage(model = m.thumb, contentDescription = m.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        else Text(m.title, Modifier.padding(6.dp), style = MaterialTheme.typography.labelSmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                        // GEDCOM-L "_PRIM Y": das Bild, das andere Programme als Hauptbild zeigen
-                        if (m.highlighted) Text("★", Modifier.align(Alignment.TopEnd).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)).padding(horizontal = 3.dp),
-                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                // Nur die Verknuepfung loesen - Medium und Datei bleiben, wie beim Loesen in webtrees
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (onBearbeiten != null) Text(stringResource(Res.string.desk_media_edit), Modifier.clickable { onBearbeiten(m) }.padding(2.dp),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                    if (onLoesen != null) Text(stringResource(Res.string.desk_media_unlink), Modifier.clickable { onLoesen(m) }.padding(2.dp),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (onHauptbild != null && m.isImage && !m.highlighted) Text(stringResource(Res.string.desk_media_make_primary), Modifier.clickable { onHauptbild(m) }.padding(2.dp),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
-}
-
-/**
- * Ein Quellenverweis im Detailbereich eines Ereignisses: Quelle (Klick oeffnet sie in der Quellenverwaltung), Seite,
- * Qualitaet, Datum, Zitat, Notizen und Medien. Eine Text-Quelle ohne Datensatz steht kursiv.
- */
-@Composable
-fun VerweisAnzeige(q: SourceRef, onQuelle: ((String) -> Unit)?, openWeb: (String) -> Unit) {
-    val farben = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        val titel = q.title.ifBlank { q.xref }
-        if (q.istText) Text(titel, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
-        else Text(titel, Modifier.then(if (onQuelle != null) Modifier.clickable { onQuelle(q.xref) } else Modifier),
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (onQuelle != null) farben.primary else farben.onSurface)
-        @Composable
-        fun Zeile(label: StringResource, wert: String) {
-            if (wert.isBlank()) return
-            Row { Text(stringResource(label), Modifier.width(110.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
-                Text(wert, style = MaterialTheme.typography.bodySmall) }
-        }
-        Zeile(Res.string.desk_citation_page, q.page)
-        qualitaet(q.quality)?.let { Zeile(Res.string.desk_citation_quality, stringResource(it)) }
-        Zeile(Res.string.desk_citation_date, q.date?.text.orEmpty())
-        Zeile(Res.string.desk_citation_text, q.text)
-        q.notes.forEach { Zeile(Res.string.desk_tab_notes, it) }
-        if (q.media.isNotEmpty()) MedienReihe(q.media, openWeb)
-    }
 }

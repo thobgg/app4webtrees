@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
@@ -45,7 +44,6 @@ import de.bgghome.webtrees.nativ.ui.unlinkMedia
 import de.bgghome.webtrees.nativ.ui.linkMedia
 import de.bgghome.webtrees.nativ.ui.uploadMediaFile
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,19 +59,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.DropdownMenu
 import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,15 +73,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import de.bgghome.webtrees.nativ.api.halfSiblings
 import de.bgghome.webtrees.nativ.api.SourceRef
 import de.bgghome.webtrees.nativ.ui.saveCitations
@@ -140,58 +125,6 @@ private fun artName(tag: String): String = when (tag) {
     "ENGA" -> Texte.t(Res.string.desk_ev_engagement)
     "MARB" -> Texte.t(Res.string.desk_ev_banns)
     else -> tag
-}
-
-@Composable
-fun PersonSheet(
-    state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onClose: () -> Unit, onQuelle: ((String) -> Unit)? = null,
-    /** Dialoge, die zu diesem Fenster gehoeren (Verwandte hinzufuegen aus dem Blatt) - so liegen sie vor ihm. */
-    dialoge: @Composable () -> Unit = {},
-) {
-    val detail = state.detail
-    val people = state.people.filter { !it.isPrivate }
-    val index = people.indexOfFirst { it.xref == state.selected }
-    fun step(delta: Int) {
-        if (index >= 0) people.getOrNull(index + delta)?.let { viewModel.select(it.xref) }
-    }
-    val gesamt = state.tree?.individuals ?: people.size
-    val title = (detail?.person?.let { registerName(it, "", "") }.orEmpty()) + if (index >= 0 && state.query.isEmpty()) "  [${index + 1} von $gesamt]" else ""
-    // Einfacher Eingabemodus (Formular) oder vollstaendig (Tabelle); die Wahl bleibt gespeichert.
-    var einfach by remember { mutableStateOf(DeskLayout.prefs.getBoolean("blatt_einfach", false)) }
-    // Schliessen mit ungespeicherten Eingaben (auch bei anderen Personen): erst nachfragen.
-    var schliessenFragen by remember { mutableStateOf(false) }
-    // Beim Schliessen: Gueltiges wird still gespeichert; nur ein ungueltiges Datum haelt auf
-    val schliessen: () -> Unit = { if (Entwuerfe.abschliessen(viewModel)) schliessenFragen = true else onClose() }
-
-    Window(
-        onCloseRequest = schliessen,
-        title = title,
-        state = arbeitsfenster("fenster_personenblatt", 1100, 820),
-        onPreviewKeyEvent = { e ->
-            if (e.type != KeyEventType.KeyDown) false else when (e.key) {
-                Key.Escape -> { schliessen(); true }
-                Key.F1 -> { Hilfe.oeffnen("person"); true }
-                Key.PageUp -> { step(-1); true }
-                Key.PageDown -> { step(1); true }
-                Key.MoveHome -> { if (e.isCtrlPressed) { step(-index); true } else false }
-                Key.MoveEnd -> { if (e.isCtrlPressed) { step(people.lastIndex - index); true } else false }
-                else -> false
-            }
-        },
-        onKeyEvent = { e -> personKopierTaste(e, viewModel) },
-    ) {
-        DeskTheme {
-            MitBetrachter(openWeb) {
-                PersonSheetInhalt(
-                    state, viewModel, openWeb, onQuelle, einfach, onEinfach = { einfach = it; DeskLayout.prefs.putBoolean("blatt_einfach", it) },
-                    canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
-                    onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = schliessen,
-                )
-            }
-            dialoge()
-            if (schliessenFragen) UngespeichertDialog(viewModel, onWeiter = { schliessenFragen = false; onClose() }, onAbbrechen = { schliessenFragen = false })
-        }
-    }
 }
 
 /** Inhalt des Personenblatt-Fensters, ohne Fenster - auch fuer Bildwerkzeuge ohne Bildschirm. */
@@ -488,7 +421,7 @@ internal fun FamilienMedien(familie: de.bgghome.webtrees.nativ.api.FamilyJson, d
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (medien.isNotEmpty()) MedienReihe(medien, LocalOpenWeb.current,
                 onLoesen = if (darfSchreiben) ({ m -> viewModel.unlinkFamilyMedia(familie.xref, m.xref) }) else null)
-            if (darfSchreiben) Knopf(stringResource(Res.string.desk_source_add_file), {
+            if (darfSchreiben && Geraet.dateiwahl) Knopf(stringResource(Res.string.desk_source_add_file), {
                 dateiOeffnen(scanDialogTitel())?.let { datei ->
                     viewModel.uploadFamilyMediaFile(familie.xref, datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei))
                 }
@@ -671,7 +604,7 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
                 })
             if (darfSchreiben) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
-                    Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, symbol = Symbole.bild("neu"))
+                    if (Geraet.dateiwahl) Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, symbol = Symbole.bild("neu"))
                     Knopf(stringResource(Res.string.desk_media_existing), { waehlen = true })
                 }
                 UiText(stringResource(Res.string.desk_media_drop_hint), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
@@ -1011,7 +944,7 @@ private fun EreignisMedienReiter(f: FactJson, datensatz: String?, canEdit: Boole
             else MedienReihe(f.media, openWeb, onLoesen = { m -> vm.unlinkFactMedia(xref, f.id, m.xref) })
         }
         Column(verticalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
-            Knopf(stringResource(Res.string.desk_source_add_file), {
+            if (Geraet.dateiwahl) Knopf(stringResource(Res.string.desk_source_add_file), {
                 val datei = dateiOeffnen(scanDialogTitel())
                 if (datei != null) vm.uploadFactMediaFile(xref, f.id, datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei))
             }, symbol = Symbole.bild("neu"))
@@ -1130,8 +1063,10 @@ private fun SheetFooter(
         rand = 12.dp,
     ) {
         if (detail.canEdit) Knopf(stringResource(Res.string.action_delete_person), { confirmDelete = true }, symbol = Symbole.bild("loeschen"))
-        Knopf(stringResource(Res.string.desk_print) + " …", { drucken(listenPdf(personenblattZeilen(detail), appName, baum), titel) }, symbol = Symbole.bild("drucken"))
-        Knopf("PDF …", { alsPdf(listenPdf(personenblattZeilen(detail), appName, baum), titel) }, symbol = Symbole.bild("liste"))
+        if (Geraet.druck) {
+            Knopf(stringResource(Res.string.desk_print) + " …", { ZeilenDruck.drucken(personenblattZeilen(detail), appName, baum, titel) }, symbol = Symbole.bild("drucken"))
+            Knopf("PDF …", { ZeilenDruck.alsPdf(personenblattZeilen(detail), appName, baum, titel) }, symbol = Symbole.bild("liste"))
+        }
         Spacer(Modifier.width(16.dp))
         // Blaettern durch die Personenliste: farbige Pfeile wie in der Werkzeugleiste
         @Composable fun pfeil(name: String, symbol: String, aktiv: Boolean, onClick: () -> Unit) = SymbolKnopf(name, onClick, aktiv = aktiv, innen = androidx.compose.foundation.layout.PaddingValues(4.dp)) {

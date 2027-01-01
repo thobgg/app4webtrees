@@ -146,7 +146,7 @@ fun MedienBearbeiten(medien: List<MediaJson>, onEntfernen: (MediaJson) -> Unit, 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextButton(onClick = onDatei) { Text(stringResource(Res.string.desk_media_upload)) }
+            if (Geraet.dateiwahl) TextButton(onClick = onDatei) { Text(stringResource(Res.string.desk_media_upload)) }
             TextButton(onClick = onVorhanden) { Text(stringResource(Res.string.desk_media_existing)) }
         }
         fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

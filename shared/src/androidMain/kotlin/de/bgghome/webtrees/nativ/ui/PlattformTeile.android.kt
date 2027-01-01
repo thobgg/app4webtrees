@@ -174,5 +174,12 @@ actual val zwischenablageLesbar: Boolean = false
 
 actual fun zwischenablageLeeren() = Unit
 
+internal actual fun openBrowser(url: String) {
+    runCatching {
+        de.bgghome.webtrees.nativ.desk.deskApp.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
 actual fun tastaturDialog(): androidx.compose.ui.window.DialogProperties =
     androidx.compose.ui.window.DialogProperties(decorFitsSystemWindows = false)

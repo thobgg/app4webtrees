@@ -473,27 +473,6 @@ class DeskDruck(private val state: UiState, private val viewModel: AppViewModel,
     fun personenblattPdf() = blatt(true)
 }
 
-/** Personentext in die Zwischenablage - fuer E-Mail oder Textverarbeitung. */
-fun personentextKopieren(d: de.bgghome.webtrees.nativ.api.IndividualDetail) =
-    inZwischenablage(personenblattZeilen(d).joinToString("\n") { "  ".repeat(it.einzug) + it.text })
-
-/** Text in die Zwischenablage des Systems. */
-fun inZwischenablage(text: String) {
-    runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null) }
-}
-
-/** Personentext einer beliebigen Person (Rechtsklick, Strg+C): die gewaehlte sofort, eine andere erst abrufen. */
-fun personentextKopieren(viewModel: AppViewModel, xref: String) {
-    val st = viewModel.uiState.value
-    st.detail?.takeIf { it.person.xref == xref }?.let { personentextKopieren(it); return }
-    val tree = st.tree?.name ?: return
-    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-        runCatching { viewModel.client.individual(tree, xref) }.getOrNull()?.let { personentextKopieren(it) }
-    }
-}
-
-// ── Baumwahl in der Symbolleiste ─────────────────────────────────────
-
 @Composable
 internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit) {
     val pedigree = state.pedigree

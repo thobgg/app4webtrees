@@ -1,7 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
 import de.bgghome.webtrees.nativ.ui.meldung
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -19,17 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,22 +34,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.rememberDialogState
 import de.bgghome.webtrees.nativ.Desktop
 import de.bgghome.webtrees.nativ.api.DescendantNode
 import de.bgghome.webtrees.nativ.api.Person
-import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.api.hat
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.ui.AppViewModel
@@ -63,14 +52,12 @@ import de.bgghome.webtrees.nativ.ui.UiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import okhttp3.Request
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.image.BufferedImage
 import java.util.concurrent.ConcurrentHashMap
-import javax.imageio.ImageIO
 
 /*
  * Fenster "Tafel erstellen" (25.09.2026): links die Tafelarten, in der Mitte die Einstellungen, rechts die
@@ -279,23 +266,6 @@ private object TafelWahl {
         prefs.putString(k(art, "schrift_titel"), o.schriftTitel); prefs.putString(k(art, "schrift_kasten"), o.schriftKasten)
         prefs.putString(k(art, "farbe_titel"), o.farbeTitel?.let { "%06X".format(it) }.orEmpty()); prefs.putString(k(art, "farbe_kasten"), o.farbeKasten?.let { "%06X".format(it) }.orEmpty())
     }
-}
-
-/**
- * "Verwandtschaft zum Probanden" aus dem Rechtsklick auf eine Person: merkt die Person vor und oeffnet die Tafel
- * Verwandtschaftsweg (oder holt das offene Tafelfenster nach vorn) - der Proband oben, die gewaehlte Person als zweite.
- */
-object WegVorwahl {
-    var person: Person? by mutableStateOf(null)
-    /** Setzt das Hauptfenster: Tafelfenster mit dem Verwandtschaftsweg oeffnen. */
-    var oeffnen: (() -> Unit)? = null
-
-    fun zeigen(xref: String) { person = Person(xref = xref); oeffnen?.invoke() }
-
-    /** "Verwandtschaft zu ...": diese Person ist eben Proband geworden - die Tafel oeffnet mit leerem Feld fuer die zweite. */
-    var freiFuer: String? by mutableStateOf(null)
-
-    fun waehlen(xref: String) { freiFuer = xref; oeffnen?.invoke() }
 }
 
 @Composable
@@ -761,30 +731,6 @@ internal fun ArtEintrag(text: String, aktiv: Boolean, onClick: () -> Unit) {
         .fokusRahmen().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 6.dp),
         color = if (aktiv) MaterialTheme.colorScheme.onPrimary else androidx.compose.ui.graphics.Color.Unspecified,
         style = MaterialTheme.typography.bodyMedium, fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal)
-}
-
-@Composable
-internal fun Einstellung(label: String, tipp: String? = null, inhalt: @Composable () -> Unit) {
-    Tipp(tipp) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium)
-            Box(Modifier.weight(1f)) { inhalt() }
-        }
-    }
-}
-
-@Composable
-internal fun Auswahl(wert: String, werte: List<String>, onWahl: (String) -> Unit) {
-    var offen by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { offen = true }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
-            Text(wert, Modifier.weight(1f), maxLines = 1)
-            Text("▾")
-        }
-        DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) {
-            werte.forEach { w -> DropdownMenuItem(text = { Text(w, fontWeight = if (w == wert) FontWeight.SemiBold else FontWeight.Normal) }, onClick = { offen = false; onWahl(w) }) }
-        }
-    }
 }
 
 /**

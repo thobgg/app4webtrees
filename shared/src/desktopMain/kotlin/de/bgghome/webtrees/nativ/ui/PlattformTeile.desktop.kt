@@ -255,7 +255,7 @@ actual fun WebFallbackScreen(url: String, onClose: () -> Unit) {
     }
 }
 
-internal fun openBrowser(url: String) {
+internal actual fun openBrowser(url: String) {
     runCatching { java.awt.Desktop.getDesktop().browse(URI(url)) }
         .recoverCatching { ProcessBuilder("xdg-open", url).start() }
 }

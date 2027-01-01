@@ -145,7 +145,7 @@ fun ZitatDialog(ziel: ZitatZiel, tree: String, viewModel: AppViewModel, onDismis
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         TextButton(onClick = { neueQuelle = true }) { Text(stringResource(Res.string.desk_cite_new_source)) }
-                        Tipp(stringResource(Res.string.tipp_source_from_file)) {
+                        if (Geraet.dateiwahl) Tipp(stringResource(Res.string.tipp_source_from_file)) {
                             TextButton(onClick = {
                                 dateiOeffnen(scanDialogTitel())?.let { datei ->
                                     scope.launch {
