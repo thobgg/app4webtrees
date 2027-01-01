@@ -36,6 +36,9 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import de.bgghome.webtrees.nativ.data.vornamen
+import de.bgghome.webtrees.nativ.data.Namensfassungen
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -126,6 +129,29 @@ fun listenName(person: Person): AnnotatedString {
 }
 
 /**
+ * Der Name einer Person in einer Zeile. Reicht der Platz nicht, werden die Vornamen gekuerzt - der Familienname
+ * bleibt ganz sichtbar, statt hinter vielen Vornamen abgeschnitten zu werden.
+ */
+@Composable
+fun NameZeile(
+    person: Person,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    fontWeight: FontWeight? = null,
+    color: Color = Color.Unspecified,
+) {
+    val teile = Namensfassungen.teile(person)
+    if (teile == null) {
+        Text(person.name, modifier, style = style, fontWeight = fontWeight, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        return
+    }
+    Row(modifier) {
+        Text(teile.vor, Modifier.weight(1f, fill = false), style = style, fontWeight = fontWeight, color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(" " + teile.nach, style = style, fontWeight = fontWeight, color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
  * Eine Person als Listenzeile: Portraet, Name, Lebensdaten und Geburtsort. Private Personen (webtrees zeigt sie
  * Besuchern nur als "Privat") sind nicht antippbar - es gaebe nichts zu sehen.
  */
@@ -146,6 +172,8 @@ fun PersonRow(
         else -> AnnotatedString(person.name)
     }
     val place = Ortsanzeige.kurz(person.birth?.place?.name, person.birth?.place?.short)
+    // Name wie eingetragen (nicht "Nachname, Vorname"): bei Platzmangel die Vornamen kuerzen, nicht den Familiennamen
+    val geteilt = !person.isPrivate && person.name.isNotEmpty() && !nachnameZuerst
 
     // Am PC eine dichte Zeile: Punkt in der Geschlechtsfarbe, Name, daneben Lebensjahre und Ort; Auswahl voll in Akzentfarbe
     if (LocalDeskTeile.current != null) {
@@ -167,7 +195,8 @@ fun PersonRow(
             androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
             androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                 if (label != null) Text(label, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1)
-                Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (geteilt) NameZeile(person, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = schrift)
+                else Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (schmal && angaben.isNotEmpty()) Text(angaben, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!schmal && angaben.isNotEmpty()) Text(angaben, Modifier.padding(start = 10.dp),
@@ -182,7 +211,7 @@ fun PersonRow(
         leadingContent = { Avatar(person, 44.dp) },
         trailingContent = trailing,
         overlineContent = label?.let { { Text(it) } },
-        headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { if (geteilt) NameZeile(person) else Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             // Vertrauliche Personen: keine Lebensjahre ("…–" waere nur ein leerer Rest) und kein Ort
             if (!person.isPrivate) Text(listOf(person.lifespan, place).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)

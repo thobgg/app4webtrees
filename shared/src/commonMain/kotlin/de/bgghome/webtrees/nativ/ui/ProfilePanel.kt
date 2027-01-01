@@ -328,7 +328,7 @@ private fun ProfileHeader(
             Row(Modifier.padding(start = 96.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(person, 48.dp, avatarTipp(24.dp, canUpload, onPickPhoto, onShowPhoto))
                 Column(Modifier.padding(start = 10.dp)) {
-                    Text(person.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    NameZeile(person, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

@@ -59,7 +59,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import de.bgghome.webtrees.nativ.api.EventJson
+import de.bgghome.webtrees.nativ.data.Namensfassungen
+import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import androidx.compose.ui.unit.sp
 import de.bgghome.webtrees.nativ.res.*
 import de.bgghome.webtrees.nativ.api.Person
@@ -78,16 +89,18 @@ private const val FIT_MIN_SCALE = 0.03f
 private const val MAX_SCALE = 2.5f
 
 /**
- * Zoom nach Bedeutung: beim Herauszoomen wird nicht alles kleiner, sondern die Karte zeigt weniger - erst fallen
- * Portraet und Jahre weg, dann der Nachname, zuletzt bleibt ein Kasten in der Geschlechtsfarbe. Die Schrift bleibt
- * dabei auf dem Schirm lesbar, weil sie je Stufe im Baum groesser gesetzt wird.
+ * Zoom nach Bedeutung: beim Herauszoomen wird nicht alles kleiner, sondern die Karte zeigt weniger - erst faellt
+ * das Portraet weg, dann kuerzen sich Name und Lebensdaten, zuletzt bleibt ein Kasten in der Geschlechtsfarbe. Beim
+ * Hineinzoomen kommen Tag und Ort von Geburt und Tod dazu. Die Schrift bleibt dabei auf dem Schirm lesbar, weil sie
+ * je Stufe im Baum groesser oder kleiner gesetzt wird; was in einer Stufe in die Karte passt, waehlt [kartenText].
  */
 enum class DetailLevel(
-    /** Schriftfaktor gegenueber der Vollkarte - hebt auf, was der Zoom wegnimmt */
+    /** Schriftfaktor gegenueber der Vollkarte - hebt auf, was der Zoom wegnimmt oder dazugibt */
     val textScale: Float,
-) { Full(1f), Compact(1.5f), Mini(2.4f), Box(1f) }
+) { Detail(0.625f), Full(1f), Compact(1.5f), Mini(2.4f), Box(1f) }
 
 fun levelFor(scale: Float): DetailLevel = when {
+    scale >= 1.6f -> DetailLevel.Detail
     scale >= 0.75f -> DetailLevel.Full
     scale >= 0.45f -> DetailLevel.Compact
     scale >= 0.28f -> DetailLevel.Mini
@@ -135,6 +148,11 @@ fun FamilyTreeView(
     ansicht: BaumAnsicht? = null,
     /** Geburtstage und Hochzeitstage Lebender in den naechsten Tagen: Ballons ueber der Karte, Herz zwischen dem Paar. */
     feste: BaumFeste = BaumFeste.KEINE,
+    /**
+     * Handy und Tablet: ein Tipp auf eine Karte verschiebt den Baum nicht, und er bleibt auf dem Schirm stehen, wenn
+     * daneben das Profil auf- oder zugeht. Am PC holt der Klick die Karte wie bisher in die Mitte.
+     */
+    stehenbleiben: Boolean = LocalDeskTeile.current == null,
 ) {
     if (layout == null) {
         Box(modifier.fillMaxSize().background(treeColors.canvas ?: MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -145,14 +163,46 @@ fun FamilyTreeView(
     val lineColor = treeColors.connector
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val halter = ansicht ?: remember { BaumAnsicht() }
+    val messer = rememberTextMeasurer()
+    val schriftgrad = LocalDensity.current.fontScale
+    // Was jede Karte je Stufe zeigt, einmal ausgemessen und gemerkt - Hin- und Herzoomen misst nicht neu
+    val kartenTexte = remember(layout, density, schriftgrad) { mutableMapOf<String, KartenText>() }
 
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().background(treeColors.canvas ?: MaterialTheme.colorScheme.background)) {
+    // Rueckt die Flaeche auf dem Schirm (das Profil daneben geht auf oder zu), den Baum um denselben Weg zurueckschieben:
+    // jede Karte bleibt, wo sie war. Laege die gewaehlte Karte danach ausserhalb, nur so weit ruecken, dass sie zu sehen ist.
+    val stehen = Modifier.onGloballyPositioned { flaeche ->
+        val neu = flaeche.positionInRoot()
+        val alt = halter.ursprung
+        val vorher = halter.flaeche
+        halter.ursprung = neu
+        halter.flaeche = flaeche.size
+        if (!stehenbleiben || alt == null || alt == neu) return@onGloballyPositioned
+        val weg = neu - alt
+        val versatz = halter.offsetState.value - weg
+        halter.offsetState.value = versatz
+        val box = layout.boxes.firstOrNull { it.person.xref == selected } ?: return@onGloballyPositioned
+        val s = halter.scaleState.value * density
+        val links = box.x * s + versatz.x
+        val oben = box.y * s + versatz.y
+        val rechts = links + TreeLayout.BOX_W * s
+        val unten = oben + TreeLayout.BOX_H * s
+        val warZuSehen = (links + rechts) / 2 + weg.x in 0f..vorher.width.toFloat() && (oben + unten) / 2 + weg.y in 0f..vorher.height.toFloat()
+        if (!warZuSehen) return@onGloballyPositioned
+        val rand = 16f * density
+        val dx = if (links < rand) rand - links else if (rechts > flaeche.size.width - rand) maxOf(flaeche.size.width - rand - rechts, rand - links) else 0f
+        val dy = if (oben < rand) rand - oben else if (unten > flaeche.size.height - rand) maxOf(flaeche.size.height - rand - unten, rand - oben) else 0f
+        if (dx != 0f || dy != 0f) scope.launch {
+            Animatable(versatz, Offset.VectorConverter).animateTo(versatz + Offset(dx, dy)) { halter.offsetState.value = value }
+        }
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize().then(stehen).clipToBounds().background(treeColors.canvas ?: MaterialTheme.colorScheme.background)) {
         val viewW = constraints.maxWidth.toFloat()
         val viewH = constraints.maxHeight.toFloat()
 
         // Neue Mittelperson -> in die Mitte ruecken, Zoom behalten.
         val focusKey = layout.focus.person.xref
-        val halter = ansicht ?: remember { BaumAnsicht() }
         var scale by halter.scaleState
         // Nach "Alles zeigen" unter MIN_SCALE: das Rad darf von dort aus weiterzoomen, ohne auf MIN_SCALE zu springen.
         var minScale by halter.minScaleState
@@ -163,6 +213,8 @@ fun FamilyTreeView(
             halter.focusKey = focusKey
             halter.offsetState.value = Offset(viewW / 2 - layout.focus.centerX * density * scale, viewH / 2 - layout.focus.centerY * density * scale)
             halter.anchorState.value = Offset(layout.focus.centerX, layout.focus.centerY)
+            // Der Versatz gilt fuer die Flaeche, wie sie jetzt liegt - nicht gegen eine fruehere Lage verrechnen
+            halter.ursprung = null
         }
         var offset by halter.offsetState
 
@@ -273,7 +325,7 @@ fun FamilyTreeView(
                                 collapse != null -> onCollapse(collapse.person.xref)
                                 plus != null -> onPlus(plus.person)
                                 box != null && !box.person.isPrivate -> {
-                                    centerOn(box)
+                                    if (!stehenbleiben) centerOn(box)
                                     onPerson(box.person)
                                 }
                             }
@@ -329,7 +381,8 @@ fun FamilyTreeView(
                 }
 
                 layout.boxes.forEach { box ->
-                    TreeCard(box, level, isSelected = box.person.xref == selected, showPlus = layout.hasPlus(box), expandDownDx = layout.expandDownDx(box), geburtstag = box.person.xref in feste.geburtstage)
+                    TreeCard(box, level, isSelected = box.person.xref == selected, showPlus = layout.hasPlus(box), expandDownDx = layout.expandDownDx(box), geburtstag = box.person.xref in feste.geburtstage,
+                        messer = messer, kartenTexte = kartenTexte)
                 }
 
                 // Hochzeitstag: ein Herz statt der Ringe, ueber den Karten, weil es breiter ist als die Luecke zwischen ihnen
@@ -404,9 +457,33 @@ private fun ToolButton(glyph: String, description: String, mitText: Boolean = fa
 }
 
 @Composable
-private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, showPlus: Boolean, expandDownDx: Float = 0f, geburtstag: Boolean = false) {
+private fun TreeCard(
+    box: TreeBox, level: DetailLevel, isSelected: Boolean, showPlus: Boolean, expandDownDx: Float = 0f, geburtstag: Boolean = false,
+    messer: TextMeasurer, kartenTexte: MutableMap<String, KartenText>,
+) {
     val farben = treeColors
     val person = box.person
+    // Schrift je Stufe: im Baum groesser oder kleiner gesetzt, auf dem Schirm etwa gleich
+    val schriften = MaterialTheme.typography
+    val nameStil = schriften.labelMedium.copy(
+        fontWeight = FontWeight.SemiBold, fontSize = schriften.labelMedium.fontSize * level.textScale,
+        lineHeight = if (level == DetailLevel.Full) schriften.labelSmall.lineHeight else schriften.labelMedium.fontSize * level.textScale * 1.15f,
+    )
+    val datenStil = if (level == DetailLevel.Full) schriften.labelSmall
+        else schriften.labelSmall.copy(fontSize = schriften.labelSmall.fontSize * level.textScale, lineHeight = schriften.labelSmall.fontSize * level.textScale * 1.2f)
+    val mitPortraet = level == DetailLevel.Detail || level == DetailLevel.Full
+    val dichte = LocalDensity.current
+    val inhalt = if (level == DetailLevel.Box || person.isPrivate) null else kartenTexte.getOrPut(person.xref + "|" + level.name) {
+        val breite = with(dichte) { (if (mitPortraet) TreeLayout.BOX_W - 65f else if (level == DetailLevel.Compact) TreeLayout.BOX_W - 17f else TreeLayout.BOX_W - 13f).dp.roundToPx() }
+        val hoehe = with(dichte) { (TreeLayout.BOX_H - 6f).dp.roundToPx() }
+        kartenText(
+            person, messer, nameStil, datenStil, breite, hoehe,
+            nameZeilen = if (level == DetailLevel.Mini) 1 else 2,
+            daten = if (level == DetailLevel.Mini) emptyList() else lebensdaten(person, ausfuehrlich = level == DetailLevel.Detail),
+            // In der einen grossen Zeile entweder Rufname mit Familienname oder der Rufname - nicht dazwischen "J. Falkenrath"
+            initialen = level != DetailLevel.Mini,
+        )
+    }
     // Am PC: Karte ganz in der Geschlechtsfarbe, eckiger, mit leichtem Verlauf
     val fuellung = farben.fillForSex(person.sex)
     val shape = RoundedCornerShape(if (fuellung != null) 6.dp else 8.dp)
@@ -435,42 +512,27 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
                 .border(borderWidth.dp, borderColor, shape)
                 .clip(shape),
         ) {
+            val name = inhalt?.name ?: if (level == DetailLevel.Mini) "" else stringResource(Res.string.person_private)
             when (level) {
-                DetailLevel.Full -> Row(
+                // Mit Portraet: Name und Lebensjahre; ganz nah auch Tag und Ort von Geburt und Tod
+                DetailLevel.Detail, DetailLevel.Full -> Row(
                     Modifier.fillMaxSize().padding(start = 8.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Avatar(person, 42.dp)
                     Column {
-                        Text(
-                            if (person.isPrivate) stringResource(Res.string.person_private) else person.name,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = schrift,
-                            lineHeight = MaterialTheme.typography.labelSmall.lineHeight,
-                        )
-                        if (person.lifespan.isNotBlank() && !person.isPrivate) {
-                            Text(person.lifespan, maxLines = 1, style = MaterialTheme.typography.labelSmall, color = schriftZweit)
-                        }
+                        Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = nameStil, color = schrift)
+                        inhalt?.daten?.forEach { Text(it, maxLines = 1, softWrap = false, style = datenStil, color = schriftZweit) }
                     }
                 }
-                // Ohne Portraet und Jahre: der Name in grosser Schrift, zwei Zeilen
-                DetailLevel.Compact -> Box(Modifier.fillMaxSize().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        if (person.isPrivate) stringResource(Res.string.person_private) else person.name,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        fontSize = MaterialTheme.typography.labelMedium.fontSize * level.textScale,
-                        lineHeight = MaterialTheme.typography.labelMedium.fontSize * level.textScale * 1.15f,
-                        fontWeight = FontWeight.SemiBold, color = schrift,
-                    )
+                // Ohne Portraet: Name und Lebensjahre in grosser Schrift
+                DetailLevel.Compact -> Column(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = nameStil, color = schrift)
+                    inhalt?.daten?.forEach { Text(it, maxLines = 1, softWrap = false, style = datenStil, color = schriftZweit) }
                 }
-                // Nur der Rufname, eine Zeile
+                // Eine Zeile: der Name, so weit er passt - meist nur der Rufname
                 DetailLevel.Mini -> Box(Modifier.fillMaxSize().padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        if (person.isPrivate) "" else givenName(person.name),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        fontSize = MaterialTheme.typography.labelMedium.fontSize * level.textScale,
-                        fontWeight = FontWeight.SemiBold, color = schrift,
-                    )
+                    Text(name, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = nameStil, color = schrift)
                 }
                 DetailLevel.Box -> Unit
             }
@@ -482,7 +544,7 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
         }
 
         // Zweig-Symbol: diese Person hat Eltern, die noch nicht geladen sind - Tipp klappt den Baum nach oben auf
-        val readable = level == DetailLevel.Full || level == DetailLevel.Compact
+        val readable = level == DetailLevel.Detail || level == DetailLevel.Full || level == DetailLevel.Compact
         if (box.canExpand && readable) {
             Box(Modifier.align(Alignment.TopCenter).offset(y = (-TreeLayout.EXPAND_OFFSET - 11f).dp)) { ExpandBadge() }
         }
@@ -497,6 +559,69 @@ private fun TreeCard(box: TreeBox, level: DetailLevel, isSelected: Boolean, show
             Box(Modifier.align(Alignment.BottomCenter).offset(x = expandDownDx.dp, y = (TreeLayout.EXPAND_OFFSET + 5f).dp)) { ExpandDownBadge(zu = box.canCollapse) }
         }
     }
+}
+
+/** Was eine Karte in ihrer Stufe zeigt: der Name in der ausfuehrlichsten Fassung, die passt, darunter die Lebensdaten, soweit Platz bleibt. */
+internal class KartenText(val name: String, val daten: List<String>)
+
+/** Der Text, wenn er in [breite] und [zeilen] passt, ohne dass ein Wort mitten durchgerissen wird; sonst null. */
+private fun passt(messer: TextMeasurer, text: String, stil: TextStyle, breite: Int, zeilen: Int): TextLayoutResult? {
+    val gesetzt = messer.measure(text, stil, maxLines = zeilen, softWrap = zeilen > 1, constraints = Constraints(maxWidth = breite))
+    if (gesetzt.hasVisualOverflow) return null
+    for (zeile in 0 until gesetzt.lineCount - 1) {
+        val ende = gesetzt.getLineEnd(zeile)
+        if (ende in 1 until text.length && !text[ende - 1].isWhitespace() && text[ende - 1] != '-') return null
+    }
+    return gesetzt
+}
+
+/**
+ * Waehlt fuer eine Karte die ausfuehrlichste Namensfassung ([Namensfassungen]), die in [breite] passt, und von den
+ * Lebensdaten ([daten], ausfuehrlichster Satz zuerst) den ersten Satz, der darunter noch in [hoehe] passt. Weitere
+ * Vornamen werden lieber gekuerzt, als dass die Lebensdaten entfallen; Rufname und Familienname aber bleiben
+ * ausgeschrieben, auch wenn dann fuer die Lebensdaten kein Platz ist.
+ */
+internal fun kartenText(
+    person: Person, messer: TextMeasurer, nameStil: TextStyle, datenStil: TextStyle, breite: Int, hoehe: Int,
+    nameZeilen: Int, daten: List<List<String>>, initialen: Boolean = true,
+): KartenText {
+    fun satzFuer(rest: Int): List<String>? = daten.firstOrNull { satz ->
+        satz.isNotEmpty() && satz.sumOf { zeile -> passt(messer, zeile, datenStil, breite, 1)?.size?.height ?: (rest + 1) } <= rest
+    }
+    val fassungen = Namensfassungen.fassungen(person, initialen)
+    val passend = fassungen.mapNotNull { fassung -> passt(messer, fassung.text, nameStil, breite, nameZeilen)?.let { fassung to it.size.height } }
+    val (name, nameHoehe) = (passend.firstOrNull { it.first.mitRufname && satzFuer(hoehe - it.second) != null } ?: passend.firstOrNull())
+        ?.let { it.first.text to it.second }
+        ?: fassungen.last().text.let { it to messer.measure(it, nameStil, maxLines = 1, softWrap = false).size.height }
+    return KartenText(name, satzFuer(hoehe - nameHoehe).orEmpty())
+}
+
+/**
+ * Lebensdaten einer Karte von ausfuehrlich nach knapp: Tag und Ort von Geburt und Tod je in einer Zeile, der Ort in
+ * eigener Zeile darunter (jeweils erst wie ueberall angezeigt, dann nur sein erster Teil), nur der Tag, die
+ * Lebensjahre, nur das Geburtsjahr.
+ */
+internal fun lebensdaten(person: Person, ausfuehrlich: Boolean): List<List<String>> {
+    val jahre = person.lifespan.trim()
+    val geboren = jahre.substringBefore('–', "").trim().takeIf { it.any(Char::isDigit) }?.let { "* $it" }
+    val jahresangaben = listOfNotNull(jahre.takeIf(String::isNotEmpty)?.let(::listOf), geboren?.let(::listOf))
+    if (!ausfuehrlich) return jahresangaben
+    /** Ein Ereignis als Zeilen: Tag und Ort zusammen, untereinander ([umbruch]) oder ohne Ort; [knapp]: vom Ort nur der erste Teil. */
+    fun zeilen(zeichen: String, ereignis: EventJson?, mitOrt: Boolean, umbruch: Boolean, knapp: Boolean): List<String> {
+        val tag = ereignis?.date?.text.orEmpty().trim()
+        val ort = if (mitOrt) Ortsanzeige.kurz(ereignis?.place?.name, ereignis?.place?.short).let { if (knapp) it.substringBefore(',') else it }.trim() else ""
+        return when {
+            tag.isEmpty() && ort.isEmpty() -> emptyList()
+            tag.isEmpty() -> listOf("$zeichen $ort")
+            ort.isEmpty() -> listOf("$zeichen $tag")
+            umbruch -> listOf("$zeichen $tag", ort)
+            else -> listOf("$zeichen $tag $ort")
+        }
+    }
+    fun satz(mitOrt: Boolean, umbruch: Boolean = false, knapp: Boolean = false) =
+        zeilen("*", person.birth, mitOrt, umbruch, knapp) + zeilen("+", person.death, mitOrt, umbruch, knapp)
+    val saetze = listOf(satz(true), satz(true, knapp = true), satz(true, umbruch = true), satz(true, umbruch = true, knapp = true), satz(false))
+    return (saetze.filter { it.isNotEmpty() } + jahresangaben).distinct()
 }
 
 /** Der Rufname vor dem Familiennamen - "Lorenzo" aus "Lorenzo de' Medici"; bei einem einzigen Wort das Wort selbst. */
@@ -560,4 +685,7 @@ class BaumAnsicht {
     val offsetState = mutableStateOf(Offset.Zero)
     val anchorState = mutableStateOf(Offset.Zero)
     var focusKey: String? = null
+    /** Lage und Groesse der Baumflaeche auf dem Schirm beim letzten Aufbau - geht daneben das Profil auf oder zu, bleibt der Baum stehen. */
+    var ursprung: Offset? = null
+    var flaeche: IntSize = IntSize.Zero
 }

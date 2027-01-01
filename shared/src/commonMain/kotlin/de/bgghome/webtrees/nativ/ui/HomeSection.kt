@@ -434,7 +434,8 @@ private fun DeskPersonZeile(person: Person, nummer: Int, onClick: () -> Unit) {
     ) {
         Box(Modifier.size(10.dp).background(baum.fillForSex(person.sex) ?: baum.forSex(person.sex), CircleShape).border(1.dp, baum.forSex(person.sex), CircleShape))
         Spacer(Modifier.width(8.dp))
-        Text(if (person.isPrivate) stringResource(Res.string.person_private) else person.name.ifEmpty { stringResource(Res.string.person_no_name) },
+        if (!person.isPrivate && person.name.isNotEmpty()) NameZeile(person, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        else Text(stringResource(if (person.isPrivate) Res.string.person_private else Res.string.person_no_name),
             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (person.lifespan.isNotBlank()) Text(person.lifespan, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
     }

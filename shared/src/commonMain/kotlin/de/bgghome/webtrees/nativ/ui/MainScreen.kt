@@ -79,7 +79,7 @@ fun AppRoot(viewModel: AppViewModel) {
     val nachschlag = remember { androidx.compose.runtime.mutableStateListOf<Nachschlag>() }
 
     BackHandler(enabled = webUrl != null || nachschlag.isNotEmpty() || viewModel.canGoBack()) {
-        if (webUrl != null) webUrl = null else if (nachschlag.isNotEmpty()) nachschlag.removeAt(nachschlag.lastIndex) else viewModel.back()
+        if (webUrl != null) webUrl = null else if (nachschlag.isNotEmpty()) nachschlag.removeAt(nachschlag.lastIndex) else viewModel.back(taste = true)
     }
 
     webUrl?.let { url ->

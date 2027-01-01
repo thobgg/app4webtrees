@@ -334,8 +334,11 @@ fun AppViewModel.requestAddRelative(xref: String) {
 
 fun AppViewModel.addRelativeHandled() = uiState.update { it.copy(addRelativeFor = null) }
 
-/** Zurueck innerhalb der App. false = nichts mehr zu tun, das System darf die App schliessen. */
-fun AppViewModel.back(): Boolean {
+/**
+ * Zurueck innerhalb der App. false = nichts mehr zu tun, das System darf die App schliessen.
+ * [taste]: die Zurueck-Taste oder -Geste des Geraets, nicht der Pfeil "vorige Mittelperson" in der Kopfzeile.
+ */
+fun AppViewModel.back(taste: Boolean = false): Boolean {
     val state = uiState.value
 
     return when {
@@ -349,6 +352,11 @@ fun AppViewModel.back(): Boolean {
         }
         state.treeFullscreen -> { uiState.update { it.copy(treeFullscreen = false) }; true }
         state.profileOpen -> { uiState.update { it.copy(profileOpen = false) }; true }
+        // Tablet: das Profil steht neben dem Baum. Nach einem Tipp auf eine Karte zeigt "Zurueck" dort wieder die
+        // Mittelperson - der Baum bleibt, wie er ist, statt zur vorigen Mittelperson oder zur Startseite zu wechseln
+        taste && layoutWide && state.section == Section.Tree && state.root != null && state.selected != null && state.selected != state.root -> {
+            select(state.root); true
+        }
         state.section == Section.Tree && state.rootHistory.isNotEmpty() -> {
             val previous = state.rootHistory.last()
             uiState.update { it.copy(rootHistory = it.rootHistory.dropLast(1)) }
