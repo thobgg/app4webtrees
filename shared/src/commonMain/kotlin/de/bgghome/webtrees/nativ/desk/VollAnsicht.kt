@@ -102,6 +102,7 @@ private sealed interface Seite {
     data object Kirchenjahr : Seite
     data class Listen(val art: ListenArt) : Seite
     data object Dna : Seite
+    data object Archiv : Seite
 }
 
 /** [onEinfach] fuehrt zurueck zur einfachen Ansicht (Start, Baum, Suche, Fotos). */
@@ -196,6 +197,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                     onMerkliste = { oeffne(Seite.Merkliste) }, onTabelle = { oeffne(Seite.Tabelle(null)) },
                     onPruefung = { oeffne(Seite.Pruefung) }, onOrtsanzeige = { ortsanzeige = true },
                     onDatumsrechner = { oeffne(Seite.Datumsrechner) }, onKirchenjahr = { oeffne(Seite.Kirchenjahr) }, onListe = { oeffne(Seite.Listen(it)) }, onDna = if (viewModel.dnaSupported) ({ oeffne(Seite.Dna) }) else null,
+                onArchiv = if (state.archiveStatus == de.bgghome.webtrees.nativ.ui.ArchiveStatus.Ready && state.archive != null) ({ oeffne(Seite.Archiv) }) else null,
                     farbkodierung = farbkodierung, onFarbkodierung = { farbkodierung = it; deskPrefs.putBoolean("farbkodierung", it) },
                     onQuellen = if (quellenApi) ({ oeffne(Seite.Quellen("")) }) else null, onOrte = if (orteApi) ({ oeffne(Seite.Orte("")) }) else null,
                     onAufgaben = if (stufe30) ({ oeffne(Seite.Aufgaben) }) else null, onAenderungen = if (stufe30) ({ oeffne(Seite.Aenderungen) }) else null,
@@ -273,6 +275,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                                 is Seite.Zusammen -> if (state.tree != null) ZusammenfuehrenFenster(state, viewModel, seite.start, openSheet, onClose = { schliesse(seite) })
                                 is Seite.Datumsrechner -> DatumsrechnerFenster(onClose = { schliesse(seite) })
                                 is Seite.Kirchenjahr -> KirchenjahrFenster(onClose = { schliesse(seite) })
+                                is Seite.Archiv -> if (state.archive != null) ArchivFenster(state, viewModel, openWeb, onClose = { schliesse(seite) })
                                 is Seite.Dna -> if (state.tree != null && state.root != null) DnaSeite(state, viewModel, openWeb, onClose = { schliesse(seite) })
                                 is Seite.Listen -> if (state.tree != null) ListenSeite(seite.art, state, viewModel, onClose = { schliesse(seite) })
                             }

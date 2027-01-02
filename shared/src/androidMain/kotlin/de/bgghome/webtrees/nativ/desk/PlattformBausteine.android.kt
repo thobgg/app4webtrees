@@ -186,6 +186,10 @@ actual fun inZwischenablage(text: String) {
 /** Android waehlt Dateien ueber eine eigene Ansicht mit spaeterer Antwort - diesen Aufruf gibt es hier nicht. */
 actual fun dateiOeffnen(titel: String, muster: String?): File? = null
 
+internal actual fun dateienWaehlen(): List<File>? = null
+
+internal actual fun ordnerWaehlen(): File? = null
+
 actual fun dateiSpeichern(titel: String, vorschlag: String, endung: String): File? = null
 
 internal actual fun einstellungsOrdner(programm: String): File = File(deskApp.filesDir, programm)
@@ -228,3 +232,6 @@ actual fun GesichterFenster(
 ) {
     androidx.compose.runtime.LaunchedEffect(eintrag) { onClose() }
 }
+
+@Composable
+actual fun androidx.compose.foundation.layout.BoxScope.RasterLeiste(state: androidx.compose.foundation.lazy.grid.LazyGridState) {}

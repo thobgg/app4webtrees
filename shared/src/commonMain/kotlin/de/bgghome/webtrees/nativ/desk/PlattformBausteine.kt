@@ -50,6 +50,10 @@ expect fun Tipp(text: String?, inhalt: @Composable () -> Unit)
 @Composable
 expect fun BoxScope.ListenLeiste(state: LazyListState)
 
+/** Rollbalken am rechten Rand eines Rasters; am Tablet keiner (das System zeigt dort seinen eigenen nicht). */
+@Composable
+expect fun BoxScope.RasterLeiste(state: androidx.compose.foundation.lazy.grid.LazyGridState)
+
 /** Senkrechte Bildlaufleiste fuer einen verticalScroll-Bereich. */
 @Composable
 expect fun BoxScope.SenkrechteLeiste(state: ScrollState)

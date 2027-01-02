@@ -3,8 +3,6 @@ package de.bgghome.webtrees.nativ.desk
 import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
-import androidx.compose.foundation.ContextMenuArea
-import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,8 +58,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
-import androidx.compose.ui.draganddrop.DragData
-import androidx.compose.ui.draganddrop.dragData
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -73,19 +69,18 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.WindowPlacement
-import androidx.compose.ui.window.rememberWindowState
 import coil3.compose.AsyncImage
 import de.bgghome.webtrees.nativ.api.ArchiveCollection
 import de.bgghome.webtrees.nativ.api.ArchiveEntry
@@ -115,8 +110,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 
 /*
@@ -252,7 +245,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
         }
     }
     fun pfadeKopieren(liste: List<ArchiveEntry>) =
-        runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(liste.joinToString("\n") { it.pfad ?: it.original }), null) }
+        inZwischenablage(liste.joinToString("\n") { it.pfad ?: it.original })
 
     // Dateien aus dem Dateimanager hineinziehen; waehrend des Ziehens ist das Raster umrandet
     val ablage = remember(darfHochladen) {
@@ -262,24 +255,26 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
             override fun onEnded(event: DragAndDropEvent) { ziehtDarueber = false }
             override fun onDrop(event: DragAndDropEvent): Boolean {
                 ziehtDarueber = false
-                val liste = event.dragData() as? DragData.FilesList ?: return false
-                val dateien = liste.readFiles().mapNotNull { runCatching { File(java.net.URI(it)) }.getOrNull() }.filter { it.isFile }
+                val dateien = abgelegteDateien(event).filter { it.isFile }
                 if (dateien.isNotEmpty()) hochladen = dateien
                 return dateien.isNotEmpty()
             }
         }
     }
 
-    Window(
+    val finger = LocalFinger.current
+    // Am Tablet gibt es (noch) keine Dateiwahl: Hinzufuegen und Kopien speichern nur, wo das Geraet sie hat
+    val dateien = Geraet.dateiwahl
+    Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_archive_window) + " – " + state.tree.title.orEmpty(),
-        state = arbeitsfenster("fenster_archiv", 1280, 820),
+        name = "fenster_archiv", breite = 1280, hoehe = 820,
         onPreviewKeyEvent = { e ->
             when {
                 e.type != KeyEventType.KeyDown -> false
                 e.key == Key.Escape && betrachter != null -> { betrachter = null; true }
                 e.key == Key.Escape && pdf != null -> { pdf = null; true }
                 e.key == Key.Escape -> { onClose(); true }
-                e.key == Key.F1 -> { Hilfe.oeffnen("archiv"); true }
+                e.key == Key.F1 -> { hilfeOeffnen("archiv"); true }
                 else -> false
             }
         },
@@ -311,7 +306,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                             if (stufe6 && archive.darfEinstellungen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_settings), { einstellungen = true }, Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                         }
                         HorizontalDivider(color = farben.outlineVariant)
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.End).padding(6.dp), symbol = Symbole.bild("abbrechen"))
+                        if (!finger) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.End).padding(6.dp), symbol = Symbole.bild("abbrechen"))
                     }
                     Trenner(links, "archiv_liste", 200f, 480f)
 
@@ -339,7 +334,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                     }
                                 }
                             }
-                            if (darfHochladen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), { dateienWaehlen()?.let { hochladen = it } }, symbol = Symbole.bild("neu"))
+                            if (darfHochladen && dateien) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), { dateienWaehlen()?.let { hochladen = it } }, symbol = Symbole.bild("neu"))
                             }
                         }
                         BoxWithConstraints(
@@ -392,36 +387,52 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                     ) {
                                         itemsIndexed(eintraege, key = { _, e -> schluessel(e) }) { i, e ->
                                             val markiert = schluessel(e) in auswahl
-                                            ContextMenuArea(items = {
+                                            Kontextmenue(items = {
                                                 // Rechtsklick auf eine nicht gewaehlte Datei waehlt sie allein
                                                 val ziel = if (markiert) gewaehlte else listOf(e)
                                                 buildList {
-                                                    if (ziel.size == 1) add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_open)) { oeffnen(e) })
+                                                    if (ziel.size == 1) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_open)) { oeffnen(e) })
                                                     if (ziel.size == 1 && e.istBild && e.pfad != null && gesichterDa && (darfBereiche || e.bereiche.isNotEmpty()))
-                                                        add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_faces_menu)) { gesichter = e })
+                                                        add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_faces_menu)) { gesichter = e })
                                                     if (ziel.size == 1 && e.istBild && e.pfad != null && viewModel.canEditExif && !postkarte(e))
-                                                        add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.viewer_edit_exif) + " …") { bearbeiten = e })
+                                                        add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.viewer_edit_exif) + " …") { bearbeiten = e })
                                                     if (ziel.size == 1 && e.istBild && e.pfad != null && stufe6 && viewModel.canEditExif && postkarte(e))
-                                                        add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_postcard_edit)) { postkarteBearbeiten = e })
+                                                        add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_postcard_edit)) { postkarteBearbeiten = e })
                                                     if (ziel.size == 1 && e.pfad != null && darfOrdnen && e.rueckseite == null)
-                                                        add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_rename)) { umbenennen = e })
+                                                        add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_rename)) { umbenennen = e })
                                                     if (darfOrdnen && ziel.all { it.pfad != null })
-                                                        add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_albums)) { albenFuer = ziel })
+                                                        add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_albums)) { albenFuer = ziel })
                                                     if (darfOrdnen && archive.sammlungen.firstOrNull { it.slug == wahl?.slug }?.album == true)
-                                                        add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_remove_from)) {
-                                                            val slug = wahl?.slug ?: return@ContextMenuItem
+                                                        add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_remove_from)) {
+                                                            val slug = wahl?.slug ?: return@Menuepunkt
                                                             scope.launch {
                                                                 runCatching { withContext(Dispatchers.IO) { ziel.forEach { z -> z.pfad?.let { client.archiveAssign(tree, it, slug, false) } } } }
                                                                     .onSuccess { nachVerwaltung() }.onFailure { fehler = explainOf(it) }
                                                             }
                                                         })
-                                                    add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_copy_path)) { pfadeKopieren(ziel) })
-                                                    add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_download)) { kopienSpeichern(ziel) })
+                                                    add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_copy_path)) { pfadeKopieren(ziel) })
+                                                    if (dateien) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_download)) { kopienSpeichern(ziel) })
+                                                    // Mit dem Finger gibt es keine Strg-Taste: mehrere Dateien sammelt dieser Eintrag
+                                                    if (finger) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(if (markiert) Res.string.desk_archive_unselect else Res.string.desk_archive_select)) {
+                                                        val k = schluessel(e); if (k in auswahl) auswahl.remove(k) else auswahl.add(k)
+                                                    })
                                                 }
                                             }) {
                                                 Tipp(listOf(e.bildunterschrift.ifEmpty { e.datei }, e.datum, e.personen.joinToString(", ") { it.name }).filter { it.isNotBlank() }.joinToString("\n")) {
                                                     Kachel(e, kante, markiert,
-                                                        Modifier.onPointerEvent(PointerEventType.Press) { tasten = it.keyboardModifiers }
+                                                        if (finger) Modifier.clickable {
+                                                            // Ein Tipp waehlt; ein Tipp auf die schon allein gewaehlte Datei oeffnet sie; sind mehrere gesammelt, nimmt er dazu oder heraus
+                                                            val k = schluessel(e)
+                                                            when {
+                                                                auswahl.size > 1 -> if (k in auswahl) auswahl.remove(k) else auswahl.add(k)
+                                                                auswahl.singleOrNull() == k -> oeffnen(e)
+                                                                else -> waehlen(i, false, false)
+                                                            }
+                                                        } else Modifier.pointerInput(Unit) {
+                                                            awaitPointerEventScope {
+                                                                while (true) { val ev = awaitPointerEvent(PointerEventPass.Initial); if (ev.type == PointerEventType.Press) tasten = ev.keyboardModifiers }
+                                                            }
+                                                        }
                                                             .combinedClickable(
                                                                 onClick = {
                                                                     val t = tasten
@@ -434,13 +445,13 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                             }
                                         }
                                     }
-                                    Box(Modifier.matchParentSize()) { androidx.compose.foundation.VerticalScrollbar(androidx.compose.foundation.rememberScrollbarAdapter(raster), Modifier.align(Alignment.CenterEnd).fillMaxHeight()) }
+                                    Box(Modifier.matchParentSize()) { RasterLeiste(raster) }
                                 }
                             }
                             if (laden && eintraege.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
                         }
                         val unten = meldung ?: fehler?.takeIf { eintraege.isNotEmpty() }
-                        Text(unten ?: if (darfHochladen) stringResource(Res.string.desk_archive_drop_hint) else "",
+                        Text(unten ?: if (darfHochladen && dateien) stringResource(Res.string.desk_archive_drop_hint) else "",
                             Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 6.dp), style = MaterialTheme.typography.bodySmall,
                             color = if (unten != null && unten == fehler) farben.error else farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
@@ -463,7 +474,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 onPerson = { viewModel.setRoot(it) }, onKopien = { kopienSpeichern(listOf(einer)) })
                             gewaehlte.size > 1 -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(stringResource(Res.string.desk_archive_selected, gewaehlte.size), style = MaterialTheme.typography.titleSmall)
-                                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), { kopienSpeichern(gewaehlte) }, symbol = Symbole.bild("speichern"))
+                                if (dateien) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), { kopienSpeichern(gewaehlte) }, symbol = Symbole.bild("speichern"))
                                 OutlinedButton(onClick = { pfadeKopieren(gewaehlte) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_archive_copy_path)) }
                             }
                         }
@@ -576,11 +587,11 @@ private fun SammlungenListe(
     @Composable
     fun mitMenue(slug: String, aktiv: Boolean, inhalt: @Composable () -> Unit) {
         if (onBearbeiten == null && onSichtbar == null && onLoeschen == null) { inhalt(); return }
-        ContextMenuArea(items = {
+        Kontextmenue(items = {
             buildList {
-                onBearbeiten?.let { f -> add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_edit_collection)) { f(slug) }) }
-                onSichtbar?.let { f -> add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(if (aktiv) Res.string.desk_archive_hide else Res.string.desk_archive_show)) { f(slug, !aktiv) }) }
-                onLoeschen?.let { f -> add(ContextMenuItem(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_delete_collection)) { f(slug) }) }
+                onBearbeiten?.let { f -> add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_edit_collection)) { f(slug) }) }
+                onSichtbar?.let { f -> add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(if (aktiv) Res.string.desk_archive_hide else Res.string.desk_archive_show)) { f(slug, !aktiv) }) }
+                onLoeschen?.let { f -> add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_delete_collection)) { f(slug) }) }
             }
         }) { inhalt() }
     }
@@ -687,7 +698,7 @@ private fun DateiAngaben(e: ArchiveEntry, darfBearbeiten: Boolean, onOeffnen: ()
         if (onGesichter != null) OutlinedButton(onClick = onGesichter, shape = MaterialTheme.shapes.small) {
             Text(stringResource(Res.string.desk_faces_menu) + if (e.bereiche.isNotEmpty()) "  (${e.bereiche.size})" else "")
         }
-        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), onKopien, symbol = Symbole.bild("speichern"))
+        if (Geraet.dateiwahl) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), onKopien, symbol = Symbole.bild("speichern"))
         SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(e.bildunterschrift.ifEmpty { e.datei }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -839,21 +850,6 @@ private fun HochladenDialog(
     )
 }
 
-/** Mehrere Dateien waehlen (Systemdialog); null = abgebrochen. */
-private fun dateienWaehlen(): List<File>? {
-    val dialog = FileDialog(null as Frame?, de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_add), FileDialog.LOAD).apply { isMultipleMode = true; isVisible = true }
-    return dialog.files?.toList()?.filter { it.isFile }?.takeIf { it.isNotEmpty() }
-}
-
-/** Zielordner waehlen (Systemdialog); null = abgebrochen. */
-private fun ordnerWaehlen(): File? {
-    val wahl = javax.swing.JFileChooser().apply {
-        fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY
-        dialogTitle = de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_download)
-    }
-    return if (wahl.showSaveDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) wahl.selectedFile else null
-}
-
 /**
  * Originale der Eintraege in [ordner] speichern - mit der Sitzung, denn das Archiv ist nur fuer Angemeldete. Vorhandene
  * Dateien werden nicht ueberschrieben, sondern mit -2, -3 … daneben gelegt. Liefert die Zahl der gespeicherten Dateien.
@@ -881,133 +877,11 @@ internal fun freierName(ordner: File, name: String): File {
     return f
 }
 
-/**
- * Datei › Stammbaum und Archiv sichern (nur Stammbaum auf diesem PC): Ziel waehlen, dann Datenbank und Medienordner als
- * ZIP ([LokalBetrieb.sichern]) - mit den freien Bestaenden und den Sammlungen des Moduls, die eine GEDZIP-Datei nicht kennt.
- */
-@Composable
-internal fun SicherungDialog(onClose: () -> Unit) {
-    var ziel by remember { mutableStateOf<File?>(null) }
-    var stand by remember { mutableStateOf("") }
-    var ergebnis by remember { mutableStateOf<Result<File>?>(null) }
-    LaunchedEffect(Unit) {
-        val dialog = FileDialog(null as Frame?, de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_backup), FileDialog.SAVE).apply {
-            file = "wtwin-sicherung-" + java.time.LocalDate.now() + ".zip"
-            isVisible = true
-        }
-        val name = dialog.file ?: run { onClose(); return@LaunchedEffect }
-        val f = File(dialog.directory, if (name.endsWith(".zip", ignoreCase = true)) name else "$name.zip")
-        ziel = f
-        ergebnis = withContext(Dispatchers.IO) { runCatching { de.bgghome.webtrees.nativ.lokal.LokalBetrieb.sichern(f) { stand = it }; f } }
-    }
-    if (ziel == null) return
-    WtAlertDialog(
-        onDismissRequest = { if (ergebnis != null) onClose() },
-        title = { Text(stringResource(Res.string.desk_archive_backup).removeSuffix(" …")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val e = ergebnis
-                when {
-                    e == null -> {
-                        Text(stringResource(Res.string.desk_archive_backup_running))
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text(stand, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    e.isSuccess -> Text(stringResource(Res.string.desk_archive_backup_done, e.getOrThrow().absolutePath))
-                    else -> Text(meldung(e.exceptionOrNull()), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        confirmButton = { if (ergebnis != null) DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true) },
-    )
-}
-
-/**
- * Datei > Bilder suchen (nur Stammbaum auf diesem PC, Issue 87): nach einem GEDCOM aus einem anderen Programm fehlen die
- * Bilddateien. Der Benutzer zeigt den Ordner, in dem sie liegen; was dem Baum fehlt, wird in den Medienordner kopiert.
- */
-@Composable
-internal fun BilderSuchenDialog(tree: String, onClose: (geaendert: Boolean) -> Unit) {
-    var ordner by remember { mutableStateOf<File?>(null) }
-    var ergebnis by remember { mutableStateOf<Result<Pair<Int, Int>>?>(null) }
-    LaunchedEffect(Unit) {
-        val wahl = javax.swing.JFileChooser().apply {
-            fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY
-            dialogTitle = de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_file_find_media_title)
-        }
-        val o = if (wahl.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) wahl.selectedFile else null
-        if (o == null) { onClose(false); return@LaunchedEffect }
-        ordner = o
-        ergebnis = withContext(Dispatchers.IO) { runCatching { de.bgghome.webtrees.nativ.lokal.LokalBetrieb.bilderSuchen(tree, o) } }
-    }
-    if (ordner == null) return
-    val fertig = { onClose((ergebnis?.getOrNull()?.first ?: 0) > 0) }
-    WtAlertDialog(
-        onDismissRequest = { if (ergebnis != null) fertig() },
-        title = { Text(stringResource(Res.string.desk_file_find_media).removeSuffix(" …")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val e = ergebnis
-                when {
-                    e == null -> {
-                        Text(stringResource(Res.string.desk_file_find_media_running))
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text(ordner?.absolutePath.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    e.isSuccess -> {
-                        val (da, fehlt) = e.getOrThrow()
-                        Text(stringResource(Res.string.desk_file_find_media_done, da))
-                        if (fehlt > 0) Text(stringResource(Res.string.desk_file_find_media_missing, fehlt))
-                    }
-                    else -> Text(meldung(e.exceptionOrNull()), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        confirmButton = { if (ergebnis != null) DialogKnopf(onClick = fertig, text = stringResource(Res.string.action_close), haupt = true) },
-    )
-}
-
-/**
- * Datei > Als GEDCOM speichern (nur Stammbaum auf diesem PC): webtrees' Export ueber die angemeldete Verwalter-Sitzung,
- * ohne Browser. Endet der Dateiname auf .gdz, entsteht ein GEDZIP mit den Bildern.
- */
-@Composable
-internal fun GedcomSpeichernDialog(viewModel: de.bgghome.webtrees.nativ.ui.AppViewModel, tree: String, onClose: () -> Unit) {
-    var ziel by remember { mutableStateOf<File?>(null) }
-    var ergebnis by remember { mutableStateOf<Result<File>?>(null) }
-    LaunchedEffect(Unit) {
-        val dialog = FileDialog(null as Frame?, de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_file_gedcom), FileDialog.SAVE).apply {
-            file = "$tree.ged"
-            isVisible = true
-        }
-        val name = dialog.file ?: run { onClose(); return@LaunchedEffect }
-        val gedzip = name.endsWith(".gdz", ignoreCase = true)
-        val f = File(dialog.directory, if (gedzip || name.endsWith(".ged", ignoreCase = true)) name else "$name.ged")
-        ziel = f
-        ergebnis = withContext(Dispatchers.IO) {
-            runCatching {
-                if (de.bgghome.webtrees.nativ.lokal.LokalBetrieb.istLokal(viewModel.client.baseUrl)) de.bgghome.webtrees.nativ.lokal.LokalBetrieb.gedcomExport(tree, gedzip, f)
-                else f.writeBytes(viewModel.client.exportGedcom(tree, gedzip))
-                f
-            }
-        }
-    }
-    if (ziel == null) return
-    WtAlertDialog(
-        onDismissRequest = { if (ergebnis != null) onClose() },
-        title = { Text(stringResource(Res.string.desk_file_gedcom).removeSuffix(" …")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val e = ergebnis
-                when {
-                    e == null -> { Text(stringResource(Res.string.desk_file_gedcom_running)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    e.isSuccess -> Text(stringResource(Res.string.desk_file_gedcom_done, e.getOrThrow().absolutePath))
-                    else -> Text(explainOf(e.exceptionOrNull()!!), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        confirmButton = { if (ergebnis != null) DialogKnopf(onClick = onClose, text = stringResource(Res.string.action_close), haupt = true) },
-    )
-}
 
 private fun explainOf(e: Throwable): String = meldung(e)
+
+/** Mehrere Dateien waehlen (Systemdialog); null = abgebrochen oder auf diesem Geraet nicht vorhanden ([Geraet.dateiwahl]). */
+internal expect fun dateienWaehlen(): List<File>?
+
+/** Zielordner waehlen (Systemdialog); null = abgebrochen oder auf diesem Geraet nicht vorhanden. */
+internal expect fun ordnerWaehlen(): File?

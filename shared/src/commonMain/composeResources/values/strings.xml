@@ -1890,6 +1890,8 @@
     <string name="desk_archive_size_large">Large</string>
     <string name="desk_archive_open">Open</string>
     <string name="desk_archive_copy_path">Copy path</string>
+    <string name="desk_archive_select">Select as well</string>
+    <string name="desk_archive_unselect">Remove from selection</string>
     <string name="desk_archive_download">Save copies to a folder …</string>
     <plurals name="desk_archive_downloaded">
         <item quantity="one">%1$d file saved to %2$s</item>

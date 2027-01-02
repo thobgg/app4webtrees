@@ -2,6 +2,7 @@
 
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
@@ -152,4 +153,9 @@ internal actual object Geraet {
 internal actual object ZeilenDruck {
     actual fun drucken(zeilen: List<Zeile>, appName: String, baum: String, titel: String) = drucken(listenPdf(zeilen, appName, baum), titel)
     actual fun alsPdf(zeilen: List<Zeile>, appName: String, baum: String, titel: String) = alsPdf(listenPdf(zeilen, appName, baum), titel)
+}
+
+@Composable
+actual fun androidx.compose.foundation.layout.BoxScope.RasterLeiste(state: androidx.compose.foundation.lazy.grid.LazyGridState) {
+    androidx.compose.foundation.VerticalScrollbar(androidx.compose.foundation.rememberScrollbarAdapter(state), androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.CenterEnd).fillMaxHeight())
 }

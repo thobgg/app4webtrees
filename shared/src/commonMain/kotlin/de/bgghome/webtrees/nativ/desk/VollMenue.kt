@@ -93,7 +93,7 @@ internal fun vollMenue(
     state: UiState, viewModel: AppViewModel, nav: DeskNav,
     layout: DeskLayout, aufbauten: List<Pair<DeskLayout, String>>, onLayout: (DeskLayout) -> Unit,
     onEinfach: () -> Unit, onSuche: () -> Unit, onGeheZu: () -> Unit, onSheet: () -> Unit, onMerkliste: () -> Unit, onTabelle: () -> Unit,
-    onPruefung: () -> Unit, onOrtsanzeige: () -> Unit, onDatumsrechner: () -> Unit, onKirchenjahr: () -> Unit, onListe: (ListenArt) -> Unit, onDna: (() -> Unit)?,
+    onPruefung: () -> Unit, onOrtsanzeige: () -> Unit, onDatumsrechner: () -> Unit, onKirchenjahr: () -> Unit, onListe: (ListenArt) -> Unit, onDna: (() -> Unit)?, onArchiv: (() -> Unit)?,
     farbkodierung: Boolean, onFarbkodierung: (Boolean) -> Unit,
     onQuellen: (() -> Unit)?, onOrte: (() -> Unit)?, onAufgaben: (() -> Unit)?, onAenderungen: (() -> Unit)?,
     onZusammenfuehren: (() -> Unit)?, onOrteBereinigen: (() -> Unit)?, onAufgabeNeu: ((AufgabeZiel) -> Unit)?, onStartperson: (() -> Unit)?,
@@ -177,6 +177,7 @@ internal fun vollMenue(
         onOrte?.let { add(Menuezeile.Punkt(stringResource(Res.string.desk_places_window), aktiv = state.tree != null, onClick = it)) }
         onAufgaben?.let { add(Menuezeile.Punkt(stringResource(Res.string.desk_tasks_window), aktiv = state.tree != null, onClick = it)) }
         onAenderungen?.let { add(Menuezeile.Punkt(stringResource(Res.string.desk_changes_window), aktiv = state.tree != null, onClick = it)) }
+        onArchiv?.let { add(Menuezeile.Punkt(stringResource(Res.string.desk_archive_window), aktiv = state.tree != null, onClick = it)) }
         add(Menuezeile.Strich)
         // Die Einstellungen wirken nur in bestimmten Aufbauten; anderswo sind sie grau (die Familienansicht hat eigene Generationen)
         val baum = layout == DeskLayout.TreeCentre

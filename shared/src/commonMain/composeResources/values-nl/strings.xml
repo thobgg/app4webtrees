@@ -1866,6 +1866,8 @@
     <string name="desk_archive_size_large">Groot</string>
     <string name="desk_archive_open">Openen</string>
     <string name="desk_archive_copy_path">Pad kopiëren</string>
+    <string name="desk_archive_select">Ook selecteren</string>
+    <string name="desk_archive_unselect">Uit de selectie halen</string>
     <string name="desk_archive_download">Kopieën in een map opslaan …</string>
     <plurals name="desk_archive_downloaded">
         <item quantity="one">%1$d bestand opgeslagen in %2$s</item>

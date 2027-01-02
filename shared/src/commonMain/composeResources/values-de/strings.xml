@@ -1885,6 +1885,8 @@
     <string name="desk_archive_size_large">Groß</string>
     <string name="desk_archive_open">Öffnen</string>
     <string name="desk_archive_copy_path">Pfad kopieren</string>
+    <string name="desk_archive_select">Auch auswählen</string>
+    <string name="desk_archive_unselect">Aus der Auswahl nehmen</string>
     <string name="desk_archive_download">Kopien in einen Ordner speichern …</string>
     <plurals name="desk_archive_downloaded">
         <item quantity="one">%1$d Datei gespeichert in %2$s</item>
