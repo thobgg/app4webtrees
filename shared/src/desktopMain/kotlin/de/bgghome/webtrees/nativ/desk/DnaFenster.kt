@@ -41,16 +41,9 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun DnaFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onClose: () -> Unit) {
-    val tree = state.tree?.name ?: return
-    val proband = state.root ?: return
-    var start by remember { mutableStateOf(proband) }
-    // Eintragen: nur wer im Baum bearbeiten darf; das Modul prueft das Recht an der Person noch einmal
-    var formular by remember { mutableStateOf<DnaFormular?>(null) }
-    var stand by remember { mutableStateOf(0) }
-    fun name(x: String) = state.detail?.takeIf { it.person.xref == x }?.person?.name ?: state.people.firstOrNull { it.xref == x }?.name ?: x
-    val farben = MaterialTheme.colorScheme
+    if (state.tree == null || state.root == null) return
     Window(
-        onCloseRequest = onClose, title = stringResource(Res.string.dna_title) + " – " + state.tree.title.orEmpty(),
+        onCloseRequest = onClose, title = stringResource(Res.string.dna_title) + " – " + state.tree?.title.orEmpty(),
         state = arbeitsfenster("fenster_dna", 640, 780),
         onPreviewKeyEvent = { e ->
             when {
@@ -60,24 +53,6 @@ fun DnaFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Uni
             }
         },
     ) {
-        formular?.let { f -> DnaEintragenDialog(f, viewModel.client, tree, start, name(start), onClose = { gespeichert -> formular = null; if (gespeichert) stand++ }) }
-        // Grund cremefarben, die Linien auf einer weissen Karte mit Schatten
-        val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
-        Surface(Modifier.fillMaxSize(), color = de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background) {
-            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
-                    DnaAnsicht(viewModel.client, tree, start, onPerson = { viewModel.setRoot(it) }, mitBaum = true, stand = stand, onLink = openWeb)
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (proband != start) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.dna_from_selected, name(proband)), { start = proband }, symbol = Symbole.bild("proband"))
-                    if (state.tree.canEdit == true) {
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.dna_add_test), { formular = DnaFormular.Test }, symbol = Symbole.bild("neu"))
-                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.dna_add_match), { formular = DnaFormular.Treffer }, symbol = Symbole.bild("neu"))
-                    }
-                    Spacer(Modifier.weight(1f))
-                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
-                }
-            }
-        }
+        DnaInhalt(state, viewModel, openWeb, onClose)
     }
 }

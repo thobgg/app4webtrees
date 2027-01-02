@@ -93,7 +93,7 @@ internal fun vollMenue(
     state: UiState, viewModel: AppViewModel, nav: DeskNav,
     layout: DeskLayout, aufbauten: List<Pair<DeskLayout, String>>, onLayout: (DeskLayout) -> Unit,
     onEinfach: () -> Unit, onSuche: () -> Unit, onGeheZu: () -> Unit, onSheet: () -> Unit, onMerkliste: () -> Unit, onTabelle: () -> Unit,
-    onPruefung: () -> Unit, onOrtsanzeige: () -> Unit, onDatumsrechner: () -> Unit, onKirchenjahr: () -> Unit, onListe: (ListenArt) -> Unit,
+    onPruefung: () -> Unit, onOrtsanzeige: () -> Unit, onDatumsrechner: () -> Unit, onKirchenjahr: () -> Unit, onListe: (ListenArt) -> Unit, onDna: (() -> Unit)?,
     farbkodierung: Boolean, onFarbkodierung: (Boolean) -> Unit,
     onQuellen: (() -> Unit)?, onOrte: (() -> Unit)?, onAufgaben: (() -> Unit)?, onAenderungen: (() -> Unit)?,
     onZusammenfuehren: (() -> Unit)?, onOrteBereinigen: (() -> Unit)?, onAufgabeNeu: ((AufgabeZiel) -> Unit)?, onStartperson: (() -> Unit)?,
@@ -203,6 +203,8 @@ internal fun vollMenue(
         add(Menuezeile.Punkt(stringResource(Res.string.desk_list_ancestors), aktiv = state.root != null, onClick = { onListe(ListenArt.Ahnen) }))
         add(Menuezeile.Punkt(stringResource(Res.string.desk_list_descendants), aktiv = state.root != null, onClick = { onListe(ListenArt.Stamm) }))
         add(Menuezeile.Punkt(stringResource(Res.string.desk_list_events), aktiv = state.tree != null, onClick = { onListe(ListenArt.Ereignisse) }))
+        // Fuer wenige Nutzer und nur mit dem DNA-Modul auf dem Server: eine Zeile, wie am PC
+        onDna?.let { add(Menuezeile.Strich); add(Menuezeile.Punkt(stringResource(Res.string.dna_menu), aktiv = state.root != null, onClick = it)) }
     })
 
     // Werkzeuge fuer den ganzen Stammbaum, dazu reine Rechnung auf dem Geraet
