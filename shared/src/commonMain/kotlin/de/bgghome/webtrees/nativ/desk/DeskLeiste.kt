@@ -147,7 +147,7 @@ internal fun ClassicToolbar(
         add(Knopf(SourceIcon, stringResource(Res.string.desk_web_sources), "quellen", enabled = state.tree != null) { onQuellen?.invoke() ?: web("/tree/$t/source-list") })
         if (onAufgaben != null) add(Knopf(de.bgghome.webtrees.nativ.ui.TaskIcon, stringResource(Res.string.desk_tasks_window), "aufgaben", enabled = state.tree != null, onClick = onAufgaben))
         if (onAenderungen != null) add(Knopf(de.bgghome.webtrees.nativ.ui.HistoryIcon, stringResource(Res.string.desk_tb_changes), "aenderungen", enabled = state.tree != null, onClick = onAenderungen))
-        if (Geraet.arbeitsfenster) add(Knopf(Icons.AutoMirrored.Filled.ExitToApp, "webtrees", "webtrees") { openWeb(state.detail?.person?.url ?: state.baseUrl) })
+        if (Geraet.arbeitsfenster && WebtreesImBrowser.moeglich) add(Knopf(Icons.AutoMirrored.Filled.ExitToApp, "webtrees", "webtrees") { openWeb(state.detail?.person?.url ?: state.baseUrl) })
     }
     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {

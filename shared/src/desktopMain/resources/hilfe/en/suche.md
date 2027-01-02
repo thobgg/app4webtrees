@@ -4,7 +4,7 @@
 
 **Ctrl+F** (or the **Search** icon) opens the search window with four tabs. It works on the whole family tree, loaded the same way as for the person table and the check – after that the search needs no server.
 
-- **Search:** one term, read as exact text, as all words (AND) or as any of the words (OR); plus **whole field**, **match case** and **phonetic** (Cologne phonetics: Meyer finds Maier and Mayer). Under **Fields** you choose where to look: names, occupation, dates, places, sources, notes and the names of parents, partners, siblings and children.
+- **Search:** one term, read as exact text, as all words (AND) or as any of the words (OR); plus **whole field**, **match case** and **phonetic** (Cologne phonetics: Meyer finds Maier and Mayer). Under **Fields** you choose where to look: names, occupation, dates, places, sources, notes, godparents and witnesses, and the names of parents, partners, siblings and children.
 - **Search list:** save the match list as a file (`.wtliste`) and load it again later.
 - **Replace:** search for / replace with in places, occupations, notes and event values – never in names. First **Preview**: every hit with old and new text, each one can be unticked; then **Replace** writes through the API, event by event. Without auto-accept the changes wait for approval in webtrees. Needs edit permission.
 - **Identifiers:** search by identifier (I123), user reference (REFN) or unique identifier (_UID) – anywhere, at the start, at the end or complete.

@@ -87,4 +87,21 @@ class SucheTest {
         val ort = Suche.suchen(b, SuchAnfrage("Frévent", SuchArt.Genau, setOf(SuchFeld.Orte))).first { it.person.xref == "I2" }
         assertEquals("Heirat, Alfred Dupond: Frévent", ort.fundstellen.single().anzeige)
     }
+
+    @Test
+    fun patenUndZeugenWerdenGefunden() {
+        val taufe = de.bgghome.webtrees.nativ.api.FactJson(id = "t", tag = "CHR", label = "Taufe",
+            associates = listOf(de.bgghome.webtrees.nativ.api.Associate(xref = "I9", name = "Edmond Lefebvre", role = "godparent")),
+            freeAssociates = listOf(de.bgghome.webtrees.nativ.api.FreeAssociate(role = "godparent", name = "LEJOSNE Désirée", detail = "fileuse")))
+        val b = de.bgghome.webtrees.nativ.api.TreeExport(1, mapOf(
+            "I1" to de.bgghome.webtrees.nativ.api.ExportIndividual(de.bgghome.webtrees.nativ.api.Person(xref = "I1", name = "Jean Dupond", given = "Jean", surname = "Dupond", sex = "M"),
+                emptyList(), emptyList(), listOf(taufe)),
+        ), emptyMap())
+        // ohne Datensatz eingetragen, verknuepft, und der Zusatz hinter dem Namen
+        listOf("LEJOSNE", "Lefebvre", "fileuse").forEach { wort ->
+            assertEquals(listOf("I1"), Suche.suchen(b, SuchAnfrage(wort)).map { it.person.xref }, wort)
+        }
+        assertEquals(SuchFeld.Paten, Suche.suchen(b, SuchAnfrage("LEJOSNE")).single().fundstellen.single().feld)
+        assertEquals(emptyList(), Suche.suchen(b, SuchAnfrage("LEJOSNE", felder = SuchFeld.entries.toSet() - SuchFeld.Paten)).map { it.person.xref })
+    }
 }

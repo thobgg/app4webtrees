@@ -752,6 +752,7 @@
     <string name="desk_search_field_places">Orte</string>
     <string name="desk_search_field_sources">Quellen</string>
     <string name="desk_search_field_notes">Notizen</string>
+    <string name="desk_search_field_associates">Paten/Zeugen</string>
     <string name="desk_search_field_parents">Eltern</string>
     <string name="desk_search_field_partners">Partner</string>
     <string name="desk_search_field_siblings">Geschwister</string>

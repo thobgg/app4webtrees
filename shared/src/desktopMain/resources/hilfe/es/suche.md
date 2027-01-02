@@ -4,7 +4,7 @@
 
 **Ctrl+F** (o el símbolo **Buscar**) abre la ventana de búsqueda con cuatro pestañas. Trabaja sobre todo el árbol, cargado como para la tabla de personas y la comprobación – después la búsqueda no necesita servidor.
 
-- **Buscar:** un término, leído como texto exacto, como todas las palabras (Y) o como alguna de las palabras (O); además **campo completo**, **distinguir mayúsculas** y **fonética** (fonética de Colonia: Meyer encuentra Maier y Mayer). En **Campos** elige dónde buscar: nombres, profesión, fechas, lugares, fuentes, notas y los nombres de padres, cónyuges, hermanos e hijos.
+- **Buscar:** un término, leído como texto exacto, como todas las palabras (Y) o como alguna de las palabras (O); además **campo completo**, **distinguir mayúsculas** y **fonética** (fonética de Colonia: Meyer encuentra Maier y Mayer). En **Campos** elige dónde buscar: nombres, profesión, fechas, lugares, fuentes, notas, padrinos y testigos, y los nombres de padres, cónyuges, hermanos e hijos.
 - **Lista de búsqueda:** guardar la lista de resultados como archivo (`.wtliste`) y cargarla más tarde.
 - **Reemplazar:** buscar / reemplazar por en lugares, profesiones, notas y valores de eventos – nunca en nombres. Primero **Vista previa**: cada hallazgo con el texto antiguo y el nuevo, marcable; después **Reemplazar** escribe a través de la interfaz, evento por evento. Sin aceptación automática los cambios esperan la aprobación en webtrees. Requiere permiso de edición.
 - **Identificadores:** búsqueda por identificador (I123), referencia propia (REFN) o identificador único (_UID) – en cualquier parte, al principio, al final o completo.

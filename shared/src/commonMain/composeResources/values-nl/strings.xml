@@ -744,6 +744,7 @@
     <string name="desk_search_field_places">Plaatsen</string>
     <string name="desk_search_field_sources">Bronnen</string>
     <string name="desk_search_field_notes">Notities</string>
+    <string name="desk_search_field_associates">Doopgetuigen/getuigen</string>
     <string name="desk_search_field_parents">Ouders</string>
     <string name="desk_search_field_partners">Partners</string>
     <string name="desk_search_field_siblings">Broers en zussen</string>

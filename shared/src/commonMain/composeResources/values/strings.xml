@@ -757,6 +757,7 @@
     <string name="desk_search_field_places">Places</string>
     <string name="desk_search_field_sources">Sources</string>
     <string name="desk_search_field_notes">Notes</string>
+    <string name="desk_search_field_associates">Godparents/witnesses</string>
     <string name="desk_search_field_parents">Parents</string>
     <string name="desk_search_field_partners">Partners</string>
     <string name="desk_search_field_siblings">Siblings</string>

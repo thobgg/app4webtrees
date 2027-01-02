@@ -95,6 +95,7 @@ internal val SuchFeld.titel: StringResource get() = when (this) {
     SuchFeld.Namen -> Res.string.desk_search_field_names; SuchFeld.Beruf -> Res.string.desk_search_field_occupation
     SuchFeld.Daten -> Res.string.desk_search_field_dates; SuchFeld.Orte -> Res.string.desk_search_field_places
     SuchFeld.Quellen -> Res.string.desk_search_field_sources; SuchFeld.Notizen -> Res.string.desk_search_field_notes
+    SuchFeld.Paten -> Res.string.desk_search_field_associates
     SuchFeld.Eltern -> Res.string.desk_search_field_parents; SuchFeld.Partner -> Res.string.desk_search_field_partners
     SuchFeld.Geschwister -> Res.string.desk_search_field_siblings; SuchFeld.Kinder -> Res.string.desk_search_field_children
 }

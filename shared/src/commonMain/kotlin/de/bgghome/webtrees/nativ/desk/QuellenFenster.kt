@@ -268,10 +268,11 @@ internal fun QuelleDetail(
             Zeile(Res.string.desk_source_publication, q.publication)
             Zeile(Res.string.desk_source_abbreviation, q.abbreviation)
             q.repositories.forEach { r ->
-                val wert = listOf(r.name, r.callNumber).filter(String::isNotBlank).joinToString(", ")
+                val wert = r.name
                 if (onArchiv == null || r.xref.isBlank() || wert.isBlank()) Zeile(Res.string.desk_source_repository, wert)
                 else Row { Text(stringResource(Res.string.desk_source_repository), Modifier.width(140.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
                     Text(wert, Modifier.clickable { onArchiv(r.xref) }, style = MaterialTheme.typography.bodyMedium, color = farben.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline) }
+                Zeile(Res.string.desk_source_call_number, r.callNumber)
             }
             Zeile(Res.string.desk_source_id, q.xref)
             if (!q.data.leer) {

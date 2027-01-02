@@ -4,7 +4,7 @@
 
 **Ctrl+F** (ou l’icône **Rechercher**) ouvre la fenêtre de recherche avec quatre onglets. Elle travaille sur tout l’arbre, chargé comme pour le tableau des personnes et la vérification – ensuite la recherche ne demande plus de serveur.
 
-- **Rechercher :** un terme, lu comme texte exact, comme tous les mots (ET) ou comme un des mots (OU) ; en plus **champ entier**, **respecter la casse** et **phonétique** (phonétique de Cologne : Meyer trouve Maier et Mayer). Sous **Champs** vous choisissez où chercher : noms, profession, dates, lieux, sources, notes et les noms des parents, conjoints, frères et sœurs et enfants.
+- **Rechercher :** un terme, lu comme texte exact, comme tous les mots (ET) ou comme un des mots (OU) ; en plus **champ entier**, **respecter la casse** et **phonétique** (phonétique de Cologne : Meyer trouve Maier et Mayer). Sous **Champs** vous choisissez où chercher : noms, profession, dates, lieux, sources, notes, parrains et témoins, et les noms des parents, conjoints, frères et sœurs et enfants.
 - **Liste de recherche :** enregistrer la liste des résultats dans un fichier (`.wtliste`) et la recharger plus tard.
 - **Remplacer :** rechercher / remplacer par dans les lieux, professions, notes et valeurs d’événements – jamais dans les noms. D’abord **Aperçu** : chaque occurrence avec l’ancien et le nouveau texte, à cocher ; puis **Remplacer** écrit par l’interface, événement par événement. Sans validation automatique, les modifications attendent la validation dans webtrees. Demande le droit de modifier.
 - **Identifiants :** recherche par identifiant (I123), référence utilisateur (REFN) ou identifiant unique (_UID) – n’importe où, au début, à la fin ou complet.

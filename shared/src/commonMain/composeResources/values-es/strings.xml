@@ -752,6 +752,7 @@
     <string name="desk_search_field_places">Lugares</string>
     <string name="desk_search_field_sources">Fuentes</string>
     <string name="desk_search_field_notes">Notas</string>
+    <string name="desk_search_field_associates">Padrinos/testigos</string>
     <string name="desk_search_field_parents">Padres</string>
     <string name="desk_search_field_partners">Cónyuges</string>
     <string name="desk_search_field_siblings">Hermanos</string>

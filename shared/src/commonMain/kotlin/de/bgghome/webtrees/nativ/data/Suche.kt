@@ -12,7 +12,7 @@ import de.bgghome.webtrees.nativ.api.TreeExport
  */
 
 /** Felder, in denen gesucht wird. */
-enum class SuchFeld { Namen, Beruf, Daten, Orte, Quellen, Notizen, Eltern, Partner, Geschwister, Kinder }
+enum class SuchFeld { Namen, Beruf, Daten, Orte, Quellen, Notizen, Paten, Eltern, Partner, Geschwister, Kinder }
 
 /** Wie der Suchtext gelesen wird: als Ganzes, alle Woerter (UND) oder eines der Woerter (ODER). */
 enum class SuchArt { Genau, AlleWoerter, EinWort }
@@ -75,6 +75,9 @@ object Suche {
             // Eine Notiz an der Person (1 NOTE) ist selbst ein Fakt: ihr Text steht im Wert, nicht unter notes
             if (f.tag == "NOTE") add(SuchFeld.Notizen, f.gedcomValue ?: f.value, vor)
             f.notes.forEach { add(SuchFeld.Notizen, it, vor) }
+            // Paten und Zeugen am Ereignis: verknuepfte Personen mit ihrem Namen, eingetragene ohne Datensatz mit ihrem Text
+            f.associates.forEach { add(SuchFeld.Paten, it.name, vor) }
+            f.freeAssociates.forEach { add(SuchFeld.Paten, listOfNotNull(it.name, it.detail).joinToString(", ").ifBlank { it.text }, vor) }
         }
         i.facts.forEach { ereignis(it, "") }
         // Familienereignisse (Heirat, Scheidung ...) mit dem Partner davor

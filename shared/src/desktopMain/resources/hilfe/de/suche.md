@@ -4,7 +4,7 @@
 
 **Strg+F** (oder das Symbol **Suchen**) öffnet das Suchfenster mit vier Reitern. Grundlage ist der ganze Stammbaum, wie ihn auch Personentabelle und Prüfung laden – die Suche braucht danach keinen Server mehr.
 
-- **Suchen:** ein Begriff, gelesen als genauer Text, als alle Wörter (UND) oder als eines der Wörter (ODER); dazu **ganzes Feld**, **Groß-/Kleinschreibung** und **phonetisch** (Kölner Phonetik: Meyer findet Maier und Mayer). Unter **Felder** wählst du, wo gesucht wird: Namen, Beruf, Datumsfelder, Orte, Quellen, Notizen sowie die Namen von Eltern, Partnern, Geschwistern und Kindern.
+- **Suchen:** ein Begriff, gelesen als genauer Text, als alle Wörter (UND) oder als eines der Wörter (ODER); dazu **ganzes Feld**, **Groß-/Kleinschreibung** und **phonetisch** (Kölner Phonetik: Meyer findet Maier und Mayer). Unter **Felder** wählst du, wo gesucht wird: Namen, Beruf, Datumsfelder, Orte, Quellen, Notizen, Paten und Zeugen sowie die Namen von Eltern, Partnern, Geschwistern und Kindern.
 - **Suchliste:** die Trefferliste als Datei (`.wtliste`) speichern und später wieder laden.
 - **Ersetzen:** Suchen nach / Ersetzen durch in Orten, Berufen, Notizen und Ereigniswerten – nie in Namen. Erst **Vorschau**: jede Fundstelle mit altem und neuem Text, abhakbar; dann **Ersetzen** schreibt über die Schnittstelle, Ereignis für Ereignis. Ohne Sofortfreigabe warten die Änderungen in webtrees auf die Freigabe. Braucht Bearbeitungsrecht.
 - **Kennzeichen:** Suche nach Kennung (I123), benutzerdefinierter ID (REFN) oder eindeutiger Kennung (_UID) – beliebig, am Anfang, am Ende oder komplett.
