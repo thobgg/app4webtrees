@@ -26,7 +26,7 @@ internal fun AppViewModel.start() {
     viewModelScope.launch {
         try {
             // Sitzung abgelaufen: still mit dem Geraete-Token neu anmelden (ab Stufe 47), sonst Anmeldeseite
-            applyInfo(client.infoMitGeraet())
+            applyInfo(client.infoMitGeraet(begrenzt = true))
         } catch (e: Exception) {
             // Server gerade nicht erreichbar o. ae.: zur Adress-Eingabe, Adresse bleibt vorbelegt.
             uiState.update { it.copy(screen = Screen.Setup, error = explain(e), loginWall = e is LoginWallException) }
@@ -57,7 +57,7 @@ fun AppViewModel.submitUrl(input: String, basicAuth: BasicAuth? = null) {
         client.basicAuth = basicAuth?.takeIf { it.user.isNotBlank() }
         uiState.update { it.copy(baseUrl = url, basicAuth = client.basicAuth) }
         try {
-            val info = client.infoMitGeraet()
+            val info = client.infoMitGeraet(begrenzt = true)
             settings.baseUrl = url
             applyInfo(info)
         } catch (e: Exception) {
@@ -71,7 +71,7 @@ fun AppViewModel.login(user: String, password: String) {
 
     viewModelScope.launch {
         try {
-            val info = client.login(user.trim(), password)
+            val info = client.login(user.trim(), password, begrenzt = true)
 
             if (info.user.loggedIn) {
                 settings.userName = user.trim()

@@ -118,6 +118,7 @@ class WtClient(
     private val prefs: Ablage, cookies: Ablage, val userAgent: String,
     private val geheimfach: Geheimfach = Geheimfach.Offen,
     private val geraeteName: String = userAgent.substringBefore('/'),
+    private val verbindenGrenzeS: Long = VERBINDEN_GRENZE_S,
 ) {
 
     val cookieJar = PersistentCookieJar(cookies)
@@ -203,6 +204,16 @@ class WtClient(
         .apply { systemVertrauen(this) }
         .build()
 
+    /**
+     * Fuer das Verbinden und Anmelden: der ganze Aufruf samt Namensaufloesung, allen Adressen des Servers und
+     * Weiterleitungen endet nach [VERBINDEN_GRENZE_S] Sekunden. Die Grenzen von [http] gelten je Adresse und je Schritt -
+     * antwortet das Netz nicht, summieren sie sich sonst auf Minuten, in denen nur "Verbinden ..." dasteht.
+     */
+    private val verbindenHttp: OkHttpClient = http.newBuilder().callTimeout(verbindenGrenzeS, TimeUnit.SECONDS).build()
+
+    /** Der Client fuer einen Aufruf: begrenzt nur auf Wunsch und nie beim Stammbaum auf diesem PC (dessen Server startet notfalls neu). */
+    private fun httpFuer(begrenzt: Boolean): OkHttpClient = if (begrenzt && !istLokal()) verbindenHttp else http
+
     private val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -246,16 +257,16 @@ class WtClient(
     // ── Lesen ────────────────────────────────────────────────────────
 
     /** Erster Aufruf jeder Sitzung: liefert CSRF-Token und Serverstand - und findet den Modulnamen, falls der bisherige 404 gibt. */
-    suspend fun info(): Info {
+    suspend fun info(begrenzt: Boolean = false): Info {
         val info = try {
-            get("Info", null, emptyMap(), Info.serializer())
+            get("Info", null, emptyMap(), Info.serializer(), httpFuer(begrenzt))
         } catch (e: NotJsonException) {
             if (e.httpStatus != 404) throw e
             val other = if (module == MODULE) LEGACY_MODULE else MODULE
             val previous = module
             module = other
             try {
-                get("Info", null, emptyMap(), Info.serializer())
+                get("Info", null, emptyMap(), Info.serializer(), httpFuer(begrenzt))
             } catch (retry: NotJsonException) {
                 module = previous
                 throw if (retry.httpStatus == 404) e else retry
@@ -716,8 +727,8 @@ class WtClient(
      * vorhandenes Cookie lehnt webtrees die Anmeldung ab), dann das normale Login-Formular.
      * Ob es geklappt hat, zeigt das anschliessende Info.
      */
-    suspend fun login(user: String, password: String): Info {
-        info()
+    suspend fun login(user: String, password: String, begrenzt: Boolean = false): Info {
+        info(begrenzt)
 
         val form = FormBody.Builder()
             .add("_csrf", csrf)
@@ -726,10 +737,10 @@ class WtClient(
             .build()
 
         withContext(Dispatchers.IO) {
-            http.newCall(Request.Builder().url(url("/login", emptyMap())).post(form).build()).execute().close()
+            httpFuer(begrenzt).newCall(Request.Builder().url(url("/login", emptyMap())).post(form).build()).execute().close()
         }
 
-        return info().also { geraetEinrichten(it) }
+        return info(begrenzt).also { geraetEinrichten(it) }
     }
 
     /**
@@ -851,12 +862,12 @@ class WtClient(
      * Token nach 7 Tagen einmal eingeloest: die 90 Tage des Servers zaehlen ab dem letzten Einloesen, und auf Servern, die
      * Sitzungen lange halten, verfiele es sonst trotz taeglicher Benutzung.
      */
-    suspend fun infoMitGeraet(): Info {
-        val info = info()
+    suspend fun infoMitGeraet(begrenzt: Boolean = false): Info {
+        val info = info(begrenzt)
         if (!geraetMoeglich(info) || tokenLesen() == null) return info
         val zuletzt = prefs.getString(DEVICE_AT, null)?.toLongOrNull() ?: 0L
         if (info.user.loggedIn && System.currentTimeMillis() - zuletzt < ERNEUERN_NACH) return info
-        return if (geraetEinloesen()) info() else info
+        return if (geraetEinloesen()) info(begrenzt) else info
     }
 
     /** Token einloesen; true = jetzt angemeldet. Bei device-busy und Netzfehlern bleibt das Token, sonst ist es weg. */
@@ -1007,11 +1018,13 @@ class WtClient(
         .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
         .build()
 
-    private suspend fun <T> get(action: String, tree: String?, params: Map<String, String>, deserializer: DeserializationStrategy<T>): T {
+    private suspend fun <T> get(
+        action: String, tree: String?, params: Map<String, String>, deserializer: DeserializationStrategy<T>, client: OkHttpClient = http,
+    ): T {
         if (action != "Info") sitzungPruefen()
         val request = Request.Builder().url(url(apiRoute(action, tree), params)).build()
 
-        return decode(execute(request), deserializer)
+        return decode(execute(request, client), deserializer)
     }
 
     /** Wie get(), aber fuer eine beliebige webtrees-Route statt einer Aktion von api4webtrees. */
@@ -1150,6 +1163,9 @@ class WtClient(
     companion object {
         /** So oft wartet eine lesende Anfrage nach 429 und kommt noch einmal. */
         internal const val ZU_VIELE_WIEDERHOLUNGEN = 3
+
+        /** Gesamtgrenze in Sekunden fuer das Verbinden und Anmelden, siehe verbindenHttp. */
+        internal const val VERBINDEN_GRENZE_S = 30L
 
         /** Wartezeit in ms nach 429: Retry-After in Sekunden (hoechstens 20), sonst 1, 2, 4 Sekunden. */
         internal fun wartezeitBei429(retryAfter: String?, versuch: Int): Long =
