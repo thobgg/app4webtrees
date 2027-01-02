@@ -563,7 +563,8 @@ private fun Anklickbar(person: Person, a: KartenAktionen, inhalt: @Composable (M
     Kontextmenue(items = {
         personenMenue(a.viewModel, person.xref, person.name, person, person.isPrivate, oeffnen = a.openSheet, verwandteHinzufuegen = true)
     }) {
-        inhalt(Modifier.fokusRahmen().combinedClickable(onDoubleClick = { a.viewModel.setRoot(person.xref) }) { a.viewModel.select(person.xref) })
+        // Mit dem Finger kein Doppeltipp (er hielte jeden Tipp auf): zum Probanden macht das Menue nach langem Druecken
+        inhalt(Modifier.fokusRahmen().combinedClickable(onDoubleClick = if (LocalFinger.current) null else ({ a.viewModel.setRoot(person.xref) })) { a.viewModel.select(person.xref) })
     }
 }
 

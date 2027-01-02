@@ -791,7 +791,8 @@ private fun PersonBox(
                 .border(if (art == Art.Zentral) 3.dp else if (windows) 1.5.dp else 1.dp, if (art == Art.Zentral && !stil.kante) akzent else rand, form)
                 .clip(form)
                 .fokusRahmen()
-                .combinedClickable(enabled = !person.isPrivate, onClick = klick, onDoubleClick = { onOpenSheet(person.xref) }),
+                // Mit dem Finger kein Doppeltipp: er hielte jeden Tipp um seine Wartezeit auf; das Personenblatt oeffnen der Tipp auf die Zentralperson und das Menue
+                .combinedClickable(enabled = !person.isPrivate, onClick = klick, onDoubleClick = if (LocalFinger.current) null else ({ onOpenSheet(person.xref) })),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Kante: Geschlechtsfarbe (oder die Linienfarbe der Farbkodierung) als schmaler Balken links
