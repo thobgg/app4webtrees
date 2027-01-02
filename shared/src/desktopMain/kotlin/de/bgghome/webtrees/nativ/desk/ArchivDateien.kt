@@ -118,14 +118,20 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 
+@Composable
+internal actual fun dateiwahlMehrere(onDateien: (List<File>) -> Unit): () -> Unit = { dateienWaehlen()?.let(onDateien) }
+
+@Composable
+internal actual fun ordnerwahl(onOrdner: (Zielordner) -> Unit): () -> Unit = { ordnerWaehlen()?.let { onOrdner(PlattenOrdner(it)) } }
+
 /** Mehrere Dateien waehlen (Systemdialog); null = abgebrochen. */
-internal actual fun dateienWaehlen(): List<File>? {
+private fun dateienWaehlen(): List<File>? {
     val dialog = FileDialog(null as Frame?, de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_add), FileDialog.LOAD).apply { isMultipleMode = true; isVisible = true }
     return dialog.files?.toList()?.filter { it.isFile }?.takeIf { it.isNotEmpty() }
 }
 
 /** Zielordner waehlen (Systemdialog); null = abgebrochen. */
-internal actual fun ordnerWaehlen(): File? {
+private fun ordnerWaehlen(): File? {
     val wahl = javax.swing.JFileChooser().apply {
         fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY
         dialogTitle = de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_download)

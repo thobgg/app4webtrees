@@ -236,14 +236,18 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
             else -> { auswahl.clear(); auswahl.add(k); fokus = i }
         }
     }
-    fun kopienSpeichern(liste: List<ArchiveEntry>) {
-        val ordner = ordnerWaehlen() ?: return
+    // Der Zielordner kommt aus der Ordnerwahl des Systems; was gespeichert werden soll, merkt sich bis dahin [kopienVon]
+    var kopienVon by remember { mutableStateOf<List<ArchiveEntry>>(emptyList()) }
+    val ordnerWahl = ordnerwahl { ordner ->
+        val liste = kopienVon
         scope.launch {
             meldung = null
             val n = runCatching { withContext(Dispatchers.IO) { kopien(client, liste, ordner) } }.getOrElse { fehler = meldung(it); return@launch }
-            meldung = de.bgghome.webtrees.nativ.Texte.plural(Res.plurals.desk_archive_downloaded, n, n, ordner.absolutePath)
+            meldung = de.bgghome.webtrees.nativ.Texte.plural(Res.plurals.desk_archive_downloaded, n, n, ordner.anzeige)
         }
     }
+    fun kopienSpeichern(liste: List<ArchiveEntry>) { kopienVon = liste; ordnerWahl() }
+    val dateiWahl = dateiwahlMehrere { hochladen = it }
     fun pfadeKopieren(liste: List<ArchiveEntry>) =
         inZwischenablage(liste.joinToString("\n") { it.pfad ?: it.original })
 
@@ -263,8 +267,6 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
     }
 
     val finger = LocalFinger.current
-    // Am Tablet gibt es (noch) keine Dateiwahl: Hinzufuegen und Kopien speichern nur, wo das Geraet sie hat
-    val dateien = Geraet.dateiwahl
     Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_archive_window) + " – " + state.tree.title.orEmpty(),
         name = "fenster_archiv", breite = 1280, hoehe = 820,
@@ -334,7 +336,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                     }
                                 }
                             }
-                            if (darfHochladen && dateien) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), { dateienWaehlen()?.let { hochladen = it } }, symbol = Symbole.bild("neu"))
+                            if (darfHochladen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), dateiWahl, symbol = Symbole.bild("neu"))
                             }
                         }
                         BoxWithConstraints(
@@ -411,7 +413,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                                             }
                                                         })
                                                     add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_copy_path)) { pfadeKopieren(ziel) })
-                                                    if (dateien) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_download)) { kopienSpeichern(ziel) })
+                                                    add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_download)) { kopienSpeichern(ziel) })
                                                     // Mit dem Finger gibt es keine Strg-Taste: mehrere Dateien sammelt dieser Eintrag
                                                     if (finger) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(if (markiert) Res.string.desk_archive_unselect else Res.string.desk_archive_select)) {
                                                         val k = schluessel(e); if (k in auswahl) auswahl.remove(k) else auswahl.add(k)
@@ -451,7 +453,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                             if (laden && eintraege.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
                         }
                         val unten = meldung ?: fehler?.takeIf { eintraege.isNotEmpty() }
-                        Text(unten ?: if (darfHochladen && dateien) stringResource(Res.string.desk_archive_drop_hint) else "",
+                        Text(unten ?: if (darfHochladen && !finger) stringResource(Res.string.desk_archive_drop_hint) else "",
                             Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 6.dp), style = MaterialTheme.typography.bodySmall,
                             color = if (unten != null && unten == fehler) farben.error else farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
@@ -474,7 +476,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 onPerson = { viewModel.setRoot(it) }, onKopien = { kopienSpeichern(listOf(einer)) })
                             gewaehlte.size > 1 -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(stringResource(Res.string.desk_archive_selected, gewaehlte.size), style = MaterialTheme.typography.titleSmall)
-                                if (dateien) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), { kopienSpeichern(gewaehlte) }, symbol = Symbole.bild("speichern"))
+                                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), { kopienSpeichern(gewaehlte) }, symbol = Symbole.bild("speichern"))
                                 OutlinedButton(onClick = { pfadeKopieren(gewaehlte) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_archive_copy_path)) }
                             }
                         }
@@ -698,7 +700,7 @@ private fun DateiAngaben(e: ArchiveEntry, darfBearbeiten: Boolean, onOeffnen: ()
         if (onGesichter != null) OutlinedButton(onClick = onGesichter, shape = MaterialTheme.shapes.small) {
             Text(stringResource(Res.string.desk_faces_menu) + if (e.bereiche.isNotEmpty()) "  (${e.bereiche.size})" else "")
         }
-        if (Geraet.dateiwahl) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), onKopien, symbol = Symbole.bild("speichern"))
+        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), onKopien, symbol = Symbole.bild("speichern"))
         SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(e.bildunterschrift.ifEmpty { e.datei }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -851,24 +853,41 @@ private fun HochladenDialog(
 }
 
 /**
- * Originale der Eintraege in [ordner] speichern - mit der Sitzung, denn das Archiv ist nur fuer Angemeldete. Vorhandene
- * Dateien werden nicht ueberschrieben, sondern mit -2, -3 … daneben gelegt. Liefert die Zahl der gespeicherten Dateien.
+ * Ein vom Nutzer gewaehlter Ordner, in den Kopien gelegt werden: am PC ein Ordner der Platte, am Tablet einer, den die
+ * Ordnerwahl des Systems freigegeben hat.
  */
-internal fun kopien(client: WtClient, liste: List<ArchiveEntry>, ordner: File): Int {
-    ordner.mkdirs()
+internal interface Zielordner {
+    /** So nennt die Meldung nach dem Speichern den Ordner. */
+    val anzeige: String
+    /** Legt eine neue Datei an, ohne eine vorhandene zu ueberschreiben, und liefert den Strom zum Schreiben. */
+    fun anlegen(name: String): java.io.OutputStream
+}
+
+/** Ordner der Platte: vorhandene Dateien bleiben, die neue liegt mit -2, -3 … daneben. */
+internal class PlattenOrdner(private val ordner: File) : Zielordner {
+    override val anzeige: String get() = ordner.absolutePath
+    override fun anlegen(name: String): java.io.OutputStream { ordner.mkdirs(); return freierName(ordner, name).outputStream() }
+}
+
+/**
+ * Originale der Eintraege in [ordner] speichern - mit der Sitzung, denn das Archiv ist nur fuer Angemeldete. Vorhandene
+ * Dateien werden nicht ueberschrieben. Liefert die Zahl der gespeicherten Dateien.
+ */
+internal fun kopien(client: WtClient, liste: List<ArchiveEntry>, ordner: Zielordner): Int {
     var n = 0
     liste.forEach { e ->
         if (e.original.isBlank()) return@forEach
         val name = e.datei.ifBlank { e.original.substringAfterLast('/').substringBefore('?') }.replace(Regex("""[\\/:*?"<>|]"""), "_").ifBlank { "datei" }
-        val ziel = freierName(ordner, name)
         client.http.newCall(Request.Builder().url(e.original).build()).execute().use { r ->
             check(r.isSuccessful) { "${e.datei}: HTTP ${r.code}" }
-            r.body?.byteStream()?.use { ein -> ziel.outputStream().use { ein.copyTo(it) } }
+            r.body?.byteStream()?.use { ein -> ordner.anlegen(name).use { ein.copyTo(it) } }
         }
         n++
     }
     return n
 }
+
+internal fun kopien(client: WtClient, liste: List<ArchiveEntry>, ordner: File): Int = kopien(client, liste, PlattenOrdner(ordner))
 
 internal fun freierName(ordner: File, name: String): File {
     var f = File(ordner, name)
@@ -877,11 +896,15 @@ internal fun freierName(ordner: File, name: String): File {
     return f
 }
 
-
 private fun explainOf(e: Throwable): String = meldung(e)
 
-/** Mehrere Dateien waehlen (Systemdialog); null = abgebrochen oder auf diesem Geraet nicht vorhanden ([Geraet.dateiwahl]). */
-internal expect fun dateienWaehlen(): List<File>?
+/**
+ * Die Dateiwahl des Systems fuer mehrere Dateien: liefert die Funktion, die sie oeffnet; die gewaehlten Dateien kommen an
+ * [onDateien] (bei Abbruch nichts). Am Tablet sind es Kopien im Zwischenspeicher der App, denn das System gibt dort keine Pfade heraus.
+ */
+@Composable
+internal expect fun dateiwahlMehrere(onDateien: (List<File>) -> Unit): () -> Unit
 
-/** Zielordner waehlen (Systemdialog); null = abgebrochen oder auf diesem Geraet nicht vorhanden. */
-internal expect fun ordnerWaehlen(): File?
+/** Die Ordnerwahl des Systems: liefert die Funktion, die sie oeffnet; der gewaehlte Ordner kommt an [onOrdner]. */
+@Composable
+internal expect fun ordnerwahl(onOrdner: (Zielordner) -> Unit): () -> Unit
