@@ -741,7 +741,10 @@ private fun EreignisTabelle(
 
     // Medien direkt am Ereignis (ab API-Stufe 67): eigene Merkerspalte, sobald der Server sie liefert
     val mitMedien = rows.any { it.fact.media.isNotEmpty() } || viewModel?.state?.value?.info?.hat(de.bgghome.webtrees.nativ.api.API_FACT_MEDIA) == true
-    Column(modifier) {
+    // Mit dem Finger (Tablet): Tabelle, Einzelheiten und Knoepfe rollen als ein Ganzes - die Zeilen sind dort hoeher,
+    // und auf kleineren Tablets bliebe der Tabelle sonst kaum eine Zeile; die Tabelle zeigt dann vier Zeilen auf einmal, darunter bleibt der Anfang der Einzelheiten sichtbar
+    val finger = LocalFinger.current
+    Column(if (finger) modifier.verticalScroll(rememberScrollState()) else modifier) {
         TabellenKopf {
             fun pfeil(s: EreignisSortierung) = if (sortierung == s) (if (absteigend) " ▼" else " ▲") else ""
             KopfZelle(stringResource(Res.string.desk_col_event) + pfeil(EreignisSortierung.Art), 0.26f, onClick = { kopf(EreignisSortierung.Art) })
@@ -753,8 +756,8 @@ private fun EreignisTabelle(
             if (mitMedien) KopfZelle("", breite = 28.dp) { MerkerBild("fotos", stringResource(Res.string.tab_media)) }
         }
         val list = rememberLazyListState()
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-        LazyColumn(Modifier.fillMaxSize(), state = list) {
+        Box((if (finger) Modifier.heightIn(max = 200.dp) else Modifier.weight(1f)).fillMaxWidth()) {
+        LazyColumn(if (finger) Modifier.fillMaxWidth() else Modifier.fillMaxSize(), state = list) {
             itemsIndexed(rows) { i, row ->
                 val f = row.fact
                 val where = listOfNotNull(f.value.takeIf { it.isNotBlank() && f.tag != "NAME" }, Ortsanzeige.text(f.place?.name).takeIf { it.isNotBlank() }).joinToString(" · ")
@@ -796,9 +799,9 @@ private fun EreignisTabelle(
         ListenLeiste(list)
         }
         val detailHoehe = rememberBreite("blatt_detail_hoehe", 180f)
-        TrennerWaagrecht(detailHoehe, "blatt_detail_hoehe", 90f, 600f, unten = true)
+        if (!finger) TrennerWaagrecht(detailHoehe, "blatt_detail_hoehe", 90f, 600f, unten = true)
         // Der Detailbereich ist nur so hoch wie sein Inhalt (hoechstens die gezogene Hoehe) - der Rest bleibt der Tabelle
-        EreignisDetail(rows.getOrNull(selected), geburtJd, Modifier.fillMaxWidth().heightIn(max = detailHoehe.value.dp), canEdit, detail, viewModel)
+        EreignisDetail(rows.getOrNull(selected), geburtJd, Modifier.fillMaxWidth().heightIn(max = if (finger) 600.dp else detailHoehe.value.dp), canEdit, detail, viewModel)
         if (canEdit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
                 Knopf(stringResource(Res.string.action_add_event), onNew, symbol = Symbole.bild("ereignis"))
