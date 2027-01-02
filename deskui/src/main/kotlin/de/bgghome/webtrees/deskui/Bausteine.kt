@@ -151,10 +151,11 @@ fun Knopf(
     zeigeZustand: Zustand? = null, zeigeFokus: Boolean = false,
     /** Farbiges Symbol vor dem Text. */
     symbol: androidx.compose.ui.graphics.ImageBitmap? = null,
-) = KnopfGrund(Ui.aktuell.knopf.let { if (symbol != null) it.eng(androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 4.dp, end = 12.dp, bottom = 4.dp)) else it },
+) = KnopfGrund(Ui.aktuell.knopf.let { if (symbol != null && !Ui.aktuell.material) it.eng(androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 4.dp, end = 12.dp, bottom = 4.dp)) else it },
     onClick, modifier, aktiv, zeigeZustand, zeigeFokus, KnopfArt.Normal) { farbe ->
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (symbol != null) Image(symbol, null, Modifier.size(22.dp), alpha = if (aktiv) 1f else 0.4f)
+        // Knoepfe, die das System zeichnet, tragen kein farbiges Symbol
+        if (symbol != null && !Ui.aktuell.material) Image(symbol, null, Modifier.size(22.dp), alpha = if (aktiv) 1f else 0.4f)
         UiText(text, farbe = farbe, zeilen = 1)
     }
 }

@@ -62,7 +62,8 @@ fun TextButton(
 /** Auswahl-Chip: am PC ein kleiner Umschaltknopf - gewaehlt voll in Akzentfarbe, sonst weiss mit Rahmen. */
 @Composable
 fun FilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    if (LocalDeskTeile.current == null) { androidx.compose.material3.FilterChip(selected, onClick, label, modifier, enabled); return }
+    // Am Handy und mit dem Finger (Tablet) der Chip von Material
+    if (LocalDeskTeile.current == null || de.bgghome.webtrees.nativ.desk.LocalFinger.current) { androidx.compose.material3.FilterChip(selected, onClick, label, modifier, enabled); return }
     val colors = MaterialTheme.colorScheme
     val form = RoundedCornerShape(4.dp)
     val farbe = when { !enabled -> colors.onSurface.copy(alpha = 0.4f); selected -> colors.onPrimary; else -> colors.onSurface }

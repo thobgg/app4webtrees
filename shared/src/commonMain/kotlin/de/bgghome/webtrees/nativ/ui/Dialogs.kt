@@ -704,7 +704,7 @@ fun relationLabel(relation: String): String = stringResource(
 fun DialogKnopf(onClick: () -> Unit, text: String, enabled: Boolean = true, haupt: Boolean = false) {
     val teile = LocalDeskTeile.current
     // Symbol nach der Bedeutung des Knopfs (Speichern, Abbrechen, Loeschen), sonst keines
-    val symbol = when (text) {
+    val symbol = if (de.bgghome.webtrees.nativ.desk.LocalFinger.current) null else when (text) {
         stringResource(Res.string.action_save) -> "speichern"
         stringResource(Res.string.action_cancel) -> "abbrechen"
         stringResource(Res.string.action_delete) -> "loeschen"
@@ -747,6 +747,34 @@ internal fun WtAlertDialog(
         androidx.compose.runtime.DisposableEffect(offene) { offene?.let { it.zahl++ }; onDispose { offene?.let { it.zahl-- } } }
         // PC: Rahmen des Bausatzes - Titelleiste in Akzentfarbe, Inhalt, darunter abgesetzt die Knopfleiste
         val colors = MaterialTheme.colorScheme
+        // Mit dem Finger (Tablet) der Dialog von Material: runde Flaeche, Titel als Ueberschrift, Knoepfe unten am Ende
+        if (de.bgghome.webtrees.nativ.desk.LocalFinger.current) {
+            androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest,
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+                androidx.compose.material3.Surface(
+                    shape = androidx.compose.material3.AlertDialogDefaults.shape, color = colors.surface, shadowElevation = 6.dp,
+                    modifier = Modifier.padding(16.dp).widthIn(min = 420.dp, max = breite ?: 620.dp),
+                ) {
+                    Column(Modifier.padding(24.dp)) {
+                        title?.let {
+                            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val zuPerson = LocalDialogPerson.current
+                                androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.headlineSmall) { it() }
+                                if (!zuPerson.isNullOrBlank()) Text(
+                                    " – $zuPerson", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                                )
+                            }
+                        }
+                        text?.let { Box(Modifier.weight(1f, fill = false)) { it() } }
+                        Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                            dismissButton?.invoke(); confirmButton()
+                        }
+                    }
+                }
+            }
+            return
+        }
         androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest,
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
             androidx.compose.material3.Surface(
