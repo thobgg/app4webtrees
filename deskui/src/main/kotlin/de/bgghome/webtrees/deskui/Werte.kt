@@ -108,7 +108,7 @@ class DeskUi(
 
     companion object {
         fun von(bausatz: Bausatz, dunkel: Boolean, akzent: Color = Petrol, finger: Boolean = false, material: Boolean = false): DeskUi = when {
-            material -> material(akzent)
+            material -> material(akzent, dunkel)
             bausatz == Bausatz.Windows11 -> windows11(dunkel, akzent)
             else -> gnomeKlassisch(dunkel, akzent)
         }.let { if (finger) it.fuerFinger() else it }
@@ -228,9 +228,20 @@ private fun windows11(dunkel: Boolean, akzentHell: Color): DeskUi {
 // den Werten von Material 3: Textfeld mit Ecke 4 und Rahmen 1, Karte 12, Reiter 48 hoch mit Strich 3;
 // Schrift Body medium 14/20, Title large 22/28.
 
-private fun material(akzent: Color): DeskUi {
-    val umriss = Color(0xFF7A8584)
-    val f = Farben(
+private fun material(akzentHell: Color, dunkel: Boolean): DeskUi {
+    // Dunkel: die Werte des dunklen Farbschemas der App (Grund, Fläche, Schrift, Umriss), Akzent aufgehellt
+    val akzent = if (dunkel) Color(0xFF7FD0DA) else akzentHell
+    val umriss = if (dunkel) Color(0xFF7D8887) else Color(0xFF7A8584)
+    val grund = if (dunkel) Color(0xFF181D1D) else Color.White
+    val f = if (dunkel) Farben(
+        fenster = Color(0xFF101414), flaeche = grund, flaecheRahmen = Color(0xFF333B3B),
+        text = Color(0xFFDFE3E3), textZweit = Color(0xFFAEB8B7), textGesperrt = Color(0x61DFE3E3),
+        trenner = Color(0xFF333B3B), akzent = akzent, aufAkzent = Color(0xFF00363C),
+        auswahlSanft = Color(0xFF2C4346), fehler = Color(0xFFF2B8B5), abdunkeln = Color(0x99000000),
+        streifen = akzent.copy(alpha = 0.05f), feldGrund = grund, feldGrundAktiv = grund,
+        feldRahmen = umriss, feldUnterkante = umriss, hakenGrund = Color.Transparent, hakenRahmen = Color(0xFFAEB8B7),
+        schlichtMaus = akzent.copy(alpha = 0.08f),
+    ) else Farben(
         fenster = Color(0xFFFDF6E3), flaeche = Color.White, flaecheRahmen = Color(0xFFE1E5E4),
         text = Color(0xFF24302F), textZweit = Color(0xFF4B5655), textGesperrt = Color(0x6124302F),
         trenner = Color(0xFFE1E5E4), akzent = akzent, aufAkzent = Color.White,
@@ -243,17 +254,17 @@ private fun material(akzent: Color): DeskUi {
     val masse = KnopfMasse(24.dp, PaddingValues(24.dp, 10.dp, 24.dp, 10.dp), 64.dp, 40.dp, 1.dp)
     val knopf = KnopfStil(
         mapOf(
-            Zustand.Normal to Anstrich(ein(Color.White), akzent, ein(umriss)),
-            Zustand.Maus to Anstrich(ein(mischen(Color.White, akzent, 0.08f)), akzent, ein(umriss)),
-            Zustand.Gedrueckt to Anstrich(ein(mischen(Color.White, akzent, 0.14f)), akzent, ein(umriss)),
+            Zustand.Normal to Anstrich(ein(grund), akzent, ein(umriss)),
+            Zustand.Maus to Anstrich(ein(mischen(grund, akzent, 0.08f)), akzent, ein(umriss)),
+            Zustand.Gedrueckt to Anstrich(ein(mischen(grund, akzent, 0.14f)), akzent, ein(umriss)),
             Zustand.Gesperrt to Anstrich(klar, f.textGesperrt, ein(f.text.copy(alpha = 0.12f))),
         ), masse,
     )
     val haupt = KnopfStil(
         mapOf(
             Zustand.Normal to Anstrich(ein(akzent), f.aufAkzent, ein(akzent)),
-            Zustand.Maus to Anstrich(ein(mischen(akzent, Color.White, 0.08f)), f.aufAkzent, ein(akzent)),
-            Zustand.Gedrueckt to Anstrich(ein(mischen(akzent, Color.White, 0.14f)), f.aufAkzent, ein(akzent)),
+            Zustand.Maus to Anstrich(ein(mischen(akzent, if (dunkel) Color.Black else Color.White, 0.08f)), f.aufAkzent, ein(akzent)),
+            Zustand.Gedrueckt to Anstrich(ein(mischen(akzent, if (dunkel) Color.Black else Color.White, 0.14f)), f.aufAkzent, ein(akzent)),
             Zustand.Gesperrt to Anstrich(ein(f.text.copy(alpha = 0.12f)), f.textGesperrt, klar),
         ), masse,
     )
@@ -272,7 +283,7 @@ private fun material(akzent: Color): DeskUi {
         titel = text.copy(fontSize = 22.sp, lineHeight = 28.sp),
         betont = text.copy(fontWeight = FontWeight.Medium),
     )
-    return DeskUi(Bausatz.Windows11, false, f, Masse(4.dp, 12.dp, 8.dp, 24.dp, 18.dp), schrift, knopf, haupt, schlicht, material = true)
+    return DeskUi(Bausatz.Windows11, dunkel, f, Masse(4.dp, 12.dp, 8.dp, 24.dp, 18.dp), schrift, knopf, haupt, schlicht, material = true)
 }
 
 // ── GNOME klassisch ───────────────────────────────────────────────────────────────────────────────

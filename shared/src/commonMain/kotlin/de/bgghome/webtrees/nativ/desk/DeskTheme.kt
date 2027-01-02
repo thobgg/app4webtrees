@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.border
@@ -24,8 +25,8 @@ import de.bgghome.webtrees.nativ.ui.WtTheme
  */
 @Composable
 fun DeskTheme(finger: Boolean = LocalFinger.current, content: @Composable () -> Unit) {
-    // Am PC immer hell: Karten, Kaesten und Symbole sind fuer helle Flaechen entworfen
-    val dunkel = false
+    // Am PC immer hell: Karten, Kaesten und Symbole sind fuer helle Flaechen entworfen; mit dem Finger (Tablet) wie das System
+    val dunkel = finger && androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
     val bausatz = DeskBausatz.aktiv
     // Mit dem Finger (Tablet) gilt Material: Farben, Formen und Schrift der App selbst, wie in der einfachen Ansicht
     val ui = androidx.compose.runtime.remember(bausatz, dunkel, finger) { de.bgghome.webtrees.deskui.DeskUi.von(bausatz, dunkel, finger = finger, material = finger) }
@@ -48,7 +49,8 @@ fun DeskTheme(finger: Boolean = LocalFinger.current, content: @Composable () -> 
     WtTheme(dark = dunkel) {
         // Brücke am PC: Fenster, die noch Material-Bauteile nutzen, bekommen Farben und Schrift des Bausatzes -
         // so gilt eine Stiländerung an einer Stelle für alle Fenster.
-        if (finger) inhalt() else MaterialTheme(
+        // Mit dem Finger: Schrift ohne eigene Farbe nimmt die des Farbschemas (hell wie dunkel lesbar)
+        if (finger) CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground) { inhalt() } else MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.ausBausatz(ui),
             typography = MaterialTheme.typography.dichter(ui.schrift.text.fontFamily),
             shapes = Shapes(

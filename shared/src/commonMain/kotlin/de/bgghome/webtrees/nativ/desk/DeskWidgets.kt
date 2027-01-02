@@ -3,6 +3,7 @@ package de.bgghome.webtrees.nativ.desk
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.heightIn
@@ -73,11 +74,10 @@ internal fun Modifier.zielGroesse(maus: androidx.compose.ui.unit.Dp): Modifier =
 @Composable
 internal fun ZeileOeffnen(enabled: Boolean = true, onClick: () -> Unit) {
     if (!LocalFinger.current) return
-    val bild = Symbole.bild("blatt")
     val text = org.jetbrains.compose.resources.stringResource(Res.string.desk_sheet)
+    // dasselbe Symbol wie der Befehl „Personenblatt“ in der Kopfleiste
     androidx.compose.material3.IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(de.bgghome.webtrees.deskui.FINGERZIEL)) {
-        if (bild != null) androidx.compose.foundation.Image(bild, text, Modifier.size(26.dp), alpha = if (enabled) 1f else 0.3f)
-        else androidx.compose.material3.Icon(Icons.Default.Create, text)
+        androidx.compose.material3.Icon(Icons.Default.AccountBox, text)
     }
 }
 

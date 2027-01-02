@@ -333,7 +333,6 @@ fun Reiter(
                         }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    bilder.getOrNull(i)?.let { Image(it, null, Modifier.size(20.dp)) }
                     UiText(t, stil = ui.schrift.betont, farbe = if (an) f.akzent else f.textZweit, zeilen = 1)
                 }
             }
@@ -406,6 +405,11 @@ fun EinzelReiter(gewaehlt: Boolean, onWahl: () -> Unit, modifier: Modifier = Mod
 @Composable
 fun Abschnitt(text: String, modifier: Modifier = Modifier) {
     val ui = Ui.aktuell
+    if (ui.material) {
+        // Material: Überschrift in Akzentfarbe, ohne Balken
+        UiText(text, modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), stil = ui.schrift.betont, farbe = ui.farben.akzent)
+        return
+    }
     Box(
         // leichter Verlauf statt einer flachen dunklen Fläche - passt zu den plastischen Kästen
         modifier.fillMaxWidth().clip(RoundedCornerShape(ui.masse.eckeKlein + 2.dp))
