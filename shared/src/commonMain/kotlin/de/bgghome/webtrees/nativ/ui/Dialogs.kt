@@ -2,6 +2,8 @@ package de.bgghome.webtrees.nativ.ui
 
 import de.bgghome.webtrees.nativ.data.notizRoh
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import de.bgghome.webtrees.nativ.data.Namensteile
 import de.bgghome.webtrees.nativ.data.notizenOhnePaten
 import androidx.compose.foundation.layout.Arrangement
@@ -406,7 +408,9 @@ private fun QuellenWahl(
         Field(suche, { suche = it }, Res.string.desk_sources_search)
         val treffer = liste.orEmpty().filter { q -> suche.isBlank() || listOf(q.title, q.author, q.abbreviation).any { it.contains(suche.trim(), ignoreCase = true) } }
         // Feste Hoehe: die Liste rollt in sich, der Dialog darum herum.
-        Box(Modifier.fillMaxWidth().height(180.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)) {
+        // Mit dem Finger sind die Zeilen hoeher - damit gleich viele zu sehen sind, waechst die Liste mit
+        val finger = de.bgghome.webtrees.nativ.desk.LocalFinger.current
+        Box(Modifier.fillMaxWidth().height(if (finger) 240.dp else 180.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)) {
             if (liste == null) Text(stringResource(Res.string.desk_chart_loading_any), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             else LazyColumn(Modifier.fillMaxWidth()) {
                 items(treffer, key = { it.xref }) { q ->
@@ -414,7 +418,8 @@ private fun QuellenWahl(
                     Text(
                         q.title.ifBlank { q.xref } + (q.author.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
                         Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
-                            .clickable { onQuelle(q.xref) }.padding(horizontal = 8.dp, vertical = 8.dp),
+                            .then(if (finger) Modifier.heightIn(min = de.bgghome.webtrees.deskui.FINGERZIEL) else Modifier)
+                            .clickable { onQuelle(q.xref) }.wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 8.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.bodyMedium, fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )

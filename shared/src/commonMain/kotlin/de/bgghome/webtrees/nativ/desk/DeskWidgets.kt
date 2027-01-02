@@ -3,6 +3,7 @@ package de.bgghome.webtrees.nativ.desk
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.foundation.combinedClickable
@@ -69,6 +70,31 @@ internal fun Modifier.zielHoehe(): Modifier = if (LocalFinger.current) heightIn(
 /** Groesse eines kleinen Symbolknopfs: mit der Maus [maus], mit dem Finger die Zielgroesse. */
 @Composable
 internal fun Modifier.zielGroesse(maus: androidx.compose.ui.unit.Dp): Modifier = size(if (LocalFinger.current) de.bgghome.webtrees.deskui.FINGERZIEL else maus)
+
+/**
+ * Der sichtbare Rueckweg im schmalen Aufbau am Tablet, wo Liste und gewaehlter Eintrag nacheinander statt nebeneinander
+ * stehen: Pfeil und [text] (ohne Angabe „Zur Liste“) in einer Zeile ueber dem Eintrag.
+ */
+/** Eine Zeile, die mit dem Finger umbricht, wenn der Platz nicht reicht; mit der Maus bleibt sie eine Zeile. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun ZeileOderUmbruch(
+    modifier: Modifier = Modifier, abstand: androidx.compose.ui.unit.Dp = 0.dp, senkrecht: Alignment.Vertical = Alignment.CenterVertically,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    if (LocalFinger.current) androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(abstand),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp), itemVerticalAlignment = senkrecht) { content() }
+    else Row(modifier, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(abstand), verticalAlignment = senkrecht) { content() }
+}
+
+@Composable
+internal fun ZurueckZeile(text: String? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().zielHoehe().clickable(onClick = onClick).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.primary)
+        Text(text ?: org.jetbrains.compose.resources.stringResource(Res.string.desk_back_to_list), Modifier.padding(start = 8.dp),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+    }
+}
 
 /** Mit dem Finger: das Personenblatt oeffnen als Knopf am Ende der Zeile - was mit der Maus der Doppelklick tut. Sonst nichts. */
 @Composable

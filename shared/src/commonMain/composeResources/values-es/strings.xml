@@ -448,6 +448,8 @@
     <string name="desk_list_descendants">Lista de descendientes</string>
     <string name="desk_list_events">Lista de eventos</string>
     <string name="desk_title_sheet">Ficha personal – %1$s</string>
+    <string name="desk_sheet_first">Primera persona de la lista</string>
+    <string name="desk_sheet_last">Última persona de la lista</string>
     <string name="desk_title_ancestors">Lista de antepasados de %1$s</string>
     <string name="desk_title_descendants">Lista de descendientes de %1$s</string>
     <string name="desk_title_events">Eventos – %1$s</string>
@@ -1888,6 +1890,9 @@
     <string name="desk_archive_copy_path">Copiar ruta</string>
     <string name="desk_archive_select">Seleccionar también</string>
     <string name="desk_archive_unselect">Quitar de la selección</string>
+    <string name="desk_archive_select_all">Seleccionar todo</string>
+    <string name="desk_archive_select_none">Anular la selección</string>
+    <string name="desk_back_to_list">Volver a la lista</string>
     <string name="desk_archive_download">Guardar copias en una carpeta …</string>
     <plurals name="desk_archive_downloaded">
         <item quantity="one">%1$d archivo guardado en %2$s</item>
@@ -1974,6 +1979,7 @@
     <string name="desk_postcard_edit_later">Las postales se podrán editar en wtWin en cuanto el módulo Sammlungen lo permita (nivel 6); hasta entonces en el navegador.</string>
     <string name="desk_group_photos">En fotos de grupo (%1$d)</string>
     <string name="desk_group_photos_incomplete">El archivo aún se está revisando – haga clic para recargar.</string>
+    <string name="desk_group_photos_incomplete_touch">El archivo aún se está revisando – toque para recargar.</string>
     <string name="err_archive_not_admin">Solo un administrador puede hacerlo.</string>
     <string name="err_archive_name_exists">Ya existe un archivo con este nombre.</string>
     <string name="err_archive_bad_name">Este nombre no está permitido.</string>

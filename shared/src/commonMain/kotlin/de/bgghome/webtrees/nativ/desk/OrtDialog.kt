@@ -192,13 +192,17 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
         }
     }
 
+    val finger = LocalFinger.current
     WtAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.desk_place_edit) + " – " + ort.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
-            // Zwei Spalten: links Ortsangaben, rechts Koordinaten mit Karte und Suche
-            Row(Modifier.width(1060.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Zwei Spalten: links Ortsangaben, rechts Koordinaten mit Karte und Suche. Reicht am Tablet (hochkant) die Breite
+            // dafuer nicht, stehen sie untereinander und rollen gemeinsam.
+            BoxWithConstraints {
+            val schmal = finger && maxWidth < 900.dp
+            val angaben: @Composable (Modifier) -> Unit = { platz ->
+            Column(platz, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) { Field(gov, { gov = it.trim() }, Res.string.desk_place_gov, hint = Res.string.desk_place_gov_hint) }
                     TextButton(onClick = { openWeb("https://gov.genealogy.net/search/name?name=" + java.net.URLEncoder.encode(ort.levels.firstOrNull() ?: ort.name, "UTF-8")) }) {
@@ -265,9 +269,12 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                     Checkbox(mapData, { mapData = it })
                     Text(stringResource(Res.string.desk_place_mapdata), style = MaterialTheme.typography.bodyMedium)
                 }
-                fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                // Untereinander steht die Fehlermeldung fest unter dem Rollbereich
+                if (!schmal) fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            }
+            val koordinaten: @Composable (Modifier) -> Unit = { platz ->
+            Column(platz, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(lat, { lat = it }, Modifier.weight(1f), label = { Text(stringResource(Res.string.desk_place_lat)) }, singleLine = true, isError = !koordOk)
                     OutlinedTextField(lng, { lng = it }, Modifier.weight(1f), label = { Text(stringResource(Res.string.desk_place_lng)) }, singleLine = true, isError = !koordOk)
@@ -314,10 +321,10 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                             treffer.orEmpty().forEach { t ->
                                 val aktiv = grad(lat) == t.lat && grad(lng) == t.lng
                                 Row(Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
-                                    .fokusRahmen().clickable {
+                                    .fokusRahmen().zielHoehe().clickable {
                                         if (nimmKoord) { lat = dezimalEinzeln(t.lat); lng = dezimalEinzeln(t.lng) }
                                         if (nimmAdresse) { t.plz?.let { plz = it }; t.region?.let { region = it }; t.land?.let { land = it } }
-                                    }.padding(horizontal = 8.dp, vertical = 5.dp)) {
+                                    }.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = if (finger) Alignment.CenterVertically else Alignment.Top) {
                                     Text(t.name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(stringResource(Res.string.desk_place_take), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 }
@@ -325,6 +332,17 @@ fun OrtDialog(tree: String, ort: PlaceDetail, client: WtClient, istAdmin: Boolea
                         }
                     }
                 }
+            }
+            }
+            if (schmal) Column {
+                Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    angaben(Modifier.fillMaxWidth())
+                    koordinaten(Modifier.fillMaxWidth())
+                }
+                fehler?.let { Text(it, Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            } else Row(Modifier.width(1060.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                angaben(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                koordinaten(Modifier.weight(1f).verticalScroll(rememberScrollState()))
             }
             }
         },

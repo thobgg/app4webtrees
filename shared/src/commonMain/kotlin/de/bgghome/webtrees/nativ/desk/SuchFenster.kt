@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.offset
@@ -142,26 +143,26 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
     }
     var reiter by remember { mutableStateOf(Reiter.Suchen) }
     // Suchen
-    var text by remember { mutableStateOf(vorgabeText) }
+    var text by rememberSaveable { mutableStateOf(vorgabeText) }
     var art by remember { mutableStateOf(SuchArt.Genau) }
     var felder by remember { mutableStateOf(SuchFeld.entries.toSet()) }
-    var ganzesFeld by remember { mutableStateOf(false) }
-    var grossKlein by remember { mutableStateOf(false) }
-    var phonetisch by remember { mutableStateOf(false) }
+    var ganzesFeld by rememberSaveable { mutableStateOf(false) }
+    var grossKlein by rememberSaveable { mutableStateOf(false) }
+    var phonetisch by rememberSaveable { mutableStateOf(false) }
     // Kennzeichen
-    var kennText by remember { mutableStateOf("") }
+    var kennText by rememberSaveable { mutableStateOf("") }
     var kennArt by remember { mutableStateOf(KennArt.Kennung) }
     var kennLage by remember { mutableStateOf(KennLage.Beliebig) }
     // Ersetzen
-    var ersetzSuchen by remember { mutableStateOf("") }
-    var ersetzDurch by remember { mutableStateOf("") }
+    var ersetzSuchen by rememberSaveable { mutableStateOf("") }
+    var ersetzDurch by rememberSaveable { mutableStateOf("") }
     var ersetzFelder by remember { mutableStateOf(setOf(ErsetzFeld.Orte, ErsetzFeld.Beruf)) }
     var vorschau by remember { mutableStateOf<List<Ersetzung>?>(null) }
     var gewaehlt by remember { mutableStateOf(emptySet<Int>()) }
     var schreibt by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     // Gemeinsam
     var treffer by remember { mutableStateOf<List<SuchTreffer>?>(null) }
-    var nurTreffer by remember { mutableStateOf(false) }
+    var nurTreffer by rememberSaveable { mutableStateOf(false) }
     var meldung by remember { mutableStateOf<String?>(null) }
     var aktiv by remember { mutableStateOf<String?>(state.root) }
     val canEdit = state.tree?.canEdit == true
@@ -344,7 +345,7 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
 
 @Composable
 private fun SuchWahl(text: String, an: Boolean, onClick: () -> Unit) {
-    Row(Modifier.combinedClickable(onClick = onClick).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.zielHoehe().combinedClickable(onClick = onClick).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected = an, onClick = onClick)
         Text(text, Modifier.padding(start = 2.dp), style = MaterialTheme.typography.bodyMedium)
     }
@@ -352,7 +353,7 @@ private fun SuchWahl(text: String, an: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun SuchHaken(text: String, an: Boolean, enabled: Boolean = true, onWechsel: (Boolean) -> Unit) {
-    Row(Modifier.combinedClickable(enabled = enabled, onClick = { onWechsel(!an) }).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.zielHoehe().combinedClickable(enabled = enabled, onClick = { onWechsel(!an) }).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = an, onCheckedChange = onWechsel, enabled = enabled)
         Text(text, Modifier.padding(start = 2.dp), style = MaterialTheme.typography.bodyMedium, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
     }

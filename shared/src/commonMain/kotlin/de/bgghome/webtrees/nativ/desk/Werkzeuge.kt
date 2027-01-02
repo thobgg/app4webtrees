@@ -1,9 +1,12 @@
 package de.bgghome.webtrees.nativ.desk
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -213,29 +217,55 @@ fun KirchenjahrFenster(onClose: () -> Unit) {
     }
 }
 
+/** Auswahlpunkt mit Text in der Kopfzeile des Kirchenjahrs; mit dem Finger trifft man die ganze Zeile in Zielhoehe. */
+@Composable
+private fun KirchenWahl(text: String, an: Boolean, onClick: () -> Unit) {
+    val finger = LocalFinger.current
+    Row(if (finger) Modifier.zielHoehe().clickable(onClick = onClick) else Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        RadioButton(an, onClick); Text(text)
+    }
+}
+
 /** Inhalt des Kirchenjahr-Fensters ohne Fensterrahmen. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KirchenjahrInhalt(onClose: () -> Unit, startJahr: Int = java.time.LocalDate.now().year) {
     run {
         run {
-            var jahrText by remember { mutableStateOf(startJahr.toString()) }
-            var julianisch by remember { mutableStateOf(false) }
-            var katholisch by remember { mutableStateOf(false) }
+            var jahrText by rememberSaveable { mutableStateOf(startJahr.toString()) }
+            var julianisch by rememberSaveable { mutableStateOf(false) }
+            var katholisch by rememberSaveable { mutableStateOf(false) }
             var suche by remember { mutableStateOf("") }
             var frage by remember { mutableStateOf("") }
             val jahr = jahrText.toIntOrNull()?.takeIf { it in 300..4000 }
             val farben = MaterialTheme.colorScheme
             Column(Modifier.fillMaxSize().background(farben.background).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val finger = LocalFinger.current
+                val blaettern: @Composable () -> Unit = {
                     TextButton(onClick = { jahr?.let { jahrText = (it - 1).toString() } }) { Text("◀") }
                     OutlinedTextField(jahrText, { jahrText = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(Res.string.desk_church_year)) },
                         singleLine = true, modifier = Modifier.width(110.dp))
                     TextButton(onClick = { jahr?.let { jahrText = (it + 1).toString() } }) { Text("▶") }
-                    RadioButton(!julianisch, { julianisch = false }); Text(stringResource(Res.string.desk_date_gregorian_cal))
-                    RadioButton(julianisch, { julianisch = true }); Text(stringResource(Res.string.desk_date_julian))
+                }
+                val kalender: @Composable () -> Unit = {
+                    KirchenWahl(stringResource(Res.string.desk_date_gregorian_cal), !julianisch) { julianisch = false }
+                    KirchenWahl(stringResource(Res.string.desk_date_julian), julianisch) { julianisch = true }
+                }
+                val konfession: @Composable () -> Unit = {
+                    KirchenWahl(stringResource(Res.string.desk_church_protestant), !katholisch) { katholisch = false }
+                    KirchenWahl(stringResource(Res.string.desk_church_catholic), katholisch) { katholisch = true }
+                }
+                // Mit dem Finger drei Gruppen, die bei wenig Breite (Tablet hochkant) in die naechste Zeile gehen
+                if (finger) FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val mittig = Modifier.align(Alignment.CenterVertically)
+                    Row(mittig, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { blaettern() }
+                    Row(mittig, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { kalender() }
+                    Row(mittig, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { konfession() }
+                } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    blaettern()
+                    kalender()
                     Box(Modifier.width(12.dp))
-                    RadioButton(!katholisch, { katholisch = false }); Text(stringResource(Res.string.desk_church_protestant))
-                    RadioButton(katholisch, { katholisch = true }); Text(stringResource(Res.string.desk_church_catholic))
+                    konfession()
                 }
                 if (jahr == null) return@Column
                 val o = Kirchenjahr.ostern(jahr, julianisch)

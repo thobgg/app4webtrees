@@ -448,6 +448,8 @@
     <string name="desk_list_descendants">Liste de descendance</string>
     <string name="desk_list_events">Liste des événements</string>
     <string name="desk_title_sheet">Fiche individuelle – %1$s</string>
+    <string name="desk_sheet_first">Première personne de la liste</string>
+    <string name="desk_sheet_last">Dernière personne de la liste</string>
     <string name="desk_title_ancestors">Liste d’ascendance de %1$s</string>
     <string name="desk_title_descendants">Liste de descendance de %1$s</string>
     <string name="desk_title_events">Événements – %1$s</string>
@@ -1888,6 +1890,9 @@
     <string name="desk_archive_copy_path">Copier le chemin</string>
     <string name="desk_archive_select">Sélectionner aussi</string>
     <string name="desk_archive_unselect">Retirer de la sélection</string>
+    <string name="desk_archive_select_all">Tout sélectionner</string>
+    <string name="desk_archive_select_none">Tout désélectionner</string>
+    <string name="desk_back_to_list">Retour à la liste</string>
     <string name="desk_archive_download">Enregistrer des copies dans un dossier …</string>
     <plurals name="desk_archive_downloaded">
         <item quantity="one">%1$d fichier enregistré dans %2$s</item>
@@ -1974,6 +1979,7 @@
     <string name="desk_postcard_edit_later">Les cartes postales pourront être modifiées dans wtWin dès que le module Sammlungen le permettra (niveau 6) ; d’ici là dans le navigateur.</string>
     <string name="desk_group_photos">Sur des photos de groupe (%1$d)</string>
     <string name="desk_group_photos_incomplete">Les archives sont encore en cours d’analyse – cliquez pour recharger.</string>
+    <string name="desk_group_photos_incomplete_touch">Les archives sont encore en cours d’analyse – appuyez pour recharger.</string>
     <string name="err_archive_not_admin">Seul un administrateur peut faire cela.</string>
     <string name="err_archive_name_exists">Un fichier portant ce nom existe déjà.</string>
     <string name="err_archive_bad_name">Ce nom n’est pas autorisé.</string>

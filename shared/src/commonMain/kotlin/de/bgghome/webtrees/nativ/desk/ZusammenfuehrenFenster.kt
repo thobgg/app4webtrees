@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 
@@ -8,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -75,9 +78,9 @@ import org.jetbrains.compose.resources.stringResource
 fun ZusammenfuehrenFenster(state: UiState, viewModel: AppViewModel, start: String?, openSheet: (String) -> Unit, onClose: () -> Unit) {
     val tree = state.tree?.name ?: return
     var neu by remember { mutableStateOf(0) }
-    var reiter by remember { mutableStateOf(0) }
+    var reiter by rememberSaveable { mutableStateOf(0) }
     var paar by remember { mutableStateOf<Dublette?>(null) }
-    var hinzufuegen by remember(start) { mutableStateOf(!start.isNullOrEmpty()) }
+    var hinzufuegen by rememberSaveable(start) { mutableStateOf(!start.isNullOrEmpty()) }
     var meldung by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val farben = MaterialTheme.colorScheme
@@ -184,6 +187,7 @@ private fun Paare(
     openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit, onAblehnen: (List<de.bgghome.webtrees.nativ.pruefung.Treffer>, Boolean) -> Unit,
 ) {
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     val b = baum?.getOrNull()
     when {
         baum == null || (b != null && paare == null) -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -193,11 +197,13 @@ private fun Paare(
             val offen = paare.orEmpty().size
             val liste = paare.orEmpty() + abgelehnt
             if (liste.isEmpty()) Text(stringResource(Res.string.desk_merge_none), Modifier.padding(horizontal = 12.dp, vertical = 20.dp), color = farben.onSurfaceVariant)
-            else Box(Modifier.fillMaxWidth().weight(1f)) {
+            else BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                // Hochkant am Tablet reicht die Breite nicht fuer Personen und Knoepfe nebeneinander
+                val schmal = finger && maxWidth < 840.dp
                 LazyColumn {
                     itemsIndexed(liste, key = { _, it -> it.first.schluessel }) { nummer, (p, treffer) ->
                         val weg = nummer >= offen
-                        PaarZeile(p, b, nummer, openSheet, onPaar, weg) { onAblehnen(treffer, weg) }
+                        PaarZeile(p, b, nummer, openSheet, onPaar, weg, schmal) { onAblehnen(treffer, weg) }
                     }
                 }
             }
@@ -206,18 +212,18 @@ private fun Paare(
 }
 
 @Composable
-private fun PaarZeile(p: Dublette, b: TreeExport, nummer: Int, openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit, abgelehnt: Boolean, onAblehnen: () -> Unit) {
+private fun PaarZeile(p: Dublette, b: TreeExport, nummer: Int, openSheet: (String) -> Unit, onPaar: (Dublette) -> Unit, abgelehnt: Boolean, schmal: Boolean, onAblehnen: () -> Unit) {
     val farben = MaterialTheme.colorScheme
     var richtung by remember(p.schluessel) { mutableStateOf(p) }
     val a = b.person(richtung.bleibt); val z = b.person(richtung.geht)
-    // gestreift wie die uebrigen Listen
-    Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(p.regel, Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
-        Column(Modifier.weight(1f).alpha(if (abgelehnt) 0.55f else 1f)) {
+    val personen: @Composable (Modifier) -> Unit = { ort ->
+        Column(ort.alpha(if (abgelehnt) 0.55f else 1f)) {
             PersonText(a, richtung.bleibt, true, openSheet)
             PersonText(z, richtung.geht, false, openSheet)
             Text(p.text, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+    val knoepfe: @Composable () -> Unit = {
         Tipp(stringResource(Res.string.desk_merge_swap)) { TextButton(onClick = { richtung = richtung.umgedreht() }) { Text("⇅") } }
         // Nur Paare aus den Regeln lassen sich ablehnen; ein abgelehntes kommt mit demselben Knopf zurueck
         if (abgelehnt) OutlinedButton(onClick = onAblehnen, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_merge_restore)) }
@@ -226,11 +232,26 @@ private fun PaarZeile(p: Dublette, b: TreeExport, nummer: Int, openSheet: (Strin
             OutlinedButton(onClick = { onPaar(richtung) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_merge_do)) }
         }
     }
+    // gestreift wie die uebrigen Listen
+    val zeile = Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 10.dp, vertical = 6.dp)
+    // Im schmalen Aufbau stehen die Knoepfe in einer eigenen Zeile unter den beiden Personen
+    if (schmal) Column(zeile) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(p.regel, Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+            personen(Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) { knoepfe() }
+    } else Row(zeile, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(p.regel, Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+        personen(Modifier.weight(1f))
+        knoepfe()
+    }
 }
 
 @Composable
 private fun PersonText(p: Person?, xref: String, bleibt: Boolean, openSheet: (String) -> Unit) {
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(if (bleibt) stringResource(Res.string.desk_merge_keeps) else stringResource(Res.string.desk_merge_goes), Modifier.width(110.dp),
             style = MaterialTheme.typography.labelSmall, color = farben.onSurfaceVariant)
@@ -239,7 +260,8 @@ private fun PersonText(p: Person?, xref: String, bleibt: Boolean, openSheet: (St
         if (p != null) Box(Modifier.padding(end = 8.dp).size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), CircleShape).border(1.dp, bf.forSex(p.sex), CircleShape))
         else Spacer(Modifier.padding(end = 8.dp).size(11.dp))
         Text((p?.name ?: xref) + "  (" + xref + ")" + (p?.lifespan?.takeIf { it.isNotBlank() }?.let { "  $it" } ?: ""),
-            Modifier.clickable { openSheet(xref) }, style = MaterialTheme.typography.bodyMedium,
+            // mit dem Finger in Zielhoehe, der Name darin senkrecht mittig
+            Modifier.zielHoehe().clickable { openSheet(xref) }.then(if (finger) Modifier.wrapContentHeight() else Modifier), style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (bleibt) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

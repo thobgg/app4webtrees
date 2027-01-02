@@ -78,8 +78,10 @@ suspend fun AppViewModel.gesichterSpeichern(entry: ArchiveEntry, bereiche: List<
     return neu
 }
 
+/** [onGespeichert] bekommt den Eintrag, wie das Modul ihn nach dem Speichern liefert - fuer Aufrufer mit eigener Liste. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun GesichterBearbeiten(entry: ArchiveEntry, viewModel: AppViewModel, onFertig: () -> Unit) {
+fun GesichterBearbeiten(entry: ArchiveEntry, viewModel: AppViewModel, onFertig: () -> Unit, onGespeichert: (ArchiveEntry) -> Unit = {}, zurueckAktiv: Boolean = true) {
     val bereiche = remember(entry.pfad) { mutableStateListOf<Bereich>().apply { addAll(entry.bereiche) } }
     var gewaehlt by remember { mutableStateOf<Int?>(null) }
     var zuordnen by remember { mutableStateOf<Int?>(null) }
@@ -93,6 +95,9 @@ fun GesichterBearbeiten(entry: ArchiveEntry, viewModel: AppViewModel, onFertig: 
     val gespeichert = stringResource(Res.string.desk_faces_saved)
     val gelb = Color(0xFFFFD54F)
 
+    // Zurueck wirkt wie "Abbrechen" und fuehrt zum Bild, nicht aus dem Betrachter; waehrend des Speicherns bleibt es ohne Wirkung
+    androidx.compose.ui.backhandler.BackHandler(enabled = zurueckAktiv) { if (!speichert) onFertig() }
+
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onFertig, enabled = !speichert) { Text(stringResource(Res.string.action_cancel), color = Color.White) }
@@ -101,7 +106,7 @@ fun GesichterBearbeiten(entry: ArchiveEntry, viewModel: AppViewModel, onFertig: 
                 speichert = true; fehler = null
                 scope.launch {
                     runCatching { viewModel.gesichterSpeichern(entry, bereiche.toList()) }
-                        .onSuccess { viewModel.uiState.update { st -> st.copy(message = gespeichert) }; onFertig() }
+                        .onSuccess { neu -> viewModel.uiState.update { st -> st.copy(message = gespeichert) }; onGespeichert(neu); onFertig() }
                         .onFailure { fehler = (it as? Exception)?.let(::explain) ?: it.message; speichert = false }
                 }
             }) { Text(stringResource(Res.string.action_save), color = gelb) }

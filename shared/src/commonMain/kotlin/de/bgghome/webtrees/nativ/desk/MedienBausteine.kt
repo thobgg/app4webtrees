@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,8 +69,21 @@ fun MedienReihe(media: List<MediaJson>, openWeb: (String) -> Unit, onLoesen: ((M
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
                 }
+                // Mit dem Finger stehen die Befehle hinter drei Punkten in Zielgroesse - die kleinen Woerter trifft man nicht einzeln
+                val hauptbild = onHauptbild != null && m.isImage && !m.highlighted
+                if (LocalFinger.current) {
+                    if (onBearbeiten != null || onLoesen != null || hauptbild) Ueberlaufmenue(listOfNotNull(
+                        onBearbeiten?.let { f -> Menuezeile.Punkt(stringResource(Res.string.desk_media_edit)) { f(m) } },
+                        if (hauptbild) onHauptbild?.let { f -> Menuezeile.Punkt(stringResource(Res.string.desk_media_make_primary)) { f(m) } } else null,
+                        onLoesen?.let { f -> Menuezeile.Punkt(stringResource(Res.string.desk_media_unlink)) { f(m) } },
+                    )) { oeffnen ->
+                        androidx.compose.material3.IconButton(onClick = oeffnen, modifier = Modifier.size(de.bgghome.webtrees.deskui.FINGERZIEL)) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.MoreVert, stringResource(Res.string.desk_more))
+                        }
+                    }
+                }
                 // Nur die Verknuepfung loesen - Medium und Datei bleiben, wie beim Loesen in webtrees
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (onBearbeiten != null) Text(stringResource(Res.string.desk_media_edit), Modifier.clickable { onBearbeiten(m) }.padding(2.dp),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     if (onLoesen != null) Text(stringResource(Res.string.desk_media_unlink), Modifier.clickable { onLoesen(m) }.padding(2.dp),

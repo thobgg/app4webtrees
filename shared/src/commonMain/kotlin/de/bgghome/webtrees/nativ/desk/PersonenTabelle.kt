@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
@@ -121,6 +122,12 @@ fun tabellenZeilen(baum: TreeExport): List<TabellenZeile> = baum.individuals.val
     )
 }
 
+/** Sichert die Filter der Tabelle als flache Liste aus Spaltenname und Text. */
+private val FilterSicherung = androidx.compose.runtime.saveable.listSaver<Map<Spalte, String>, String>(
+    save = { it.flatMap { (spalte, text) -> listOf(spalte.name, text) } },
+    restore = { l -> l.chunked(2).mapNotNull { (n, text) -> Spalte.entries.firstOrNull { it.name == n }?.let { it to text } }.toMap() },
+)
+
 enum class Spalte(val titel: StringResource, val breite: Float) {
     Id(Res.string.desk_table_col_id, 0.7f),
     Name(Res.string.desk_table_col_name, 2.4f),
@@ -223,10 +230,12 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
             }
         }
     }
-    var filter by remember { mutableStateOf(emptyMap<Spalte, String>()) }
-    var sortierung by remember { mutableStateOf(Spalte.Name) }
-    var absteigend by remember { mutableStateOf(false) }
-    var gewaehlt by remember { mutableStateOf<String?>(state.root) }
+    // Filter, Sortierung und Wahl ueberstehen das Drehen des Tablets
+    var filter by rememberSaveable(stateSaver = FilterSicherung) { mutableStateOf(emptyMap<Spalte, String>()) }
+    var sortierName by rememberSaveable { mutableStateOf(Spalte.Name.name) }
+    val sortierung = Spalte.valueOf(sortierName)
+    var absteigend by rememberSaveable { mutableStateOf(false) }
+    var gewaehlt by rememberSaveable { mutableStateOf<String?>(state.root) }
     // Schreibweise der Spalte Name: "Vornamen Nachname" oder wie in der Personenliste "Nachname, Vornamen"; gemerkt
     var nachnameZuerst by remember { mutableStateOf(DeskLayout.prefs.getBoolean("tabelle_nachname_zuerst", false)) }
     val zeilen by produceState(emptyList(), baum, filter, sortierung, absteigend, vorauswahl, nachnameZuerst) {
@@ -263,7 +272,11 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
             }
         }
     }
-    run {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Mit dem Finger steht am Zeilenende der Knopf zum Oeffnen; Kopf und Filter lassen denselben Platz frei
+        val finger = LocalFinger.current
+        // Hochkant am Tablet reicht die Breite nicht fuer acht Spalten: Kennung, Sterbeort und Beruf bleiben dann weg
+        val spalten = if (finger && maxWidth < 840.dp) Spalte.entries.filter { it != Spalte.Id && it != Spalte.Sterbeort && it != Spalte.Beruf } else Spalte.entries
         run {
             // Grund cremefarben, die Tabelle auf einer weissen Karte mit Schatten - wie die uebrigen Fenster
             val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
@@ -287,21 +300,19 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                 Column(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(MaterialTheme.colorScheme.surface, karte)
                     .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                 val kopfGrund = de.bgghome.webtrees.deskui.Ui.aktuell.knopf.fuer(de.bgghome.webtrees.deskui.Zustand.Normal).grund
-                // Mit dem Finger steht am Zeilenende der Knopf zum Oeffnen; Kopf und Filter lassen denselben Platz frei
-                val finger = LocalFinger.current
                 val rechts = if (finger) de.bgghome.webtrees.deskui.FINGERZIEL + 8.dp else 20.dp
                 // ── Spaltenkoepfe (Klick sortiert, zweiter Klick dreht um) und Filterzeile ──
                 Row(Modifier.fillMaxWidth().background(kopfGrund).padding(start = 8.dp, end = rechts)) {
-                    Spalte.entries.forEachIndexed { i, s ->
+                    spalten.forEach { s ->
                         val aktiv = s == sortierung
-                        Text(titel[i] + if (aktiv) (if (absteigend) " ▼" else " ▲") else "",
-                            Modifier.weight(s.breite).clickable { if (aktiv) absteigend = !absteigend else { sortierung = s; absteigend = false } }
+                        Text(titel[s.ordinal] + if (aktiv) (if (absteigend) " ▼" else " ▲") else "",
+                            Modifier.weight(s.breite).clickable { if (aktiv) absteigend = !absteigend else { sortierName = s.name; absteigend = false } }
                                 .padding(horizontal = 6.dp, vertical = if (finger) 14.dp else 7.dp),
                             style = MaterialTheme.typography.labelLarge, fontWeight = if (aktiv) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
                     }
                 }
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 8.dp, end = rechts, top = 4.dp, bottom = 4.dp)) {
-                    Spalte.entries.forEach { s ->
+                    spalten.forEach { s ->
                         FilterFeld(filter[s].orEmpty(), Modifier.weight(s.breite)) { filter = filter + (s to it) }
                     }
                 }
@@ -332,7 +343,7 @@ internal fun PersonenTabelleInhalt(state: UiState, viewModel: AppViewModel, open
                                                 .padding(start = 8.dp, end = if (finger) 8.dp else 20.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Spalte.entries.forEach { s -> Zelle(s, z, z.xref == state.root, aktiv) }
+                                            spalten.forEach { s -> Zelle(s, z, z.xref == state.root, aktiv) }
                                             ZeileOeffnen { openSheet(z.xref) }
                                         }
                                     }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,5 +49,9 @@ fun MitBetrachter(openWeb: (String) -> Unit, inhalt: @Composable () -> Unit) {
         CompositionLocalProvider(LocalMedienOeffnen provides oeffnen) { inhalt() }
         pdf?.let { PdfViewer(it, onClose = { pdf = null }, onOpenWeb = openWeb) }
         bilder?.let { v -> PhotoViewer(v, onIndex = { i -> bilder = bilder?.copy(index = i) }, onClose = { bilder = null }, onOpenWeb = null) }
+        // Zurueck schliesst am Tablet erst den Betrachter, nicht die Seite darunter. Mit jedem Oeffnen neu angemeldet: es gilt
+        // die zuletzt angemeldete Zurueck-Behandlung, und der Inhalt darunter kann eigene haben.
+        val offen = bilder != null || pdf != null
+        key(offen) { ZurueckAmFinger(aktiv = offen) { bilder = null; pdf = null } }
     }
 }

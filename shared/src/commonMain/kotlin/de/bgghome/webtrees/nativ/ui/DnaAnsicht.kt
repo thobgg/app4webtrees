@@ -43,6 +43,8 @@ import de.bgghome.webtrees.nativ.api.DnaWarnung
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.api.kennungen
+import de.bgghome.webtrees.nativ.desk.LocalFinger
+import de.bgghome.webtrees.nativ.desk.zielHoehe
 import de.bgghome.webtrees.nativ.res.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -420,10 +422,13 @@ private fun GestuetztBereich(client: WtClient, tree: String, xref: String, stand
         d.links.groupBy { it.generation }.toSortedMap().forEach { (gen, liste) ->
             item("g$gen") { Titel(stringResource(Res.string.dna_generation, gen)) }
             items(liste, key = { "v" + it.child + it.parent }) { v ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                // Vollstaendige Ansicht am Tablet: die ganze Zeile in Zielhoehe fuehrt zur Person, sonst der Text
+                val finger = LocalFinger.current
+                Column((if (finger) Modifier.fillMaxWidth().zielHoehe().clickable { onPerson(v.parent) } else Modifier.fillMaxWidth())
+                    .padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
                     Text(
                         (if (v.supported) "✓ " else "· ") + g.name(v.child) + "  →  " + g.name(v.parent),
-                        Modifier.clickable { onPerson(v.parent) },
+                        if (finger) Modifier else Modifier.clickable { onPerson(v.parent) },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (v.supported) FontWeight.Medium else FontWeight.Normal,
                         color = if (v.supported) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,

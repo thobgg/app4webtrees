@@ -8,10 +8,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -113,12 +115,10 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (alt == null) Res.string.desk_source_new else Res.string.desk_source_edit)) },
         text = {
-            // Zwei Spalten: links die Angaben zur Quelle, rechts Text und Notiz mit Platz
-            Row(Modifier.width(980.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            val finger = LocalFinger.current
             // Mit mehreren Einträgen unter "Inhalt der Quelle" wird die linke Spalte lang: sichtbare Bildlaufleiste
             val linksRollen = rememberScrollState()
-            Box(Modifier.weight(1f)) {
-            Column(Modifier.verticalScroll(linksRollen).padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val angaben: @Composable () -> Unit = {
                 Field(titel, { titel = it }, Res.string.desk_source_title, hint = Res.string.desk_source_title_hint)
                 Field(autor, { autor = it }, Res.string.desk_source_author)
                 Field(publikation, { publikation = it }, Res.string.desk_source_publication, hint = Res.string.desk_source_publication_hint)
@@ -132,14 +132,39 @@ fun QuelleDialog(tree: String, alt: SourceDetail?, viewModel: AppViewModel, onDi
                 if (archiv.isNotEmpty()) Field(signatur, { signatur = it }, Res.string.desk_source_call_number, hint = Res.string.desk_source_call_number_hint)
                 if (mitDaten) QuelleDatenAbschnitt(bloecke, behoerde, { behoerde = it }, arten, orte)
             }
-            SenkrechteLeiste(linksRollen)
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val textUndNotiz: @Composable () -> Unit = {
                 Field(text, { text = it }, Res.string.desk_source_text, hint = Res.string.desk_source_text_hint, minLines = 8)
                 Field(notiz, { notiz = it }, Res.string.fact_note, minLines = 4)
+            }
+            val meldungZeile: @Composable () -> Unit = {
                 fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
+            // Zwei Spalten: links die Angaben zur Quelle, rechts Text und Notiz mit Platz
+            val zweispaltig: @Composable () -> Unit = {
+                Row(Modifier.width(980.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Box(Modifier.weight(1f)) {
+                        Column(Modifier.verticalScroll(linksRollen).padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { angaben() }
+                        SenkrechteLeiste(linksRollen)
+                    }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        textUndNotiz()
+                        meldungZeile()
+                    }
+                }
             }
+            if (finger) BoxWithConstraints {
+                // Hochkant am Tablet waeren zwei Spalten zu eng: alles untereinander in einem Rollbereich, die Meldung bleibt darunter stehen
+                if (maxWidth < 840.dp) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f, fill = false)) {
+                        Column(Modifier.fillMaxWidth().verticalScroll(linksRollen), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            angaben()
+                            textUndNotiz()
+                        }
+                        SenkrechteLeiste(linksRollen)
+                    }
+                    meldungZeile()
+                } else zweispaltig()
+            } else zweispaltig()
         },
         breite = 1040.dp,
         confirmButton = {
@@ -187,6 +212,7 @@ internal fun QuelleDatenAbschnitt(
     orte: de.bgghome.webtrees.nativ.ui.PlaceSuggest? = null,
 ) {
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.source_data), Modifier.padding(top = 10.dp))
     Text(stringResource(Res.string.source_data_hint), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
     if (bloecke.isEmpty()) Text(stringResource(Res.string.source_data_none), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
@@ -200,7 +226,10 @@ internal fun QuelleDatenAbschnitt(
                     b.arten.forEach { a ->
                         Row(Modifier.background(farben.surfaceVariant, MaterialTheme.shapes.small).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(a.label.ifBlank { a.tag }, style = MaterialTheme.typography.bodyMedium)
-                            Text("✕", Modifier.clickable { b.arten = b.arten - a }.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium)
+                            if (finger) Box(Modifier.size(de.bgghome.webtrees.deskui.FINGERZIEL).clickable { b.arten = b.arten - a }, contentAlignment = Alignment.Center) {
+                                Text("✕", style = MaterialTheme.typography.bodyMedium)
+                            }
+                            else Text("✕", Modifier.clickable { b.arten = b.arten - a }.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

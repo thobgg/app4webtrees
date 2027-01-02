@@ -133,7 +133,8 @@ expect fun GeraeteFenster(
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun ArbeitsSeite(onCloseRequest: () -> Unit, title: String, content: @Composable () -> Unit) {
-    androidx.compose.ui.backhandler.BackHandler(onBack = onCloseRequest)
+    // Nur die Seite, die obenauf liegt, schliesst sich mit der Zurueck-Geste
+    androidx.compose.ui.backhandler.BackHandler(enabled = LocalSeiteOben.current, onBack = onCloseRequest)
     DeskTheme {
         val ui = de.bgghome.webtrees.deskui.Ui.aktuell
         androidx.compose.foundation.layout.Column(
@@ -153,6 +154,20 @@ fun ArbeitsSeite(onCloseRequest: () -> Unit, title: String, content: @Composable
             androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         }
     }
+}
+
+/** Ob der Inhalt, in dem dies steht, obenauf liegt (keine andere Seite, keine Vorlage darueber) - nur dann gehoert ihm die Zurueck-Geste. */
+internal val LocalSeiteOben = androidx.compose.runtime.compositionLocalOf { true }
+
+/**
+ * Die Zurueck-Geste am Tablet fuer etwas, das ueber dem Inhalt einer Seite liegt oder ihre zweite Stufe ist (Betrachter,
+ * gewaehlter Eintrag im schmalen Aufbau, Mehrfachauswahl): solange [aktiv], fuehrt Zurueck nach [onZurueck] statt die Seite
+ * zu schliessen. Mit der Maus ohne Wirkung - dort bleibt es bei Esc.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+internal fun ZurueckAmFinger(aktiv: Boolean, onZurueck: () -> Unit) {
+    androidx.compose.ui.backhandler.BackHandler(enabled = aktiv && LocalFinger.current && LocalSeiteOben.current, onBack = onZurueck)
 }
 
 /** Die Hilfe zu einem Thema oeffnen (F1) - wo es das Hilfefenster gibt. */

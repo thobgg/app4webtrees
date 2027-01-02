@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +66,8 @@ fun DnaEintragenDialog(art: DnaFormular, client: WtClient, tree: String, xref: S
         onDismissRequest = { onClose(false) },
         title = { Text(stringResource(if (art == DnaFormular.Test) Res.string.dna_form_test_title else Res.string.dna_form_match_title, name)) },
         text = {
-            Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Rollt am Tablet: mit Vorschlaegen zur Person und eingeblendeter Tastatur passt das Formular nicht in die Hoehe
+            Column(Modifier.width(560.dp).then(if (LocalFinger.current) Modifier.verticalScroll(rememberScrollState()) else Modifier), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val anbieter = listOf("") + m?.providers.orEmpty()
                 val schutz = listOf("") + m?.restrictions.orEmpty()
                 if (art == DnaFormular.Test) {
@@ -173,8 +176,10 @@ private fun PersonSuche(client: WtClient, tree: String, selbst: String, gewaehlt
     } else {
         OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.dna_form_other)) }, singleLine = true)
         vorschlaege.forEach { p ->
-            Text(p.name + if (p.lifespan.isNotBlank()) "  (${p.lifespan})" else "", Modifier.fillMaxWidth().clickable { onWahl(p); text = "" }.padding(horizontal = 12.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.bodyMedium)
+            Box(Modifier.fillMaxWidth().zielHoehe().clickable { onWahl(p); text = "" }, contentAlignment = Alignment.CenterStart) {
+                Text(p.name + if (p.lifespan.isNotBlank()) "  (${p.lifespan})" else "", Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

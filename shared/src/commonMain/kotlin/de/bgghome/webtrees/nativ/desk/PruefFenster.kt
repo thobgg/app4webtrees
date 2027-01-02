@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +52,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,7 +101,7 @@ import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
 /*
- * Fenster "Plausibilitaetspruefung" (27.09.2026): links Voreinstellung, Schaetzen und die Regeln (an/aus, Trefferzahl,
+ * Fenster "Plausibilitaetspruefung": links Voreinstellung, Schaetzen und die Regeln (an/aus, Trefferzahl,
  * Grenzwert, Schwere), rechts die Treffer der gewaehlten Regel oder alle. Klick zeigt die Person im Hauptfenster,
  * Doppelklick oeffnet ihr Personenblatt, der Stift das betroffene Ereignis zum Bearbeiten (danach wird neu geprueft),
  * der Haken hakt einen Treffer als geprueft ab (lokal, siehe Abhakliste). Geprueft wird der ganze Baum aus dem Export -
@@ -240,11 +242,13 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
     var schaetzen by remember { mutableStateOf(PruefWahl.schaetzen) }
     var nurTreffer by remember { mutableStateOf(PruefWahl.nurTreffer) }
     var voreinstellung by remember { mutableStateOf(PruefWahl.voreinstellung) }
-    var gewaehlt by remember { mutableStateOf<String?>(null) }
+    var gewaehlt by rememberSaveable { mutableStateOf<String?>(null) }
+    // Im schmalen Aufbau am Tablet: ob statt der Regeln die Treffer stehen
+    var trefferZeigen by rememberSaveable { mutableStateOf(false) }
     var neu by remember { mutableIntStateOf(0) }
     var fortschritt by remember { mutableStateOf(0 to 0) }
     var abhak by remember { mutableStateOf(AbhakAblage.laden()) }
-    var zeigeAbgehakt by remember { mutableStateOf(false) }
+    var zeigeAbgehakt by rememberSaveable { mutableStateOf(false) }
     var bearbeiten by remember { mutableStateOf<Bearbeitung?>(null) }
     var nachSpeichern by remember { mutableStateOf(false) }
     val baumSchluessel = abhak.schluesselBaum(viewModel.client.baseUrl, state.tree?.name.orEmpty())
@@ -299,10 +303,27 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
             // Grund cremefarben; Regeln und Treffer auf weissen Karten mit Schatten
             val farben = MaterialTheme.colorScheme
             val karte = RoundedCornerShape(6.dp)
+            val finger = LocalFinger.current
+            val liste = rememberLazyListState()
+            // Hochkant am Tablet reicht die Breite nicht fuer Regeln und Treffer nebeneinander: erst die Regeln, nach der Wahl die Treffer
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            val schmal = finger && maxWidth < 900.dp
+            ZurueckAmFinger(aktiv = schmal && trefferZeigen) { trefferZeigen = false }
             Row(Modifier.fillMaxSize().background(treeColors.canvas ?: farben.background).padding(12.dp)) {
                 // ── Einstellungen und Regeln ──
                 val pruefBreite = rememberBreite("pruef_liste", 470f)
-                Column(Modifier.width(pruefBreite.value.dp).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                if (!schmal || !trefferZeigen) Column((if (schmal) Modifier.weight(1f) else Modifier.width(pruefBreite.value.dp)).fillMaxHeight().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                    // Fortschritt und Fehler stehen sonst bei den Treffern - die sind hier noch nicht zu sehen
+                    if (schmal) {
+                        val fehlerText = baum?.exceptionOrNull()
+                        if (fehlerText != null) Text(meldung(fehlerText), Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), color = MaterialTheme.colorScheme.error)
+                        else if (ergebnis == null) {
+                            val (x, n) = fortschritt
+                            if (n > 0) LinearProgressIndicator(progress = { x.toFloat() / n }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text(if (n > 0) stringResource(Res.string.desk_check_loading, x, n) else stringResource(Res.string.desk_chart_loading_any),
+                                Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Einstellung(stringResource(Res.string.desk_check_preset), stringResource(Res.string.tipp_preset)) {
                             val namen = Voreinstellung.alle.associate { it.id to PruefTexte.nameText(it) } + ("eigene" to stringResource(Res.string.desk_check_preset_own))
@@ -314,12 +335,11 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                         Haken(stringResource(Res.string.desk_check_only_hits), nurTreffer, stringResource(Res.string.tipp_only_hits)) { nurTreffer = it; PruefWahl.nurTreffer = it }
                     }
                     HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    val liste = rememberLazyListState()
                     Box(Modifier.weight(1f)) {
                         LazyColumn(Modifier.fillMaxSize().padding(vertical = 6.dp), state = liste) {
                             item {
                                 val alle = ergebnis?.treffer?.values?.sumOf { l -> l.count { it.schluessel !in abgehakt } }
-                                RegelZeile(null, stringResource(Res.string.desk_check_all), alle, false, gewaehlt == null, true, onHaken = null) { gewaehlt = null }
+                                RegelZeile(null, stringResource(Res.string.desk_check_all), alle, false, gewaehlt == null, true, onHaken = null) { gewaehlt = null; trefferZeigen = true }
                             }
                             val offen: ((String) -> Int)? = ergebnis?.let { erg -> { id: String -> if (id in aus) 0 else erg.treffer[id]?.count { it.schluessel !in abgehakt } ?: 0 } }
                             RegelGruppe.entries.forEach { g ->
@@ -329,7 +349,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                                     val an = r.id !in aus
                                     val zahl = if (an) ergebnis?.treffer?.get(r.id)?.count { it.schluessel !in abgehakt } else null
                                     RegelZeile(r, PruefTexte.frageText(r), zahl, schwereVon(r.id) == Schwere.Fehler, gewaehlt == r.id, an, nummer = nummer,
-                                        onHaken = { aus = if (it) aus - r.id else aus + r.id; eigene() }) { gewaehlt = r.id }
+                                        onHaken = { aus = if (it) aus - r.id else aus + r.id; eigene() }) { gewaehlt = r.id; trefferZeigen = true }
                                     if (gewaehlt == r.id) RegelEinstellung(r, grenzwerte[r.id], schwereVon(r.id),
                                         onWert = { w ->
                                             grenzwerte = if (w == null) grenzwerte - r.id else grenzwerte + (r.id to w)
@@ -361,16 +381,31 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                             }
                         }
                     }
+                    // „Neu pruefen“ steht sonst unter den Treffern
+                    if (schmal) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)) {
+                        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_check_rerun), { neu++ }, aktiv = baum != null, symbol = Symbole.bild("pruefung"))
+                    }
                 }
-                Trenner(pruefBreite, "pruef_liste", 300f, 900f)
+                if (!schmal) Trenner(pruefBreite, "pruef_liste", 300f, 900f)
 
                 // ── Treffer ──
-                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!schmal || trefferZeigen) Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (schmal) 0.dp else 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (schmal) ZurueckZeile { trefferZeigen = false }
                     val r = gewaehlt?.let { Regelkatalog.nachId[it] }
                     androidx.compose.foundation.text.selection.SelectionContainer {
                         Text(r?.let { "${it.id}  ${PruefTexte.frageText(it)}" } ?: stringResource(Res.string.desk_check_title, baumTitel),
                             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     }
+                    // Im schmalen Aufbau steht die Regelliste nicht daneben: Grenzwert und Schwere der Regel stehen dann hier
+                    if (schmal && r != null) RegelEinstellung(r, grenzwerte[r.id], schwereVon(r.id),
+                        onWert = { w ->
+                            grenzwerte = if (w == null) grenzwerte - r.id else grenzwerte + (r.id to w)
+                            PruefWahl.grenzwerte(grenzwerte); eigene()
+                        },
+                        onSchwere = { s ->
+                            schwere = if (s == r.schwere) schwere - r.id else schwere + (r.id to s)
+                            PruefWahl.schwere(schwere); eigene()
+                        })
                     val e = ergebnis
                     val b = baum?.getOrNull()
                     if (e != null) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -424,6 +459,7 @@ fun PruefFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) ->
                         if (!LocalFinger.current) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.CenterVertically))
                     }
                 }
+            }
             }
             // Ereignis bearbeiten: derselbe Dialog wie im Personenblatt; danach neu pruefen
             bearbeiten?.let { bb ->

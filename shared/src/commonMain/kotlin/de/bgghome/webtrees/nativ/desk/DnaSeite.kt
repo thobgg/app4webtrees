@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +35,7 @@ import org.jetbrains.compose.resources.stringResource
  * Inhalt der DNA-Vererbungslinien ohne Fensterrahmen: die Linien der Person, die beim Oeffnen Proband war, darunter die
  * Knoepfe zum Eintragen eines Tests oder Treffers (nur wer bearbeiten darf).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DnaInhalt(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onClose: () -> Unit) {
     val tree = state.tree?.name ?: return
@@ -51,15 +54,19 @@ internal fun DnaInhalt(state: UiState, viewModel: AppViewModel, openWeb: (String
             Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                 DnaAnsicht(viewModel.client, tree, start, onPerson = { viewModel.setRoot(it) }, mitBaum = true, stand = stand, onLink = openWeb)
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val knoepfe: @Composable () -> Unit = {
                 if (proband != start) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.dna_from_selected, name(proband)), { start = proband }, symbol = Symbole.bild("proband"))
                 if (state.tree.canEdit == true) {
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.dna_add_test), { formular = DnaFormular.Test }, symbol = Symbole.bild("neu"))
                     de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.dna_add_match), { formular = DnaFormular.Treffer }, symbol = Symbole.bild("neu"))
                 }
+            }
+            // Am Tablet brechen die Knoepfe um, wenn sie hochkant nicht nebeneinander passen; dort schliesst der Pfeil oben links
+            if (LocalFinger.current) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { knoepfe() }
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                knoepfe()
                 Spacer(Modifier.weight(1f))
-                // Am Tablet schliesst der Pfeil oben links
-                if (!LocalFinger.current) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose)
             }
         }
     }

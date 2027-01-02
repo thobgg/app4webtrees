@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -209,7 +210,7 @@ private val KIND_HOEHE = 88.dp
 /** Platz links neben dem Kinderblock fuer die Linie zu weiteren Reihen. */
 private val STAMM_RAND = 14.dp
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Familie(
     state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, openSheet: ((String) -> Unit)?, onSuche: (() -> Unit)?, daten: PaarDaten,
@@ -255,6 +256,7 @@ private fun Familie(
     // Zoom: null = einpassen (Inhalt fuellt die Fensterhoehe, hoechstens 1,8-fach), sonst vom Benutzer per Strg+Mausrad
     var zoomWahl by remember { mutableStateOf<Float?>(null) }
     val zoomAkt = remember { mutableStateOf(1f) }
+    val finger = LocalFinger.current
     Column(Modifier.fillMaxSize()) {
         // ── Kopfband: links das Paar mit Namen, rechts die Heiraten und die Kinderzahl ──
         val kinderZahl = familie?.children?.size ?: 0
@@ -288,7 +290,7 @@ private fun Familie(
             }
         }
         // ── Zweite Leiste: Person hinzufuegen, Gehe zu, Zoom ──
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        val zweiteLeiste: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             if (canEdit) {
                 var offen by remember { mutableStateOf(false) }
                 val eltern = daten.proband.parentFamilies.firstOrNull()
@@ -327,15 +329,22 @@ private fun Familie(
                 )
             }
             Spacer(Modifier.weight(1f))
-            Text("${(zoomAkt.value * 100).roundToInt()} %", Modifier.clickable { zoomWahl = null }, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+            // Mit dem Finger fuehrt nach dem Zoomen ein Knopf zurueck zum Einpassen - die Zahl allein sieht nicht nach einem Knopf aus
+            Text("${(zoomAkt.value * 100).roundToInt()} %", Modifier.clickable { zoomWahl = null }.padding(horizontal = if (finger) 6.dp else 0.dp, vertical = if (finger) 14.dp else 0.dp),
+                style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+            if (finger) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_nav_fit), { zoomWahl = null })
             Spacer(Modifier.width(8.dp))
         }
+        // Mit dem Finger bricht die Leiste um, wenn die Mitte schmal ist - Zoom und Einpassen fielen sonst hinten heraus
+        if (finger) androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically) { zweiteLeiste() }
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) { zweiteLeiste() }
         val zoomJetzt by androidx.compose.runtime.rememberUpdatedState(zoomAkt.value)
         Box(Modifier.fillMaxSize().beiStrgRad { rad -> zoomWahl = (zoomJetzt * 1.1f.pow(-rad)).coerceIn(ZOOM_MIN, ZOOM_MAX) }) {
           androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
           val fensterHoehe = maxHeight
           val fensterBreite = maxWidth
-          Box(Modifier.fillMaxSize().verticalScroll(scroll).horizontalScroll(quer)) {
+          Box(Modifier.fillMaxSize().freiVerschieben(quer, scroll).verticalScroll(scroll, enabled = !finger).horizontalScroll(quer, enabled = !finger)) {
           Eingepasst(zoomWahl, fensterHoehe, fensterBreite, INHALT_MIN + RAND * 2, INHALT_MAX + RAND * 2, onZoom = { zoomAkt.value = it }) { gesamtBreite ->
           // Die drei Baender stehen mittig; jede Seite des Paars ist gleich breit, dazwischen der Platz fuer das Heiratszeichen
           val b = (gesamtBreite - RAND * 2).coerceIn(INHALT_MIN, INHALT_MAX)
@@ -700,6 +709,7 @@ private fun PaarGrund(person: Person, a: KartenAktionen) {
 private fun PaarInhalt(person: Person, a: KartenAktionen, geschwister: List<Pair<Person, Boolean>>) {
     val farben = MaterialTheme.colorScheme
     val proband = person.xref == a.state.root
+    val finger = LocalFinger.current
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(geschlechtsVerlauf(person.sex, 0.6f, 0.1f)).padding(horizontal = 14.dp, vertical = 7.dp)) {
             Text(if (person.isPrivate) stringResource(Res.string.person_private) else person.name, style = MaterialTheme.typography.titleMedium,
@@ -721,7 +731,8 @@ private fun PaarInhalt(person: Person, a: KartenAktionen, geschwister: List<Pair
                     TabellenZeile(i, wort) { Text(wert, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 }
                 if (geschwister.isNotEmpty()) TabellenZeile(zeilen.size, stringResource(Res.string.desk_siblings)) {
-                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    // Mit dem Finger liegen die Marken weiter auseinander (und sind hoeher, siehe GeschwisterChip)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(if (finger) 8.dp else 5.dp), verticalArrangement = Arrangement.spacedBy(if (finger) 8.dp else 3.dp)) {
                         geschwister.forEach { (g, halb) -> GeschwisterChip(g, halb, a) }
                     }
                 }
@@ -758,15 +769,17 @@ private fun PaarKnoepfe(person: Person, a: KartenAktionen) {
 @Composable
 private fun GeschwisterChip(g: Person, halb: Boolean, a: KartenAktionen) {
     val text = (if (g.isPrivate) stringResource(Res.string.person_private) else klarName(g)) + (if (halb) " ½" else "") + jahre(g).let { if (it.isNotEmpty()) "  $it" else "" }
+    // Mit dem Finger hoeher: die Marken liegen dicht beieinander und schrumpfen mit der Ansicht
+    val hoch = if (LocalFinger.current) 8.dp else 1.dp
     if (g.isPrivate) {
-        Text(text, Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small).padding(horizontal = 6.dp, vertical = 1.dp),
+        Text(text, Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small).padding(horizontal = 6.dp, vertical = hoch),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     Anklickbar(g, a) { klick ->
         Text(text, Modifier.background(androidx.compose.ui.graphics.lerp(treeColors.fillForSex(g.sex) ?: MaterialTheme.colorScheme.surface, if (de.bgghome.webtrees.deskui.Ui.aktuell.dunkel) Color.Black else Color.White, if (de.bgghome.webtrees.deskui.Ui.aktuell.dunkel) 0f else 0.5f), MaterialTheme.shapes.small)
             .border(1.dp, if (g.xref == a.state.selected) MaterialTheme.colorScheme.primary else treeColors.forSex(g.sex).copy(alpha = 0.6f), MaterialTheme.shapes.small)
-            .then(klick).padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.bodySmall)
+            .then(klick).padding(horizontal = 6.dp, vertical = hoch), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -778,6 +791,7 @@ private fun GeschwisterChip(g: Person, halb: Boolean, a: KartenAktionen) {
 @Composable
 private fun KindFamilie(k: Person, nummer: Int, node: DescendantNode?, a: KartenAktionen, breite: Dp) {
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     val familien = node?.families.orEmpty()
     val erste = familien.firstOrNull()
     Column(Modifier.width(breite), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -802,7 +816,9 @@ private fun KindFamilie(k: Person, nummer: Int, node: DescendantNode?, a: Karten
             val sp = f.spouse
             val jahr = f.marriage?.date?.year?.takeIf { it > 0 }?.let { " ($it)" }.orEmpty()
             if (sp != null && !sp.isPrivate) Anklickbar(sp, a) { klick ->
-                Text("⚭ " + klarName(sp) + jahr, Modifier.then(klick).padding(horizontal = 4.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Mit dem Finger in Fingerhoehe, der Text mittig darin
+                Text("⚭ " + klarName(sp) + jahr, Modifier.zielHoehe().then(klick).padding(horizontal = 4.dp, vertical = 2.dp).let { if (finger) it.wrapContentHeight() else it },
+                    style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else Text("⚭ " + (if (sp?.isPrivate == true) stringResource(Res.string.person_private) else "?") + jahr, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
         }
         // Enkel: kleine Kaesten in zwei Spalten unter dem Paar

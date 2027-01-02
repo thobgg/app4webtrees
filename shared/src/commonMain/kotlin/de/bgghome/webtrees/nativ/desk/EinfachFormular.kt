@@ -339,33 +339,36 @@ fun EinfachDaten(formular: EinfachFormular, canEdit: Boolean, viewModel: AppView
     // Enges Formular: die Beschriftung der Felder steht klein darueber, nicht links
     androidx.compose.runtime.CompositionLocalProvider(de.bgghome.webtrees.nativ.ui.LocalFeldBeschriftungOben provides true) {
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // Am Tablet neben der Vorlage bleibt dem Ort neben Beschriftung und Datum zu wenig Platz: die Beschriftung
+            // steht dann ueber den Feldern statt links davon (gemessen ohne die Raender der Spalte)
+            val schmal = LocalFinger.current && maxWidth - 24.dp < 560.dp
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 formular.felder.forEach { f ->
                     val name = stringResource(titel(f.tag)) + (f.partner?.let { " – $it" } ?: "")
-                    Row(Modifier.onFocusChanged { st -> if (!st.hasFocus) formular.feldSpeichern(f, viewModel) }, verticalAlignment = Alignment.Top) {
-                        Column(Modifier.width(150.dp).padding(top = 16.dp)) {
-                            Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                            if (f.weitere > 0) Tipp(stringResource(Res.string.tipp_simple_more)) {
-                                Text(stringResource(Res.string.desk_simple_more, f.weitere), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (f.geaendert) Text("●", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    @Composable fun ZeilenTitel(nameBreite: Modifier) {
+                        Text(name, nameBreite, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                        if (f.weitere > 0) Tipp(stringResource(Res.string.tipp_simple_more)) {
+                            Text(stringResource(Res.string.desk_simple_more, f.weitere), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        if (f.geaendert) Text("●", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    @Composable fun ZeilenFelder(m: Modifier) {
                         if (!canEdit) {
                             Text(listOf(f.vornamen, f.familienname, f.datum, f.ort, if (f.tag == "SEX") de.bgghome.webtrees.nativ.ui.sexText(f.wert) else f.wert).filter(String::isNotBlank).joinToString("  ·  ").ifEmpty { "–" },
-                                Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodyMedium)
+                                if (schmal) Modifier else Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodyMedium)
                         } else when (f.art) {
-                            FeldArt.Name -> Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FeldArt.Name -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.weight(1f)) { Field(f.familienname, { f.familienname = it }, Res.string.field_family_name) }
                                 Box(Modifier.weight(1f)) { Field(f.vornamen, { f.vornamen = it }, Res.string.field_given) }
                             }
                             // Geschlecht als Auswahl; gespeichert wird gleich beim Klick
-                            FeldArt.Angabe -> if (f.tag == "SEX") Box(Modifier.weight(1f).padding(top = 10.dp)) {
+                            FeldArt.Angabe -> if (f.tag == "SEX") Box(m.padding(top = 10.dp)) {
                                 val codes = listOf("M", "F", "U")
                                 de.bgghome.webtrees.deskui.Umschalter(codes.map { de.bgghome.webtrees.nativ.ui.sexText(it) }, codes.indexOf(f.wert),
                                     { i -> f.wert = codes[i]; formular.feldSpeichern(f, viewModel) })
-                            } else Box(Modifier.weight(1f)) { Field(f.wert, { f.wert = it }, titel(f.tag)) }
-                            FeldArt.Ereignis -> Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            } else Box(m) { Field(f.wert, { f.wert = it }, titel(f.tag)) }
+                            FeldArt.Ereignis -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(Modifier.width(230.dp)) {
                                     Field(f.datum, { f.datum = it; f.datumAlsText = false }, Res.string.fact_date)
                                     if (!datumErkannt(f.datum)) {
@@ -382,6 +385,14 @@ fun EinfachDaten(formular: EinfachFormular, canEdit: Boolean, viewModel: AppView
                                 Box(Modifier.weight(1f)) { PlaceField(f.ort, { f.ort = it }, Res.string.fact_place, vorschlaege) }
                             }
                         }
+                    }
+                    val beimVerlassen = Modifier.onFocusChanged { st -> if (!st.hasFocus) formular.feldSpeichern(f, viewModel) }
+                    if (schmal) Column(beimVerlassen.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { ZeilenTitel(Modifier.weight(1f, fill = false)) }
+                        ZeilenFelder(Modifier.fillMaxWidth())
+                    } else Row(beimVerlassen, verticalAlignment = Alignment.Top) {
+                        Column(Modifier.width(150.dp).padding(top = 16.dp)) { ZeilenTitel(Modifier) }
+                        ZeilenFelder(Modifier.weight(1f))
                     }
                 }
             }

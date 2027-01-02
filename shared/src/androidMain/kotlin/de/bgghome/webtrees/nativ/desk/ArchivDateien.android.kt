@@ -28,14 +28,18 @@ private fun anzeigeName(uri: Uri): String? = runCatching {
 }.getOrNull()
 
 @Composable
-internal actual fun dateiwahlMehrere(onDateien: (List<File>) -> Unit): () -> Unit {
+internal actual fun dateiwahlMehrere(einzeln: Boolean, onDateien: (List<File>) -> Unit): () -> Unit {
     val scope = rememberCoroutineScope()
     val fertig by rememberUpdatedState(onDateien)
-    val wahl = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { adressen ->
-        if (adressen.isEmpty()) return@rememberLauncherForActivityResult
-        scope.launch {
+    val uebernehmen: (List<Uri>) -> Unit = { adressen ->
+        if (adressen.isNotEmpty()) scope.launch {
             val dateien = withContext(Dispatchers.IO) {
-                val ordner = File(deskApp.cacheDir, "hochladen").apply { deleteRecursively(); mkdirs() }
+                // Jede Wahl bekommt ihren eigenen Ordner - ein noch laufendes Hochladen behaelt so seine Dateien; aufgeraeumt
+                // wird, was aelter als eine Stunde ist
+                val sammel = File(deskApp.cacheDir, "hochladen")
+                val jetzt = System.currentTimeMillis()
+                sammel.listFiles()?.filter { jetzt - it.lastModified() > 3_600_000 }?.forEach { it.deleteRecursively() }
+                val ordner = File(sammel, jetzt.toString()).apply { mkdirs() }
                 adressen.mapIndexedNotNull { i, uri ->
                     runCatching {
                         val name = (anzeigeName(uri) ?: "datei-${i + 1}").replace(Regex("""[\\/:*?"<>|]"""), "_")
@@ -48,7 +52,9 @@ internal actual fun dateiwahlMehrere(onDateien: (List<File>) -> Unit): () -> Uni
             if (dateien.isNotEmpty()) fertig(dateien)
         }
     }
-    return { wahl.launch(arrayOf("*/*")) }
+    val mehrere = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uebernehmen(it) }
+    val eine = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { adresse -> adresse?.let { uebernehmen(listOf(it)) } }
+    return { if (einzeln) eine.launch(arrayOf("*/*")) else mehrere.launch(arrayOf("*/*")) }
 }
 
 /** Ein Ordner, den die Ordnerwahl des Systems freigegeben hat; neue Dateien legt der Anbieter des Ordners an. */

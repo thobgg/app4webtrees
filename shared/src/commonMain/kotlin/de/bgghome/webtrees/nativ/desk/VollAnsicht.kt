@@ -105,6 +105,54 @@ private sealed interface Seite {
     data object Archiv : Seite
 }
 
+// Die offenen Seiten ueberstehen das Drehen des Tablets als kurze Texte: Art und, wo noetig, der Start
+private fun Seite.alsText(): String? = when (this) {
+    Seite.Blatt -> "Blatt"
+    is Seite.Quellen -> "Quellen|$start"
+    is Seite.Orte -> "Orte|$start"
+    Seite.Suche -> "Suche"
+    // eine sehr lange Vorauswahl gehoert nicht in den gesicherten Zustand - die Tabelle bleibt dann zu
+    is Seite.Tabelle -> if (auswahl == null) "Tabelle" else if (auswahl.size <= 400) "Tabelle|" + auswahl.joinToString(",") else null
+    Seite.Aufgaben -> "Aufgaben"
+    Seite.Aenderungen -> "Aenderungen"
+    Seite.Merkliste -> "Merkliste"
+    Seite.Pruefung -> "Pruefung"
+    is Seite.Zusammen -> "Zusammen|$start"
+    Seite.Datumsrechner -> "Datumsrechner"
+    Seite.Kirchenjahr -> "Kirchenjahr"
+    is Seite.Listen -> "Listen|${art.name}"
+    Seite.Dna -> "Dna"
+    Seite.Archiv -> "Archiv"
+}
+
+private fun seiteAus(text: String): Seite? {
+    val art = text.substringBefore('|')
+    val rest = text.substringAfter('|', "")
+    return when (art) {
+        "Blatt" -> Seite.Blatt
+        "Quellen" -> Seite.Quellen(rest)
+        "Orte" -> Seite.Orte(rest)
+        "Suche" -> Seite.Suche
+        "Tabelle" -> Seite.Tabelle(if ('|' in text) rest.split(',').filter { it.isNotEmpty() }.toSet() else null)
+        "Aufgaben" -> Seite.Aufgaben
+        "Aenderungen" -> Seite.Aenderungen
+        "Merkliste" -> Seite.Merkliste
+        "Pruefung" -> Seite.Pruefung
+        "Zusammen" -> Seite.Zusammen(rest)
+        "Datumsrechner" -> Seite.Datumsrechner
+        "Kirchenjahr" -> Seite.Kirchenjahr
+        "Listen" -> ListenArt.entries.firstOrNull { it.name == rest }?.let { Seite.Listen(it) }
+        "Dna" -> Seite.Dna
+        "Archiv" -> Seite.Archiv
+        else -> null
+    }
+}
+
+private val SeitenSicherung = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Seite>, String>(
+    save = { liste -> liste.mapNotNull { it.alsText() } },
+    restore = { texte -> mutableStateListOf<Seite>().apply { addAll(texte.mapNotNull(::seiteAus)) } },
+)
+
 /** [onEinfach] fuehrt zurueck zur einfachen Ansicht (Start, Baum, Suche, Fotos). */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -114,7 +162,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
         val ui = Ui.aktuell
         val appName = LocalAppName.current
         // Offene Seiten, die oberste zuletzt; dieselbe Seite ein zweites Mal verlangt, kommt nach oben
-        val seiten = remember { mutableStateListOf<Seite>() }
+        val seiten = androidx.compose.runtime.saveable.rememberSaveable(saver = SeitenSicherung) { mutableStateListOf<Seite>() }
         fun oeffne(s: Seite) { seiten.removeAll { it::class == s::class }; seiten.add(s) }
         fun schliesse(s: Seite) { seiten.removeAll { it::class == s::class } }
         val blatt = seiten.any { it is Seite.Blatt }
@@ -238,25 +286,44 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                 Box(Modifier.weight(1f).fillMaxWidth().background(ui.farben.fenster)) {
                     // Der Arbeitsbereich bleibt unter den Seiten stehen - beim Zurueckkehren steht alles, wo es war
                     Column(Modifier.fillMaxSize()) {
-                        DeskHauptbereich(state, viewModel, openWeb, layout, suchfeld, openSheet = openSheet, onSuche = { geheZu = true },
-                            farben = farben, zoom = zoom, onZoom = { zoom = it; deskPrefs.putString("zoom", it.toString()) }, quelleOeffnen = quelleOeffnen)
+                        CompositionLocalProvider(LocalSeiteOben provides (seiten.isEmpty() && !vorlage)) {
+                            DeskHauptbereich(state, viewModel, openWeb, layout, suchfeld, openSheet = openSheet, onSuche = { geheZu = true },
+                                farben = farben, zoom = zoom, onZoom = { zoom = it; deskPrefs.putString("zoom", it.toString()) }, quelleOeffnen = quelleOeffnen)
+                        }
                     }
                     seiten.toList().forEach { seite ->
                         key(seite::class) {
+                            // Die Zurueck-Geste gehoert der obersten Seite - und der Vorlage, solange eine offen ist
+                            CompositionLocalProvider(LocalSeiteOben provides (seite == seiten.lastOrNull() && !vorlage)) {
                             when (seite) {
-                                is Seite.Blatt -> if (detail != null) Row(Modifier.fillMaxSize().background(ui.farben.fenster).pointerInput(Unit) {}) {
+                                is Seite.Blatt -> if (detail != null) BoxWithConstraints(Modifier.fillMaxSize().background(ui.farben.fenster).pointerInput(Unit) {}) {
                                     val daneben = vorlage && seiten.lastOrNull() is Seite.Blatt
-                                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                                        PersonSheetInhalt(
-                                            state, viewModel, openWeb, onQuelle = quelleOeffnen, einfach = einfach, onEinfach = { einfach = it; deskPrefs.putBoolean("blatt_einfach", it) },
-                                            canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
-                                            onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = blattSchliessen,
-                                            verwandte = !daneben,
-                                        )
+                                    // Der Reiter des Blatts steht ueber beiden Aufbauten: so uebersteht er das Drehen
+                                    val reiterStart = LocalBlattVorwahl.current.reiter
+                                    val blattReiter = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(reiterStart) }
+                                    val blattTeil: @Composable (Modifier) -> Unit = { m ->
+                                        Box(m) {
+                                            PersonSheetInhalt(
+                                                state, viewModel, openWeb, onQuelle = quelleOeffnen, einfach = einfach, onEinfach = { einfach = it; deskPrefs.putBoolean("blatt_einfach", it) },
+                                                canPrev = index > 0, canNext = index >= 0 && index < people.lastIndex, onStep = ::step,
+                                                onFirst = { step(-index) }, onLast = { step(people.lastIndex - index) }, onClose = blattSchliessen,
+                                                verwandte = !daneben, reiter = blattReiter,
+                                            )
+                                        }
                                     }
-                                    if (daneben) {
-                                        Box(Modifier.fillMaxHeight().width(1.dp).background(ui.farben.flaecheRahmen))
-                                        Box(Modifier.weight(1f).fillMaxHeight()) { Vorlage(state, viewModel, openWeb) }
+                                    // Hochkant reicht die Breite nicht fuer zwei Haelften: die Vorlage steht ueber dem Blatt
+                                    if (maxWidth < 900.dp) Column(Modifier.fillMaxSize()) {
+                                        if (daneben) {
+                                            Box(Modifier.weight(1f).fillMaxWidth()) { Vorlage(state, viewModel, openWeb) }
+                                            Box(Modifier.fillMaxWidth().height(1.dp).background(ui.farben.flaecheRahmen))
+                                        }
+                                        blattTeil(Modifier.weight(1f).fillMaxWidth())
+                                    } else Row(Modifier.fillMaxSize()) {
+                                        blattTeil(Modifier.weight(1f).fillMaxHeight())
+                                        if (daneben) {
+                                            Box(Modifier.fillMaxHeight().width(1.dp).background(ui.farben.flaecheRahmen))
+                                            Box(Modifier.weight(1f).fillMaxHeight()) { Vorlage(state, viewModel, openWeb) }
+                                        }
                                     }
                                 }
                                 is Seite.Quellen -> if (state.tree != null) QuellenFenster(state, viewModel, seite.start, openWeb, onClose = { schliesse(seite) }, onBlatt = openSheet)
@@ -278,6 +345,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                                 is Seite.Archiv -> if (state.archive != null) ArchivFenster(state, viewModel, openWeb, onClose = { schliesse(seite) })
                                 is Seite.Dna -> if (state.tree != null && state.root != null) DnaSeite(state, viewModel, openWeb, onClose = { schliesse(seite) })
                                 is Seite.Listen -> if (state.tree != null) ListenSeite(seite.art, state, viewModel, onClose = { schliesse(seite) })
+                            }
                             }
                         }
                     }

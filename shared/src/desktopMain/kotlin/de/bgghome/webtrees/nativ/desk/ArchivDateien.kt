@@ -119,7 +119,7 @@ import java.awt.Frame
 import java.io.File
 
 @Composable
-internal actual fun dateiwahlMehrere(onDateien: (List<File>) -> Unit): () -> Unit = { dateienWaehlen()?.let(onDateien) }
+internal actual fun dateiwahlMehrere(einzeln: Boolean, onDateien: (List<File>) -> Unit): () -> Unit = { dateienWaehlen()?.let { onDateien(if (einzeln) it.take(1) else it) } }
 
 @Composable
 internal actual fun ordnerwahl(onOrdner: (Zielordner) -> Unit): () -> Unit = { ordnerWaehlen()?.let { onOrdner(PlattenOrdner(it)) } }

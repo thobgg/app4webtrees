@@ -4,6 +4,7 @@ import de.bgghome.webtrees.nativ.ui.DialogKnopf
 import de.bgghome.webtrees.nativ.ui.meldung
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,8 +111,10 @@ fun SammlungDialog(
                     OutlinedTextField(reihenfolge, { reihenfolge = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(Res.string.desk_archive_order)) },
                         singleLine = true, modifier = Modifier.width(140.dp))
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(aktiv, { aktiv = it })
+                // Mit dem Finger schaltet die ganze Zeile, mit der Maus das Kaestchen
+                val finger = LocalFinger.current
+                Row(Modifier.zielHoehe().then(if (finger) Modifier.clickable { aktiv = !aktiv } else Modifier), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(aktiv, if (finger) null else ({ aktiv = it }))
                     Text(stringResource(Res.string.desk_archive_visible))
                 }
                 fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -191,17 +194,21 @@ fun AlbenDialog(tree: String, client: WtClient, bilder: List<ArchiveEntry>, albe
             Column(Modifier.width(440.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (bilder.size > 1) Text(stringResource(Res.string.desk_archive_selected, bilder.size), style = MaterialTheme.typography.labelMedium)
                 if (alben.isEmpty()) Text(stringResource(Res.string.desk_archive_albums_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val finger = LocalFinger.current
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     itemsIndexed(alben, key = { _, it -> it.slug }) { nummer, a ->
-                        Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(drin[a.slug] == true, { an ->
-                                drin[a.slug] = an
-                                scope.launch {
-                                    runCatching { withContext(Dispatchers.IO) { bilder.forEach { b -> b.pfad?.let { client.archiveAssign(tree, it, a.slug, an) } } } }
-                                        .onSuccess { geaendert = true }
-                                        .onFailure { drin[a.slug] = !an; fehler = fehlerText(it) }
-                                }
-                            })
+                        val schalten: (Boolean) -> Unit = { an ->
+                            drin[a.slug] = an
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { bilder.forEach { b -> b.pfad?.let { client.archiveAssign(tree, it, a.slug, an) } } } }
+                                    .onSuccess { geaendert = true }
+                                    .onFailure { drin[a.slug] = !an; fehler = fehlerText(it) }
+                            }
+                        }
+                        // Mit dem Finger schaltet die ganze Zeile, mit der Maus das Kaestchen
+                        Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent)
+                            .zielHoehe().then(if (finger) Modifier.clickable { schalten(drin[a.slug] != true) } else Modifier), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(drin[a.slug] == true, if (finger) null else schalten)
                             Box(Modifier.size(10.dp).background(farbeAus(a.farbe) ?: Color.Transparent))
                             Text(a.name.ifBlank { a.slug } + "  (${a.anzahl})", Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -238,8 +245,12 @@ fun PostkarteDialog(e: ArchiveEntry, onDismiss: () -> Unit, onSave: (PostkartenA
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(datum, { datum = it }, label = { Text(stringResource(Res.string.field_date)) }, supportingText = { Text(stringResource(Res.string.hint_iso_date)) },
                         isError = !datumOk, singleLine = true, modifier = Modifier.width(240.dp))
-                    Checkbox(unsicher, { unsicher = it })
-                    Text(stringResource(Res.string.postcard_date_uncertain))
+                    // Mit dem Finger schalten Haken und Text zusammen; der Abstand dazwischen ist der der Zeile
+                    val finger = LocalFinger.current
+                    Row(Modifier.zielHoehe().then(if (finger) Modifier.clickable { unsicher = !unsicher } else Modifier), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Checkbox(unsicher, if (finger) null else ({ unsicher = it }))
+                        Text(stringResource(Res.string.postcard_date_uncertain))
+                    }
                 }
                 Text(stringResource(Res.string.desk_postcard_both), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

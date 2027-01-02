@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +56,8 @@ import kotlin.reflect.KProperty
 
 /*
  * Listen in der vollstaendigen Ansicht des Tablets: links die Listenarten, daneben die Einstellungen, rechts die Liste
- * selbst zum Lesen. Gedruckt wird ueber den Druckdienst des Geraets; die Einstellungen teilt die Seite mit dem Fenster am PC.
+ * selbst zum Lesen; hochkant stehen Listenart und Einstellungen ueber der Liste. Gedruckt wird ueber den Druckdienst des
+ * Geraets; die Einstellungen teilt die Seite mit dem Fenster am PC.
  */
 
 /** Die Listenarten in ihren Gruppen (Vorfahren, Nachfahren, ganzer Stammbaum). */
@@ -170,7 +173,9 @@ internal fun ListenSeite(start: ListenArt, state: UiState, viewModel: AppViewMod
     Arbeitsfenster(onCloseRequest = onClose, title = stringResource(Res.string.desk_list_window), name = "fenster_listen_seite", breite = 1180, hoehe = 860) {
         val appName = LocalAppName.current
         val baum = state.tree?.title.orEmpty()
-        var art by remember { mutableStateOf(start) }
+        // Die gewaehlte Listenart uebersteht das Drehen des Tablets
+        var artName by rememberSaveable(start) { mutableStateOf(start.name) }
+        val art = ListenArt.valueOf(artName)
         var o by remember(art) { mutableStateOf(ListenWahl.laden(art)) }
         LaunchedEffect(art, o) { ListenWahl.sichern(art, o) }
         val zeilen by produceState<Result<List<Zeile>>?>(null, art, o, state.root, state.tree?.name) {
@@ -185,28 +190,24 @@ internal fun ListenSeite(start: ListenArt, state: UiState, viewModel: AppViewMod
         // Personenblatt fuer Mitglieder bzw. Besucher: in der Fusszeile vermerkt
         val fussBaum = if (art == ListenArt.Personenblatt && state.info.hat(de.bgghome.webtrees.nativ.api.API_ACCESS)) baum + sichtZusatz(o.sicht) else baum
         val farben = MaterialTheme.colorScheme
-        Row(Modifier.fillMaxSize()) {
-            Column(Modifier.width(250.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp)) {
-                listenGruppen.forEach { (gruppe, arten) ->
-                    Text(stringResource(gruppe), Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = farben.primary)
-                    arten.forEach { a -> ArtZeile(stringResource(listenTexte.getValue(a).first), art == a) { art = a } }
-                }
-            }
-            VerticalDivider(color = farben.outlineVariant)
-            Column(Modifier.width(330.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(listenTexte.getValue(art).first), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(listenTexte.getValue(art).second), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+        val finger = LocalFinger.current
+        // Beschreibung, Einstellungen und Druckknoepfe der gewaehlten Listenart - im breiten wie im schmalen Aufbau dieselben
+        val druckKnoepfe: @Composable (Modifier) -> Unit = { platz ->
+            val z = zeilen?.getOrNull()
+            de.bgghome.webtrees.deskui.HauptKnopf(stringResource(Res.string.desk_print), { z?.let { ZeilenDruck.drucken(it, appName, fussBaum, titel) } }, platz, aktiv = !z.isNullOrEmpty())
+            de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { z?.let { ZeilenDruck.alsPdf(it, appName, fussBaum, titel) } }, platz, aktiv = !z.isNullOrEmpty())
+        }
+        val einstellungen: @Composable ColumnScope.(Boolean) -> Unit = { mitKnoepfen ->
+            Text(stringResource(listenTexte.getValue(art).second), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+            HorizontalDivider(color = farben.outlineVariant)
+            ListenEinstellungen(art, state, o) { o = it }
+            if (Geraet.druck && mitKnoepfen) {
                 HorizontalDivider(color = farben.outlineVariant)
-                ListenEinstellungen(art, state, o) { o = it }
-                if (Geraet.druck) {
-                    HorizontalDivider(color = farben.outlineVariant)
-                    val z = zeilen?.getOrNull()
-                    de.bgghome.webtrees.deskui.HauptKnopf(stringResource(Res.string.desk_print), { z?.let { ZeilenDruck.drucken(it, appName, fussBaum, titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty())
-                    de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_save_pdf), { z?.let { ZeilenDruck.alsPdf(it, appName, fussBaum, titel) } }, Modifier.fillMaxWidth(), aktiv = !z.isNullOrEmpty())
-                }
+                druckKnoepfe(Modifier.fillMaxWidth())
             }
-            VerticalDivider(color = farben.outlineVariant)
-            Box(Modifier.weight(1f).fillMaxHeight().background(farben.surface), contentAlignment = Alignment.TopCenter) {
+        }
+        val liste: @Composable (Modifier) -> Unit = { ort ->
+            Box(ort.background(farben.surface), contentAlignment = Alignment.TopCenter) {
                 val fehler = zeilen?.exceptionOrNull()
                 val z = zeilen?.getOrNull()
                 when {
@@ -217,6 +218,40 @@ internal fun ListenSeite(start: ListenArt, state: UiState, viewModel: AppViewMod
                     }
                     else -> ZeilenAnsicht(z, Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth())
                 }
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Hochkant reicht die Breite nicht fuer drei Spalten (250 + 330 dp liessen der Liste kaum Platz): die Listenart steht
+            // dann als Auswahl ueber den Einstellungen, beides rollt in hoechstens zwei Fuenfteln der Hoehe, darunter die Liste in voller Breite
+            val schmal = finger && maxWidth < 920.dp
+            val oben = maxHeight * 0.4f
+            if (schmal) Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxWidth().heightIn(max = oben).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val arten = listenGruppen.flatMap { it.second }
+                    val namen = arten.map { stringResource(listenTexte.getValue(it).first) }
+                    Auswahl(namen[arten.indexOf(art).coerceAtLeast(0)], namen) { w -> arten.getOrNull(namen.indexOf(w))?.let { artName = it.name } }
+                    einstellungen(false)
+                }
+                // Drucken und PDF stehen fest unter den Einstellungen - im Rollbereich laegen sie ausser Sicht
+                if (Geraet.druck) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    druckKnoepfe(Modifier.weight(1f))
+                }
+                HorizontalDivider(color = farben.outlineVariant)
+                liste(Modifier.weight(1f).fillMaxWidth())
+            } else Row(Modifier.fillMaxSize()) {
+                Column(Modifier.width(250.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp)) {
+                    listenGruppen.forEach { (gruppe, arten) ->
+                        Text(stringResource(gruppe), Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = farben.primary)
+                        arten.forEach { a -> ArtZeile(stringResource(listenTexte.getValue(a).first), art == a) { artName = a.name } }
+                    }
+                }
+                VerticalDivider(color = farben.outlineVariant)
+                Column(Modifier.width(330.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(listenTexte.getValue(art).first), style = MaterialTheme.typography.titleLarge)
+                    einstellungen(true)
+                }
+                VerticalDivider(color = farben.outlineVariant)
+                liste(Modifier.weight(1f).fillMaxHeight())
             }
         }
     }

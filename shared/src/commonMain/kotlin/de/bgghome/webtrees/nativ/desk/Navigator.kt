@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.shadow
 import de.bgghome.webtrees.nativ.data.Ortsanzeige
 import kotlin.math.pow
@@ -9,6 +10,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +24,8 @@ import androidx.compose.ui.input.key.type
 import de.bgghome.webtrees.nativ.api.halfSiblings
 import de.bgghome.webtrees.nativ.data.hauptHeirat
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.rememberScrollable2DState
+import androidx.compose.foundation.gestures.scrollable2D
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,10 +116,16 @@ private fun infoWeitere(detail: IndividualDetail) =
 /** Zahl der Zeilen, die der Infokasten fuer diese Person braucht. */
 private fun infoZeilen(detail: IndividualDetail): Int {
     fun hat(vararg tags: String) = if (detail.facts.any { it.tag in tags }) 1 else 0
-    val geschwister = detail.parentFamilies.flatMap { it.children }.count { it.xref != detail.person.xref } + detail.halfSiblings().size
     return hat("TITL", "OCCU") + hat("BIRT") + hat("CHR", "BAPM") + infoWeitere(detail).size + detail.spouseFamilies.size + hat("DEAT") + hat("BURI", "CREM") +
-        (if (detail.spouseFamilies.any { it.children.isNotEmpty() }) 1 else 0) + (if (geschwister == 0) 0 else 1 + (geschwister - 1) / 3)
+        (if (detail.spouseFamilies.any { it.children.isNotEmpty() }) 1 else 0) + infoGeschwisterZeilen(detail)
 }
+/** Zeilen, die die Geschwister im Infokasten belegen - gerechnet mit dreien je Zeile. */
+private fun infoGeschwisterZeilen(detail: IndividualDetail): Int {
+    val geschwister = detail.parentFamilies.flatMap { it.children }.count { it.xref != detail.person.xref } + detail.halfSiblings().size
+    return if (geschwister == 0) 0 else 1 + (geschwister - 1) / 3
+}
+/** Mit dem Finger sind die Geschwister je Zeile so viel hoeher (Polster ueber und unter dem Namen, Abstand zur naechsten Zeile). */
+private val INFO_GESCHWISTER_FINGER = 23.dp
 /** Breite des Infokastens - schmal genug, dass die Grosseltern-Spalte nicht unter ihn ausweichen muss. */
 private val INFO_W = 620.dp
 /** Zoom gegenueber dem Einpassen: bis 300 Prozent, damit auch die kleinen aeusseren Generationen lesbar werden. */
@@ -126,6 +136,11 @@ private val LocalBasisDichte = staticCompositionLocalOf<Density?> { null }
 /** Platz ueber der Zentralperson fuer ihre beiden Knoepfe; mit dem Finger hoeher, weil die Knoepfe Fingergroesse haben. */
 private val iconReihe = androidx.compose.runtime.mutableStateOf(36.dp)
 private val ICON_ROW: Dp get() = iconReihe.value
+/**
+ * Hoehe des Wechsels der Partnerschaft unter dem Partner, wenn er mit dem Finger in Fingergroesse steht und nicht mitzoomt -
+ * die Tafel haelt ihm dann so viel Platz frei; sonst 0 (er passt in den Rand, den die Tafel ohnehin laesst).
+ */
+private val wechselReihe = androidx.compose.runtime.mutableStateOf(0.dp)
 
 /** Farbkodierung nach Mary Hill: xref -> Farbe des Streifens am rechten Kastenrand (leer = aus). */
 val LocalFarben = staticCompositionLocalOf { emptyMap<String, Color>() }
@@ -222,7 +237,10 @@ fun Navigator(
     // Der Infokasten ist so hoch wie seine Angaben (zwischen 4 und 14 Zeilen); die Tafel richtet sich danach
     // Mit dem Finger sind die Knoepfe des Infokastens und die ueber der Zentralperson hoeher
     val finger = LocalFinger.current
-    (INFO_RAHMEN + (if (finger) 22.dp else 0.dp) + INFO_ZEILE * (detail?.let(::infoZeilen) ?: INFO_ZEILEN_MIN).coerceIn(INFO_ZEILEN_MIN, INFO_ZEILEN_MAX)).let { if (infoHoehe.value != it) infoHoehe.value = it }
+    // ... und die Geschwister stehen in Fingerhoehe untereinander
+    val geschwisterMehr = if (finger && detail != null) INFO_GESCHWISTER_FINGER * infoGeschwisterZeilen(detail) else 0.dp
+    (INFO_RAHMEN + (if (finger) 22.dp else 0.dp) + (INFO_ZEILE * (detail?.let(::infoZeilen) ?: INFO_ZEILEN_MIN) + geschwisterMehr).coerceIn(INFO_ZEILE * INFO_ZEILEN_MIN, INFO_ZEILE * INFO_ZEILEN_MAX))
+        .let { if (infoHoehe.value != it) infoHoehe.value = it }
     (if (finger) 56.dp else 36.dp).let { if (iconReihe.value != it) iconReihe.value = it }
     val ahnen = state.pedigree?.ancestors?.associateBy { it.n }.orEmpty()
     val zentral = ahnen[1]?.person ?: detail?.person ?: return
@@ -235,6 +253,7 @@ fun Navigator(
     var gewaehlt by remember(state.root) { mutableStateOf(-1) }
     val fIndex = if (gewaehlt in familien.indices) gewaehlt else familien.indexOfFirst { it.spouse != null }.coerceAtLeast(0)
     val familie = familien.getOrNull(fIndex)
+    (if (finger && familien.size > 1) 52.dp else 0.dp).let { if (wechselReihe.value != it) wechselReihe.value = it }
     val quer = rememberScrollState(); val hoch = rememberScrollState()
     val basis = LocalDensity.current
     val g = state.ancestorGenerations.coerceIn(2, 7)
@@ -329,7 +348,7 @@ fun Navigator(
             // Strg+Mausrad zoomt (wie in der Tafel-Vorschau), ohne Strg rollt das Rad wie gewohnt
             val aktZoom by rememberUpdatedState(zoom)
             Box(Modifier.fillMaxSize().beiStrgRad { rad -> onZoom((aktZoom * 1.1f.pow(-rad)).coerceIn(ZOOM_MIN, ZOOM_MAX)) }) {
-                Box(Modifier.fillMaxSize().horizontalScroll(quer).verticalScroll(hoch).padding(12.dp)) {
+                Box(Modifier.fillMaxSize().freiVerschieben(quer, hoch).horizontalScroll(quer, enabled = !finger).verticalScroll(hoch, enabled = !finger).padding(12.dp)) {
                     Chart(detail, zentral, ahnen, g, canEdit, mitNachkommen, viewModel, onOpenSheet, openWeb, masse,
                         familie, fIndex, familien.size, onNaechste = { gewaehlt = (fIndex + 1) % familien.size })
                 }
@@ -340,6 +359,41 @@ fun Navigator(
     }
     }
 }
+
+/**
+ * Mit dem Finger die Tafel frei verschieben: auch schraeg in einem Zug und mit Schwung beim Loslassen. Die beiden Rollstaende
+ * bleiben (sie legen den Inhalt aus und versetzen ihn), ihre eigene Geste - je Zug nur eine Richtung - schaltet der Aufrufer
+ * dann ab. Vor die Rollbereiche setzen; mit der Maus ohne Wirkung.
+ */
+@Composable
+internal fun Modifier.freiVerschieben(quer: ScrollState, hoch: ScrollState): Modifier {
+    val finger = LocalFinger.current
+    val beide = rememberScrollable2DState { weg ->
+        // Die Rollstaende zaehlen gegen die Bewegung des Fingers
+        val x = -quer.dispatchRawDelta(-weg.x)
+        val y = -hoch.dispatchRawDelta(-weg.y)
+        // Steht eine Richtung am Rand, laeuft der Schwung in der anderen weiter; erst wenn sich nichts mehr bewegt, endet er
+        if (kotlin.math.abs(x) + kotlin.math.abs(y) < 0.5f) Offset.Zero else weg
+    }
+    // Das Verschieben in zwei Richtungen kennt kein Mausrad; eine Maus am Tablet rollt darum hier - je Raste um den
+    // Weg, den Android fuer das Mausrad vorgibt
+    val raste = with(androidx.compose.ui.platform.LocalDensity.current) { RAD_RASTE.toPx() }
+    return if (finger) scrollable2D(beide).pointerInput(quer, hoch) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent()
+                if (e.type != androidx.compose.ui.input.pointer.PointerEventType.Scroll) continue
+                val weg = e.changes.fold(Offset.Zero) { summe, c -> summe + c.scrollDelta }
+                quer.dispatchRawDelta(weg.x * raste)
+                hoch.dispatchRawDelta(weg.y * raste)
+                e.changes.forEach { it.consume() }
+            }
+        }
+    } else this
+}
+
+/** Rollweg je Raste des Mausrads am Tablet (Vorgabe des Systems: 64 dp). */
+private val RAD_RASTE = 64.dp
 
 /** Die Regler ueber der Tafel: Generationen (2 bis 7), Stil, Zoom (60 bis 300 Prozent, auch Strg+Mausrad; Klick auf die Zahl: 100) und Einpassen (= 100). */
 @Composable
@@ -464,7 +518,7 @@ private fun chartMasse(g: Int, familie: de.bgghome.webtrees.nativ.api.FamilyJson
         val wVor = kastenW(k - 1, t) * breit
         val elternAbstand = slotH * (slots shr k)
         // Die Mutter der Zentralperson darf zudem nicht in den Partner (unter der Zentralperson) ragen
-        val unterPartner = k != 1 || slotH * slots / 4 - kastenH(1, t, hoch) / 2 >= BOX_H * 1.5f + GAP + 24.dp
+        val unterPartner = k != 1 || slotH * slots / 4 - kastenH(1, t, hoch) / 2 >= BOX_H * 1.5f + GAP + maxOf(24.dp, wechselReihe.value * info)
         val darf = !(zick && k == g - 1) && unterPartner && elternAbstand / 2 >= (kastenH(k, t, hoch) + kastenH(k - 1, t, hoch)) / 2 + 4.dp
         var schritt = if (darf) { ueberlappend++; minOf(wVor * (COL / BOX_W) + extra, wVor + 40.dp * stufe(k - 1, t)) } else wVor + 36.dp * stufe(k - 1, t)
         // Steht die Elternspalte ganz daneben, dann auch rechts vom Partner (der um 40 dp eingerueckt ist)
@@ -487,7 +541,8 @@ private fun chartMasse(g: Int, familie: de.bgghome.webtrees.nativ.api.FamilyJson
     val kinderH = (BOX_H + GAP) * kinder
     val kinderTop = maxOf(centerY - kinderH / 2, infoH + ICON_ROW)
     val partnerH = (BOX_H + GAP) * partner
-    val hoeheFit = maxOf(centerY + ancH / 2, centerY + BOX_H / 2 + partnerH + 30.dp) + 24.dp
+    // Der Wechsel der Partnerschaft zoomt mit dem Finger nicht mit ([info] wie beim Infokasten)
+    val hoeheFit = maxOf(centerY + ancH / 2, centerY + BOX_H / 2 + partnerH + maxOf(30.dp, wechselReihe.value * info)) + 24.dp
     // Die Kinderspalte rollt in ihrem eigenen Bereich; die Tafel wird durch sie nicht hoeher.
     val hoehe = hoeheFit
     val breite = xs.last() + mutterVersatz + aussenW + 24.dp
@@ -610,10 +665,18 @@ private fun Chart(
             else LeerBox(if (zentral.sex == "F") "M" else "F", Modifier.offset(xZentral + 40.dp, partnerY), onClick = if (canEdit) ({ viewModel.requestAddRelative(zentral.xref) }) else null, text = unbekannterPartner(zentral.sex), breite = bw)
             // Mehrere Partnerschaften: Pfeil wechselt zur naechsten, mit Zaehler
             if (anzahlFamilien > 1) {
-                Row(Modifier.offset(xZentral + 40.dp, partnerY + BOX_H + 4.dp).clickable(onClick = onNaechste).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                @Composable fun zaehler() {
                     Text("➜", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                     Text("  ${fIndex + 1} / $anzahlFamilien", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                val stelle = Modifier.offset(xZentral + 40.dp, partnerY + BOX_H + 4.dp)
+                // Mit dem Finger der einzige Weg zur naechsten Partnerschaft: in Fingergroesse und, wie der Infokasten, ohne mit der
+                // Tafel zu schrumpfen. Die Stelle rechnet in der Dichte der Tafel, darum liegt sie an der aeusseren Box.
+                if (LocalFinger.current) Box(stelle) {
+                    CompositionLocalProvider(LocalDensity provides (LocalBasisDichte.current ?: LocalDensity.current)) {
+                        Row(Modifier.zielHoehe().clickable(onClick = onNaechste).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) { zaehler() }
+                    }
+                } else Row(stelle.clickable(onClick = onNaechste).padding(2.dp), verticalAlignment = Alignment.CenterVertically) { zaehler() }
             }
         }
         // Vorfahren, leere Kaesten fuer unbekannte Eltern bekannter Personen
@@ -650,6 +713,7 @@ private fun InfoBox(
     val colors = MaterialTheme.colorScheme
     val ui = de.bgghome.webtrees.deskui.Ui.aktuell
     val c = boxColors(p.sex)
+    val finger = LocalFinger.current
     fun datum(f: FactJson?) = f?.date?.text.orEmpty()
     // In der Karte genuegen die ersten beiden Teile des Ortes ("Hannover, Niedersachsen") - der volle Name steht im Personenblatt
     fun wo(f: FactJson?) = Ortsanzeige.kurz(f?.place?.name, f?.place?.short).split(",").map(String::trim).filter(String::isNotEmpty).take(2).joinToString(", ")
@@ -727,13 +791,16 @@ private fun InfoBox(
                 val voll = detail.parentFamilies.flatMap { it.children }.filter { it.xref != p.xref }.distinctBy { it.xref }
                 val halb = detail.halfSiblings().map { it.person }.filter { h -> voll.none { it.xref == h.xref } }
                 if (voll.isNotEmpty() || halb.isNotEmpty()) {
+                    // Mit dem Finger jeder Name mit Polster und die Zeilen mit Abstand: ein Fehltipp wechselte sonst die Zentralperson
+                    val polster: Modifier = if (finger) Modifier.padding(vertical = 10.dp) else Modifier
                     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(geschwisterWort, Modifier.width(spalte - 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = if (finger) Arrangement.spacedBy(4.dp) else Arrangement.Top) {
+                        Text(geschwisterWort, Modifier.width(spalte - 8.dp).then(polster), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
                         (voll.map { it to false } + halb.map { it to true }).forEach { (g, istHalb) ->
                             val text = (if (g.isPrivate) priv else klarName(g)) + (if (istHalb) " ½" else "") + jahre(g).let { if (it.isNotEmpty()) " ($it)" else "" }
                             Text(text, fontSize = 14.sp, color = if (g.isPrivate) colors.onSurfaceVariant else colors.primary,
-                                modifier = if (g.isPrivate) Modifier else Modifier.clickable { onPerson(g.xref) })
+                                modifier = (if (g.isPrivate) Modifier else Modifier.clickable { onPerson(g.xref) }).then(polster))
                         }
                     }
                 }

@@ -107,6 +107,9 @@ fun levelFor(scale: Float): DetailLevel = when {
     else -> DetailLevel.Box
 }
 
+/** Die Stelle des Tipps und acht Punkte um sie herum, in Anteilen des Umkreises. */
+private val TIPP_UMKREIS = listOf(0f to 0f, -1f to 0f, 1f to 0f, 0f to -1f, 0f to 1f, -0.7f to -0.7f, 0.7f to -0.7f, -0.7f to 0.7f, 0.7f to 0.7f)
+
 /**
  * Der Baum als frei verschieb- und zoombare Flaeche, Karten im Stil gaengiger Stammbaum-Apps.
  *
@@ -153,6 +156,11 @@ fun FamilyTreeView(
      * daneben das Profil auf- oder zugeht. Am PC holt der Klick die Karte wie bisher in die Mitte.
      */
     stehenbleiben: Boolean = LocalDeskTeile.current == null,
+    /**
+     * Tablet in der vollstaendigen Ansicht: was dort sonst die Maus tut, tut der Finger - langes Druecken oeffnet das Menue
+     * der Karte ([onSecondary]), ein Tipp auf Ringe, Ballons oder Herz zeigt deren Hinweis.
+     */
+    finger: Boolean = false,
 ) {
     if (layout == null) {
         Box(modifier.fillMaxSize().background(treeColors.canvas ?: MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -249,9 +257,11 @@ fun FamilyTreeView(
             }
         }
 
-        // Zeiger auf den Ringen eines Paars: Hinweis mit Datum und Ort der Heirat (nur mit Maus)
+        // Zeiger auf den Ringen eines Paars: Hinweis mit Datum und Ort der Heirat (mit Maus; am Tablet der Tipp, siehe [finger])
         var ringHinweis by remember(layout) { mutableStateOf<Pair<Connector, Offset>?>(null) }
         // Zeiger auf Ballons oder Herz: welcher Jahrestag es ist und wann
+        // Der Tipp-Erkenner haengt nur am Aufbau; die Jahrestage liest er in ihrem jeweiligen Stand
+        val festeJetzt by androidx.compose.runtime.rememberUpdatedState(feste)
         var festHinweis by remember(layout, feste) { mutableStateOf<Pair<de.bgghome.webtrees.nativ.api.Anniversary, Offset>?>(null) }
 
         fun boxAtScreen(p: Offset): TreeBox? =
@@ -305,6 +315,13 @@ fun FamilyTreeView(
                                     makeRoot(box.person)
                                 }
                             }
+                        } ?: onSecondary?.takeIf { finger }?.let { menue ->
+                            fun(tap: Offset) {
+                                boxAtScreen(tap)?.let { box ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    menue(box.person, tap)
+                                }
+                            }
                         },
                         onDoubleTap = { tap ->
                             val box = if (onOpen != null) boxAtScreen(tap) else null
@@ -319,6 +336,15 @@ fun FamilyTreeView(
                             val collapse = layout.collapseAt(x, y)
                             val plus = layout.plusAt(x, y)
                             val box = layout.boxAt(x, y)
+                            // Mit dem Finger gibt es kein Ueberfahren: der Tipp auf Ballons, Herz oder Ringe zeigt den Hinweis, der naechste nimmt ihn weg
+                            // Herz und Ringe sind kleiner als eine Fingerkuppe: neben der Stelle selbst zaehlt ihr Umkreis (16 dp am Bildschirm)
+                            fun <T> imUmkreis(suche: (Float, Float) -> T?): T? {
+                                val r = 16f / scale
+                                return TIPP_UMKREIS.firstNotNullOfOrNull { (dx, dy) -> suche(x + dx * r, y + dy * r) }
+                            }
+                            val fest = if (finger && level != DetailLevel.Box) imUmkreis { px, py -> festeJetzt.at(layout, px, py) } else null
+                            val ring = if (finger) imUmkreis { px, py -> layout.heiratAt(px, py) } else null
+                            if (finger) { festHinweis = null; ringHinweis = null }
                             when {
                                 expand != null && expand.ahnen != null -> onExpand(expand.ahnen, expand.person.xref)
                                 expandDown != null -> onExpandDown(expandDown.person.xref)
@@ -328,6 +354,8 @@ fun FamilyTreeView(
                                     if (!stehenbleiben) centerOn(box)
                                     onPerson(box.person)
                                 }
+                                fest != null -> { festHinweis = fest to tap }
+                                ring != null -> { ringHinweis = ring to tap }
                             }
                         },
                     )

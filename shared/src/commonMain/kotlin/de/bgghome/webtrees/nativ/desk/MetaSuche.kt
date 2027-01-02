@@ -5,8 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -200,6 +203,8 @@ fun MetaSucheDialog(
     val schliessen = { wahl.person = null }
     val darfFesthalten = festhalten != null && d.canEdit
     var fund by remember(d) { mutableStateOf(zweiterSchritt) }
+    // Mit dem Finger sind die Wahlzeilen hoeher: der Inhalt rollt dann, statt unten abgeschnitten zu werden
+    val finger = LocalFinger.current
     if (fund && darfFesthalten) {
         var adresse by remember(d) { mutableStateOf("") }
         var ziel by remember(d) { mutableStateOf<FactJson?>(null) }
@@ -208,7 +213,7 @@ fun MetaSucheDialog(
             onDismissRequest = schliessen,
             title = { Text(stringResource(Res.string.desk_find_keep_title)) },
             text = {
-                Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.width(460.dp).then(if (finger) Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState()) else Modifier), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(Res.string.desk_find_keep_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     androidx.compose.material3.OutlinedTextField(adresse, { adresse = it }, Modifier.width(460.dp), label = { Text(stringResource(Res.string.desk_find_keep_url)) },
                         singleLine = true, isError = adresse.isNotBlank() && quelle == null)
@@ -229,7 +234,7 @@ fun MetaSucheDialog(
         onDismissRequest = schliessen,
         title = { Text(stringResource(Res.string.desk_meta_title)) },
         text = {
-            Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.width(460.dp).then(if (finger) Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState()) else Modifier), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (namen.isEmpty() && fs == null) {
                     Text(stringResource(Res.string.desk_meta_no_name), style = MaterialTheme.typography.bodyMedium)
                     return@Column
@@ -275,7 +280,7 @@ fun MetaSucheDialog(
 
 @Composable
 private fun Wahl(text: String, gewaehlt: Boolean, onClick: () -> Unit) {
-    Row(Modifier.clickable(onClick = onClick).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.zielHoehe().clickable(onClick = onClick).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(gewaehlt, onClick)
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }

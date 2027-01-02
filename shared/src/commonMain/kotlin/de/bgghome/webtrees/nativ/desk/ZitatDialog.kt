@@ -8,12 +8,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +50,7 @@ import de.bgghome.webtrees.nativ.ui.saveCitations
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+import java.io.File
 
 /*
  * Quellenverweis zitieren, aendern und kopieren (Stufe 2 der Quellenverwaltung, API-Stufe 18).
@@ -92,6 +95,32 @@ fun ZitatDialog(ziel: ZitatZiel, tree: String, viewModel: AppViewModel, onDismis
     var medienFehler by remember { mutableStateOf<String?>(null) }
     val medienGeaendert = medien.map { it.xref } != alt?.media.orEmpty().map { it.xref }
 
+    val finger = LocalFinger.current
+    // Quelle aus Datei: die erste Datei gibt der neuen Quelle den Titel, alle gewaehlten haengen als Scan daran
+    fun quelleAusDateien(dateien: List<File>) {
+        val erste = dateien.firstOrNull() ?: return
+        scope.launch {
+            runCatching {
+                val x = viewModel.client.saveSource(tree, null, de.bgghome.webtrees.nativ.api.SourceRequest(title = titelAusDatei(erste))).xref
+                dateien.forEach { scanHochladen(viewModel.client, tree, x, it) }; x
+            }.onSuccess { quelle = it; quellenNeu++ }.onFailure { fehler = meldung(it) }
+        }
+    }
+    fun medienHochladen(dateien: List<File>) {
+        scope.launch {
+            dateien.forEach { datei ->
+                runCatching {
+                    val bytes = withContext(Dispatchers.IO) { datei.readBytes() }
+                    viewModel.client.uploadMedia(tree, ziel.record, bytes, datei.name, mimeVon(datei), datei.nameWithoutExtension, type = "document", link = false).media
+                }.onSuccess { x -> if (x != null) medien += de.bgghome.webtrees.nativ.api.MediaJson(xref = x, title = datei.nameWithoutExtension, mime = mimeVon(datei)) }
+                    .onFailure { medienFehler = meldung(it) }
+            }
+        }
+    }
+    // Am Tablet kommen die Dateien aus der Dateiwahl des Systems
+    val quelleDateiWahl = dateiwahlMehrere { quelleAusDateien(it) }
+    val medienDateiWahl = dateiwahlMehrere { medienHochladen(it) }
+
     val quelleGewaehlt = if (textQuelle) freitext.isNotBlank() else quelle.isNotBlank()
     var datumAlsText by remember { mutableStateOf(false) }
     val datumOk = datumErkannt(datum) || datumAlsText
@@ -115,9 +144,7 @@ fun ZitatDialog(ziel: ZitatZiel, tree: String, viewModel: AppViewModel, onDismis
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (alt == null) Res.string.desk_cite_add else Res.string.desk_cite_edit)) },
         text = {
-            // Zwei Spalten statt einer langen: links die Quelle, rechts die Angaben zum Verweis - so passt alles ohne Rollen
-            Row(Modifier.width(1000.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val quelleWahl: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = !textQuelle, onClick = { textQuelle = false })
                     Text(stringResource(Res.string.desk_cite_from_list), Modifier.clickable { textQuelle = false })
@@ -137,7 +164,8 @@ fun ZitatDialog(ziel: ZitatZiel, tree: String, viewModel: AppViewModel, onDismis
                                 val aktiv = q.xref == quelle
                                 Text(q.title.ifBlank { q.xref } + (q.author.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
                                     Modifier.fillMaxWidth().background(if (aktiv) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
-                                        .clickable { quelle = q.xref }.padding(horizontal = 8.dp, vertical = 5.dp),
+                                        .zielHoehe().clickable { quelle = q.xref }.then(if (finger) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
+                                        .padding(horizontal = 8.dp, vertical = 5.dp),
                                     style = MaterialTheme.typography.bodyMedium, fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -145,23 +173,17 @@ fun ZitatDialog(ziel: ZitatZiel, tree: String, viewModel: AppViewModel, onDismis
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         TextButton(onClick = { neueQuelle = true }) { Text(stringResource(Res.string.desk_cite_new_source)) }
-                        if (Geraet.dateiwahl) Tipp(stringResource(Res.string.tipp_source_from_file)) {
+                        if (Geraet.dateiwahl || finger) Tipp(stringResource(Res.string.tipp_source_from_file)) {
                             TextButton(onClick = {
-                                dateiOeffnen(scanDialogTitel())?.let { datei ->
-                                    scope.launch {
-                                        runCatching {
-                                            val x = viewModel.client.saveSource(tree, null, de.bgghome.webtrees.nativ.api.SourceRequest(title = titelAusDatei(datei))).xref
-                                            scanHochladen(viewModel.client, tree, x, datei); x
-                                        }.onSuccess { quelle = it; quellenNeu++ }.onFailure { fehler = meldung(it) }
-                                    }
-                                }
+                                if (finger) quelleDateiWahl()
+                                else dateiOeffnen(scanDialogTitel())?.let { datei -> quelleAusDateien(listOf(datei)) }
                             }) { Text(stringResource(Res.string.desk_cite_from_file)) }
                         }
                     }
                     fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val angaben: @Composable () -> Unit = {
                 Field(seite, { seite = it }, Res.string.desk_citation_page, hint = Res.string.desk_cite_page_hint)
                 val qualNamen = QUALITAETEN.map { qualitaetText(it) }
                 Einstellung(stringResource(Res.string.desk_citation_quality), stringResource(Res.string.tipp_quality)) {
@@ -181,19 +203,25 @@ fun ZitatDialog(ziel: ZitatZiel, tree: String, viewModel: AppViewModel, onDismis
                 Field(notiz, { notiz = it }, Res.string.fact_note, minLines = 2)
                 MedienBearbeiten(medien, onEntfernen = { medien.remove(it) }, fehler = medienFehler,
                     onDatei = {
-                        dateiOeffnen(scanDialogTitel())?.let { datei ->
-                            scope.launch {
-                                runCatching {
-                                    val bytes = withContext(Dispatchers.IO) { datei.readBytes() }
-                                    viewModel.client.uploadMedia(tree, ziel.record, bytes, datei.name, mimeVon(datei), datei.nameWithoutExtension, type = "document", link = false).media
-                                }.onSuccess { x -> if (x != null) medien += de.bgghome.webtrees.nativ.api.MediaJson(xref = x, title = datei.nameWithoutExtension, mime = mimeVon(datei)) }
-                                    .onFailure { medienFehler = meldung(it) }
-                            }
-                        }
+                        if (finger) medienDateiWahl()
+                        else dateiOeffnen(scanDialogTitel())?.let { datei -> medienHochladen(listOf(datei)) }
                     },
                     onVorhanden = { medienWahl = true })
             }
+            // Zwei Spalten statt einer langen: links die Quelle, rechts die Angaben zum Verweis - so passt alles ohne Rollen
+            val zweispaltig: @Composable () -> Unit = {
+                Row(Modifier.width(1000.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { quelleWahl() }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { angaben() }
+                }
             }
+            if (finger) BoxWithConstraints {
+                // Hochkant am Tablet waeren zwei Spalten zu eng: beides untereinander in einem Rollbereich
+                if (maxWidth < 840.dp) Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    quelleWahl()
+                    angaben()
+                } else zweispaltig()
+            } else zweispaltig()
         },
         breite = 1060.dp,
         confirmButton = {
@@ -271,7 +299,7 @@ fun ZitatKopierenDialog(q: SourceRef, detail: IndividualDetail, eigenesFact: Str
 
 @Composable
 private fun ZielZeile(text: String, gewaehlt: Boolean, schonDa: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().zielHoehe().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = gewaehlt, onCheckedChange = { onClick() })
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (schonDa) Text(stringResource(Res.string.desk_cite_already), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

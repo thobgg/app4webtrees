@@ -5,9 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,7 +83,7 @@ enum class DeskLayout {
 class DeskNav(val kannZurueck: Boolean, val kannVor: Boolean, val zurueck: () -> Unit, val vor: () -> Unit)
 
 @Composable
-internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit) {
+internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, vollbildKnopf: Boolean = true) {
     val pedigree = state.pedigree
     val descendants = state.descendants
     val canEdit = state.tree?.canEdit == true
@@ -96,9 +98,10 @@ internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String)
         if (pedigree != null && descendants != null) TreeLayout.build(pedigree, descendants.tree, canEdit, siblings, cousins, cousinSpouses) else null
     }
 
-    // Kontextmenue einer Karte: Person und Stelle des Rechtsklicks
+    // Kontextmenue einer Karte: Person und Stelle des Rechtsklicks (mit dem Finger: des langen Drueckens)
     var menu by remember { mutableStateOf<Pair<Person, Offset>?>(null) }
     val density = LocalDensity.current
+    val finger = LocalFinger.current
 
     Box(Modifier.fillMaxSize()) {
         FamilyTreeView(
@@ -114,9 +117,11 @@ internal fun DeskTree(state: UiState, viewModel: AppViewModel, openWeb: (String)
             onExpandDown = viewModel::expandDescendants,
             onCollapse = viewModel::collapseDescendants,
             onSecondary = { person, at -> viewModel.select(person.xref); menu = person to at },
-            onOpen = { viewModel.setRoot(it.xref) },
-            showFullscreen = true,
+            // Mit dem Finger kein Doppeltipp zum Probanden: das Menue nach langem Druecken bietet es als ersten Punkt
+            onOpen = if (finger) null else ({ person: Person -> viewModel.setRoot(person.xref) }),
+            showFullscreen = vollbildKnopf,
             feste = if (BaumFesteWahl.an.value) remember(state.anniversaries) { de.bgghome.webtrees.nativ.ui.tree.BaumFeste.aus(state.anniversaries) } else de.bgghome.webtrees.nativ.ui.tree.BaumFeste.KEINE,
+            finger = finger,
         )
         menu?.let { (person, at) ->
             val offset = with(density) { DpOffset(at.x.toDp(), at.y.toDp()) }
@@ -176,45 +181,63 @@ internal fun ColumnScope.DeskHauptbereich(
             Section.Photos -> PhotosSection(state, viewModel, openWeb)
             else -> Navigator(state, viewModel, openSheet, openWeb, farben, zoom, onZoom = onZoom)
         }
+    } else if (LocalFinger.current) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        // Tablet hochkant: die festen Seitenleisten liessen der Mitte keinen Platz - dann steht sie allein. Die Personenliste
+        // bleibt ueber „Gehe zu“ erreichbar, das Personenblatt ueber die Kopfleiste.
+        val schmal = maxWidth < SCHMAL_UNTER
+        Row(Modifier.fillMaxSize()) { Seitenaufbau(state, viewModel, openWeb, layout, search, openSheet, onSuche, quelleOeffnen, nurPc, schmal) }
     } else Row(Modifier.weight(1f).fillMaxWidth()) {
-        // Vollbild (Knopf im Baum oder Esc zurueck): nur der Baum, ohne Personenliste und Personentafel.
-        // Fotos/Archiv brauchen die ganze Breite (wie im Aufbau Navigator) - dort ebenfalls ohne Seitenleisten.
-        val vollbild = ((layout == DeskLayout.TreeCentre || layout == DeskLayout.Kinship) && state.treeFullscreen && state.section != Section.Home && state.section != Section.Photos) ||
-            state.section == Section.Photos
-        // Breite der Seitenleisten: am Griff ziehbar, bleibt gespeichert
-        var linksBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_links", null)?.toFloatOrNull() ?: 330f) }
-        var rechtsBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_rechts", null)?.toFloatOrNull() ?: 400f) }
-        val dichte = LocalDensity.current.density
-        // Im OFB-Aufbau ist die Familienliste die Navigation, die Personenliste bleibt weg
-        if (!vollbild && layout != DeskLayout.Ofb) {
-            PersonIndex(state, viewModel, openWeb, search, Modifier.width(linksBreite.dp).fillMaxHeight())
-            Ziehgriff(onZiehen = { linksBreite = (linksBreite + it / dichte).coerceIn(180f, 600f) }) { DeskLayout.prefs.putString("panel_links", linksBreite.toString()) }
-        }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            when (state.section) {
-                Section.Home -> HomeSection(state, viewModel, openWeb)
-                Section.Photos -> PhotosSection(state, viewModel, openWeb)
-                else -> when (layout) {
-                    DeskLayout.Family -> DeskFamilie(state, viewModel, openWeb, openSheet, onSuche = onSuche)
-                    DeskLayout.Ofb, DeskLayout.Kinship -> nurPc(layout)
-                    else -> DeskTree(state, viewModel, openWeb)
-                }
+        Seitenaufbau(state, viewModel, openWeb, layout, search, openSheet, onSuche, quelleOeffnen, nurPc, schmal = false)
+    }
+}
+
+/** Unter dieser Breite zeigt der Arbeitsbereich mit dem Finger nur die Mitte: beide Leisten samt Griffen brauchen rund 780 dp. */
+private val SCHMAL_UNTER = 1100.dp
+
+/** Links die Personenliste, in der Mitte der gewaehlte Aufbau, rechts die Personentafel; [schmal] und im Vollbild nur die Mitte. */
+@Composable
+private fun RowScope.Seitenaufbau(
+    state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, layout: DeskLayout, search: FocusRequester,
+    openSheet: (String) -> Unit, onSuche: () -> Unit, quelleOeffnen: ((String) -> Unit)?, nurPc: @Composable (DeskLayout) -> Unit, schmal: Boolean,
+) {
+    // Vollbild (Knopf im Baum oder Esc zurueck): nur der Baum, ohne Personenliste und Personentafel.
+    // Fotos/Archiv brauchen die ganze Breite (wie im Aufbau Navigator) - dort ebenfalls ohne Seitenleisten.
+    val vollbild = schmal || ((layout == DeskLayout.TreeCentre || layout == DeskLayout.Kinship) && state.treeFullscreen && state.section != Section.Home && state.section != Section.Photos) ||
+        state.section == Section.Photos
+    // Breite der Seitenleisten: am Griff ziehbar, bleibt gespeichert
+    var linksBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_links", null)?.toFloatOrNull() ?: 330f) }
+    var rechtsBreite by remember { mutableStateOf(DeskLayout.prefs.getString("panel_rechts", null)?.toFloatOrNull() ?: 400f) }
+    val dichte = LocalDensity.current.density
+    // Im OFB-Aufbau ist die Familienliste die Navigation, die Personenliste bleibt weg
+    if (!vollbild && layout != DeskLayout.Ofb) {
+        PersonIndex(state, viewModel, openWeb, search, Modifier.width(linksBreite.dp).fillMaxHeight())
+        Ziehgriff(onZiehen = { linksBreite = (linksBreite + it / dichte).coerceIn(180f, 600f) }) { DeskLayout.prefs.putString("panel_links", linksBreite.toString()) }
+    }
+    Box(Modifier.weight(1f).fillMaxHeight()) {
+        when (state.section) {
+            Section.Home -> HomeSection(state, viewModel, openWeb)
+            Section.Photos -> PhotosSection(state, viewModel, openWeb)
+            else -> when (layout) {
+                DeskLayout.Family -> DeskFamilie(state, viewModel, openWeb, openSheet, onSuche = onSuche)
+                DeskLayout.Ofb, DeskLayout.Kinship -> nurPc(layout)
+                // Schmal steht der Baum schon allein - der Knopf fuer das Vollbild haette nichts zu tun
+                else -> DeskTree(state, viewModel, openWeb, vollbildKnopf = !schmal)
             }
         }
-        if (!vollbild) {
-            Ziehgriff(onZiehen = { rechtsBreite = (rechtsBreite - it / dichte).coerceIn(260f, 720f) }) { DeskLayout.prefs.putString("panel_rechts", rechtsBreite.toString()) }
-            Box(Modifier.width(rechtsBreite.dp).fillMaxHeight()) {
-                val detail = state.detail
-                if (detail != null) {
-                    CompositionLocalProvider(de.bgghome.webtrees.nativ.ui.LocalSourceOpener provides quelleOeffnen) {
-                        ProfilePanel(state, detail, viewModel, openWeb, onClose = null)
-                    }
-                } else {
-                    Text(
-                        stringResource(Res.string.detail_choose), Modifier.align(Alignment.Center).padding(24.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    }
+    if (!vollbild) {
+        Ziehgriff(onZiehen = { rechtsBreite = (rechtsBreite - it / dichte).coerceIn(260f, 720f) }) { DeskLayout.prefs.putString("panel_rechts", rechtsBreite.toString()) }
+        Box(Modifier.width(rechtsBreite.dp).fillMaxHeight()) {
+            val detail = state.detail
+            if (detail != null) {
+                CompositionLocalProvider(de.bgghome.webtrees.nativ.ui.LocalSourceOpener provides quelleOeffnen) {
+                    ProfilePanel(state, detail, viewModel, openWeb, onClose = null)
                 }
+            } else {
+                Text(
+                    stringResource(Res.string.detail_choose), Modifier.align(Alignment.Center).padding(24.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

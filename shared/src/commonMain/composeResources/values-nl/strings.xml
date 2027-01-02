@@ -440,6 +440,8 @@
     <string name="desk_list_descendants">Nakomelingenlijst</string>
     <string name="desk_list_events">Gebeurtenissenlijst</string>
     <string name="desk_title_sheet">Persoonsblad – %1$s</string>
+    <string name="desk_sheet_first">Eerste persoon in de lijst</string>
+    <string name="desk_sheet_last">Laatste persoon in de lijst</string>
     <string name="desk_title_ancestors">Voorouderlijst van %1$s</string>
     <string name="desk_title_descendants">Nakomelingenlijst van %1$s</string>
     <string name="desk_title_events">Gebeurtenissen – %1$s</string>
@@ -1869,6 +1871,9 @@
     <string name="desk_archive_copy_path">Pad kopiëren</string>
     <string name="desk_archive_select">Ook selecteren</string>
     <string name="desk_archive_unselect">Uit de selectie halen</string>
+    <string name="desk_archive_select_all">Alles selecteren</string>
+    <string name="desk_archive_select_none">Selectie opheffen</string>
+    <string name="desk_back_to_list">Terug naar de lijst</string>
     <string name="desk_archive_download">Kopieën in een map opslaan …</string>
     <plurals name="desk_archive_downloaded">
         <item quantity="one">%1$d bestand opgeslagen in %2$s</item>
@@ -1955,6 +1960,7 @@
     <string name="desk_postcard_edit_later">Ansichtkaarten zijn in wtWin te bewerken zodra de module Sammlungen dat ondersteunt (niveau 6); tot dan in de browser.</string>
     <string name="desk_group_photos">Op groepsfoto’s (%1$d)</string>
     <string name="desk_group_photos_incomplete">Het archief wordt nog doorzocht – klik om opnieuw te laden.</string>
+    <string name="desk_group_photos_incomplete_touch">Het archief wordt nog doorzocht – tik om opnieuw te laden.</string>
     <string name="err_archive_not_admin">Alleen een beheerder mag dit.</string>
     <string name="err_archive_name_exists">Er bestaat al een bestand met deze naam.</string>
     <string name="err_archive_bad_name">Deze naam is niet toegestaan.</string>

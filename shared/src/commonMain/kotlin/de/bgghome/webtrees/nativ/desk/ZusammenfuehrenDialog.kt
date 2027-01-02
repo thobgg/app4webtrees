@@ -208,7 +208,7 @@ internal fun ZusammenfuehrenVorschau(
                 de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_merge_adds, v.person2.name))
                 dazu.forEachIndexed { nr, f ->
                     val an = f.id in keep2
-                    Row(Modifier.fillMaxWidth().background(if (nr % 2 == 1) farben.primary.copy(alpha = 0.06f) else Color.Transparent).clickable { onKeep2(f.id, !an) }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(if (nr % 2 == 1) farben.primary.copy(alpha = 0.06f) else Color.Transparent).zielHoehe().clickable { onKeep2(f.id, !an) }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = an, onCheckedChange = { onKeep2(f.id, it) })
                         Text(f.label.ifBlank { f.tag }, Modifier.width(150.dp), style = MaterialTheme.typography.labelMedium)
                         Text(f.text.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -231,7 +231,7 @@ internal fun ZusammenfuehrenVorschau(
         if (v.suggestions.isNotEmpty()) {
             de.bgghome.webtrees.deskui.Abschnitt(stringResource(Res.string.desk_merge_suggestions))
             v.suggestions.forEach { s ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onWeitere(s.schluessel) }) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.zielHoehe().clickable { onWeitere(s.schluessel) }) {
                     Checkbox(checked = s.schluessel in weitere, onCheckedChange = { onWeitere(s.schluessel) })
                     Text("${rolle(s.role)}: ${s.name1} (${s.xref1})  ←  ${s.name2} (${s.xref2})", style = MaterialTheme.typography.bodyMedium)
                 }
@@ -279,7 +279,7 @@ private fun Spalte(modifier: Modifier, kopf: String, person: Person, fakten: Lis
         fakten.forEach { f ->
             val an = f.link || f.id in keep
             Row(Modifier.fillMaxWidth().background(if (f.same) farben.surfaceVariant.copy(alpha = 0.45f) else farben.surface)
-                .clickable(enabled = !f.link) { onKeep(f.id, !an) }, verticalAlignment = Alignment.CenterVertically) {
+                .zielHoehe().clickable(enabled = !f.link) { onKeep(f.id, !an) }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = an, enabled = !f.link, onCheckedChange = { onKeep(f.id, it) })
                 Column(Modifier.weight(1f)) {
                     Text(f.label.ifBlank { f.tag }, style = MaterialTheme.typography.labelMedium)

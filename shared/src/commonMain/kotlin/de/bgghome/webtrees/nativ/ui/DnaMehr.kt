@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -42,6 +44,7 @@ import de.bgghome.webtrees.nativ.api.DnaWikiTree
 import de.bgghome.webtrees.nativ.api.Person
 import de.bgghome.webtrees.nativ.api.WtClient
 import de.bgghome.webtrees.nativ.api.kennungen
+import de.bgghome.webtrees.nativ.desk.zielHoehe
 import de.bgghome.webtrees.nativ.res.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -117,7 +120,9 @@ internal fun EinordnenKnopf(client: WtClient, tree: String, xref: String, name: 
                     g.places.take(6).forEach { p ->
                         val text = if (p.withPartner && p.partner != null) pluralStringResource(Res.plurals.dna_place_entry_pair, p.down, p.down, n(p.anchor), n(p.partner))
                         else pluralStringResource(Res.plurals.dna_place_entry, p.down, p.down, n(p.anchor))
-                        Text(text, Modifier.padding(start = 12.dp).let { m -> p.anchor?.let { a -> m.clickableOhneZeichen { onPerson(a) } } ?: m }, style = MaterialTheme.typography.bodySmall)
+                        // zielHoehe wirkt nur in der vollstaendigen Ansicht am Tablet
+                        Text(text, Modifier.padding(start = 12.dp).let { m -> p.anchor?.let { a -> m.zielHoehe().clickableOhneZeichen { onPerson(a) }.wrapContentHeight(Alignment.CenterVertically) } ?: m },
+                            style = MaterialTheme.typography.bodySmall)
                     }
                     if (g.places.size > 6) DnaKlein("… +" + (g.places.size - 6), Modifier.padding(start = 12.dp))
                     g.relationships.forEach { r -> DnaKlein(stringResource(Res.string.dna_place_rel, n(r.tested), r.text), Modifier.padding(start = 12.dp)) }

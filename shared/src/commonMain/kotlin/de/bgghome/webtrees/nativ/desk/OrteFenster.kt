@@ -17,6 +17,7 @@ import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -58,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,7 +112,7 @@ fun OrteFenster(state: UiState, viewModel: AppViewModel, start: String?, openWeb
         if (tree != null) value = withContext(Dispatchers.IO) { runCatching { viewModel.client.placeList(tree) } }
     }
     var suche by remember { mutableStateOf("") }
-    var gewaehlt by remember(start) { mutableStateOf(start?.takeIf { it.isNotEmpty() }) }
+    var gewaehlt by rememberSaveable(start) { mutableStateOf(start?.takeIf { it.isNotEmpty() }) }
     // Anderer Baum gewaehlt, waehrend das Fenster offen ist: der Ort des alten Baums gilt nicht mehr (Issue 108)
     var baumDavor by remember { mutableStateOf(tree) }
     if (baumDavor != tree) { baumDavor = tree; gewaehlt = null }
@@ -257,17 +260,29 @@ internal fun OrteInhalt(
     karteStart: Boolean = false, pflege: OrtPflege? = null, onClose: (() -> Unit)? = null, onBlatt: ((String) -> Unit)? = null,
     onBereinigen: (() -> Unit)? = null,
 ) {
+    val finger = LocalFinger.current
     // Rechts entweder der gewaehlte Ort oder die Karte aller Orte
-    var karte by remember { mutableStateOf(karteStart) }
+    var karte by rememberSaveable { mutableStateOf(karteStart) }
     // Breite der Liste: am Trennstrich ziehen, gemerkt wie die Seitenleisten im Hauptfenster
     var listeBreite by remember { mutableStateOf(DeskLayout.prefs.getString("orte_liste", null)?.toFloatOrNull() ?: 380f) }
     val dichte = androidx.compose.ui.platform.LocalDensity.current.density
     // Grund cremefarben; Liste und Inhalt des Orts auf weissen Karten mit Schatten
     val farben = MaterialTheme.colorScheme
     val kartenform = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
-    Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background).padding(12.dp)) {
-        // ── Liste ──
-        Column(Modifier.width(listeBreite.dp).fillMaxHeight().shadow(3.dp, kartenform).background(farben.surface, kartenform)
+    // Schmal (Tablet hochkant) stehen Liste und Ort nacheinander statt nebeneinander: ob der Ort (oder die Karte) vorn steht.
+    // Auch ein Ort, der von aussen gewaehlt wird (Startort, Orte bereinigen, Umbenennen), kommt nach vorn.
+    var ortVorn by rememberSaveable { mutableStateOf(gewaehlt != null || karteStart) }
+    var wahlDavor by remember { mutableStateOf(gewaehlt) }
+    if (wahlDavor != gewaehlt) { wahlDavor = gewaehlt; if (gewaehlt != null) ortVorn = true }
+    // Mit dem Finger behaelt die Liste ihren Rollstand, auch waehrend sie dem Ort weicht
+    val listenStand = if (finger) rememberLazyListState() else null
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val schmal = finger && maxWidth < 900.dp
+        val rechtsVorn = schmal && ortVorn && (karte || gewaehlt != null)
+        ZurueckAmFinger(aktiv = rechtsVorn) { ortVorn = false }
+        Row(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background).padding(12.dp)) {
+        // ── Liste ── (schmal nur, solange nicht der Ort vorn steht)
+        if (!rechtsVorn) Column((if (schmal) Modifier.weight(1f) else Modifier.width(listeBreite.dp)).fillMaxHeight().shadow(3.dp, kartenform).background(farben.surface, kartenform)
             .border(1.dp, farben.primary.copy(alpha = 0.45f), kartenform).clip(kartenform)) {
             Box(Modifier.fillMaxWidth().padding(10.dp)) {
                 BasicTextField(suche, onSuche, singleLine = true,
@@ -293,7 +308,7 @@ internal fun OrteInhalt(
                     Text(stringResource(text), Modifier.padding(start = 4.dp)
                         .background(if (an) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
-                        .clickable { karte = k }.padding(horizontal = if (LocalFinger.current) 16.dp else 10.dp, vertical = if (LocalFinger.current) 14.dp else 3.dp),
+                        .clickable { karte = k; if (k || gewaehlt != null) ortVorn = true }.padding(horizontal = if (LocalFinger.current) 16.dp else 10.dp, vertical = if (LocalFinger.current) 14.dp else 3.dp),
                         style = MaterialTheme.typography.labelMedium, fontWeight = if (an) FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
@@ -304,13 +319,13 @@ internal fun OrteInhalt(
                     fehler != null -> Text(meldung(fehler), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
                     liste == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     else -> {
-                        val ls = rememberLazyListState()
+                        val ls = listenStand ?: rememberLazyListState()
                         LazyColumn(Modifier.fillMaxSize(), state = ls) {
                             itemsIndexed(treffer, key = { _, it -> it.name }) { nummer, o ->
                                 val aktiv = o.name.equals(gewaehlt, ignoreCase = true)
                                 // gestreift, der gewaehlte Ort voll in Akzentfarbe mit heller Schrift
                                 Row(Modifier.fillMaxWidth().background(if (aktiv) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
-                                    .fokusRahmen().zielHoehe().clickable { onWahl(o.name) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    .fokusRahmen().zielHoehe().clickable { onWahl(o.name); ortVorn = true }.padding(horizontal = 12.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Text(o.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (aktiv) farben.onPrimary else farben.onSurface,
                                         fontWeight = if (aktiv) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -325,10 +340,12 @@ internal fun OrteInhalt(
                 }
             }
         }
-        Ziehgriff(onZiehen = { listeBreite = (listeBreite + it / dichte).coerceIn(220f, 720f) }) { DeskLayout.prefs.putString("orte_liste", listeBreite.toString()) }
+        if (!schmal) Ziehgriff(onZiehen = { listeBreite = (listeBreite + it / dichte).coerceIn(220f, 720f) }) { DeskLayout.prefs.putString("orte_liste", listeBreite.toString()) }
 
-        // ── Der gewaehlte Ort oder die Karte ──
-        Box(Modifier.weight(1f).fillMaxHeight().then(if ((karte && liste?.getOrNull()?.places != null) || gewaehlt == null)
+        // ── Der gewaehlte Ort oder die Karte ── (schmal erst nach der Wahl, mit dem Rueckweg zur Liste darueber)
+        if (!schmal || rechtsVorn) Column(Modifier.weight(1f).fillMaxHeight()) {
+        if (schmal) ZurueckZeile { ortVorn = false }
+        Box(Modifier.weight(1f).fillMaxWidth().then(if ((karte && liste?.getOrNull()?.places != null) || gewaehlt == null)
             Modifier.shadow(3.dp, kartenform).background(farben.surface, kartenform).border(1.dp, farben.primary.copy(alpha = 0.45f), kartenform).clip(kartenform) else Modifier)) {
             val alleOrte = liste?.getOrNull()?.places
             when {
@@ -338,20 +355,29 @@ internal fun OrteInhalt(
                 }
                 gewaehlt == null -> Text(stringResource(Res.string.desk_places_choose), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 detail == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                detail.exceptionOrNull() != null -> Text(meldung(detail.exceptionOrNull()), Modifier.padding(start = 24.dp, top = 24.dp, end = 260.dp, bottom = 24.dp), color = MaterialTheme.colorScheme.error)
+                // Rechts bleibt Platz fuer den Knopf "Schliessen", den es mit dem Finger nicht gibt
+                detail.exceptionOrNull() != null -> Text(meldung(detail.exceptionOrNull()), Modifier.padding(start = 24.dp, top = 24.dp, end = if (finger) 24.dp else 260.dp, bottom = 24.dp), color = MaterialTheme.colorScheme.error)
                 else -> OrtDetail(detail.getOrThrow(), viewModel, onWahl, openWeb, reiterStart, onBearbeiten, onUmbenennen, pflege, onBlatt, onClose)
             }
             // Schliessen oben rechts - beim Ort steht der Knopf in seiner Kopfzeile neben "In webtrees oeffnen"
             val mitKopf = !karte && gewaehlt != null && detail?.isSuccess == true
             if (onClose != null && !mitKopf && !LocalFinger.current) OutlinedButton(onClick = onClose, shape = MaterialTheme.shapes.small,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 16.dp)) { Text(stringResource(Res.string.action_close)) }
-            meldung?.let {
-                androidx.compose.material3.Surface(Modifier.align(Alignment.BottomCenter).padding(16.dp), shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
-                    Text(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
-                }
-            }
+            meldung?.let { OrtsMeldung(it) }
         }
+        }
+        }
+        // Steht schmal die Liste vorn, liegt die Meldung ueber ihr
+        if (schmal && !rechtsVorn) meldung?.let { OrtsMeldung(it) }
+    }
+}
+
+/** Erfolgsmeldung unten in der Mitte, ueber dem Inhalt. */
+@Composable
+private fun BoxScope.OrtsMeldung(text: String) {
+    androidx.compose.material3.Surface(Modifier.align(Alignment.BottomCenter).padding(16.dp), shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
+        Text(text, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
     }
 }
 
@@ -364,7 +390,8 @@ internal enum class OrtReiter(val titel: StringResource) {
 private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String) -> Unit, openWeb: (String) -> Unit, reiterStart: Int,
                       onBearbeiten: ((PlaceDetail) -> Unit)?, onUmbenennen: ((String, String) -> Unit)? = null, pflege: OrtPflege? = null, onBlatt: ((String) -> Unit)? = null,
                       onClose: (() -> Unit)? = null) {
-    var reiter by remember(o.name) { mutableStateOf(OrtReiter.entries[reiterStart]) }
+    var reiterNr by rememberSaveable(o.name) { mutableStateOf(reiterStart) }
+    val reiter = OrtReiter.entries[reiterNr]
     val loc = o.location
     // Wie viel in einem Reiter steht - 0 = leer (der Reiter bleibt, steht aber blasser)
     fun anzahl(r: OrtReiter): Int = when (r) {
@@ -420,7 +447,7 @@ private fun OrtDetail(o: PlaceDetail, viewModel: AppViewModel?, onWahl: (String)
                     OrtReiter.Medien -> "fotos"
                     OrtReiter.Koordinaten -> "orte"
                 })
-                Tab(selected = r == reiter, onClick = { reiter = r }, text = {
+                Tab(selected = r == reiter, onClick = { reiterNr = r.ordinal }, text = {
                     if (bild != null) androidx.compose.foundation.Image(bild, null, Modifier.size(18.dp))
                     Text(text, maxLines = 1, color = if (n == 0 && pflege == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface)
                 })
@@ -483,15 +510,19 @@ internal fun geschichte(o: PlaceDetail): List<GeschichtsEintrag> {
 @Composable
 private fun Geschichte(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String) -> Unit)? = null) {
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     val eintraege = geschichte(o)
     if (eintraege.isEmpty()) { Leer(); return }
     Text(stringResource(Res.string.desk_place_history_hint), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
     eintraege.forEachIndexed { nummer, e ->
         Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
             .then(if (e.xref != null && viewModel != null) Modifier.zeilenKlick(onDoppel = { if (onBlatt != null) onBlatt(e.xref) else viewModel.setRoot(e.xref) }) { if (onBlatt != null) viewModel.setRoot(e.xref) else viewModel.select(e.xref) } else Modifier)
-            .padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = if (LocalFinger.current) Alignment.CenterVertically else Alignment.Top) {
-            Text(e.datum, Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Column(Modifier.weight(1f)) {
+            .padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = if (finger) Alignment.CenterVertically else Alignment.Top) {
+            // Mit dem Finger teilen sich Datum und Ereignis die Breite - neben dem Knopf am Zeilenende liesse das feste Datum
+            // dem Ereignis in einer schmalen Spalte keinen Platz
+            Text(e.datum, if (finger) Modifier.weight(0.3f).padding(end = 8.dp) else Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant,
+                maxLines = if (finger) 2 else 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(if (finger) 0.7f else 1f)) {
                 if (e.amOrt) {
                     // Ereignis des Orts selbst: hervorgehoben, mit Hinweis - so hebt es sich von den Personenereignissen ab
                     Text(e.was, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = farben.primary)
@@ -511,8 +542,9 @@ private fun Geschichte(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((Stri
 @Composable
 private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String) -> Unit)? = null) {
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     if (o.individuals.isEmpty() && o.families.isEmpty()) Leer()
-    val bedienung = if (LocalFinger.current) "" else stringResource(if (onBlatt != null) Res.string.desk_place_person_hint_sheet else Res.string.desk_place_person_hint)
+    val bedienung = if (finger) "" else stringResource(if (onBlatt != null) Res.string.desk_place_person_hint_sheet else Res.string.desk_place_person_hint)
     val bf = de.bgghome.webtrees.nativ.ui.treeColors
     o.individuals.forEachIndexed { nummer, p ->
         val name = registerName(p.person(), stringResource(Res.string.person_private), stringResource(Res.string.person_no_name))
@@ -525,9 +557,15 @@ private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String
                 .padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(11.dp).background(bf.fillForSex(p.sex) ?: bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape)
                     .border(1.dp, bf.forSex(p.sex), androidx.compose.foundation.shape.CircleShape))
-                Text(name + jahre(p.person()).let { if (it.isNotEmpty()) "  $it" else "" },
-                    Modifier.width(340.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(ereignisse(p.facts), if (LocalFinger.current) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+                val nameJahre = name + jahre(p.person()).let { if (it.isNotEmpty()) "  $it" else "" }
+                // Mit dem Finger stehen die Ereignisse unter dem Namen - so behaelt der Knopf am Zeilenende auch in einer schmalen Spalte seinen Platz
+                if (finger) Column(Modifier.weight(1f)) {
+                    Text(nameJahre, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ereignisse(p.facts).takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant) }
+                } else {
+                    Text(nameJahre, Modifier.width(340.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(ereignisse(p.facts), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+                }
                 if (onBlatt != null) ZeileOeffnen(enabled = !p.isPrivate) { onBlatt(p.xref) }
             }
         }
@@ -541,9 +579,14 @@ private fun Personen(o: PlaceDetail, viewModel: AppViewModel?, onBlatt: ((String
         val wer = f.husband ?: f.wife
         Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).fokusRahmen()
             .zielHoehe().clickable(enabled = wer != null && viewModel != null) { wer?.let { viewModel?.select(it) } }.padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalAlignment = if (LocalFinger.current) Alignment.CenterVertically else Alignment.Top) {
-            Text(f.name, Modifier.width(340.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(ereignisse(f.facts), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+            verticalAlignment = if (finger) Alignment.CenterVertically else Alignment.Top) {
+            if (finger) Column(Modifier.weight(1f)) {
+                Text(f.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ereignisse(f.facts).takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant) }
+            } else {
+                Text(f.name, Modifier.width(340.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(ereignisse(f.facts), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+            }
         }
     }
     if (o.moreFamilies > 0) Text(stringResource(Res.string.desk_source_more, o.moreFamilies), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
@@ -557,16 +600,21 @@ private fun Daten(o: PlaceDetail, onWahl: (String) -> Unit, openWeb: (String) ->
     val aussen by produceState<OrtAussen?>(null, o.name, loc?.gov, o.lat, o.lng) {
         value = withContext(Dispatchers.IO) { runCatching { ortAussen(o, userAgent) }.getOrNull() ?: OrtAussen() }
     }
+    val finger = LocalFinger.current
+    // [mitVerweis]: die Zeile beginnt mit einem Verweis - mit dem Finger steht die Beschriftung dann auf dessen Hoehe
     @Composable
-    fun Zeile(label: StringResource, inhalt: @Composable () -> Unit) {
+    fun Zeile(label: StringResource, mitVerweis: Boolean = false, inhalt: @Composable () -> Unit) {
         Row(Modifier.padding(vertical = 2.dp)) {
-            Text(stringResource(label), Modifier.width(160.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
+            Text(stringResource(label), Modifier.width(160.dp).then(if (mitVerweis && finger) Modifier.zielHoehe().wrapContentHeight() else Modifier),
+                style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
             Column { inhalt() }
         }
     }
+    // Mit dem Finger in Zielhoehe, der Text senkrecht in der Mitte
     @Composable
     fun Verweis(text: String, onClick: () -> Unit) =
-        Text(text, Modifier.clickable(onClick = onClick), style = MaterialTheme.typography.bodyMedium, color = farben.primary)
+        Text(text, Modifier.zielHoehe().clickable(onClick = onClick).then(if (finger) Modifier.wrapContentHeight() else Modifier),
+            style = MaterialTheme.typography.bodyMedium, color = farben.primary)
 
     OrtKopf(o, aussen, openWeb, pflege) {
         Zeile(Res.string.desk_place_levels) { Text(o.levels.joinToString(" › "), style = MaterialTheme.typography.bodyMedium) }
@@ -578,17 +626,17 @@ private fun Daten(o: PlaceDetail, onWahl: (String) -> Unit, openWeb: (String) ->
         }
         listOfNotNull(loc?.type?.takeIf(String::isNotBlank), govTyp).takeIf { it.isNotEmpty() }
             ?.let { Zeile(Res.string.desk_place_type) { Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium) } }
-        o.parent?.let { p -> Zeile(Res.string.desk_place_parent) { Verweis(p) { onWahl(p) } } }
+        o.parent?.let { p -> Zeile(Res.string.desk_place_parent, mitVerweis = true) { Verweis(p) { onWahl(p) } } }
         // Uebergeordnete Orte aus der _LOC-Hierarchie (GEDCOM-L), wenn sie vom Ortsnamen abweichen oder datiert sind
         loc?.parents?.takeIf { ps -> ps.any { it.fullName != o.parent || it.date != null } }?.let { ps ->
-            Zeile(Res.string.desk_place_loc_parents) {
+            Zeile(Res.string.desk_place_loc_parents, mitVerweis = true) {
                 ps.forEach { p ->
                     val zusatz = listOfNotNull(p.type, p.date?.text?.takeIf(String::isNotBlank)).joinToString(", ").let { if (it.isEmpty()) "" else "  ($it)" }
                     Verweis(p.fullName.ifBlank { p.name } + zusatz) { onWahl(p.fullName.ifBlank { p.name }) }
                 }
             }
         }
-        if (o.children.isNotEmpty()) Zeile(Res.string.desk_place_children) {
+        if (o.children.isNotEmpty()) Zeile(Res.string.desk_place_children, mitVerweis = true) {
             o.children.sortedWith(compareBy(de.bgghome.webtrees.nativ.data.Ortsnamen.NATUERLICH) { it.name }).forEach { c ->
                 val zusatz = listOfNotNull(c.type, (c.eventsBelow ?: c.events).takeIf { it > 0 }?.toString()).joinToString(", ").let { if (it.isEmpty()) "" else "  ($it)" }
                 Verweis(de.bgghome.webtrees.nativ.data.Ortsnamen.blatt(c.name) + zusatz) { onWahl(c.name) }
@@ -608,7 +656,7 @@ private fun Daten(o: PlaceDetail, onWahl: (String) -> Unit, openWeb: (String) ->
             Res.string.desk_place_region to loc?.region, Res.string.desk_place_country to loc?.country)
             .forEach { (label, wert) -> if (!wert.isNullOrBlank()) Zeile(label) { SelectionContainer { Text(wert, style = MaterialTheme.typography.bodyMedium) } } }
         loc?.gov?.let { gov ->
-            Zeile(Res.string.desk_place_gov) {
+            Zeile(Res.string.desk_place_gov, mitVerweis = true) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SelectionContainer { Text(gov, style = MaterialTheme.typography.bodyMedium) }
                     Verweis(stringResource(Res.string.desk_place_gov_show)) { openWeb("https://gov.genealogy.net/item/show/$gov") }
@@ -636,34 +684,42 @@ private fun Daten(o: PlaceDetail, onWahl: (String) -> Unit, openWeb: (String) ->
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Koordinaten(o: PlaceDetail, openWeb: (String) -> Unit) {
     val lat = o.lat; val lng = o.lng
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     if (lat == null || lng == null) {
         Text(stringResource(Res.string.desk_place_no_coords), Modifier.padding(20.dp), color = farben.onSurfaceVariant)
         return
     }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row { Text(stringResource(Res.string.desk_place_decimal), Modifier.width(200.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
-                SelectionContainer { Text(dezimal(lat, lng), style = MaterialTheme.typography.bodyMedium) } }
-            Row { Text(stringResource(Res.string.desk_place_dms), Modifier.width(200.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
-                SelectionContainer { Text(gms(lat, true) + "   " + gms(lng, false), style = MaterialTheme.typography.bodyMedium) } }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(Res.string.desk_place_decimal to dezimal(lat, lng), Res.string.desk_place_dms to (gms(lat, true) + "   " + gms(lng, false))).forEach { (label, wert) ->
+                // Mit dem Finger steht die Beschriftung ueber dem Wert - neben ihr bliebe in einer schmalen Spalte kein Platz fuer die Koordinaten
+                if (finger) Column {
+                    Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
+                    SelectionContainer { Text(wert, style = MaterialTheme.typography.bodyMedium) }
+                } else Row { Text(stringResource(label), Modifier.width(200.dp), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
+                    SelectionContainer { Text(wert, style = MaterialTheme.typography.bodyMedium) } }
+            }
+            // Mit dem Finger brechen Herkunft und Kartendienste um, wenn sie nicht in eine Zeile passen
+            ZeileOderUmbruch(abstand = 12.dp) {
+                val mitte = Modifier.align(Alignment.CenterVertically)
                 when (o.coordSource) {
                     "location" -> Res.string.desk_place_coords_location
                     "mapData" -> Res.string.desk_place_coords_mapdata
                     "event" -> Res.string.desk_place_coords_event
                     else -> null
-                }?.let { Text(stringResource(it), Modifier.width(200.dp), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant) }
-                OutlinedButton(onClick = { openWeb("https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=13/$lat/$lng") }, shape = MaterialTheme.shapes.small) {
+                }?.let { Text(stringResource(it), (if (finger) Modifier.fillMaxWidth() else Modifier.width(200.dp)).then(mitte), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant) }
+                OutlinedButton(onClick = { openWeb("https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=13/$lat/$lng") }, modifier = mitte, shape = MaterialTheme.shapes.small) {
                     Text("OpenStreetMap")
                 }
-                OutlinedButton(onClick = { openWeb("https://www.bing.com/maps?cp=$lat~$lng&lvl=13&sp=point.${lat}_${lng}") }, shape = MaterialTheme.shapes.small) {
+                OutlinedButton(onClick = { openWeb("https://www.bing.com/maps?cp=$lat~$lng&lvl=13&sp=point.${lat}_${lng}") }, modifier = mitte, shape = MaterialTheme.shapes.small) {
                     Text("Bing Maps")
                 }
-                OutlinedButton(onClick = { openWeb("https://www.google.com/maps/search/?api=1&query=$lat,$lng") }, shape = MaterialTheme.shapes.small) {
+                OutlinedButton(onClick = { openWeb("https://www.google.com/maps/search/?api=1&query=$lat,$lng") }, modifier = mitte, shape = MaterialTheme.shapes.small) {
                     Text("Google Maps")
                 }
             }
@@ -854,6 +910,7 @@ internal fun ortAussen(o: PlaceDetail, userAgent: String?): OrtAussen {
 @Composable
 private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Unit, pflege: OrtPflege? = null, angaben: @Composable () -> Unit) {
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     val leaf = o.levels.firstOrNull() ?: o.name
     // Titelbild: ein eigenes Foto am Ortsdatensatz geht vor, sonst der Vorschlag aus Wikimedia Commons
     val eigenes = o.location?.media?.firstOrNull { it.isImage && it.thumb != null }
@@ -900,7 +957,7 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
         }
     } else if (OrtBilderWeg.hat(o.name)) {
         // Alle Vorschlaege ausgeblendet: der Weg zurueck bleibt sichtbar
-        Text(stringResource(Res.string.desk_place_images_unhide), Modifier.clickable { OrtBilderWeg.zurueck(o.name) }.padding(vertical = 4.dp),
+        Text(stringResource(Res.string.desk_place_images_unhide), Modifier.clickable { OrtBilderWeg.zurueck(o.name) }.padding(vertical = if (finger) 14.dp else 4.dp),
             style = MaterialTheme.typography.labelMedium, color = farben.primary)
     }
     // Galerie: weitere Bilder aus Wikimedia Commons, nur angezeigt (nichts davon steht im Stammbaum)
@@ -980,7 +1037,7 @@ private fun OrtKopf(o: PlaceDetail, aussen: OrtAussen?, openWeb: (String) -> Uni
     Text(stringResource(Res.string.desk_place_links), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         links.forEach { (name, url) ->
-            Text("$name ↗", Modifier.border(1.dp, farben.outlineVariant, MaterialTheme.shapes.small).clickable { openWeb(url) }.padding(horizontal = 8.dp, vertical = 3.dp),
+            Text("$name ↗", Modifier.border(1.dp, farben.outlineVariant, MaterialTheme.shapes.small).clickable { openWeb(url) }.padding(horizontal = if (finger) 12.dp else 8.dp, vertical = if (finger) 14.dp else 3.dp),
                 style = MaterialTheme.typography.labelMedium, color = farben.primary)
         }
     }
@@ -1041,21 +1098,30 @@ private fun OrtQuellen(o: PlaceDetail, pflege: OrtPflege?, openWeb: ((String) ->
     val q = o.location?.sources.orEmpty()
     if (q.isEmpty() && pflege == null) Leer()
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
     val quelleOeffnen = LocalQuelleOeffnen.current
     q.forEachIndexed { nummer, s ->
         val titel = s.title ?: s.xref.orEmpty()
         // Eine Quelle als reiner Text kann eine Internetadresse sein (so schreiben es andere Programme) - dann anklickbar
         val adresse = titel.trim().takeIf { s.xref == null && (it.startsWith("http://") || it.startsWith("https://")) }
-        Row(Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).padding(horizontal = 8.dp, vertical = 5.dp)) {
-            // Der Titel oeffnet die Quelle in der Quellenverwaltung
-            val kennung = s.xref?.takeIf { quelleOeffnen != null && it.isNotBlank() }
-            Text(titel, Modifier.width(360.dp).then(when {
-                    adresse != null && openWeb != null -> Modifier.clickable { openWeb(adresse) }
-                    kennung != null -> Modifier.clickable { quelleOeffnen?.invoke(kennung) }
-                    else -> Modifier
-                }),
-                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                color = if (adresse != null || kennung != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        // Der Titel oeffnet die Quelle in der Quellenverwaltung
+        val kennung = s.xref?.takeIf { quelleOeffnen != null && it.isNotBlank() }
+        val klick = when {
+            adresse != null && openWeb != null -> Modifier.clickable { openWeb(adresse) }
+            kennung != null -> Modifier.clickable { quelleOeffnen?.invoke(kennung) }
+            else -> Modifier
+        }
+        val titelFarbe = if (adresse != null || kennung != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+        val streifen = Modifier.fillMaxWidth().background(if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface)
+        // Mit dem Finger oeffnet die ganze Zeile in Zielhoehe, die Seitenangabe steht unter dem Titel
+        if (finger) Row(streifen.zielHoehe().then(klick).padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(titel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = titelFarbe)
+                s.page?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        } else Row(streifen.padding(horizontal = 8.dp, vertical = 5.dp)) {
+            Text(titel, Modifier.width(360.dp).then(klick),
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = titelFarbe)
             Text(s.page.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -1096,6 +1162,9 @@ private fun OrtMedien(o: PlaceDetail, pflege: OrtPflege?, openWeb: (String) -> U
             }.onSuccess { pflege.onGeaendert() }.onFailure { fehler = meldung(it) }
         }
     }
+    // Mit dem Finger kommen die Dateien aus der Dateiwahl des Systems
+    val finger = LocalFinger.current
+    val dateiWahl = dateiwahlMehrere { hochladen(it) }
     // Dateien aus dem Dateimanager hineinziehen; waehrend des Ziehens ist der Bereich umrandet
     val ablage = remember(pflege, o.name) {
         object : androidx.compose.ui.draganddrop.DragAndDropTarget {
@@ -1121,11 +1190,12 @@ private fun OrtMedien(o: PlaceDetail, pflege: OrtPflege?, openWeb: (String) -> U
             onBearbeiten = if (pflege != null) ({ x -> bearbeiten = x }) else null)
         if (pflege != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, symbol = Symbole.bild("neu"))
+                de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_source_add_file),
+                    { if (finger) dateiWahl() else dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, symbol = Symbole.bild("neu"))
                 de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_media_existing),
                     { scope.launch { runCatching { pflege.locXref(o) }.onSuccess { waehlen = it }.onFailure { fehler = meldung(it) } } }, symbol = Symbole.bild("fotos"))
             }
-            Text(stringResource(Res.string.desk_media_drop_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!finger) Text(stringResource(Res.string.desk_media_drop_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
@@ -1145,10 +1215,12 @@ private fun OrtMedien(o: PlaceDetail, pflege: OrtPflege?, openWeb: (String) -> U
 }
 
 /** Grossansicht der Bilder aus Wikimedia Commons: blaettern mit Knoepfen oder Pfeiltasten, Bildnachweis, Link zur Quelle. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (String) -> Unit, uebernehmen: (suspend (OrtBild) -> Unit)? = null,
                               verbergen: ((OrtBild) -> Unit)? = null, onClose: () -> Unit) {
     if (bilder.isEmpty()) return
+    val finger = LocalFinger.current
     var i by remember { mutableStateOf(start.coerceIn(0, bilder.lastIndex)) }
     val b = bilder[i]
     val fokus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -1176,7 +1248,7 @@ private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (Strin
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(listOfNotNull(b.urheber?.let { "© $it" }, b.lizenz).joinToString(" · "), Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(Res.string.desk_place_gallery_source) + " ↗", Modifier.clickable { openWeb(b.seite) }.padding(4.dp),
+                    Text(stringResource(Res.string.desk_place_gallery_source) + " ↗", Modifier.clickable { openWeb(b.seite) }.padding(horizontal = if (finger) 12.dp else 4.dp, vertical = if (finger) 14.dp else 4.dp),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -1184,7 +1256,8 @@ private fun CommonsBetrachter(bilder: List<OrtBild>, start: Int, openWeb: (Strin
         },
         breite = 1000.dp,
         confirmButton = {
-            Row {
+            // Mit dem Finger brechen die Knoepfe um, wenn sie nicht in eine Zeile passen
+            ZeileOderUmbruch(senkrecht = Alignment.Top) {
                 DialogKnopf(onClick = { weiter(-1) }, enabled = bilder.size > 1, text = "‹")
                 DialogKnopf(onClick = { weiter(1) }, enabled = bilder.size > 1, text = "›")
                 if (uebernehmen != null) DialogKnopf(enabled = !laeuft, onClick = {

@@ -448,6 +448,8 @@
     <string name="desk_list_descendants">Stammliste</string>
     <string name="desk_list_events">Ereignisliste</string>
     <string name="desk_title_sheet">Personenblatt – %1$s</string>
+    <string name="desk_sheet_first">Erste Person der Liste</string>
+    <string name="desk_sheet_last">Letzte Person der Liste</string>
     <string name="desk_title_ancestors">Ahnenliste von %1$s</string>
     <string name="desk_title_descendants">Stammliste von %1$s</string>
     <string name="desk_title_events">Ereignisse – %1$s</string>
@@ -1888,6 +1890,9 @@
     <string name="desk_archive_copy_path">Pfad kopieren</string>
     <string name="desk_archive_select">Auch auswählen</string>
     <string name="desk_archive_unselect">Aus der Auswahl nehmen</string>
+    <string name="desk_archive_select_all">Alle auswählen</string>
+    <string name="desk_archive_select_none">Auswahl aufheben</string>
+    <string name="desk_back_to_list">Zur Liste</string>
     <string name="desk_archive_download">Kopien in einen Ordner speichern …</string>
     <plurals name="desk_archive_downloaded">
         <item quantity="one">%1$d Datei gespeichert in %2$s</item>
@@ -1974,6 +1979,7 @@
     <string name="desk_postcard_edit_later">Postkarten lassen sich in wtWin bearbeiten, sobald das Modul Sammlungen es kann (Schnittstelle Stufe 6); bis dahin im Browser.</string>
     <string name="desk_group_photos">Auf Gruppenbildern (%1$d)</string>
     <string name="desk_group_photos_incomplete">Das Archiv wird noch durchsucht – zum Neuladen hier klicken.</string>
+    <string name="desk_group_photos_incomplete_touch">Das Archiv wird noch durchsucht – zum Neuladen hier tippen.</string>
     <string name="err_archive_not_admin">Das darf nur ein Administrator.</string>
     <string name="err_archive_name_exists">Eine Datei mit diesem Namen gibt es schon.</string>
     <string name="err_archive_bad_name">Der Name ist nicht zulässig.</string>

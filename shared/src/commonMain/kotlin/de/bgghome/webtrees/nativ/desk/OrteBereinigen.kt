@@ -6,12 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -70,11 +72,15 @@ internal fun OrteBereinigenDialog(
     val paare = alle.filter { zeigeGetrennte || it.schluessel !in getrennt }.map { if (it.schluessel in umgedreht) it.umgedreht() else it }
     val zahlGetrennt = alle.count { it.schluessel in getrennt }
     val farben = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
 
     WtAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.desk_places_cleanup_title) + " (${paare.size})") },
         text = {
+            // Am Tablet (hochkant) reicht die Breite nicht fuer Namen und Knoepfe in einer Zeile
+            BoxWithConstraints {
+            val schmal = finger && maxWidth < 900.dp
             Column(Modifier.width(980.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Ab Stufe 32: Orte mit Ortsdatensatz, deren Ereignisse den Verweis "3 _LOC" noch nicht tragen
                 val ohneVerweis = orte.filter { it.location != null && (it.unlinked ?: 0) > 0 }
@@ -101,7 +107,7 @@ internal fun OrteBereinigenDialog(
                 else Box(Modifier.fillMaxWidth().height(460.dp).border(1.dp, farben.outlineVariant)) {
                     val ls = rememberLazyListState()
                     LazyColumn(state = ls) {
-                        items(paare, key = { it.schluessel }) { p -> PaarZeile(p, p.schluessel in getrennt, onZeigen,
+                        items(paare, key = { it.schluessel }) { p -> PaarZeile(p, p.schluessel in getrennt, schmal, onZeigen,
                             onUmkehren = { umgedreht = if (p.schluessel in umgedreht) umgedreht - p.schluessel else umgedreht + p.schluessel },
                             onZusammenfuehren = { onZusammenfuehren(p.von, p.nach) },
                             onGetrennt = {
@@ -114,7 +120,8 @@ internal fun OrteBereinigenDialog(
                     ListenLeiste(ls)
                 }
                 if (zahlGetrennt > 0 && !zeigeGetrennte) Text(stringResource(Res.string.desk_places_cleanup_hidden, zahlGetrennt),
-                    Modifier.clickable { zeigeGetrennte = true }, style = MaterialTheme.typography.labelMedium, color = farben.primary)
+                    Modifier.clickable { zeigeGetrennte = true }.padding(vertical = if (finger) 14.dp else 0.dp), style = MaterialTheme.typography.labelMedium, color = farben.primary)
+            }
             }
         },
         breite = 1040.dp,
@@ -122,22 +129,35 @@ internal fun OrteBereinigenDialog(
     )
 }
 
+/** [schmal]: der Grund steht ueber den Ortsnamen, die Knoepfe in einer eigenen Zeile darunter - so bleiben die Namen lesbar. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun PaarZeile(p: OrtsPaar, istGetrennt: Boolean, onZeigen: (String) -> Unit, onUmkehren: () -> Unit, onZusammenfuehren: () -> Unit, onGetrennt: () -> Unit) {
+private fun PaarZeile(p: OrtsPaar, istGetrennt: Boolean, schmal: Boolean, onZeigen: (String) -> Unit, onUmkehren: () -> Unit, onZusammenfuehren: () -> Unit, onGetrennt: () -> Unit) {
     val farben = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().background(if (istGetrennt) farben.surfaceVariant.copy(alpha = 0.5f) else farben.surface).padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(grundText(p.grund), Modifier.width(150.dp), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
-            Text("${p.von}  (${p.vonAnzahl}×)", Modifier.clickable { onZeigen(p.von) }, style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("→ ${p.nach}  (${p.nachAnzahl}×)", Modifier.clickable { onZeigen(p.nach) }, style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+    val finger = LocalFinger.current
+    val grund = Modifier.fillMaxWidth().background(if (istGetrennt) farben.surfaceVariant.copy(alpha = 0.5f) else farben.surface).padding(horizontal = 10.dp, vertical = 6.dp)
+    // Ein Ortsname zeigt den Ort im Fenster dahinter: mit dem Finger in Zielhoehe, der Text senkrecht in der Mitte
+    val mitte = if (finger) Modifier.wrapContentHeight() else Modifier
+    val namen: @Composable () -> Unit = {
+        Text("${p.von}  (${p.vonAnzahl}×)", Modifier.zielHoehe().clickable { onZeigen(p.von) }.then(mitte), style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (schmal) 2 else 1, overflow = TextOverflow.Ellipsis)
+        Text("→ ${p.nach}  (${p.nachAnzahl}×)", Modifier.zielHoehe().clickable { onZeigen(p.nach) }.then(mitte), style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold, maxLines = if (schmal) 2 else 1, overflow = TextOverflow.Ellipsis)
+    }
+    val knoepfe: @Composable () -> Unit = {
         Tipp(stringResource(Res.string.desk_places_cleanup_swap)) {
             TextButton(onClick = onUmkehren) { Text("⇅") }
         }
         OutlinedButton(onClick = onZusammenfuehren, enabled = !istGetrennt, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_places_cleanup_merge)) }
         TextButton(onClick = onGetrennt) { Text(if (istGetrennt) "↺" else stringResource(Res.string.desk_places_cleanup_keep)) }
+    }
+    if (schmal) Column(grund) {
+        Text(grundText(p.grund), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+        namen()
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) { knoepfe() }
+    } else Row(grund, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(grundText(p.grund), Modifier.width(150.dp), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant)
+        Column(Modifier.weight(1f)) { namen() }
+        knoepfe()
     }
 }

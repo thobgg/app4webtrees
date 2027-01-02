@@ -453,6 +453,8 @@
     <string name="desk_list_descendants">Descendant list</string>
     <string name="desk_list_events">Event list</string>
     <string name="desk_title_sheet">Person sheet – %1$s</string>
+    <string name="desk_sheet_first">First person in the list</string>
+    <string name="desk_sheet_last">Last person in the list</string>
     <string name="desk_title_ancestors">Ancestor list of %1$s</string>
     <string name="desk_title_descendants">Descendant list of %1$s</string>
     <string name="desk_title_events">Events – %1$s</string>
@@ -1893,6 +1895,9 @@
     <string name="desk_archive_copy_path">Copy path</string>
     <string name="desk_archive_select">Select as well</string>
     <string name="desk_archive_unselect">Remove from selection</string>
+    <string name="desk_archive_select_all">Select all</string>
+    <string name="desk_archive_select_none">Clear selection</string>
+    <string name="desk_back_to_list">Back to list</string>
     <string name="desk_archive_download">Save copies to a folder …</string>
     <plurals name="desk_archive_downloaded">
         <item quantity="one">%1$d file saved to %2$s</item>
@@ -1979,6 +1984,7 @@
     <string name="desk_postcard_edit_later">Postcards can be edited in wtWin as soon as the Sammlungen module supports it (interface level 6); until then in the browser.</string>
     <string name="desk_group_photos">On group photos (%1$d)</string>
     <string name="desk_group_photos_incomplete">The archive is still being searched – click to reload.</string>
+    <string name="desk_group_photos_incomplete_touch">The archive is still being searched – tap to reload.</string>
     <string name="err_archive_not_admin">Only an administrator may do this.</string>
     <string name="err_archive_name_exists">A file with this name already exists.</string>
     <string name="err_archive_bad_name">This name is not allowed.</string>

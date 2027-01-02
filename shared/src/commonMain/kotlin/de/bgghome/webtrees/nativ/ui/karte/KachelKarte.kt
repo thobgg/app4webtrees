@@ -2,6 +2,10 @@ package de.bgghome.webtrees.nativ.ui.karte
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -19,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,14 +34,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -51,6 +59,9 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import de.bgghome.webtrees.deskui.FINGERZIEL
+import de.bgghome.webtrees.nativ.desk.LocalFinger
+import de.bgghome.webtrees.nativ.desk.zielGroesse
 import java.io.File
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -182,8 +193,8 @@ fun rememberKachelLoader(): ImageLoader {
 }
 
 /**
- * Die Karte. [interaktiv] = Ziehen, Mausrad/Doppelklick zoomen (mit Umschalttaste heraus), Knoepfe + und -; sonst reine
- * Anzeige (Panel scrollt drueber). [onTap] bekommt den Ort unter dem
+ * Die Karte. [interaktiv] = Ziehen, Mausrad/Doppelklick zoomen (mit Umschalttaste heraus), zwei Finger zoomen, Knoepfe + und -;
+ * sonst reine Anzeige (Panel scrollt drueber). [onTap] bekommt den Ort unter dem
  * Zeiger, [onPinTap] den getroffenen Pin (hat Vorrang).
  */
 @Composable
@@ -250,7 +261,32 @@ fun KachelKarte(
         // Umschalttaste beim letzten Zeigerereignis: Doppelklick mit Umschalt zoomt heraus. detectTapGestures kennt keine
         // Tasten, darum merkt die Ereignisschleife unten sie sich (Android: immer false).
         var umschalt by remember { mutableStateOf(false) }
+        // Die Zwei-Finger-Geste laeuft ueber mehrere Zoomstufen in einer Schleife weiter und holt sich darum den jeweils
+        // gueltigen Zoom - die Schleifen darunter starten mit jeder Stufe neu.
+        val zoomJetzt by rememberUpdatedState<(Offset, Int) -> Unit>({ o, delta -> zoomBei(o, delta) })
         val gesten = if (!interaktiv) Modifier else Modifier
+            // Zwei Finger: Spreizen und Kneifen zoomen um den Punkt zwischen den Fingern. Die Karte kennt nur ganze Stufen,
+            // darum sammelt die Geste, bis der Abstand sich verdoppelt oder halbiert hat. Eine Maus hat nie zwei Zeiger.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var stufen = 0f
+                    do {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        if (ev.changes.count { it.pressed } >= 2) {
+                            val faktor = ev.calculateZoom()
+                            if (faktor > 0f && faktor != 1f) stufen += ln(faktor) / ln(2f)
+                            val mitte = ev.calculateCentroid(useCurrent = true)
+                            if (mitte.isSpecified) {
+                                if (stufen >= 1f) { zoomJetzt(mitte, 1); stufen -= 1f }
+                                else if (stufen <= -1f) { zoomJetzt(mitte, -1); stufen += 1f }
+                            }
+                            // Sonst verschoeben die Finger die Karte, waehrend sie zoomen
+                            ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    } while (ev.changes.any { it.pressed })
+                }
+            }
             // Mausrad: als Ereignisschleife, weil Modifier.onPointerEvent nur
             // auf dem Desktop existiert und diese Karte auch auf Android laeuft.
             .pointerInput(z, wPx, hPx) {
@@ -347,12 +383,13 @@ fun KachelKarte(
                 )
             }
             // Plus/Minus fuer alle ohne Mausrad (Touchpad, Handy): zoomt um die Mitte
+            val finger = LocalFinger.current
             if (interaktiv) Column(
                 Modifier.align(Alignment.TopEnd).padding(8.dp).shadow(2.dp, RoundedCornerShape(6.dp))
                     .background(Color.White, RoundedCornerShape(6.dp)),
             ) {
                 ZoomKnopf("+", z < ebene.maxZoom) { zoomBei(Offset(wPx / 2f, hPx / 2f), 1) }
-                Box(Modifier.width(32.dp).height(1.dp).background(Color(0x33000000)))
+                Box(Modifier.width(if (finger) FINGERZIEL else 32.dp).height(1.dp).background(Color(0x33000000)))
                 ZoomKnopf("−", z > 1) { zoomBei(Offset(wPx / 2f, hPx / 2f), -1) }
             }
             Text(
@@ -366,7 +403,8 @@ fun KachelKarte(
 @Composable
 private fun ZoomKnopf(zeichen: String, aktiv: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(32.dp).clickable(enabled = aktiv, onClick = onClick),
+        // in den PC-Ansichten am Tablet in Fingergroesse
+        Modifier.zielGroesse(32.dp).clickable(enabled = aktiv, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(zeichen, color = if (aktiv) Color(0xDD000000) else Color(0x44000000), fontSize = 20.sp, fontWeight = FontWeight.Bold)

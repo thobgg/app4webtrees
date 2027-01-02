@@ -47,8 +47,11 @@ import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,6 +63,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import de.bgghome.webtrees.nativ.ui.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -135,6 +139,8 @@ internal fun PersonSheetInhalt(
     canPrev: Boolean, canNext: Boolean, onStep: (Int) -> Unit, onFirst: () -> Unit, onLast: () -> Unit, onClose: () -> Unit,
     /** Die Spalte der Verwandten rechts; ohne sie bleibt die ganze Breite fuer die Reiter (Tablet mit der Vorlage daneben). */
     verwandte: Boolean = true,
+    /** Der gewaehlte Reiter, wenn der Aufrufer ihn haelt (Tablet: er uebersteht so das Drehen); sonst merkt ihn das Blatt selbst. */
+    reiter: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     val detail = state.detail
     androidx.compose.runtime.CompositionLocalProvider(LocalQuelleOeffnen provides onQuelle, LocalOpenWeb provides openWeb) {
@@ -145,9 +151,11 @@ internal fun PersonSheetInhalt(
             Spacer(Modifier.height(8.dp))
             // Hochkant am Tablet reicht die Breite nicht fuer zwei Spalten: die Verwandten stehen dann nur in ihren Reitern
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val schmal = LocalFinger.current && maxWidth < 700.dp
+            val finger = LocalFinger.current
+            val schmal = finger && maxWidth < 700.dp
             Row(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-                SheetTabs(state, detail, viewModel, openWeb, Modifier.weight(1f).fillMaxHeight(), einfach, onEinfach)
+                // Ohne die Spalte der Verwandten bietet der Reiter Eltern/Geschwister ihren Knopf zum Hinzufuegen an
+                SheetTabs(state, detail, viewModel, openWeb, Modifier.weight(1f).fillMaxHeight(), einfach, onEinfach, ohneVerwandte = finger && (!verwandte || schmal), reiter = reiter)
                 if (verwandte && !schmal) {
                     val verwandteBreite = rememberBreite("blatt_verwandte", 230f)
                     Trenner(verwandteBreite, "blatt_verwandte", 200f, 520f, rechts = true)
@@ -205,11 +213,17 @@ private fun SheetHeader(detail: IndividualDetail) {
 }
 
 @Composable
-private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppViewModel, openWeb: (String) -> Unit, modifier: Modifier, einfach: Boolean, onEinfach: (Boolean) -> Unit) {
+private fun SheetTabs(
+    state: UiState, detail: IndividualDetail, viewModel: AppViewModel, openWeb: (String) -> Unit, modifier: Modifier, einfach: Boolean, onEinfach: (Boolean) -> Unit,
+    /** Die Spalte der Verwandten fehlt (Tablet hochkant oder mit der Vorlage daneben). */
+    ohneVerwandte: Boolean = false,
+    reiter: androidx.compose.runtime.MutableState<Int>? = null,
+) {
     val formular = Entwuerfe.fuer(detail.person.xref)
     LaunchedEffect(detail) { formular.abgleichen(detail) }
     val vorwahl = LocalBlattVorwahl.current
-    var tab by remember { mutableStateOf(vorwahl.reiter) }
+    val tabZustand: androidx.compose.runtime.MutableState<Int> = reiter ?: remember { mutableStateOf(vorwahl.reiter) }
+    var tab by tabZustand
     var dialog by remember { mutableStateOf<ProfileDialog?>(null) }
     val canEdit = detail.canEdit
     val labels = listOf(
@@ -238,7 +252,7 @@ private fun SheetTabs(state: UiState, detail: IndividualDetail, viewModel: AppVi
                     Box(Modifier.weight(1f).fillMaxWidth()) { if (einfach) EinfachDaten(formular, canEdit, viewModel) else FactTable(detail, canEdit, viewModel, onEdit = { r -> dialog = if (r.fact.tag == "SEX") ProfileDialog.Sex else ProfileDialog.EditFact(r.fact, r.record) }, onDelete = { r -> dialog = ProfileDialog.DeleteFact(r.fact, r.record) }, onNew = { dialog = ProfileDialog.NewFact },
                         onNewName = if (state.info.hat(de.bgghome.webtrees.nativ.api.API_NAMES_EVENTS)) ({ dialog = ProfileDialog.NewName }) else null) }
                 }
-                1 -> ParentsTab(detail, viewModel, state.pedigrees, canEdit, onPedigree = { family -> dialog = ProfileDialog.Pedigree(family) })
+                1 -> ParentsTab(detail, viewModel, state.pedigrees, canEdit, onPedigree = { family -> dialog = ProfileDialog.Pedigree(family) }, hinzufuegen = ohneVerwandte && canEdit)
                 2 -> PartnersTab(detail, viewModel, onNewFact = { family -> dialog = ProfileDialog.NewFamilyFact(family) },
                     onEdit = { r -> dialog = ProfileDialog.EditFact(r.fact, r.record) }, onDelete = { r -> dialog = ProfileDialog.DeleteFact(r.fact, r.record) })
                 3 -> NotesTab(detail, openWeb, darfSchreiben = canEdit && state.info.hat(de.bgghome.webtrees.nativ.api.API_PLACE_RENAME),
@@ -266,7 +280,7 @@ private fun PersonLine(p: Person, viewModel: AppViewModel, einzug: Int = 0) {
     val none = stringResource(Res.string.person_no_name)
     val ui = Ui.aktuell
     Row(
-        Modifier.fillMaxWidth().fokusRahmen().clickable(enabled = !p.isPrivate) { viewModel.select(p.xref) }.padding(start = (12 + einzug * 18).dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+        Modifier.fillMaxWidth().fokusRahmen().zielHoehe().clickable(enabled = !p.isPrivate) { viewModel.select(p.xref) }.padding(start = (12 + einzug * 18).dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         UiText(registerName(p, priv, none), Modifier.weight(1f), zeilen = 1)
@@ -284,9 +298,14 @@ private fun Heading(text: String) {
 private fun ParentsTab(
     detail: IndividualDetail, viewModel: AppViewModel,
     pedigrees: List<de.bgghome.webtrees.nativ.api.Wahlwert> = emptyList(), canEdit: Boolean = false, onPedigree: (de.bgghome.webtrees.nativ.api.FamilyJson) -> Unit = {},
+    /** Den Knopf "Verwandte hinzufuegen" unter der Liste zeigen - wenn die Spalte der Verwandten fehlt, die ihn sonst traegt. */
+    hinzufuegen: Boolean = false,
 ) {
     val list = rememberLazyListState()
-    Box(Modifier.fillMaxSize()) {
+    // Die eigene Zeile ist nur Text: mit dem Finger so hoch wie die anklickbaren Zeilen der Geschwister
+    val eigeneZeile = if (LocalFinger.current) Modifier.zielHoehe().wrapContentHeight(Alignment.CenterVertically) else Modifier
+    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             detail.parentFamilies.forEach { fam ->
                 item { Heading(stringResource(Res.string.rel_father)) }
@@ -305,7 +324,7 @@ private fun ParentsTab(
                     }
                 }
                 item { Heading(stringResource(Res.string.desk_siblings)) }
-                items(fam.children) { c -> if (c.xref == detail.person.xref) UiText(registerName(c, "", "") + "   " + c.lifespan, Modifier.padding(12.dp, 5.dp), stil = Ui.aktuell.schrift.betont) else PersonLine(c, viewModel) }
+                items(fam.children) { c -> if (c.xref == detail.person.xref) UiText(registerName(c, "", "") + "   " + c.lifespan, eigeneZeile.padding(12.dp, 5.dp), stil = Ui.aktuell.schrift.betont) else PersonLine(c, viewModel) }
             }
             if (detail.parentFamilies.isEmpty()) item { Strich() }
             detail.halfSiblings().groupBy { it.paternal }.toSortedMap(reverseOrder()).forEach { (paternal, group) ->
@@ -314,6 +333,11 @@ private fun ParentsTab(
             }
         }
         ListenLeiste(list)
+    }
+    if (hinzufuegen) {
+        Knopf(stringResource(Res.string.action_add_relative), { Verwandtenwahl.imBlatt = true; viewModel.requestAddRelative(detail.person.xref) },
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp), symbol = Symbole.bild("verwandte"))
+    }
     }
 }
 
@@ -332,6 +356,7 @@ private fun PartnersTab(
     val familie = familien.getOrNull(gewaehlt.coerceIn(0, (familien.size - 1).coerceAtLeast(0)))
     val canEdit = detail.canEdit
     val colors = MaterialTheme.colorScheme
+    val finger = LocalFinger.current
 
     val partnerHoehe = rememberBreite("blatt_partner_hoehe", 200f)
     Column(Modifier.fillMaxSize()) {
@@ -354,6 +379,8 @@ private fun PartnersTab(
                                     AuswahlZeile(name + jahr, i == gewaehlt, i, kursiv = sp == null,
                                         onClick = { gewaehlt = i }, onDoppel = sp?.takeIf { !it.isPrivate }?.let { { viewModel.select(it.xref) } })
                                 }
+                                // Mit dem Finger waehlt der Tipp die Partnerschaft; das Blatt des Partners oeffnet der Knopf
+                                if (sp != null) ZeileOeffnen(enabled = !sp.isPrivate) { viewModel.select(sp.xref) }
                                 // Reihenfolge der Partnerschaften (ab API-Stufe 30, mit Bearbeitungsrecht)
                                 if (canEdit && viewModel.tasksSupported && familien.size > 1) ReihenfolgePfeile(i, familien.size) { ziel ->
                                     val order = familien.map { it.xref }.toMutableList().also { it.add(ziel, it.removeAt(i)) }
@@ -380,7 +407,8 @@ private fun PartnersTab(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
                                     AuswahlZeile(registerName(k, stringResource(Res.string.person_private), stringResource(Res.string.person_no_name)) + jahre(k).let { if (it.isNotEmpty()) "  $it" else "" },
-                                        false, i, onClick = {}, onDoppel = if (k.isPrivate) null else { { viewModel.select(k.xref) } })
+                                        // Zu waehlen gibt es hier nichts: mit dem Finger oeffnet der Tipp das Kind
+                                        false, i, onClick = { if (finger && !k.isPrivate) viewModel.select(k.xref) }, onDoppel = if (k.isPrivate) null else { { viewModel.select(k.xref) } })
                                 }
                                 // Reihenfolge der Kinder an der Familie (ab API-Stufe 30, mit Bearbeitungsrecht)
                                 if (canEdit && viewModel.tasksSupported && familie != null && kinder.size > 1) ReihenfolgePfeile(i, kinder.size) { ziel ->
@@ -424,6 +452,12 @@ internal fun FamilienMedien(familie: de.bgghome.webtrees.nativ.api.FamilyJson, d
         }
     }
     if (medien.isEmpty() && !darfSchreiben) return
+    // Am Tablet gibt es den Dateidialog des PCs nicht: dort oeffnet der Knopf die Dateiwahl des Systems - je Wahl eine Datei,
+    // damit nicht mehrere Schreibvorgaenge zugleich an derselben Familie haengen
+    val finger = LocalFinger.current
+    val systemwahl = dateiwahlMehrere(einzeln = true) { dateien ->
+        dateien.firstOrNull()?.let { datei -> viewModel.uploadFamilyMediaFile(familie.xref, datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei)) }
+    }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         UiText(stringResource(Res.string.desk_family_media), Modifier.width(130.dp).padding(top = 6.dp), farbe = Ui.aktuell.farben.textZweit)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -434,6 +468,7 @@ internal fun FamilienMedien(familie: de.bgghome.webtrees.nativ.api.FamilyJson, d
                     viewModel.uploadFamilyMediaFile(familie.xref, datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei))
                 }
             }, symbol = Symbole.bild("neu"))
+            else if (darfSchreiben && finger) Knopf(stringResource(Res.string.desk_source_add_file), systemwahl, symbol = Symbole.bild("neu"))
         }
     }
 }
@@ -576,6 +611,9 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
     fun hochladen(dateien: List<java.io.File>) = dateien.forEach { datei ->
         viewModel.uploadMediaFile(datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei))
     }
+    // Am Tablet gibt es weder den Dateidialog des PCs noch das Ziehen: dort oeffnet der Knopf die Dateiwahl des Systems
+    val finger = LocalFinger.current
+    val systemwahl = dateiwahlMehrere(einzeln = true) { hochladen(it) }
     val ablage = remember(detail.person.xref) {
         object : androidx.compose.ui.draganddrop.DragAndDropTarget {
             override fun onEntered(event: androidx.compose.ui.draganddrop.DragAndDropEvent) { ziehtDarueber = true }
@@ -613,6 +651,7 @@ private fun PersonMedien(detail: IndividualDetail, viewModel: AppViewModel, stat
             if (darfSchreiben) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
                     if (Geraet.dateiwahl) Knopf(stringResource(Res.string.desk_source_add_file), { dateiOeffnen(scanDialogTitel())?.let { hochladen(listOf(it)) } }, symbol = Symbole.bild("neu"))
+                    else if (finger) Knopf(stringResource(Res.string.desk_source_add_file), systemwahl, symbol = Symbole.bild("neu"))
                     Knopf(stringResource(Res.string.desk_media_existing), { waehlen = true })
                 }
                 if (Geraet.dateiwahl) UiText(stringResource(Res.string.desk_media_drop_hint), stil = Ui.aktuell.schrift.klein, farbe = Ui.aktuell.farben.textZweit)
@@ -710,7 +749,7 @@ internal fun alterAnzeige(geburtJd: Int, fact: FactJson, todJd: Int = 0): String
 private enum class EreignisSortierung { Art, Datum, Ort, Alter }
 
 /** Ereignisse als Tabelle mit Neu/Bearbeiten/Loeschen; [schluessel] setzt die Auswahl zurueck (andere Person, andere Familie). */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun EreignisTabelle(
     alleZeilen: List<FactRow>, schluessel: String, canEdit: Boolean,
@@ -807,12 +846,16 @@ private fun EreignisTabelle(
         // Der Detailbereich ist nur so hoch wie sein Inhalt (hoechstens die gezogene Hoehe) - der Rest bleibt der Tabelle
         EreignisDetail(rows.getOrNull(selected), geburtJd, Modifier.fillMaxWidth().heightIn(max = if (finger) 600.dp else detailHoehe.value.dp), canEdit, detail, viewModel)
         if (canEdit) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(Ui.aktuell.masse.knopfAbstand)) {
+            val knoepfe: @Composable () -> Unit = {
                 Knopf(stringResource(Res.string.action_add_event), onNew, symbol = Symbole.bild("ereignis"))
                 onNewName?.let { Knopf(stringResource(Res.string.name_add), it, symbol = Symbole.bild("startperson")) }
                 Knopf(stringResource(Res.string.action_edit), { rows.getOrNull(selected)?.let(onEdit) }, aktiv = selected >= 0, symbol = Symbole.bild("blatt"))
                 Knopf(stringResource(Res.string.action_delete), { rows.getOrNull(selected)?.let(onDelete) }, aktiv = selected >= 0 && (rows.getOrNull(selected)?.fact?.tag != "NAME" || alleZeilen.count { it.fact.tag == "NAME" } > 1), symbol = Symbole.bild("loeschen"))
             }
+            val abstand = Ui.aktuell.masse.knopfAbstand
+            // Mit dem Finger sind die Knoepfe breiter als das Blatt neben der Vorlage: die Reihe bricht dann um
+            if (finger) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(abstand), verticalArrangement = Arrangement.spacedBy(abstand)) { knoepfe() }
+            else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(abstand)) { knoepfe() }
         }
     }
 }
@@ -821,8 +864,10 @@ private fun EreignisTabelle(
  * Das gewaehlte Ereignis im Detail, mit Unter-Reitern: Daten (Datum, Ort, Beschreibung, Alter), Notizen und Quellen samt
  * Seitenangabe. Nur zum Lesen - geaendert wird wie bisher per Doppelklick bzw. "Bearbeiten".
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, canEdit: Boolean = false, detail: IndividualDetail? = null, viewModel: AppViewModel? = null) {
+    val finger = LocalFinger.current
     val todJd = detail?.person?.death?.date?.jd ?: 0
     val vorwahlReiter = LocalBlattVorwahl.current.detailReiter
     var reiter by remember { mutableStateOf(vorwahlReiter) }
@@ -908,7 +953,7 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
         if (reiter == 2 && schreiben && f != null) {
             val q = f.sources.getOrNull(gewaehlt)
             val ziel = q?.let { ZitatZiel(record, f.id, gewaehlt, it) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            val knoepfe: @Composable () -> Unit = {
                 Knopf("+ " + stringResource(Res.string.desk_cite_add), { zitat = ZitatZiel(record, f.id, null, null) })
                 Knopf(stringResource(Res.string.action_edit), { zitat = ziel }, aktiv = ziel != null)
                 Knopf(stringResource(Res.string.desk_cite_remove), { entfernen = ziel }, aktiv = ziel != null)
@@ -916,6 +961,9 @@ private fun EreignisDetail(row: FactRow?, geburtJd: Int, modifier: Modifier, can
                 SchlichtKnopf("▼", { ziel?.let { viewModel.saveCitations(listOf(record to zitatVerschieben(it, gewaehlt + 1))) { gewaehlt++ } } }, aktiv = ziel != null && gewaehlt < f.sources.lastIndex)
                 Knopf(stringResource(Res.string.desk_cite_copy), { kopieren = q }, aktiv = q != null)
             }
+            // Mit dem Finger bricht die Reihe um, wo die Breite nicht fuer alle Knoepfe reicht
+            if (finger) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { knoepfe() }
+            else Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { knoepfe() }
         }
     }
     zitat?.let { z -> ZitatDialog(z, tree, viewModel!!, onDismiss = { zitat = null }) }
@@ -947,6 +995,12 @@ private fun EreignisMedienReiter(f: FactJson, datensatz: String?, canEdit: Boole
         if (f.media.isEmpty()) UiText(stringResource(Res.string.media_none), farbe = Ui.aktuell.farben.textZweit) else MedienReihe(f.media, openWeb)
         return
     }
+    // Am Tablet oeffnet der Knopf die Dateiwahl des Systems - je Wahl eine Datei, denn die Kennung des Ereignisses aendert
+    // sich mit jedem Schreiben
+    val finger = LocalFinger.current
+    val systemwahl = dateiwahlMehrere(einzeln = true) { dateien ->
+        dateien.firstOrNull()?.let { datei -> vm.uploadFactMediaFile(xref, f.id, datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei)) }
+    }
     // Bilder links, die Knoepfe rechts daneben: der Detailbereich ist niedrig, untereinander laege "loesen" oder ein Knopf
     // ausserhalb der Sicht
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -959,6 +1013,7 @@ private fun EreignisMedienReiter(f: FactJson, datensatz: String?, canEdit: Boole
                 val datei = dateiOeffnen(scanDialogTitel())
                 if (datei != null) vm.uploadFactMediaFile(xref, f.id, datei.readBytes(), datei.name, mimeVon(datei), titelAusDatei(datei))
             }, symbol = Symbole.bild("neu"))
+            else if (finger) Knopf(stringResource(Res.string.desk_source_add_file), systemwahl, symbol = Symbole.bild("neu"))
             Knopf(stringResource(Res.string.desk_media_existing), { waehlen = true })
         }
     }
@@ -1047,7 +1102,7 @@ private fun VerwandtenZeile(p: Person, viewModel: AppViewModel) {
     val hell = if (ui.dunkel) Color.Black else Color.White
     val form = androidx.compose.foundation.shape.RoundedCornerShape(5.dp)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp).clip(form)
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp).zielHoehe().clip(form)
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0.1f else 0.6f), 1f to androidx.compose.ui.graphics.lerp(fuellung, hell, if (ui.dunkel) 0f else 0.15f)), form)
             .border(1.dp, baum.forSex(p.sex).copy(alpha = 0.7f), form)
             .clickable(enabled = !p.isPrivate) { viewModel.select(p.xref) }.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -1067,26 +1122,58 @@ private fun SheetFooter(
     val appName = LocalAppName.current
     val baum = state.tree?.title.orEmpty()
     val titel = stringResource(Res.string.desk_title_sheet, detail.person.name)
-    // Fusszeile nach der Regel des Bausatzes: links Nebenaktionen und Blaettern, rechts Hauptknopf und Schliessen
+    val finger = LocalFinger.current
+    val loeschen = stringResource(Res.string.action_delete_person)
+    val drucken = stringResource(Res.string.desk_print) + " …"
+    // Fusszeile nach der Regel des Bausatzes: links Nebenaktionen und Blaettern, rechts Hauptknopf und Schliessen.
+    // Mit dem Finger reicht die Breite hochkant und neben der Vorlage nicht fuer alle Knoepfe: die Nebenaktionen stehen dann
+    // hinter den drei Punkten, bei noch weniger Platz auch der Sprung zur ersten und zur letzten Person
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val eng = finger && maxWidth < 900.dp
+    val sehrEng = finger && maxWidth < 620.dp
+    val punkte: List<Menuezeile> = if (!eng) emptyList() else buildList {
+        if (sehrEng) {
+            add(Menuezeile.Punkt(stringResource(Res.string.desk_sheet_first), aktiv = canPrev, onClick = onFirst))
+            add(Menuezeile.Punkt(stringResource(Res.string.desk_sheet_last), aktiv = canNext, onClick = onLast))
+        }
+        if (Geraet.druck) {
+            if (isNotEmpty()) add(Menuezeile.Strich)
+            add(Menuezeile.Punkt(drucken, onClick = { ZeilenDruck.drucken(personenblattZeilen(detail), appName, baum, titel) }))
+            add(Menuezeile.Punkt("PDF …", onClick = { ZeilenDruck.alsPdf(personenblattZeilen(detail), appName, baum, titel) }))
+        }
+        if (detail.canEdit) {
+            if (isNotEmpty()) add(Menuezeile.Strich)
+            add(Menuezeile.Punkt(loeschen, onClick = { confirmDelete = true }))
+        }
+    }
     Dialogleiste(
         haupt = stringResource(Res.string.desk_as_centre), onHaupt = { viewModel.setRoot(detail.person.xref); onClose() },
         abbrechen = stringResource(Res.string.action_close), onAbbrechen = onClose,
         rand = 12.dp,
     ) {
-        if (detail.canEdit) Knopf(stringResource(Res.string.action_delete_person), { confirmDelete = true }, symbol = Symbole.bild("loeschen"))
-        if (Geraet.druck) {
-            Knopf(stringResource(Res.string.desk_print) + " …", { ZeilenDruck.drucken(personenblattZeilen(detail), appName, baum, titel) }, symbol = Symbole.bild("drucken"))
-            Knopf("PDF …", { ZeilenDruck.alsPdf(personenblattZeilen(detail), appName, baum, titel) }, symbol = Symbole.bild("liste"))
+        if (eng) {
+            if (punkte.isNotEmpty()) Ueberlaufmenue(punkte) { oeffnen ->
+                androidx.compose.material3.IconButton(onClick = oeffnen, modifier = Modifier.size(de.bgghome.webtrees.deskui.FINGERZIEL)) {
+                    Icon(Icons.Default.MoreVert, stringResource(Res.string.desk_more), tint = Ui.aktuell.farben.text)
+                }
+            }
+        } else {
+            if (detail.canEdit) Knopf(loeschen, { confirmDelete = true }, symbol = Symbole.bild("loeschen"))
+            if (Geraet.druck) {
+                Knopf(drucken, { ZeilenDruck.drucken(personenblattZeilen(detail), appName, baum, titel) }, symbol = Symbole.bild("drucken"))
+                Knopf("PDF …", { ZeilenDruck.alsPdf(personenblattZeilen(detail), appName, baum, titel) }, symbol = Symbole.bild("liste"))
+            }
+            Spacer(Modifier.width(16.dp))
         }
-        Spacer(Modifier.width(16.dp))
         // Blaettern durch die Personenliste: farbige Pfeile wie in der Werkzeugleiste
         @Composable fun pfeil(name: String, symbol: String, aktiv: Boolean, onClick: () -> Unit) = SymbolKnopf(name, onClick, aktiv = aktiv, innen = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
             Symbole.bild(symbol)?.let { b -> androidx.compose.foundation.Image(b, null, Modifier.size(24.dp), alpha = if (aktiv) 1f else 0.3f) }
         }
-        pfeil("⇤", "erste", canPrev, onFirst)
+        if (!sehrEng) pfeil("⇤", "erste", canPrev, onFirst)
         pfeil("←", "zurueck", canPrev) { onStep(-1) }
         pfeil("→", "vor", canNext) { onStep(1) }
-        pfeil("⇥", "letzte", canNext, onLast)
+        if (!sehrEng) pfeil("⇥", "letzte", canNext, onLast)
+    }
     }
     if (confirmDelete) {
         ConfirmDialog(

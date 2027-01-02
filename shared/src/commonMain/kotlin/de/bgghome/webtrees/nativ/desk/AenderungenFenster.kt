@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +78,10 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
         val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
         Surface(Modifier.fillMaxSize(), color = de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background) {
             Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                val finger = LocalFinger.current
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                    // Hochkant am Tablet bliebe neben Zeit, Nutzer und Art kaum Platz fuer den Namen
+                    val schmal = finger && maxWidth < 760.dp
                     val l = liste
                     when {
                         l == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -99,13 +103,20 @@ fun AenderungenFenster(state: UiState, viewModel: AppViewModel, openSheet: (Stri
                                             .padding(horizontal = 10.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        Text(isoZeit(e.time), Modifier.width(130.dp), style = MaterialTheme.typography.bodySmall, color = zweit)
-                                        Text(e.user, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(stringResource(when (e.action) { "created" -> Res.string.desk_change_created; "deleted" -> Res.string.desk_change_deleted; else -> Res.string.desk_change_updated }),
-                                            Modifier.width(90.dp), style = MaterialTheme.typography.bodySmall, color = schrift)
-                                        Text(e.name + "  (" + e.xref + ")" + if (e.pending) "  · " + stringResource(Res.string.desk_change_pending) else "",
-                                            Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (e.xref == state.root) FontWeight.SemiBold else FontWeight.Normal, color = schrift,
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        val art = stringResource(when (e.action) { "created" -> Res.string.desk_change_created; "deleted" -> Res.string.desk_change_deleted; else -> Res.string.desk_change_updated })
+                                        val name = e.name + "  (" + e.xref + ")" + if (e.pending) "  · " + stringResource(Res.string.desk_change_pending) else ""
+                                        val fett = if (e.xref == state.root) FontWeight.SemiBold else FontWeight.Normal
+                                        // Im schmalen Aufbau bekommt der Name die ganze Breite; Zeit, Nutzer und Art stehen klein darunter
+                                        if (schmal) Column(Modifier.weight(1f)) {
+                                            Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = fett, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(listOf(isoZeit(e.time), e.user, art).filter(String::isNotBlank).joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = zweit,
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        } else {
+                                            Text(isoZeit(e.time), Modifier.width(130.dp), style = MaterialTheme.typography.bodySmall, color = zweit)
+                                            Text(e.user, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(art, Modifier.width(90.dp), style = MaterialTheme.typography.bodySmall, color = schrift)
+                                            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = fett, color = schrift, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
                                         ZeileOeffnen(enabled = person) { openSheet(e.xref) }
                                     }
                                 }

@@ -1,5 +1,6 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import de.bgghome.webtrees.nativ.ui.meldung
 
 import androidx.compose.foundation.background
@@ -7,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +19,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -80,7 +86,7 @@ internal fun aufgabenWerte(aufgaben: List<TaskJson>, feld: (TaskJson) -> String?
 fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String) -> Unit, onClose: () -> Unit) {
     val tree = state.tree?.name ?: return
     var neu by remember { mutableIntStateOf(0) }
-    var nurOffene by remember { mutableStateOf(true) }
+    var nurOffene by rememberSaveable { mutableStateOf(true) }
     var dialog by remember { mutableStateOf<AufgabeZiel?>(null) }
     var meldung by remember { mutableStateOf<String?>(null) }
     var filter by remember(tree) { mutableStateOf(AufgabenFilter()) }
@@ -130,7 +136,10 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                     }
                 }
                 meldung?.let { Text(it, color = farben.error, style = MaterialTheme.typography.bodySmall) }
-                Box(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                val finger = LocalFinger.current
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
+                    // Hochkant am Tablet bliebe neben Datum und Knoepfen kaum Platz fuer den Text der Aufgabe
+                    val schmal = finger && maxWidth < 760.dp
                     val l = liste
                     when {
                         l == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -140,7 +149,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
                             val ls = rememberLazyListState()
                             LazyColumn(Modifier.fillMaxSize(), state = ls) {
                                 itemsIndexed(l.getOrThrow(), key = { _, it -> it.record + "|" + it.factId }) { nummer, t ->
-                                    AufgabeZeile(t, state.root, nummer,
+                                    AufgabeZeile(t, state.root, nummer, schmal,
                                         onKlick = { viewModel.setRoot(t.record) }, onDoppel = { openSheet(t.record) },
                                         onBearbeiten = { dialog = AufgabeZiel(t.record, t.name, t) },
                                         onErledigt = {
@@ -170,7 +179,7 @@ fun AufgabenFenster(state: UiState, viewModel: AppViewModel, openSheet: (String)
 }
 
 @Composable
-private fun AufgabeZeile(t: TaskJson, root: String?, nummer: Int, onKlick: () -> Unit, onDoppel: () -> Unit, onBearbeiten: () -> Unit, onErledigt: () -> Unit) {
+private fun AufgabeZeile(t: TaskJson, root: String?, nummer: Int, schmal: Boolean, onKlick: () -> Unit, onDoppel: () -> Unit, onBearbeiten: () -> Unit, onErledigt: () -> Unit) {
     val farben = MaterialTheme.colorScheme
     // gestreift; Aufgaben des Probanden voll in Akzentfarbe mit heller Schrift
     val gewaehlt = t.record == root
@@ -182,8 +191,10 @@ private fun AufgabeZeile(t: TaskJson, root: String?, nummer: Int, onKlick: () ->
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(t.date?.text ?: "–", Modifier.width(110.dp), style = MaterialTheme.typography.bodySmall, color = zweit)
+        if (!schmal) Text(t.date?.text ?: "–", Modifier.width(110.dp), style = MaterialTheme.typography.bodySmall, color = zweit)
         Column(Modifier.weight(1f)) {
+            // Im schmalen Aufbau steht das Datum ueber dem Text statt in einer eigenen Spalte
+            if (schmal) t.date?.text?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = zweit) }
             Text(t.text + if (t.pending) "  (" + stringResource(Res.string.desk_change_pending) + ")" else "", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = schrift, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(listOf(t.name + " (" + t.record + ")", t.user).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (t.note.isNotBlank()) Text(t.note, style = MaterialTheme.typography.bodySmall, color = zweit, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -191,7 +202,12 @@ private fun AufgabeZeile(t: TaskJson, root: String?, nummer: Int, onKlick: () ->
             AufgabeGedcomL(t, schrift, zweit)
         }
         ZeileOeffnen(onClick = onDoppel)
-        de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_edit), onBearbeiten, symbol = Symbole.bild("blatt"))
+        // Im schmalen Aufbau der Stift statt des beschrifteten Knopfs
+        if (schmal) Tipp(stringResource(Res.string.desk_task_edit).removeSuffix(" …")) {
+            IconButton(onClick = onBearbeiten, modifier = Modifier.zielGroesse(32.dp)) {
+                Icon(Icons.Default.Edit, stringResource(Res.string.desk_task_edit).removeSuffix(" …"), tint = zweit)
+            }
+        } else de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_edit), onBearbeiten, symbol = Symbole.bild("blatt"))
         de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_task_done), onErledigt)
     }
 }

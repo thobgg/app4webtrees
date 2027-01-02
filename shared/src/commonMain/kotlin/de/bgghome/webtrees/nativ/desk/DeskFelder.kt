@@ -1,5 +1,9 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
@@ -86,6 +90,8 @@ fun OutlinedTextField(
                                 drawRect(if (isError) f.fehler else if (fokus) f.akzent else f.feldUnterkante, Offset(0f, size.height - dicke), Size(size.width, dicke))
                             }
                         }
+                        // mit dem Finger ist ein einzeiliges Feld so hoch, dass man es sicher trifft (mit der Maus ist das Ziel 0)
+                        .heightIn(min = if (singleLine) ui.masse.ziel else 0.dp)
                         .padding(horizontal = if (gnome) 7.dp else 11.dp, vertical = if (gnome) 5.dp else 6.dp),
                     verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -110,7 +116,9 @@ fun OutlinedTextField(
 @Composable
 fun TabRow(selectedTabIndex: Int, modifier: Modifier = Modifier, containerColor: Color = Color.Unspecified, tabs: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.padding(start = 8.dp, top = 6.dp), verticalAlignment = Alignment.Bottom) { tabs() }
+        // Mit dem Finger rollt die Reiterzeile, wenn nicht alle Reiter in die Breite passen (Tablet hochkant)
+        val rollen = if (LocalFinger.current) Modifier.horizontalScroll(rememberScrollState()) else Modifier
+        Row(rollen.padding(start = 8.dp, top = 6.dp), verticalAlignment = Alignment.Bottom) { tabs() }
         Box(Modifier.fillMaxWidth().padding(top = 0.dp).background(Ui.aktuell.farben.flaecheRahmen.copy(alpha = maxOf(Ui.aktuell.farben.flaecheRahmen.alpha, 0.25f))).padding(top = 1.dp))
     }
 }
@@ -125,6 +133,10 @@ fun Tab(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, e
     }
 }
 
+// Tippflaeche fuer Haken und Auswahlpunkt am Tablet; gibt der Aufrufer eine feste Groesse vor, bleibt es bei ihr
+private fun Modifier.fingerFlaeche(): Modifier =
+    sizeIn(minWidth = de.bgghome.webtrees.deskui.FINGERZIEL, minHeight = de.bgghome.webtrees.deskui.FINGERZIEL).clip(CircleShape)
+
 /** Kontrollkaestchen des Bausatzes: weisses Feld mit Rahmen, gesetzt mit Haken in Akzentfarbe (Windows: gefuellt). */
 @Composable
 fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
@@ -135,12 +147,15 @@ fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: 
     val voll = checked && !gnome
     val blass = if (enabled) 1f else 0.4f
     // Aeussere Box nimmt die vom Aufrufer gewuenschte Groesse an, das Kaestchen selbst bleibt 16 dp
-    Box(modifier.padding(4.dp), contentAlignment = Alignment.Center) {
+    val klick = if (onCheckedChange != null) Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) } else Modifier
+    // Mit dem Finger nimmt die ganze Flaeche in Zielgroesse den Tipp, mit der Maus das Kaestchen
+    val finger = LocalFinger.current && onCheckedChange != null
+    Box(modifier.then(if (finger) Modifier.fingerFlaeche().then(klick) else Modifier).padding(4.dp), contentAlignment = Alignment.Center) {
     Box(
         Modifier.size(16.dp).clip(form)
             .background(if (voll) f.akzent.copy(alpha = blass) else f.feldGrundAktiv, form)
             .border(1.dp, if (voll) Color.Transparent else f.hakenRahmen.copy(alpha = 0.8f * blass), form)
-            .then(if (onCheckedChange != null) Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) } else Modifier),
+            .then(if (finger) Modifier else klick),
         contentAlignment = Alignment.Center,
     ) {
         if (checked) Canvas(Modifier.size(11.dp)) {
@@ -156,11 +171,13 @@ fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: 
 fun RadioButton(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val f = Ui.aktuell.farben
     val blass = if (enabled) 1f else 0.4f
-    Box(modifier.padding(4.dp), contentAlignment = Alignment.Center) {
+    val klick = if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier
+    val finger = LocalFinger.current && onClick != null
+    Box(modifier.then(if (finger) Modifier.fingerFlaeche().then(klick) else Modifier).padding(4.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(16.dp).clip(CircleShape).background(f.feldGrundAktiv, CircleShape)
                 .border(1.dp, (if (selected) f.akzent else f.hakenRahmen).copy(alpha = 0.9f * blass), CircleShape)
-                .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier),
+                .then(if (finger) Modifier else klick),
             contentAlignment = Alignment.Center,
         ) { if (selected) Box(Modifier.size(8.dp).background(f.akzent.copy(alpha = blass), CircleShape)) }
     }

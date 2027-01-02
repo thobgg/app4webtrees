@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -100,6 +103,7 @@ import de.bgghome.webtrees.nativ.ui.ViewerSource
 import de.bgghome.webtrees.nativ.ui.ViewerState
 import de.bgghome.webtrees.nativ.ui.WtAlertDialog
 import de.bgghome.webtrees.nativ.ui.canEditExif
+import de.bgghome.webtrees.nativ.ui.kannGesichterBearbeiten
 import de.bgghome.webtrees.nativ.ui.personSuggestions
 import de.bgghome.webtrees.nativ.ui.probeArchive
 import de.bgghome.webtrees.nativ.ui.setRoot
@@ -131,7 +135,7 @@ private const val ARCHIV_SEITE = 120
 
 private fun schluessel(e: ArchiveEntry) = e.pfad ?: e.original.ifEmpty { e.datei }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, kotlinx.coroutines.FlowPreview::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class, kotlinx.coroutines.FlowPreview::class)
 @Composable
 fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Unit, onClose: () -> Unit) {
     val tree = state.tree?.name ?: return
@@ -267,6 +271,8 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
     }
 
     val finger = LocalFinger.current
+    // Gesichter: am PC das eigene Fenster, mit dem Finger der Betrachter - er zeigt die Rahmen und hat den Knopf zum Markieren
+    fun gesichterZeigen(e: ArchiveEntry) { if (finger) oeffnen(e) else gesichter = e }
     Arbeitsfenster(
         onCloseRequest = onClose, title = stringResource(Res.string.desk_archive_window) + " – " + state.tree.title.orEmpty(),
         name = "fenster_archiv", breite = 1280, hoehe = 820,
@@ -289,8 +295,9 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                 Row(Modifier.fillMaxSize()) {
                     // ── Sammlungen ──
                     val links = remember { mutableStateOf(DeskLayout.prefs.getString("archiv_liste", null)?.toFloatOrNull() ?: 270f) }
-                    // Hochkant am Tablet reicht die Breite nicht fuer drei Spalten: die Angaben zur Datei stehen dann unter dem Raster
-                    val schmal = finger && this@BoxWithConstraints.maxWidth < 840.dp
+                    // Hochkant am Tablet reicht die Breite nicht fuer drei Spalten: die Angaben zur Datei stehen dann unter dem Raster.
+                    // Feste Grenze (beide Spalten in Vorgabebreite und 320 dp Raster) - im schmalen Aufbau gibt es keine Trenner
+                    val schmal = finger && this@BoxWithConstraints.maxWidth < 960.dp
                     Column(Modifier.width(if (schmal) 210.dp else links.value.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
                         .shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                         Box(Modifier.weight(1f)) {
@@ -328,10 +335,14 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 ).joinToString(" · ")
                                 Text(zeile, style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val kopfKnoepfe: @Composable () -> Unit = {
                             Tipp(stringResource(Res.string.desk_archive_size)) {
-                                Row(Modifier.border(1.dp, farben.outlineVariant, MaterialTheme.shapes.small)) {
-                                    listOf(Res.string.desk_archive_size_small, Res.string.desk_archive_size_medium, Res.string.desk_archive_size_large).forEachIndexed { i, t ->
+                                val groessen = listOf(Res.string.desk_archive_size_small, Res.string.desk_archive_size_medium, Res.string.desk_archive_size_large)
+                                // Mit dem Finger der Umschalter des Systems in Zielgroesse
+                                if (finger) de.bgghome.webtrees.deskui.Umschalter(groessen.map { stringResource(it) }, stufe,
+                                    { stufe = it; DeskLayout.prefs.putString("archiv_groesse", it.toString()) })
+                                else Row(Modifier.border(1.dp, farben.outlineVariant, MaterialTheme.shapes.small)) {
+                                    groessen.forEachIndexed { i, t ->
                                         Text(stringResource(t), Modifier.background(if (stufe == i) farben.secondaryContainer else Color.Transparent, MaterialTheme.shapes.small)
                                             .clickable { stufe = i; DeskLayout.prefs.putString("archiv_groesse", i.toString()) }.padding(horizontal = 10.dp, vertical = 5.dp),
                                             style = MaterialTheme.typography.labelMedium)
@@ -340,6 +351,10 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                             }
                             if (darfHochladen) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_add), dateiWahl, symbol = Symbole.bild("neu"))
                             }
+                            // Mit dem Finger sind Umschalter und Knopf breiter: was neben dem Raster nicht in eine Zeile passt, bricht um
+                            if (finger) FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                                itemVerticalAlignment = Alignment.CenterVertically) { kopfKnoepfe() }
+                            else Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { kopfKnoepfe() }
                         }
                         BoxWithConstraints(
                             (if (darfHochladen) Modifier.dragAndDropTarget(shouldStartDragAndDrop = { true }, target = ablage) else Modifier)
@@ -397,7 +412,7 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                                 buildList {
                                                     if (ziel.size == 1) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_open)) { oeffnen(e) })
                                                     if (ziel.size == 1 && e.istBild && e.pfad != null && gesichterDa && (darfBereiche || e.bereiche.isNotEmpty()))
-                                                        add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_faces_menu)) { gesichter = e })
+                                                        add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_faces_menu)) { gesichterZeigen(e) })
                                                     if (ziel.size == 1 && e.istBild && e.pfad != null && viewModel.canEditExif && !postkarte(e))
                                                         add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.viewer_edit_exif) + " …") { bearbeiten = e })
                                                     if (ziel.size == 1 && e.istBild && e.pfad != null && stufe6 && viewModel.canEditExif && postkarte(e))
@@ -420,6 +435,11 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                                     if (finger) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(if (markiert) Res.string.desk_archive_unselect else Res.string.desk_archive_select)) {
                                                         val k = schluessel(e); if (k in auswahl) auswahl.remove(k) else auswahl.add(k)
                                                     })
+                                                    // ... und was die Tastatur mit Strg+A tut, samt dem Weg zurueck
+                                                    if (finger && auswahl.size < eintraege.size) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_select_all)) {
+                                                        auswahl.clear(); auswahl.addAll(eintraege.map(::schluessel))
+                                                    })
+                                                    if (finger && auswahl.size > 1) add(Menuepunkt(de.bgghome.webtrees.nativ.Texte.t(Res.string.desk_archive_select_none)) { auswahl.clear() })
                                                 }
                                             }) {
                                                 Tipp(listOf(e.bildunterschrift.ifEmpty { e.datei }, e.datum, e.personen.joinToString(", ") { it.name }).filter { it.isNotBlank() }.joinToString("\n")) {
@@ -474,12 +494,13 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 } },
                                 onOeffnen = { oeffnen(einer) }, onBearbeiten = { bearbeiten = einer },
                                 onPostkarte = if (stufe6 && viewModel.canEditExif && einer.istBild && einer.pfad != null) ({ postkarteBearbeiten = einer }) else null,
-                                onGesichter = if (gesichterDa && einer.istBild && einer.pfad != null && (darfBereiche || einer.bereiche.isNotEmpty())) ({ gesichter = einer }) else null,
+                                onGesichter = if (gesichterDa && einer.istBild && einer.pfad != null && (darfBereiche || einer.bereiche.isNotEmpty())) ({ gesichterZeigen(einer) }) else null,
                                 onPerson = { viewModel.setRoot(it) }, onKopien = { kopienSpeichern(listOf(einer)) })
                             gewaehlte.size > 1 -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(stringResource(Res.string.desk_archive_selected, gewaehlte.size), style = MaterialTheme.typography.titleSmall)
                                 de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_download), { kopienSpeichern(gewaehlte) }, symbol = Symbole.bild("speichern"))
                                 OutlinedButton(onClick = { pfadeKopieren(gewaehlte) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_archive_copy_path)) }
+                                if (finger) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.desk_archive_select_none), { auswahl.clear() })
                             }
                         }
                     } }
@@ -493,6 +514,16 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                     }
                 }
 
+                // Gesichter markieren mit dem Finger: im Betrachter; der gespeicherte Eintrag ersetzt den alten in Raster und Betrachter
+                val gesichterAmFinger: @Composable (ArchiveEntry, () -> Unit) -> Unit = { e, fertig ->
+                    // Die Seite darunter lebt weiter: Tipps neben den Knoepfen duerfen nicht zu ihr durchfallen
+                    Box(Modifier.fillMaxSize().pointerInput(Unit) {}) {
+                        de.bgghome.webtrees.nativ.ui.GesichterBearbeiten(e, viewModel, fertig, onGespeichert = { n ->
+                            ersetzen(eintraege, n)
+                            betrachter = betrachter?.let { b -> b.copy(items = b.items.map { x -> if (x.entry?.pfad == n.pfad) viewerItem(n).copy(text = x.text) else x }) }
+                        }, zurueckAktiv = LocalSeiteOben.current)
+                    }
+                }
                 // Betrachter liegen ueber dem Fenster, wie im Hauptfenster
                 pdf?.let { PdfViewer(it, onClose = { pdf = null }, onOpenWeb = openWeb) }
                 betrachter?.let { v ->
@@ -507,7 +538,17 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                     .onSuccess { r -> r.eintrag?.let { n -> ersetzen(eintraege, n); betrachter = betrachter?.let { b -> b.copy(items = b.items.map { x -> if (x.entry?.pfad == n.pfad) viewerItem(n) else x }) } } }
                                     .onFailure { fehler = meldung(it) }
                             }
-                        })
+                        },
+                        kannGesichterBearbeiten = viewModel::kannGesichterBearbeiten,
+                        gesichterBearbeiten = if (finger) gesichterAmFinger else null)
+                }
+                // Zurueck schliesst erst den Betrachter, hebt dann eine Mehrfachauswahl auf und verlaesst erst danach die Seite
+                ZurueckAmFinger(aktiv = betrachter != null || pdf != null || auswahl.size > 1) {
+                    when {
+                        betrachter != null -> betrachter = null
+                        pdf != null -> pdf = null
+                        else -> auswahl.clear()
+                    }
                 }
             }
 
@@ -657,7 +698,7 @@ private fun Ueberschrift(text: String) =
 private fun Zeile(name: String, anzahl: Int, gewaehlt: Boolean, farbe: Color?, nummer: Int = 0, onClick: () -> Unit) {
     val farben = MaterialTheme.colorScheme
     // gestreift, Auswahl voll in der Akzentfarbe mit heller Schrift
-    Row(Modifier.fillMaxWidth().fokusRahmen().background(if (gewaehlt) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).clickable(onClick = onClick)
+    Row(Modifier.fillMaxWidth().fokusRahmen().background(if (gewaehlt) farben.primary else if (nummer % 2 == 1) farben.primary.copy(alpha = 0.06f) else farben.surface).zielHoehe().clickable(onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).background(farbe ?: Color.Transparent, MaterialTheme.shapes.extraSmall))
         Text(name, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -734,7 +775,8 @@ private fun DateiAngaben(e: ArchiveEntry, darfBearbeiten: Boolean, onOeffnen: ()
         when {
             e.personen.isNotEmpty() -> Column {
                 e.personen.forEach { p ->
-                    Text(p.name.ifBlank { p.xref }, Modifier.clickable { onPerson(p.xref) }.padding(vertical = 2.dp), style = MaterialTheme.typography.bodyMedium, color = farben.primary)
+                    Text(p.name.ifBlank { p.xref }, Modifier.zielHoehe().clickable { onPerson(p.xref) }.wrapContentHeight(Alignment.CenterVertically).padding(vertical = 2.dp),
+                        style = MaterialTheme.typography.bodyMedium, color = farben.primary)
                 }
                 if (e.personenGesamt > e.personen.size) Text("… (${e.personenGesamt})", style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
             }
@@ -910,10 +952,10 @@ private fun explainOf(e: Throwable): String = meldung(e)
 
 /**
  * Die Dateiwahl des Systems fuer mehrere Dateien: liefert die Funktion, die sie oeffnet; die gewaehlten Dateien kommen an
- * [onDateien] (bei Abbruch nichts). Am Tablet sind es Kopien im Zwischenspeicher der App, denn das System gibt dort keine Pfade heraus.
+ * [onDateien] (bei Abbruch nichts); mit [einzeln] laesst sich nur eine Datei waehlen. Am Tablet sind es Kopien im Zwischenspeicher der App, denn das System gibt dort keine Pfade heraus.
  */
 @Composable
-internal expect fun dateiwahlMehrere(onDateien: (List<File>) -> Unit): () -> Unit
+internal expect fun dateiwahlMehrere(einzeln: Boolean = false, onDateien: (List<File>) -> Unit): () -> Unit
 
 /** Die Ordnerwahl des Systems: liefert die Funktion, die sie oeffnet; der gewaehlte Ordner kommt an [onOrdner]. */
 @Composable

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +80,7 @@ fun MedienWahlDialog(
         laden = false
     }
     val treffer = alle.filter { it.xref !in schonDa && (suche.isBlank() || it.title.contains(suche.trim(), ignoreCase = true)) }.distinctBy { it.xref }
+    val finger = LocalFinger.current
     WtAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.desk_media_pick_title)) },
@@ -87,7 +89,7 @@ fun MedienWahlDialog(
                 if (archivDa) Row(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)) {
                     listOf(Res.string.desk_media_tab_tree, Res.string.desk_media_tab_archive).forEachIndexed { i, t ->
                         Text(stringResource(t), Modifier.weight(1f).background(if (reiter == i) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
-                            .clickable { reiter = i }.padding(vertical = 6.dp), style = MaterialTheme.typography.labelLarge, fontWeight = if (reiter == i) FontWeight.SemiBold else FontWeight.Normal,
+                            .zielHoehe().clickable { reiter = i }.then(if (finger) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier).padding(vertical = 6.dp), style = MaterialTheme.typography.labelLarge, fontWeight = if (reiter == i) FontWeight.SemiBold else FontWeight.Normal,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
@@ -124,11 +126,13 @@ fun MedienWahlDialog(
 
 /**
  * Die Medien eines Verweises oder einer Quelle zum Bearbeiten: Vorschau, Entfernen (nur die Verknuepfung), Datei
- * hochladen (ohne Verknuepfung an die Person, die App haengt sie hier an) und vorhandenes Medium waehlen.
+ * hochladen (ohne Verknuepfung an die Person, die App haengt sie hier an) und vorhandenes Medium waehlen. [onDatei] fragt
+ * nach der Datei: am PC ueber [dateiOeffnen], am Tablet ueber die Dateiwahl des Systems ([dateiwahlMehrere]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MedienBearbeiten(medien: List<MediaJson>, onEntfernen: (MediaJson) -> Unit, onDatei: () -> Unit, onVorhanden: () -> Unit, fehler: String? = null) {
+    val finger = LocalFinger.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(Res.string.tab_media), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         if (medien.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -140,13 +144,17 @@ fun MedienBearbeiten(medien: List<MediaJson>, onEntfernen: (MediaJson) -> Unit, 
                             else Text(m.title, Modifier.padding(4.dp), style = MaterialTheme.typography.labelSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    Text("✕", Modifier.clickable { onEntfernen(m) }.background(MaterialTheme.colorScheme.surface).padding(horizontal = 6.dp),
+                    // Mit dem Finger ein Ziel in Fingergroesse statt des kleinen Zeichens
+                    if (finger) Box(Modifier.size(de.bgghome.webtrees.deskui.FINGERZIEL).clickable { onEntfernen(m) }, contentAlignment = Alignment.Center) {
+                        Text("✕", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    else Text("✕", Modifier.clickable { onEntfernen(m) }.background(MaterialTheme.colorScheme.surface).padding(horizontal = 6.dp),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (Geraet.dateiwahl) TextButton(onClick = onDatei) { Text(stringResource(Res.string.desk_media_upload)) }
+            if (Geraet.dateiwahl || finger) TextButton(onClick = onDatei) { Text(stringResource(Res.string.desk_media_upload)) }
             TextButton(onClick = onVorhanden) { Text(stringResource(Res.string.desk_media_existing)) }
         }
         fehler?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -163,6 +171,7 @@ private fun ArchivWahl(tree: String, client: WtClient, archive: ArchiveOverview,
     var fehler by remember { mutableStateOf<String?>(null) }
     var beschaeftigt by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val finger = LocalFinger.current
     LaunchedEffect(gewaehlt) {
         eintraege.clear(); fehler = null
         val slug = gewaehlt ?: return@LaunchedEffect
@@ -181,7 +190,7 @@ private fun ArchivWahl(tree: String, client: WtClient, archive: ArchiveOverview,
         Column(Modifier.width(170.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)) {
             LazyColumn { items(ordner, key = { it.slug }) { o ->
                 Text((if (o.art == "thematisch") "★ " else "") + o.name.ifBlank { o.slug } + "  (${o.anzahl})", Modifier.fillMaxWidth().background(if (o.slug == gewaehlt) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
-                    .clickable { gewaehlt = o.slug }.padding(horizontal = 8.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    .zielHoehe().clickable { gewaehlt = o.slug }.then(if (finger) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier).padding(horizontal = 8.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             } }
         }
         Box(Modifier.weight(1f).height(400.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)) {
