@@ -143,9 +143,12 @@ internal fun PersonSheetInhalt(
             if (detail == null) return@Column
             SheetHeader(detail)
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
+            // Hochkant am Tablet reicht die Breite nicht fuer zwei Spalten: die Verwandten stehen dann nur in ihren Reitern
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val schmal = LocalFinger.current && maxWidth < 700.dp
+            Row(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
                 SheetTabs(state, detail, viewModel, openWeb, Modifier.weight(1f).fillMaxHeight(), einfach, onEinfach)
-                if (verwandte) {
+                if (verwandte && !schmal) {
                     val verwandteBreite = rememberBreite("blatt_verwandte", 230f)
                     Trenner(verwandteBreite, "blatt_verwandte", 200f, 520f, rechts = true)
                     // Verwandte auf eigener Flaeche, oben buendig mit dem Inhalt unter den Reitern
@@ -153,6 +156,7 @@ internal fun PersonSheetInhalt(
                         RelativesColumn(detail, viewModel, Modifier.fillMaxSize())
                     }
                 }
+            }
             }
             SheetFooter(state, detail, viewModel, canPrev, canNext, onStep, onFirst, onLast, onClose)
         }

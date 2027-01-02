@@ -61,6 +61,9 @@ import de.bgghome.webtrees.nativ.res.*
 /** Ab dieser Breite: seitliche Leiste und Profil dauerhaft neben dem Baum (Tablet, aufgeklapptes Foldable). */
 private val WIDE_MIN_WIDTH = 840.dp
 
+/** Ab dieser kuerzeren Seite gilt ein Geraet als Tablet (Groessenklasse „mittel“ von Android beginnt bei 600 dp). */
+private val TABLET_MIN_SEITE = 600.dp
+
 private data class NavItem(val section: Section, val label: StringResource, val icon: ImageVector)
 
 // Baum und Fotos haben eigene Zeichen (Icons.kt), der Rest kommt aus dem Material-Grundsatz.
@@ -169,7 +172,9 @@ fun AppRoot(viewModel: AppViewModel) {
             ) {
                 // Grosses Tablet, Schreibrecht: auf Wunsch die vollstaendige Ansicht; die Wahl bleibt gemerkt
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val kannVoll = !LocalDeskMode.current && maxWidth >= WIDE_MIN_WIDTH && state.tree?.canEdit == true && vollInErprobung(viewModel.versionName)
+                    // Nach dem Geraet, nicht nach der Lage: ein Tablet (kuerzere Seite ab 600 dp) behaelt die vollstaendige Ansicht auch hochkant,
+                    // ein Handy bekommt sie nie - auch quer nicht
+                    val kannVoll = !LocalDeskMode.current && minOf(maxWidth, maxHeight) >= TABLET_MIN_SEITE && state.tree?.canEdit == true && vollInErprobung(viewModel.versionName)
                     androidx.compose.runtime.SideEffect { vollMoeglich = kannVoll }
                     if (kannVoll && voll) WithMessages(state, viewModel) {
                         de.bgghome.webtrees.nativ.desk.VollAnsicht(state, viewModel, openWeb = { webUrl = it }, onEinfach = { voll = false; viewModel.settings.vollAnsicht = false })

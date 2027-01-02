@@ -285,11 +285,13 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
             val farben = MaterialTheme.colorScheme
             // Karten: weisse Flaeche mit Schatten und Rahmen in der Akzentfarbe auf dem cremefarbenen Fenstergrund
             val karte = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
-            Box(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background)) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(de.bgghome.webtrees.nativ.ui.treeColors.canvas ?: farben.background)) {
                 Row(Modifier.fillMaxSize()) {
                     // ── Sammlungen ──
                     val links = remember { mutableStateOf(DeskLayout.prefs.getString("archiv_liste", null)?.toFloatOrNull() ?: 270f) }
-                    Column(Modifier.width(links.value.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
+                    // Hochkant am Tablet reicht die Breite nicht fuer drei Spalten: die Angaben zur Datei stehen dann unter dem Raster
+                    val schmal = finger && this@BoxWithConstraints.maxWidth < 840.dp
+                    Column(Modifier.width(if (schmal) 210.dp else links.value.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
                         .shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                         Box(Modifier.weight(1f)) {
                             SammlungenListe(archive, wahl, inaktive = verwaltung?.sammlungen?.filter { !it.aktiv }.orEmpty(),
@@ -310,10 +312,10 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                         HorizontalDivider(color = farben.outlineVariant)
                         if (!finger) de.bgghome.webtrees.deskui.Knopf(stringResource(Res.string.action_close), onClose, Modifier.align(Alignment.End).padding(6.dp), symbol = Symbole.bild("abbrechen"))
                     }
-                    Trenner(links, "archiv_liste", 200f, 480f)
+                    if (!schmal) Trenner(links, "archiv_liste", 200f, 480f)
 
                     // ── Raster ──
-                    Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 12.dp)) {
+                    val rasterTeil: @Composable (Modifier) -> Unit = { ort -> Column(ort) {
                         val s = seite
                         // Ueberschrift in eigener Zeile, darunter die Knoepfe - so bleibt der Name der Sammlung auch neben der Vorschau lesbar
                         Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp)) {
@@ -456,12 +458,12 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                         Text(unten ?: if (darfHochladen && !finger) stringResource(Res.string.desk_archive_drop_hint) else "",
                             Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 6.dp), style = MaterialTheme.typography.bodySmall,
                             color = if (unten != null && unten == fehler) farben.error else farben.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
+                    } }
 
                     // ── Angaben zur Datei ──
                     val rechts = remember { mutableStateOf(DeskLayout.prefs.getString("archiv_detail", null)?.toFloatOrNull() ?: 330f) }
-                    Trenner(rechts, "archiv_detail", 240f, 560f, rechts = true)
-                    Box(Modifier.width(rechts.value.dp).fillMaxHeight().padding(end = 12.dp, top = 12.dp, bottom = 12.dp)
+
+                    val angabenTeil: @Composable (Modifier) -> Unit = { ort -> Box(ort
                         .shadow(3.dp, karte).background(farben.surface, karte).border(1.dp, farben.primary.copy(alpha = 0.45f), karte).clip(karte)) {
                         when {
                             einer != null -> DateiAngaben(einer, viewModel.canEditExif && einer.istBild && einer.pfad != null, postkarte = postkarte(einer),
@@ -480,6 +482,14 @@ fun ArchivFenster(state: UiState, viewModel: AppViewModel, openWeb: (String) -> 
                                 OutlinedButton(onClick = { pfadeKopieren(gewaehlte) }, shape = MaterialTheme.shapes.small) { Text(stringResource(Res.string.desk_archive_copy_path)) }
                             }
                         }
+                    } }
+                    if (schmal) Column(Modifier.weight(1f).fillMaxHeight()) {
+                        rasterTeil(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp, end = 12.dp, bottom = 6.dp))
+                        if (gewaehlte.isNotEmpty()) angabenTeil(Modifier.fillMaxWidth().height(380.dp).padding(start = 4.dp, end = 12.dp, bottom = 12.dp))
+                    } else {
+                        rasterTeil(Modifier.weight(1f).fillMaxHeight().padding(vertical = 12.dp))
+                        Trenner(rechts, "archiv_detail", 240f, 560f, rechts = true)
+                        angabenTeil(Modifier.width(rechts.value.dp).fillMaxHeight().padding(end = 12.dp, top = 12.dp, bottom = 12.dp))
                     }
                 }
 

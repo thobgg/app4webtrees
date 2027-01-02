@@ -1,5 +1,8 @@
 package de.bgghome.webtrees.nativ.desk
 
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.material3.PlainTooltip
 import de.bgghome.webtrees.nativ.ui.AppViewModel
 import androidx.compose.foundation.ScrollState
@@ -129,7 +132,27 @@ actual fun BoxScope.WaagerechteLeiste(state: ScrollState) {}
 
 internal actual fun ziehZeiger(senkrecht: Boolean): PointerIcon = PointerIcon.Default
 
-internal actual fun Modifier.beiStrgRad(onRad: (Float) -> Unit): Modifier = this
+/**
+ * Am Tablet zoomen zwei Finger: das Spreizen wird in Rad-Schritte umgerechnet (ein Schritt = Faktor 1,1, wie Strg+Mausrad
+ * am PC), damit beide Geraete dieselbe Zoomrechnung nutzen. Ein Finger rollt weiter wie gewohnt.
+ */
+internal actual fun Modifier.beiStrgRad(onRad: (Float) -> Unit): Modifier = composed {
+    val rad by rememberUpdatedState(onRad)
+    pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            do {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                if (e.changes.count { it.pressed } >= 2) {
+                    val f = e.calculateZoom()
+                    if (f > 0f && f != 1f) rad(-(kotlin.math.ln(f) / kotlin.math.ln(1.1f)))
+                    // Sonst rollte die Tafel waehrend des Spreizens unter den Fingern weg
+                    e.changes.forEach { if (it.positionChanged()) it.consume() }
+                }
+            } while (e.changes.any { it.pressed })
+        }
+    }
+}
 
 internal actual fun abgelegteDateien(event: DragAndDropEvent): List<File> = emptyList()
 
