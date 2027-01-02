@@ -167,7 +167,9 @@ internal fun SuchInhalt(state: UiState, viewModel: AppViewModel, openSheet: (Str
     val fokus = remember { FocusRequester() }
     val suchenHalter = remember { mutableStateOf({}) }
     fun suchenJetzt() = suchenHalter.value()
-    LaunchedEffect(reiter) { runCatching { fokus.requestFocus() } }
+    // Mit dem Finger (Tablet) oeffnet erst der Tipp ins Feld die Tastatur - sie verdeckte sonst die halbe Seite
+    val finger = LocalFinger.current
+    LaunchedEffect(reiter) { if (!finger) runCatching { fokus.requestFocus() } }
     // Bildwerkzeug: mit Vorgabetext gleich suchen, sobald der Baum da ist
     LaunchedEffect(baum) { if (vorgabeText.isNotBlank() && baum?.isSuccess == true && treffer == null) suchenJetzt() }
 

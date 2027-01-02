@@ -174,6 +174,9 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
             Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val titel = aufbauten.map { it to stringResource(it.titel()) }
                 val oben = seiten.lastOrNull()
+                // Beim Wechsel der Seite gibt das bisherige Eingabefeld den Fokus ab, damit die Tastatur nicht stehen bleibt
+                val fokusVerwalter = androidx.compose.ui.platform.LocalFocusManager.current
+                LaunchedEffect(oben) { fokusVerwalter.clearFocus() }
                 Randleiste(buildList {
                     add(RandZiel(TreeIcon, stringResource(Res.string.nav_tree), aktiv = oben == null || oben is Seite.Blatt) { viewModel.setSection(Section.Tree); aufbauWaehlen(layout) })
                     add(RandZiel(Icons.Default.Search, stringResource(Res.string.desk_search_window), aktiv = oben is Seite.Suche) { oeffne(Seite.Suche) })
