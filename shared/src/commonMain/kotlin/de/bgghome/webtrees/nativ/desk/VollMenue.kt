@@ -93,7 +93,7 @@ internal fun vollMenue(
     state: UiState, viewModel: AppViewModel, nav: DeskNav,
     layout: DeskLayout, aufbauten: List<Pair<DeskLayout, String>>, onLayout: (DeskLayout) -> Unit,
     onEinfach: () -> Unit, onSuche: () -> Unit, onGeheZu: () -> Unit, onSheet: () -> Unit, onMerkliste: () -> Unit, onTabelle: () -> Unit,
-    onPruefung: () -> Unit, onOrtsanzeige: () -> Unit, onDatumsrechner: () -> Unit, onKirchenjahr: () -> Unit,
+    onPruefung: () -> Unit, onOrtsanzeige: () -> Unit, onDatumsrechner: () -> Unit, onKirchenjahr: () -> Unit, onListe: (ListenArt) -> Unit,
     farbkodierung: Boolean, onFarbkodierung: (Boolean) -> Unit,
     onQuellen: (() -> Unit)?, onOrte: (() -> Unit)?, onAufgaben: (() -> Unit)?, onAenderungen: (() -> Unit)?,
     onZusammenfuehren: (() -> Unit)?, onOrteBereinigen: (() -> Unit)?, onAufgabeNeu: ((AufgabeZiel) -> Unit)?, onStartperson: (() -> Unit)?,
@@ -196,6 +196,13 @@ internal fun vollMenue(
         val partner = state.showCousinSpouses && cousins
         add(Menuezeile.Punkt(stringResource(Res.string.tree_show_cousin_spouses), aktiv = cousins && baum, haken = partner, onClick = { viewModel.setShowCousinSpouses(!partner) }))
         add(Menuezeile.Punkt(stringResource(Res.string.desk_tree_anniversaries), aktiv = baum, haken = BaumFesteWahl.an.value, onClick = { BaumFesteWahl.setzen(!BaumFesteWahl.an.value) }))
+    })
+
+    // Erstellen: die Listen (Ahnenliste, Stammliste, Ereignisliste und ueber die Seite alle weiteren)
+    menue(stringResource(Res.string.desk_menu_create), buildList {
+        add(Menuezeile.Punkt(stringResource(Res.string.desk_list_ancestors), aktiv = state.root != null, onClick = { onListe(ListenArt.Ahnen) }))
+        add(Menuezeile.Punkt(stringResource(Res.string.desk_list_descendants), aktiv = state.root != null, onClick = { onListe(ListenArt.Stamm) }))
+        add(Menuezeile.Punkt(stringResource(Res.string.desk_list_events), aktiv = state.tree != null, onClick = { onListe(ListenArt.Ereignisse) }))
     })
 
     // Werkzeuge fuer den ganzen Stammbaum, dazu reine Rechnung auf dem Geraet

@@ -208,17 +208,18 @@ actual fun hilfeOeffnen(thema: String) {}
 
 internal actual object Geraet {
     actual val dateiwahl: Boolean = false
-    actual val druck: Boolean = false
+    // Drucken ueber den Druckdienst von Android, PDF ueber die PDF-App des Geraets (ZeilenDruck.android.kt)
+    actual val druck: Boolean = true
     actual val arbeitsfenster: Boolean = false
     // Ortsfamilienbuch und Verwandtschaftsbild haengen an Bausteinen, die es am Tablet noch nicht gibt
     actual fun kann(aufbau: DeskLayout): Boolean = aufbau == DeskLayout.Navigator || aufbau == DeskLayout.TreeCentre || aufbau == DeskLayout.Family
-    actual fun personenblattDrucken(viewModel: AppViewModel, appName: String) {}
+    actual fun personenblattDrucken(viewModel: AppViewModel, appName: String) {
+        val s = viewModel.uiState.value
+        val d = s.detail ?: return
+        ZeilenDruck.drucken(personenblattZeilen(d), appName, s.tree?.title.orEmpty(), d.person.name)
+    }
 }
 
-internal actual object ZeilenDruck {
-    actual fun drucken(zeilen: List<Zeile>, appName: String, baum: String, titel: String) {}
-    actual fun alsPdf(zeilen: List<Zeile>, appName: String, baum: String, titel: String) {}
-}
 
 @Composable
 actual fun GesichterFenster(

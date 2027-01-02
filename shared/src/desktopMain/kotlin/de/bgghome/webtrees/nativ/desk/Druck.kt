@@ -181,9 +181,6 @@ private class Textseiten(val doc: PDDocument, val fuss: String) {
 }
 
 /** Fusszeile: "Erstellt mit wtWin am 23.09.2026 · Die Medici". */
-internal fun fusszeile(appName: String, baum: String): String =
-    Texte.t(Res.string.desk_created, appName, LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), baum)
-
 /** Liste als PDF-Dokument. */
 fun listenPdf(zeilen: List<Zeile>, appName: String, baum: String): PDDocument {
     val doc = PDDocument()
@@ -191,20 +188,6 @@ fun listenPdf(zeilen: List<Zeile>, appName: String, baum: String): PDDocument {
     zeilen.forEach(t::zeile)
     t.schliessen()
     return doc
-}
-
-/**
- * Das Personenblatt fuer einen Leser: nur, was er in webtrees sehen duerfte. Die Ereignisse der Person sind geladen,
- * darum zaehlen fuer Mitglieder nur die Lebensdaten, die ausschliesslich Verwalter sehen.
- */
-fun personenblattFuer(d: IndividualDetail, sicht: Sichtbarkeit): IndividualDetail =
-    if (sicht == Sichtbarkeit.Alle) d else SichtFilter(sicht, mapOf(d.person.xref to d.facts)).detail(d)
-
-/** Fusszeile mit dem Leser, fuer den das Blatt gedacht ist ("· Was Besucher sehen duerfen"), damit Weggelassenes nicht unbemerkt bleibt. */
-fun sichtZusatz(sicht: Sichtbarkeit): String = when (sicht) {
-    Sichtbarkeit.Alle -> ""
-    Sichtbarkeit.Mitglieder -> " · " + Texte.t(Res.string.desk_book_public_members)
-    Sichtbarkeit.Besucher -> " · " + Texte.t(Res.string.desk_book_public_visitors)
 }
 
 /** Den Druckdialog des Systems zeigen und drucken; das Dokument wird danach geschlossen. */

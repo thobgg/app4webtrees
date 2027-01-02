@@ -100,6 +100,7 @@ private sealed interface Seite {
     data class Zusammen(val start: String) : Seite
     data object Datumsrechner : Seite
     data object Kirchenjahr : Seite
+    data class Listen(val art: ListenArt) : Seite
 }
 
 /** [onEinfach] fuehrt zurueck zur einfachen Ansicht (Start, Baum, Suche, Fotos). */
@@ -193,7 +194,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                     onSheet = { (state.detail?.person?.xref ?: state.root)?.let(openSheet) },
                     onMerkliste = { oeffne(Seite.Merkliste) }, onTabelle = { oeffne(Seite.Tabelle(null)) },
                     onPruefung = { oeffne(Seite.Pruefung) }, onOrtsanzeige = { ortsanzeige = true },
-                    onDatumsrechner = { oeffne(Seite.Datumsrechner) }, onKirchenjahr = { oeffne(Seite.Kirchenjahr) },
+                    onDatumsrechner = { oeffne(Seite.Datumsrechner) }, onKirchenjahr = { oeffne(Seite.Kirchenjahr) }, onListe = { oeffne(Seite.Listen(it)) },
                     farbkodierung = farbkodierung, onFarbkodierung = { farbkodierung = it; deskPrefs.putBoolean("farbkodierung", it) },
                     onQuellen = if (quellenApi) ({ oeffne(Seite.Quellen("")) }) else null, onOrte = if (orteApi) ({ oeffne(Seite.Orte("")) }) else null,
                     onAufgaben = if (stufe30) ({ oeffne(Seite.Aufgaben) }) else null, onAenderungen = if (stufe30) ({ oeffne(Seite.Aenderungen) }) else null,
@@ -271,6 +272,7 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                                 is Seite.Zusammen -> if (state.tree != null) ZusammenfuehrenFenster(state, viewModel, seite.start, openSheet, onClose = { schliesse(seite) })
                                 is Seite.Datumsrechner -> DatumsrechnerFenster(onClose = { schliesse(seite) })
                                 is Seite.Kirchenjahr -> KirchenjahrFenster(onClose = { schliesse(seite) })
+                                is Seite.Listen -> if (state.tree != null) ListenSeite(seite.art, state, viewModel, onClose = { schliesse(seite) })
                             }
                         }
                     }

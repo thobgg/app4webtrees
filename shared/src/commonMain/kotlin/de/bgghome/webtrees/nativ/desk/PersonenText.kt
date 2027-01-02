@@ -49,3 +49,7 @@ internal fun lebensspanne(geburt: String?, tod: String?, gestorben: Boolean): St
     gestorben -> "$geburt – …"
     else -> "$geburt –"
 }
+
+/** Lebensjahre einer Person (Titelblatt von Ahnen- und Nachfahrenbuch, Ersatz, wenn webtrees keine Lebensdaten liefert). */
+internal fun lebensjahre(p: Person): String =
+    lebensspanne(p.birth?.date?.year?.takeIf { it > 0 }?.toString(), p.death?.date?.year?.takeIf { it > 0 }?.toString(), p.isDead)
