@@ -39,7 +39,9 @@ internal fun Patenschaften(detail: IndividualDetail, onPerson: (String) -> Unit)
     val liste = detail.associatedIn
     if (liste.isEmpty()) return
     val colors = MaterialTheme.colorScheme
-    var offen by remember { mutableStateOf(deskPrefs.getBoolean("blatt_paten", true)) }
+    // Mit dem Finger sind die Zeilen hoeher und der Bildschirm kleiner: dort zuerst zugeklappt, die Ereignisse brauchen den Platz
+    val finger = LocalFinger.current
+    var offen by remember { mutableStateOf(deskPrefs.getBoolean("blatt_paten", !finger)) }
     val ui = de.bgghome.webtrees.deskui.Ui.aktuell
     Box(Modifier.fillMaxWidth().clickable { offen = !offen; deskPrefs.putBoolean("blatt_paten", offen) }.padding(horizontal = 4.dp, vertical = 2.dp)) {
         de.bgghome.webtrees.deskui.Abschnitt((if (offen) "▾ " else "▸ ") + stringResource(Res.string.assoc_section) + " (${liste.size})")

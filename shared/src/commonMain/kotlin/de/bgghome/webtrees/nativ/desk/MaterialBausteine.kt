@@ -3,7 +3,6 @@
 package de.bgghome.webtrees.nativ.desk
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +19,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,11 +61,18 @@ internal object MaterialBausteine : SystemBausteine {
 
     @Composable
     override fun Umschalter(optionen: List<String>, gewaehlt: Int, onWahl: (Int) -> Unit, modifier: Modifier) {
-        // Die Breite nach dem laengsten Namen: von sich aus nimmt die Reihe nur das laengste Wort und kuerzt den Rest
-        SingleChoiceSegmentedButtonRow(modifier.width(IntrinsicSize.Max)) {
+        // Alle Segmente gleich breit und so breit wie der laengste Name: die Reihe selbst rechnet nur mit dem laengsten Wort
+        val stil = MaterialTheme.typography.labelLarge
+        val messer = rememberTextMeasurer()
+        val dichte = LocalDensity.current
+        val breite = remember(optionen, stil, dichte) {
+            with(dichte) { optionen.maxOf { messer.measure(it, stil, maxLines = 1).size.width }.toDp() } + 36.dp
+        }
+        SingleChoiceSegmentedButtonRow(modifier.width(breite * optionen.size)) {
             optionen.forEachIndexed { i, t ->
-                SegmentedButton(selected = i == gewaehlt, onClick = { onWahl(i) }, shape = SegmentedButtonDefaults.itemShape(i, optionen.size)) {
-                    Text(t, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Ohne den Haken vor dem Namen: die Fuellfarbe zeigt die Wahl, und der Haken naehme dem Namen die Breite
+                SegmentedButton(selected = i == gewaehlt, onClick = { onWahl(i) }, shape = SegmentedButtonDefaults.itemShape(i, optionen.size), icon = {}) {
+                    Text(t, maxLines = 1, softWrap = false, style = stil)
                 }
             }
         }

@@ -221,13 +221,21 @@ internal fun ColumnScope.DeskHauptbereich(
 }
 
 @Composable
-internal fun StatusBar(state: UiState, version: String, appName: String, zusatz: @Composable () -> Unit = {}) {
+internal fun statusAngaben(state: UiState, kurz: Boolean = false): List<String> {
     val host = state.baseUrl.toHttpUrlOrNull()?.let { url -> url.host + (if (url.port != 80 && url.port != 443) ":${url.port}" else "") } ?: state.baseUrl
     val user = state.info?.user
     val who = if (user?.loggedIn == true) stringResource(Res.string.trees_signed_in_as, user.userName) else stringResource(Res.string.desk_guest)
-    val parts = listOfNotNull(host.takeIf { it.isNotEmpty() }, state.tree?.title, state.tree?.individuals?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.desk_status_persons, it, it) },
+    // kurz: ohne Stammbaum und Personenzahl (stehen am Tablet in der oberen Leiste), Anmeldung und Rolle in einer Zeile
+    if (kurz) return listOfNotNull(host.takeIf { it.isNotEmpty() }, listOfNotNull(who, state.tree?.role?.let { roleLabel(it) }).joinToString("  ·  "),
+        if (WtClient.isCleartext(state.baseUrl)) stringResource(Res.string.http_home_hint) else null)
+    return listOfNotNull(host.takeIf { it.isNotEmpty() }, state.tree?.title, state.tree?.individuals?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.desk_status_persons, it, it) },
         who, state.tree?.role?.let { roleLabel(it) },
         if (WtClient.isCleartext(state.baseUrl)) stringResource(Res.string.http_home_hint) else null)
+}
+
+@Composable
+internal fun StatusBar(state: UiState, version: String, appName: String, zusatz: @Composable () -> Unit = {}) {
+    val parts = statusAngaben(state)
     // Statuszeile im Fenstergrund, wie bei Programmen des Systems
     Surface(color = MaterialTheme.colorScheme.background) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

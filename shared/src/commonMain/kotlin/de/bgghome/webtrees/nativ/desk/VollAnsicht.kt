@@ -197,8 +197,12 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                     onZusammenfuehren = if (mergeApi) ({ oeffne(Seite.Zusammen("")) }) else null,
                     onOrteBereinigen = if (bereinigen) ({ orteBereinigen = true; oeffne(Seite.Orte("")) }) else null,
                     onAufgabeNeu = if (stufe30 && state.tree?.canEdit == true) ({ aufgabeNeu = it }) else null,
-                    onStartperson = if (viewModel.startPersonSupported) ({ startperson = true }) else null)
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    onStartperson = if (viewModel.startPersonSupported) ({ startperson = true }) else null) +
+                    // Was am PC die Statuszeile zeigt (Server, Stammbaum, Anmeldung, Version), steht hier am Ende des Menues
+                    Menuezeile.Strich + statusAngaben(state, kurz = true).map { Menuezeile.Punkt(it, aktiv = false, onClick = {}) } +
+                    Menuezeile.Punkt("$appName ${viewModel.versionName}", aktiv = false, onClick = {})
+                // Das Personenblatt ist eine Seite fuer sich: es hat die ganze Hoehe, die Leiste kehrt mit dem Schliessen zurueck
+                if (oben !is Seite.Blatt) BoxWithConstraints(Modifier.fillMaxWidth()) {
                     // Die Wahl des Aufbaus steht in der Leiste, wo sie neben Stammbaum und Befehlen Platz hat; sonst im Menue (Ansicht)
                     val breit = maxWidth >= 600.dp + 200.dp * aufbauten.size
                     val person = state.detail?.person?.xref ?: state.root
@@ -270,8 +274,6 @@ fun VollAnsicht(state: UiState, viewModel: AppViewModel, openWeb: (String) -> Un
                     // Eine Vorlage, die nicht neben dem Blatt steht (aus Personentafel, Quellen, Orten), liegt obenauf
                     if (vorlage && seiten.lastOrNull() !is Seite.Blatt) Box(Modifier.fillMaxSize().pointerInput(Unit) {}) { Vorlage(state, viewModel, openWeb) }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                StatusBar(state, viewModel.versionName, appName)
                 }
             }
 

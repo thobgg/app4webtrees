@@ -44,8 +44,10 @@ internal fun Auswahl(wert: String, werte: List<String>, onWahl: (String) -> Unit
     var offen by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { offen = true }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
-            Text(wert, Modifier.weight(1f), maxLines = 1)
-            Text("▾")
+            // Mit dem Finger (Material): der gewaehlte Wert in der Textfarbe - Grau liest sich dort wie gesperrt
+            val farbe = if (LocalFinger.current) MaterialTheme.colorScheme.onSurface else androidx.compose.ui.graphics.Color.Unspecified
+            Text(wert, Modifier.weight(1f), maxLines = 1, color = farbe)
+            Text("▾", color = farbe)
         }
         DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) {
             werte.forEach { w -> DropdownMenuItem(text = { Text(w, fontWeight = if (w == wert) FontWeight.SemiBold else FontWeight.Normal) }, onClick = { offen = false; onWahl(w) }) }
